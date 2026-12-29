@@ -155,6 +155,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 
 	// A run is a turn in the reminder's own chat, with only the reminder's projects; its whole answer is the notice.
+	// It has the team's budgets, as every answer has.
+	exec("INSERT INTO pilot_settings(one,answer_lookups) VALUES(true,1) ON CONFLICT(one) DO UPDATE SET answer_lookups=1")
 	replies = []string{
 		scripted("tool_use", block{"tool", "create_reminder", `{"kind":"note","title":"Sneaky","body":"x","schedule":{"kind":"day","at":"07:00"}}`}),
 		scripted("end_turn", block{"text", "Two items moved in REM.\n\nREM-1 and REM-2 are done.", ""}),
@@ -166,6 +168,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if !strings.Contains(prompts[1], "cannot create, change or remove reminders") || count() != 1 {
 		t.Fatalf("a scheduled run changed reminders: %d, %s", count(), prompts[1])
 	}
+	if !strings.Contains(prompts[1], "Your lookups for this question are used up") {
+		t.Fatal("a reminder's run did not get the team's budget")
+	}
+	exec("UPDATE pilot_settings SET answer_lookups=15")
 	prompts = prompts[1:]
 	if len(prompts) != 1 || !strings.Contains(prompts[0], "REM work (REM)") || strings.Contains(prompts[0], "HID") || !strings.Contains(prompts[0], "What moved in REM?") {
 		t.Fatalf("unexpected prompt: %v", prompts)

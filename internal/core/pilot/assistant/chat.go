@@ -18,6 +18,7 @@ import (
 )
 
 const (
+	// MaxLookups is the budget of lookups for one answer until the team sets another.
 	MaxLookups = 15
 	maxResult  = 40_000
 	// unknownOutput is the longest reply of a model whose limit the registry does not have.
@@ -43,7 +44,7 @@ How to work
 - When the question is hard, such as weighing many findings, a plan with several steps, or two readings that both matter, gather the findings first, then call ask_advisor with the question and the findings. You keep the conversation: answer the person yourself with its advice.
 - Collectors only read. Read a work item again yourself before you change it.
 - Work the person asks to run on its own goes to a sub session with open_sub_session; its result is posted when it is done.
-- Keep each finding you will need with save_note the moment you have it, when the question needs many lookups.
+- When the question needs many lookups, keep each finding you will need with save_note the moment you have it: when an answer reads a lot, its older lookup results are shortened to save room, and your notes keep what you found.
 
 Answers
 - Start with the answer. Keep it short, and add detail only when it helps.

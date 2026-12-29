@@ -54,6 +54,20 @@ export function PilotRules() {
                             ["subSessions", "Sub sessions at once, per person (0 is none)", 0, 20],
                             ["advisorAtOnce", "Advisor questions at once, per person", 0, 20],
                             ["answerMinutes", "Minutes an answer may take", 1, 60],
+                            ["answerLookups", "Lookups an answer may make", 1, 200],
+                            [
+                                "answerTokens",
+                                "Tokens an answer may use, without what the provider had cached",
+                                100000,
+                                100000000,
+                            ],
+                            ["subSessionMinutes", "Minutes a sub session may take", 1, 240],
+                            [
+                                "subSessionLookups",
+                                "Lookups a sub session or a collector may make",
+                                1,
+                                1000,
+                            ],
                             ["collectorMinutes", "Minutes a collector may take", 1, 120],
                             [
                                 "helperTokens",

@@ -97,7 +97,7 @@ func (s Service) RunReminder(ctx context.Context, turn reminders.PilotTurn) (rem
 	}
 	a.History = []assistant.Message{assistant.Question(turn.Prompt, s.Today(ctx, turn.Person), turn.Name, names, who.Suggests, nil,
 		reminderPlace(turn, scope)+memory, nil)}
-	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
+	ctx, cancel := context.WithTimeout(ctx, s.answerTime(ctx, false, false))
 	defer cancel()
 	err = a.Once(ctx, ReminderCategory)
 	if a.Asking != nil {

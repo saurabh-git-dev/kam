@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"slices"
 	"strings"
@@ -54,7 +55,10 @@ const (
 	ChatCategory = "chat"
 	// CommentCategory is the chat behind an answer to @Pilot in a comment.
 	CommentCategory = "comment"
+	// researchLookups is the least an answer in research mode may look up, whatever the team's budget for an answer.
 	researchLookups = 40
+	// defaultWindow is the window of a model whose own is not known, in tokens.
+	defaultWindow = 128_000
 	// moreRounds is how often it may still prepare a card after a limit.
 	moreRounds = 3
 	// goesOn is how often an answer that reached the limit of a reply goes on in another one.
@@ -122,18 +126,35 @@ type Answer struct {
 // Run goes back and forth with the model until it has answered. Each finished round is saved as it happens.
 // An unfinished round returns its text.
 func (a *Answer) Run(ctx context.Context) (partial string, err error) {
-	lookups, read, pauses, after := 0, 0, 0, 0
-	mayLook := assistant.MaxLookups
-	if a.Research {
-		mayLook = researchLookups
+	// Every place starts an answer its own way; what every answer needs is checked here, where all of them pass.
+	if a.Window == 0 {
+		a.Window = cmp.Or(a.Providers.Window, defaultWindow)
 	}
-	// What one answer looks up may fill half the model's window; the question and the chat before it need the rest.
+	if missing := a.lacks(); len(missing) > 0 {
+		return "", fmt.Errorf("an answer lacks %s", strings.Join(missing, ", "))
+	}
+	budgets, err := a.Service.Queries.AnswerBudgets(ctx)
+	if err != nil {
+		return "", err
+	}
+	lookups, read, pauses, after := 0, 0, 0, 0
+	mayLook := int(budgets.AnswerLookups)
+	switch {
+	case a.Sub:
+		mayLook = int(budgets.SubSessionLookups)
+	case a.Research:
+		mayLook = max(mayLook, researchLookups)
+	}
+	// The lookups of one answer may fill half the model's window; the question and the chat before it need the rest.
+	// Past that, older results are shortened and the answer goes on.
 	mayRead := int(a.Window) / 2 * bytesPerToken
 	if a.Collector {
-		mayLook, mayRead = collectorLookups, int(float64(a.Window)*collectorRead)*bytesPerToken
+		mayRead = int(float64(a.Window)*collectorRead) * bytesPerToken
 	}
+	// readFull is when shortening older results frees nothing more.
+	readFull := false
 	full := func() bool {
-		return lookups >= mayLook || mayRead > 0 && read >= mayRead
+		return lookups >= mayLook || a.Used.Input-a.Used.CacheRead+a.Used.Output >= budgets.AnswerTokens || readFull
 	}
 	text := written{gap: "\n\n"}
 	var question string
@@ -317,12 +338,52 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			a.Emit(ChatStep{Step: step})
 		}
 		a.History = append(a.History, spoken, found)
-		if a.Window > 0 && float64(reply.Usage.Input+reply.Usage.Output) >= compactAt*float64(a.Window) {
+		if read >= mayRead {
+			if read, err = a.shorten(ctx); err != nil {
+				return "", err
+			}
+			readFull = read >= mayRead
+		}
+		if float64(reply.Usage.Input+reply.Usage.Output) >= compactAt*float64(a.Window) {
 			if _, err := a.compact(ctx); err != nil {
 				return "", err
 			}
 		}
 	}
+}
+
+// lacks names the basics that an answer was started without.
+func (a *Answer) lacks() []string {
+	var missing []string
+	for name, has := range map[string]bool{
+		"a model": len(a.Providers.List) > 0, "its request": a.Asking != nil, "a question": len(a.History) > 0,
+		"a place to reach": a.Who.Reach.Surface != "", "its sources": a.Sources != nil, "its outside tools": a.Outside != nil,
+		"a way to show steps": a.Emit != nil,
+	} {
+		if !has {
+			missing = append(missing, name)
+		}
+	}
+	slices.Sort(missing)
+	return missing
+}
+
+// shorten replaces the older lookup results in what is sent to the model by a short record, keeping the newest round
+// whole, and tells the model so with the session's notes. It returns how much of the lookups is read now.
+func (a *Answer) shorten(ctx context.Context) (int, error) {
+	history, freed := assistant.Shorten(a.History, 2)
+	last := len(history) - 1
+	if freed == 0 {
+		return assistant.Size(history[last]), nil
+	}
+	notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
+	if err != nil {
+		return 0, err
+	}
+	history[last] = assistant.Shortened(history[last], notes)
+	a.History = history
+	a.Emit(ChatStep{Step: assistant.Step{ID: "shorten", Text: "Made room by shortening older lookups"}})
+	return assistant.Size(history[last]), nil
 }
 
 // compact summarises the chat before this question, once in an answer, so that its next rounds fit the model's
@@ -583,4 +644,22 @@ func (s Service) KeepWorking(ctx context.Context, chat uuid.UUID, usage int64, s
 			log.Printf("An answer could not be ended: %v", err)
 		}
 	}
+}
+
+// answerTime is how long an answer may take: the team's minutes for an answer, or for a sub session, and at least the
+// time of research mode for one in research mode.
+func (s Service) answerTime(ctx context.Context, sub, research bool) time.Duration {
+	budgets, err := s.Queries.AnswerBudgets(ctx)
+	if err != nil {
+		log.Printf("Pilot's time limits could not be read: %v", err)
+		budgets.AnswerMinutes, budgets.SubSessionMinutes = int32(AnswerTimeout/time.Minute), int32(AnswerTimeout/time.Minute)
+	}
+	longest := time.Duration(budgets.AnswerMinutes) * time.Minute
+	if sub {
+		longest = time.Duration(budgets.SubSessionMinutes) * time.Minute
+	}
+	if research {
+		longest = max(longest, ResearchTimeout)
+	}
+	return longest
 }

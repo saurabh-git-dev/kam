@@ -34,6 +34,10 @@ type Rules struct {
 	AnswerMinutes        int32   `json:"answerMinutes"`
 	CollectorMinutes     int32   `json:"collectorMinutes"`
 	HelperTokens         int64   `json:"helperTokens"`
+	AnswerLookups        int32   `json:"answerLookups"`
+	SubSessionLookups    int32   `json:"subSessionLookups"`
+	AnswerTokens         int64   `json:"answerTokens"`
+	SubSessionMinutes    int32   `json:"subSessionMinutes"`
 	ProgressMinutes      int32   `json:"progressMinutes"`
 	WaitingMessages      int32   `json:"waitingMessages"`
 	SessionGapHours      int32   `json:"sessionGapHours"`
@@ -58,6 +62,10 @@ type RulesInput struct {
 	AnswerMinutes        *int32   `json:"answerMinutes,omitempty" check:"min=1,max=60"`
 	CollectorMinutes     *int32   `json:"collectorMinutes,omitempty" check:"min=1,max=120"`
 	HelperTokens         *int64   `json:"helperTokens,omitempty" check:"min=0,max=100000000" doc:"Tokens the collectors and the advisor may use for one question together. 0 turns them off."`
+	AnswerLookups        *int32   `json:"answerLookups,omitempty" check:"min=1,max=200" doc:"Lookups one answer may make. Research mode makes at least 40."`
+	SubSessionLookups    *int32   `json:"subSessionLookups,omitempty" check:"min=1,max=1000" doc:"Lookups one answer of a sub session or a collector may make."`
+	AnswerTokens         *int64   `json:"answerTokens,omitempty" check:"min=100000,max=100000000" doc:"Tokens one answer may use, not counting what the provider read from its cache."`
+	SubSessionMinutes    *int32   `json:"subSessionMinutes,omitempty" check:"min=1,max=240"`
 	ProgressMinutes      *int32   `json:"progressMinutes,omitempty" check:"min=0,max=60" doc:"0 posts no progress lines."`
 	WaitingMessages      *int32   `json:"waitingMessages,omitempty" check:"min=1,max=100"`
 	SessionGapHours      *int32   `json:"sessionGapHours,omitempty" check:"min=1,max=720"`
@@ -104,7 +112,8 @@ func (s Service) PlaceTurnedOff(ctx context.Context, surface string) (bool, erro
 func rulesOf(row queries.PilotRulesRow) Rules {
 	return Rules{Places: places(row.SurfacesOff), HighestMode: row.HighestMode, Memory: row.Memory, MemoryLimit: row.MemoryLimit,
 		SessionsAtOnce: row.SessionsAtOnce, SubSessions: row.SubSessions, AdvisorAtOnce: row.AdvisorAtOnce, AnswerMinutes: row.AnswerMinutes,
-		CollectorMinutes: row.CollectorMinutes, HelperTokens: row.HelperTokens, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
+		CollectorMinutes: row.CollectorMinutes, HelperTokens: row.HelperTokens, AnswerLookups: row.AnswerLookups, SubSessionLookups: row.SubSessionLookups,
+		AnswerTokens: row.AnswerTokens, SubSessionMinutes: row.SubSessionMinutes, ProgressMinutes: row.ProgressMinutes, WaitingMessages: row.WaitingMessages,
 		SessionGapHours: row.SessionGapHours, PostRetryMinutes: row.PostRetryMinutes, RestartResumeMinutes: row.RestartResumeMinutes,
 		CreateCardHours: row.CreateCardHours, CardHours: row.CardHours, CardRefreshMinutes: row.CardRefreshMinutes,
 		NearbyExchanges: row.NearbyExchanges, NearbyHours: row.NearbyHours}
@@ -142,7 +151,8 @@ func (s Handlers) SavePilotRules(c *gin.Context) {
 	}
 	err := s.Queries.SavePilotRules(ctx, queries.SavePilotRulesParams{SurfacesOff: off, HighestMode: input.HighestMode, Memory: input.Memory,
 		MemoryLimit: input.MemoryLimit, SessionsAtOnce: input.SessionsAtOnce, SubSessions: input.SubSessions, AdvisorAtOnce: input.AdvisorAtOnce,
-		AnswerMinutes: input.AnswerMinutes, CollectorMinutes: input.CollectorMinutes, HelperTokens: input.HelperTokens, ProgressMinutes: input.ProgressMinutes,
+		AnswerMinutes: input.AnswerMinutes, CollectorMinutes: input.CollectorMinutes, HelperTokens: input.HelperTokens, AnswerLookups: input.AnswerLookups,
+		SubSessionLookups: input.SubSessionLookups, AnswerTokens: input.AnswerTokens, SubSessionMinutes: input.SubSessionMinutes, ProgressMinutes: input.ProgressMinutes,
 		WaitingMessages: input.WaitingMessages, SessionGapHours: input.SessionGapHours, PostRetryMinutes: input.PostRetryMinutes,
 		RestartResumeMinutes: input.RestartResumeMinutes, CreateCardHours: input.CreateCardHours, CardHours: input.CardHours,
 		CardRefreshMinutes: input.CardRefreshMinutes, NearbyExchanges: input.NearbyExchanges, NearbyHours: input.NearbyHours})

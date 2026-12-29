@@ -235,10 +235,9 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	}
 	limits, err := s.Queries.SubSettings(ctx)
 	if err != nil {
-		log.Printf("Pilot's time limits could not be read: %v", err)
-		limits.AnswerMinutes = int32(AnswerTimeout / time.Minute)
+		log.Printf("Pilot's limits for sub sessions could not be read: %v", err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Duration(limits.AnswerMinutes)*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, s.answerTime(ctx, session.ParentID.Valid, false))
 	defer cancel()
 	go s.keepWorking(ctx, id, cancel)
 	if session.ParentID.Valid && limits.ProgressMinutes > 0 {

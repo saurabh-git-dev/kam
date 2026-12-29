@@ -107,6 +107,7 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	testEmptyAnswers(t, s, script, sent, ask, posted)
 	testCollect(t, s, script, sent, ask, posted)
 	testAdvisor(t, s, script, sent, ask, posted)
+	testBasics(t, s, script, sent, ask, posted)
 	// A sub session goes with its parent.
 	s.exec("DELETE FROM pilot_sessions WHERE id=$1", parent)
 	if n := s.number("SELECT count(*) FROM pilot_sessions WHERE surface='sub' AND title='Go through every open item of TST'"); n != 0 {

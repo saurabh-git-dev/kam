@@ -88,7 +88,7 @@ type commentReply struct {
 }
 
 func (r commentReply) write(ctx context.Context) {
-	ctx, cancel := context.WithTimeout(ctx, AnswerTimeout)
+	ctx, cancel := context.WithTimeout(ctx, r.s.answerTime(ctx, false, false))
 	defer cancel()
 	var public, private string
 	var request *int64

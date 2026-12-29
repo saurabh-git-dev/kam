@@ -440,9 +440,15 @@ erDiagram
 | nearby_exchanges | integer |  | 3 |
 | nearby_hours | integer |  | 24 |
 | helper_tokens | bigint |  | 2000000 |
+| answer_lookups | integer |  | 15 |
+| sub_session_lookups | integer |  | 150 |
+| answer_tokens | bigint |  | 4000000 |
+| sub_session_minutes | integer |  | 30 |
 
 - CHECK (((advisor_at_once >= 0) AND (advisor_at_once <= 20)))
+- CHECK (((answer_lookups >= 1) AND (answer_lookups <= 200)))
 - CHECK (((answer_minutes >= 1) AND (answer_minutes <= 60)))
+- CHECK (((answer_tokens >= 100000) AND (answer_tokens <= 100000000)))
 - CHECK (((archived_days >= 1) AND (archived_days <= 3650)))
 - CHECK (((card_hours >= 1) AND (card_hours <= 720)))
 - CHECK (((card_refresh_minutes >= 1) AND (card_refresh_minutes <= 1440)))
@@ -462,6 +468,8 @@ erDiagram
 - CHECK (((restart_resume_minutes >= 0) AND (restart_resume_minutes <= 60)))
 - CHECK (((session_gap_hours >= 1) AND (session_gap_hours <= 720)))
 - CHECK (((sessions_at_once >= 1) AND (sessions_at_once <= 100)))
+- CHECK (((sub_session_lookups >= 1) AND (sub_session_lookups <= 1000)))
+- CHECK (((sub_session_minutes >= 1) AND (sub_session_minutes <= 240)))
 - CHECK (((sub_sessions >= 0) AND (sub_sessions <= 20)))
 - CHECK (((waiting_messages >= 1) AND (waiting_messages <= 100)))
 - CHECK ((web_mode = ANY (ARRAY['off'::text, 'list'::text, 'any'::text])))

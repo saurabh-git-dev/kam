@@ -22,12 +22,8 @@ import (
 // A collector is a read-only sub session that gathers facts for the answer that sent it, which waits for it. It asks
 // the collector list, has a window of its own to fill, and the team's minutes for a collector.
 
-const (
-	// collectorLookups is how many lookups a collector may make.
-	collectorLookups = 30
-	// collectorRead is how much of its window a collector may fill with what it reads: nothing else shares it.
-	collectorRead = 0.7
-)
+// collectorRead is how much of its window a collector may fill with what it reads: nothing else shares it.
+const collectorRead = 0.7
 
 type collectors struct {
 	s      Service

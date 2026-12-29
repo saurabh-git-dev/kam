@@ -791,7 +791,7 @@ INSERT INTO pilot_messages(session_id,role,content,request_id,text,refers_sessio
 VALUES(sqlc.arg(session_id)::uuid,'reference','[]'::json,sqlc.narg(request_id)::bigint,sqlc.arg(text)::text,sqlc.arg(refers)::uuid,sqlc.arg(until)::bigint);
 
 -- name: SubSettings :one
-SELECT sub_sessions,advisor_at_once,answer_minutes,collector_minutes,progress_minutes FROM pilot_settings;
+SELECT sub_sessions,advisor_at_once,answer_minutes,collector_minutes,progress_minutes,sub_session_minutes FROM pilot_settings;
 
 -- name: BusySubSessions :one
 -- The person's sub sessions that answer or have a message waiting.
@@ -853,7 +853,9 @@ SELECT coalesce(a.surfaces_off,'{}')::text[] AS surfaces_off,coalesce(a.highest_
  coalesce(a.post_retry_minutes,5)::integer AS post_retry_minutes,coalesce(a.restart_resume_minutes,5)::integer AS restart_resume_minutes,
  coalesce(a.create_card_hours,6)::integer AS create_card_hours,coalesce(a.card_hours,24)::integer AS card_hours,
  coalesce(a.card_refresh_minutes,15)::integer AS card_refresh_minutes,coalesce(a.nearby_exchanges,3)::integer AS nearby_exchanges,
- coalesce(a.nearby_hours,24)::integer AS nearby_hours,coalesce(a.helper_tokens,2000000)::bigint AS helper_tokens
+ coalesce(a.nearby_hours,24)::integer AS nearby_hours,coalesce(a.helper_tokens,2000000)::bigint AS helper_tokens,
+ coalesce(a.answer_lookups,15)::integer AS answer_lookups,coalesce(a.sub_session_lookups,150)::integer AS sub_session_lookups,
+ coalesce(a.answer_tokens,4000000)::bigint AS answer_tokens,coalesce(a.sub_session_minutes,30)::integer AS sub_session_minutes
 FROM instance_settings i LEFT JOIN pilot_settings a ON true;
 
 -- name: SavePilotRules :exec
@@ -878,7 +880,11 @@ INSERT INTO pilot_settings(one) VALUES(true) ON CONFLICT(one) DO UPDATE SET
  card_refresh_minutes=coalesce(sqlc.narg(card_refresh_minutes)::integer,pilot_settings.card_refresh_minutes),
  nearby_exchanges=coalesce(sqlc.narg(nearby_exchanges)::integer,pilot_settings.nearby_exchanges),
  nearby_hours=coalesce(sqlc.narg(nearby_hours)::integer,pilot_settings.nearby_hours),
- helper_tokens=coalesce(sqlc.narg(helper_tokens)::bigint,pilot_settings.helper_tokens);
+ helper_tokens=coalesce(sqlc.narg(helper_tokens)::bigint,pilot_settings.helper_tokens),
+ answer_lookups=coalesce(sqlc.narg(answer_lookups)::integer,pilot_settings.answer_lookups),
+ sub_session_lookups=coalesce(sqlc.narg(sub_session_lookups)::integer,pilot_settings.sub_session_lookups),
+ answer_tokens=coalesce(sqlc.narg(answer_tokens)::bigint,pilot_settings.answer_tokens),
+ sub_session_minutes=coalesce(sqlc.narg(sub_session_minutes)::integer,pilot_settings.sub_session_minutes);
 
 -- name: MarkPrivateContext :exec
 -- The answer used what was said in a private place.
@@ -924,3 +930,11 @@ SELECT coalesce((SELECT sum(u.input_tokens+u.output_tokens) FROM pilot_requests 
    AND (r.session_id=q.session_id OR r.session_id IN (SELECT s.id FROM pilot_sessions s WHERE s.parent_id=q.session_id))),0)::bigint AS used,
  coalesce((SELECT a.helper_tokens FROM pilot_settings a),2000000)::bigint AS ceiling
 FROM pilot_requests q WHERE q.id=sqlc.arg(id)::bigint;
+
+-- name: AnswerBudgets :one
+-- What one answer may use, with the defaults before the team saved any: lookups for an answer and for a sub session,
+-- tokens, and minutes for an answer and for a sub session.
+SELECT coalesce(a.answer_lookups,15)::integer AS answer_lookups,coalesce(a.sub_session_lookups,150)::integer AS sub_session_lookups,
+ coalesce(a.answer_tokens,4000000)::bigint AS answer_tokens,coalesce(a.answer_minutes,10)::integer AS answer_minutes,
+ coalesce(a.sub_session_minutes,30)::integer AS sub_session_minutes
+FROM instance_settings i LEFT JOIN pilot_settings a ON true;

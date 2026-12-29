@@ -563,10 +563,7 @@ func (s Handlers) AskChat(c *gin.Context) {
 		a.History = append(a.History, assistant.WithFiles(question, files))
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
-	longest := AnswerTimeout
-	if research {
-		longest = ResearchTimeout
-	}
+	longest := s.Service.answerTime(ctx, false, research)
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
