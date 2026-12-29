@@ -19,6 +19,7 @@ import (
 	"kam/internal/core/host"
 	"kam/internal/core/imports"
 	"kam/internal/core/inbox"
+	"kam/internal/core/itemexternalchat"
 	"kam/internal/core/items"
 	"kam/internal/core/notifications"
 	"kam/internal/core/pilot"
@@ -39,6 +40,7 @@ type Core struct {
 	Host          host.Service
 	Imports       imports.Service
 	Items         items.Service
+	ExternalChat  itemexternalchat.Service
 	Notifications notifications.Service
 	Inbox         inbox.Service
 	OAuth         oauth.Service
@@ -60,6 +62,7 @@ func New(a *app.App) *Core {
 		Files:         files.NewService(a),
 		Imports:       imports.NewService(a),
 		Items:         items.NewService(a),
+		ExternalChat:  itemexternalchat.NewService(a),
 		Notifications: notifications.NewService(a),
 		Inbox:         inbox.NewService(a),
 		OAuth:         oauth.New(a),
@@ -74,7 +77,7 @@ func New(a *app.App) *Core {
 	c.Bots = bots.NewService(a, c.Pilot.Bot())
 	c.Board.Bots = c.Bots
 	c.Host = host.NewService(a)
-	c.Host.Files, c.Host.Reminders = c.Files, &c.Reminders
+	c.Host.Files, c.Host.Reminders, c.Host.ExternalChat = c.Files, &c.Reminders, c.ExternalChat
 	c.Chat = chat.NewService(a)
 	c.Chat.Pilot = c.Pilot
 	c.Items.Sync = c.Chat

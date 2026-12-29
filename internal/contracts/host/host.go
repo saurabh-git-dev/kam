@@ -17,6 +17,8 @@ type Services struct {
 	Files     Files
 	Reminders Reminders
 	Brand     Brand
+	// ItemExternalChat is for the providers of the chat point.
+	ItemExternalChat ItemExternalChat
 }
 
 // People is who the people of kam are and what they may do.

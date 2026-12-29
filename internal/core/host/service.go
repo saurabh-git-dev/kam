@@ -1,5 +1,5 @@
 // Package host is what core answers the host services of contracts/host, handed to every provider,
-// built on the services of items, files and reminders, with the rights of the person checked in SQL as for the web
+// built on the services of items, files, reminders and item external chat, with the rights of the person checked in SQL as for the web
 // app. It has no routes.
 package host
 
@@ -12,6 +12,7 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/files"
 	"kam/internal/core/host/queries"
+	"kam/internal/core/itemexternalchat"
 	"kam/internal/core/reminders"
 
 	"github.com/google/uuid"
@@ -22,18 +23,19 @@ type Service struct {
 	Queries *queries.Queries
 	Files   files.Service
 	// Reminders are the person's own, for the provider's buttons; services.New hands the one service.
-	Reminders *reminders.Service
+	Reminders    *reminders.Service
+	ExternalChat itemexternalchat.Service
 }
 
 func NewService(a *app.App) Service {
 	own := reminders.NewService(a)
-	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Reminders: &own}
+	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Reminders: &own, ExternalChat: itemexternalchat.NewService(a)}
 }
 
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c}
+	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c, ItemExternalChat: s.ExternalChat.For(kind)}
 }
 
 // hostCore answers every host service for the provider of kind.

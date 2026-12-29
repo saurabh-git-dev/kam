@@ -361,7 +361,7 @@ func TestProviderContracts(t *testing.T) {
 }
 
 // hostServices are the fields of host.Services, which every Plug hands.
-var hostServices = []string{"People", "Items", "Edits", "Files", "Reminders", "Brand"}
+var hostServices = []string{"People", "Items", "Edits", "Files", "Reminders", "Brand", "ItemExternalChat"}
 
 // hostGrants are the host services each provider may ask, by its folder. Every other provider asks none.
 var hostGrants = map[string][]string{
