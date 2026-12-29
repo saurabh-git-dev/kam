@@ -7,12 +7,14 @@ import { AppIcon } from "./components/Slack/AppIcon"
 import { AppName } from "./components/Slack/AppName"
 import { CreateStep } from "./components/Slack/CreateStep"
 import { InstallStep } from "./components/Slack/InstallStep"
+import { KeptWorkspace } from "./components/Slack/KeptWorkspace"
 import { useSlackChange } from "./hooks/useSlackChange"
 import { SlackAccountLink } from "./SlackPersonalAccount"
 import { Step, Steps, Summary, type Tone } from "../settings/SettingsParts"
 
 function state(slack: WorkspaceStatusAnswer): [Tone, string] {
     if (slack.connected) return ["ok", "The Slack app is installed in " + slack.teamName + "."]
+    if (slack.kept) return ["waiting", "Slack is disconnected. Its data is kept."]
     if (slack.appCreated) return ["waiting", "The Slack app is saved. Install it next."]
     return ["off", "Slack isn’t set up yet. It takes three steps."]
 }
@@ -35,6 +37,7 @@ export function SlackWorkspaceIntegration({ workspace }: { workspace: string }) 
         <div className="grid gap-4">
             <h2 className="text-lg font-semibold">Slack</h2>
             <Summary tone={tone} title={title} />
+            <KeptWorkspace slack={slack} workspace={workspace} />
             <Steps label="Set up Slack">
                 <CreateStep slack={slack} change={change} />
                 <InstallStep slack={slack} change={change} />

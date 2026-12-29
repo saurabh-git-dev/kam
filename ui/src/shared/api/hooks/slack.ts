@@ -63,6 +63,16 @@ export const verifyWorkspaceOptions = () =>
 export const disconnectWorkspaceOptions = () =>
     mutationOptions({ mutationFn: () => slackApi.disconnectWorkspace() })
 
+/** Removes the workspace kept while Slack is disconnected, with what was linked to it. */
+export const removeWorkspaceOptions = () =>
+    mutationOptions({ mutationFn: () => slackApi.removeWorkspace() })
+
+/** Answers an install of another workspace than the one kept: true replaces that one, false drops the install. */
+export const replaceWorkspaceOptions = () =>
+    mutationOptions({
+        mutationFn: (replace: boolean) => slackApi.replaceWorkspace({ body: { replace } }),
+    })
+
 export const configureSignInOptions = () =>
     mutationOptions({
         mutationFn: (body: ConfigureSignInInput) => slackApi.configureSignIn({ body }),

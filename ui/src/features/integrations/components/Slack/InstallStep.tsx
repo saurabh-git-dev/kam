@@ -17,6 +17,9 @@ import { productName } from "../../../../shared/lib/product"
 const installResults: Record<string, Note> = {
     done: { text: "The Slack app is installed. Each person links their own account in step 3." },
     cancelled: { text: "The install was cancelled in Slack. Nothing changed." },
+    replace: {
+        text: "The Slack app was installed in another workspace. Choose whether it replaces the one kept.",
+    },
     mismatch: {
         text: "Slack approved a different app or workspace. Try again and choose the workspace this app belongs to.",
         error: true,
@@ -63,7 +66,7 @@ function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: Sl
                     confirm(
                         {
                             title: "Disconnect Slack?",
-                            about: `The Slack app stops working, and everyone’s account links and the saved credentials are removed from ${productName}. The app stays in Slack until you delete it there.`,
+                            about: `The Slack app stops working until you connect it again. Linked threads and people’s linked accounts are kept; the saved credentials are removed from ${productName}, so you enter the app’s details again to connect. The app stays in Slack until you delete it there.`,
                             action: "Disconnect",
                             danger: true,
                         },
