@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -22,8 +21,7 @@ import (
 )
 
 // Slack files are attached only when someone saves the message they belong to. Slack waits three seconds for an
-// answer, so the click stores the file IDs (core does, for now) and the job of core's file work fetches the files
-// afterwards, with FetchFile.
+// answer, so the click stores the file IDs and Slack's file job fetches the files afterwards.
 const slackFileAttempts = 5
 
 // slackFileProblem is a reason that trying again will not fix. The person who asked gets to read it.
@@ -33,10 +31,6 @@ type slackFileProblem struct {
 }
 
 func (p slackFileProblem) Error() string { return p.message }
-
-func fetchFile(p *provider.Plug) func(context.Context) (bool, error) {
-	return Bind(p).FetchFile
-}
 
 func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	job, err := h.store.LeaseSlackFile(ctx)
