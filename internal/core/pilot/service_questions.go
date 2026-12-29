@@ -266,6 +266,12 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		answer.Text, answer.Failed, answer.Held = WhyNoAnswer(err, session.Surface), true, true
 		answer.Actions, answer.Choices = nil, nil
 		ending := endingOf(err)
+		// A sub session that ran out of time or failed hands its parent what it noted on the way.
+		if session.ParentID.Valid {
+			if notes, err := s.Queries.SessionNotes(late, id); err == nil && len(notes) > 0 {
+				answer.Text += "\n\n" + NotesAnswer(notes)
+			}
+		}
 		if request != 0 {
 			if err := s.Queries.FailRequest(late, queries.FailRequestParams{ID: request, Failure: answer.Text}); err != nil {
 				log.Print("Why an answer failed could not be kept")

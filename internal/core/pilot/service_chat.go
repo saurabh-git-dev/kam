@@ -171,7 +171,13 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			// After lookups only, no words say nothing: the model is asked once more for what it found.
 			if found := cmp.Or(strings.TrimSpace(text.said), question); found == "" && assistant.OnlyLooked(a.Calls) {
 				if reasked {
-					return "", ErrEmpty
+					// What it noted on the way is what it found.
+					notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
+					if err != nil || len(notes) == 0 {
+						return "", cmp.Or(err, ErrEmpty)
+					}
+					a.Final = NotesAnswer(notes)
+					return "", nil
 				}
 				reasked = true
 				n := len(a.History) - 1
@@ -322,7 +328,12 @@ func (a *Answer) compact(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	a.Emit(ChatStep{Step: assistant.Step{ID: "compact", Text: "Summarised the chat so far"}})
-	a.History = append(assistant.FromSummary(summary), a.History[len(a.History)-kept:]...)
+	notes, err := a.Service.Queries.SessionNotes(ctx, a.Chat)
+	if err != nil {
+		return false, err
+	}
+	// The notes stay, whatever the summary kept of them.
+	a.History = append(assistant.WithNotes(assistant.FromSummary(summary), notes), a.History[len(a.History)-kept:]...)
 	return true, nil
 }
 
@@ -446,7 +457,20 @@ func (s Service) ChatHistory(ctx context.Context, chat, person uuid.UUID, retry,
 		rows, drop = rows[:n], rows[n].ID
 	}
 	history, last = historyOf(rows)
+	if slices.ContainsFunc(rows, func(row queries.AIMessagesRow) bool { return row.Role == "summary" }) {
+		// The notes stay, whatever the summary kept of them.
+		notes, err := s.Queries.SessionNotes(ctx, chat)
+		if err != nil {
+			return nil, "", 0, err
+		}
+		history = assistant.WithNotes(history, notes)
+	}
 	return history, last, drop, nil
+}
+
+// NotesAnswer is the answer of a session that ended without one: the notes it kept on the way.
+func NotesAnswer(notes []string) string {
+	return "No answer was written. The notes kept on the way:\n\n" + assistant.NoteList(notes)
 }
 
 // historyOf is what a model reads of these messages: from the latest summary on, which stands for those before it.

@@ -1250,7 +1250,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "check_sub_session",
-      "description": "See whether a sub session of this conversation still works, and what it answered last."
+      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last."
     },
     {
       "input_schema": {
@@ -1365,6 +1365,30 @@ Content-Type: application/json
       },
       "name": "forget_memory",
       "description": "Forget something you remember, only when the person asks you to."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "text": {
+            "description": "The finding and where it comes from, up to 2000 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "save_note",
+      "description": "Keep a working note in this session: one finding with its source (work item key, file and line, page), the moment you have it, so that it is not lost when the conversation is shortened or the answer ends early. Notes are this session's, not the person's memories."
+    },
+    {
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_notes",
+      "description": "Read the working notes of this session."
     },
     {
       "input_schema": {
@@ -2663,7 +2687,7 @@ Content-Type: application/json
         "type": "object"
       },
       "name": "check_sub_session",
-      "description": "See whether a sub session of this conversation still works, and what it answered last."
+      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last."
     },
     {
       "input_schema": {
@@ -2778,6 +2802,30 @@ Content-Type: application/json
       },
       "name": "forget_memory",
       "description": "Forget something you remember, only when the person asks you to."
+    },
+    {
+      "input_schema": {
+        "properties": {
+          "text": {
+            "description": "The finding and where it comes from, up to 2000 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "save_note",
+      "description": "Keep a working note in this session: one finding with its source (work item key, file and line, page), the moment you have it, so that it is not lost when the conversation is shortened or the answer ends early. Notes are this session's, not the person's memories."
+    },
+    {
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_notes",
+      "description": "Read the working notes of this session."
     }
   ],
   "stream": true

@@ -140,4 +140,22 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 	}
 	numbers := s.call("owner", "GET", "/integrations/ai/numbers?days=7", "", 200)
 	s.check(numbers, true, `{"topic":"answer","name":"empty","count":1}`)
+
+	// A session keeps notes; an answer that ends empty has them as its result, and the model reads them back.
+	script(scripted("tool_use", look, block{"tool", "save_note", `{"text":"TST-1 is late, from get_item"}`}), scripted("end_turn"), scripted("end_turn"))
+	ask("is TST-1 late?")
+	post = posted()
+	if post.Answer.Failed || !strings.Contains(post.Answer.Text, "notes kept on the way:\n\n- TST-1 is late, from get_item") {
+		t.Fatalf("the notes should be the answer: %+v", post.Answer)
+	}
+	if n := s.number("SELECT count(*) FROM pilot_messages WHERE session_id=$1 AND role='note'", post.Session); n != 1 {
+		t.Fatalf("%d notes", n)
+	}
+	script(scripted("tool_use", block{"tool", "list_notes", `{}`}), scripted("end_turn", block{"text", "Late.", ""}))
+	ask("what did you note?")
+	posted()
+	if all := sent(); !strings.Contains(all[len(all)-1], "- TST-1 is late, from get_item") || strings.Contains(all[len(all)-2], `"role":"note"`) {
+		t.Fatal("the notes were not read back, or went to the model as a message")
+	}
+	s.check(s.call("member", "GET", "/ai/chats/"+post.Session.String(), "", 200), false, `"role":"note"`)
 }

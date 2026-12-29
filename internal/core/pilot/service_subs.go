@@ -100,6 +100,13 @@ func (x subSessions) Check(ctx context.Context, session uuid.UUID) (string, erro
 	if sub.Working || sub.Waiting {
 		state = "It still works."
 	}
+	notes, err := x.s.Queries.SessionNotes(ctx, session)
+	if err != nil {
+		return "", err
+	}
+	if len(notes) > 0 {
+		state += " Its notes so far:\n" + assistant.NoteList(notes) + "\n"
+	}
 	if sub.Answer == "" {
 		return state + " It has not answered yet.", nil
 	}

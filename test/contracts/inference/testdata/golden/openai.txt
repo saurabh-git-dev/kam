@@ -1239,7 +1239,7 @@ Content-Type: application/json
       "type": "function"
     },
     {
-      "description": "See whether a sub session of this conversation still works, and what it answered last.",
+      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last.",
       "name": "check_sub_session",
       "parameters": {
         "properties": {
@@ -1377,6 +1377,35 @@ Content-Type: application/json
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Keep a working note in this session: one finding with its source (work item key, file and line, page), the moment you have it, so that it is not lost when the conversation is shortened or the answer ends early. Notes are this session's, not the person's memories.",
+      "name": "save_note",
+      "parameters": {
+        "properties": {
+          "text": {
+            "description": "The finding and where it comes from, up to 2000 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the working notes of this session.",
+      "name": "list_notes",
+      "parameters": {
+        "properties": {},
+        "required": [],
         "type": "object"
       },
       "strict": false,
@@ -2637,7 +2666,7 @@ Content-Type: application/json
       "type": "function"
     },
     {
-      "description": "See whether a sub session of this conversation still works, and what it answered last.",
+      "description": "See whether a sub session of this conversation still works, its notes so far and what it answered last.",
       "name": "check_sub_session",
       "parameters": {
         "properties": {
@@ -2775,6 +2804,35 @@ Content-Type: application/json
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Keep a working note in this session: one finding with its source (work item key, file and line, page), the moment you have it, so that it is not lost when the conversation is shortened or the answer ends early. Notes are this session's, not the person's memories.",
+      "name": "save_note",
+      "parameters": {
+        "properties": {
+          "text": {
+            "description": "The finding and where it comes from, up to 2000 characters",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Read the working notes of this session.",
+      "name": "list_notes",
+      "parameters": {
+        "properties": {},
+        "required": [],
         "type": "object"
       },
       "strict": false,

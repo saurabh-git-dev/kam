@@ -27,7 +27,7 @@ var subTools = []Tool{
 		Properties: map[string]any{"task": text("What the sub session should find out or do, complete in itself: it does not read this conversation"),
 			"reasoning": flag("The work needs to think hard, such as weighing many findings")},
 		Required: []string{"task"}, run: openSub},
-	{Name: "check_sub_session", Description: "See whether a sub session of this conversation still works, and what it answered last.",
+	{Name: "check_sub_session", Description: "See whether a sub session of this conversation still works, its notes so far and what it answered last.",
 		Properties: map[string]any{"session": text("The sub session ID from open_sub_session")}, Required: []string{"session"}, run: checkSub},
 	{Name: "tell_sub_session", Description: "Send a sub session of this conversation an instruction from the person, which it takes after what it is doing.",
 		Properties: map[string]any{"session": text("The sub session ID from open_sub_session"), "text": text("The instruction")}, Required: []string{"session", "text"}, run: tellSub},

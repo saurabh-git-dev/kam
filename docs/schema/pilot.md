@@ -241,7 +241,6 @@ erDiagram
 | refers_until_id | bigint | yes |  |
 
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
-- CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text, 'summary'::text, 'reference'::text])))
 - FOREIGN KEY (refers_session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE CASCADE

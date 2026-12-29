@@ -299,7 +299,7 @@ DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(ac
 -- name: AIMessages :many
 SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note
 FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
-WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
+WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.role<>'note'
 -- A summary comes right after the last message it stands for, also when it was written later, during an answer.
 ORDER BY coalesce(m.covers_id,m.id),m.id;
 
@@ -859,3 +859,12 @@ WHERE r.id=sqlc.arg(id)::bigint AND r.session_id=sqlc.arg(session_id)::uuid AND 
 -- name: StillWaiting :one
 -- Whether a message still waits for an answer.
 SELECT EXISTS(SELECT 1 FROM pilot_messages WHERE id=sqlc.arg(id)::bigint AND state='waiting')::boolean;
+
+-- name: AddNote :execrows
+-- A working note of a session, up to the most it keeps.
+INSERT INTO pilot_messages(session_id,role,content,text)
+SELECT sqlc.arg(session_id)::uuid,'note',sqlc.arg(content)::json,sqlc.arg(text)::text
+WHERE (SELECT count(*) FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND role='note')<sqlc.arg(max)::integer;
+
+-- name: SessionNotes :many
+SELECT text FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid AND role='note' ORDER BY id;

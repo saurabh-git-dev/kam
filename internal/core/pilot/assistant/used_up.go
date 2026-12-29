@@ -39,7 +39,8 @@ func withText(message Message, text string) Message {
 // readOnly are the tools that only read, whatever they are given.
 var readOnly = func() []string {
 	var names []string
-	for _, tool := range slices.Concat(lookups, []Tool{listComments, getComment, listActivities, listReminders, listInbox, worldTime}, sourceTools, sessionTools) {
+	// Notes are the session's own working state.
+	for _, tool := range slices.Concat(lookups, []Tool{listComments, getComment, listActivities, listReminders, listInbox, worldTime}, sourceTools, sessionTools, noteTools) {
 		names = append(names, tool.Name)
 	}
 	return append(names, "search_memories", "check_sub_session")
