@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { NumbersAnswer } from "@kam/api"
+import type { PilotUsageAnswer } from "@kam/api"
 import { pilotApi } from "../../shared/api/hooks/pilot"
 import { renderPage } from "../integrations/components/testing"
-import { PilotNumbers } from "./PilotNumbers"
+import { PilotUsage } from "./PilotUsage"
 
 const numbers = {
     by: [
@@ -77,7 +77,7 @@ const numbers = {
     ],
     notes: [],
     ratings: [],
-} as NumbersAnswer
+} as PilotUsageAnswer
 
 // The shared picker does not open in the test browser; a plain list stands in for it.
 vi.mock("./components/PilotSettings/Picker", () => ({
@@ -109,9 +109,9 @@ afterEach(() => vi.restoreAllMocks())
 
 describe("Pilot's numbers", () => {
     it("shows the totals first, and what people wanted from Slack", async () => {
-        vi.spyOn(pilotApi, "numbers").mockResolvedValue(numbers)
-        vi.spyOn(pilotApi, "numbersByPerson").mockResolvedValue({ items: [], next: "" })
-        renderPage(<PilotNumbers />)
+        vi.spyOn(pilotApi, "pilotUsage").mockResolvedValue(numbers)
+        vi.spyOn(pilotApi, "pilotUsageByPerson").mockResolvedValue({ items: [], next: "" })
+        renderPage(<PilotUsage />)
         await screen.findByText("By model")
         const tile = screen.getAllByText("Tokens").find((one) => one.tagName === "DT")!
         expect(within(tile.parentElement!).getByText("2.5M")).toBeTruthy()
@@ -126,8 +126,8 @@ describe("Pilot's numbers", () => {
     })
 
     it("counts how sessions went, by place, model list, ending and action", async () => {
-        vi.spyOn(pilotApi, "numbers").mockResolvedValue(numbers)
-        renderPage(<PilotNumbers />)
+        vi.spyOn(pilotApi, "pilotUsage").mockResolvedValue(numbers)
+        renderPage(<PilotUsage />)
         const table = (await screen.findByText("By place")).closest("table")!
         expect(within(table).getByText("Slack")).toBeTruthy()
         expect(screen.getByText("Advisor models")).toBeTruthy()
@@ -136,9 +136,9 @@ describe("Pilot's numbers", () => {
     })
 
     it("asks again with each filter that is chosen", async () => {
-        const asked = vi.spyOn(pilotApi, "numbers").mockResolvedValue(numbers)
-        vi.spyOn(pilotApi, "numbersByPerson").mockResolvedValue({ items: [], next: "" })
-        renderPage(<PilotNumbers />)
+        const asked = vi.spyOn(pilotApi, "pilotUsage").mockResolvedValue(numbers)
+        vi.spyOn(pilotApi, "pilotUsageByPerson").mockResolvedValue({ items: [], next: "" })
+        renderPage(<PilotUsage />)
         await screen.findByText("By model")
         await choose("Model", "claude-opus-5-5")
         await waitFor(() =>

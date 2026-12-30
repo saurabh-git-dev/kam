@@ -45,7 +45,7 @@ func TestNoEmails(t *testing.T) {
 	}
 	for _, who := range []*harness.Client{people.Member, people.Viewer} {
 		t.Run(who.Name+" gets no emails", func(t *testing.T) {
-			for _, path := range []string{project + "/board", item, item + "/comments", item + "/activities", "/api/v1/wiki", "/api/v1/pilot/people"} {
+			for _, path := range []string{project + "/board", item, item + "/comments", item + "/activities", "/api/v1/wiki", "/api/v1/pilot/mentionable-people"} {
 				noEmail(t, who, path)
 			}
 		})

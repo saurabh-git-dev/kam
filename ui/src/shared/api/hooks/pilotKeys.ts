@@ -23,7 +23,7 @@ export const pilotKeys = {
     actions: (workspace: string, session: string) => ["pilot-actions", workspace, session] as const,
     repositories: (projects: string[] | null) =>
         ["pilot-repositories", ...(projects ?? ["*"])] as const,
-    people: (workspace: string) => ["pilot-people", workspace] as const,
+    mentionablePeople: (workspace: string) => ["pilot-mentionable-people", workspace] as const,
     itemSummary: (workspace: string, project: string, item: string) =>
         ["pilot-summary", workspace, project, item] as const,
     projectSummary: (workspace: string, project: string) =>

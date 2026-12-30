@@ -265,7 +265,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 
 	// What the question points to with # and @ goes along with it. It opens nothing, and the list has no strangers.
-	list := call("member", "GET", "/pilot/people", "", 200)
+	list := call("member", "GET", "/pilot/mentionable-people", "", 200)
 	check(list, true, `"name":"Jordan"`)
 	replies = []string{scripted("end_turn", block{"text", "Found.", ""})}
 	point := start("member", `{}`)
@@ -823,24 +823,24 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		if got := view.Messages[1].Rating; got == nil || got.Good || got.Reason != "missing" || view.Messages[3].Rating == nil || !view.Messages[3].Rating.Good || view.Messages[3].Rating.Reason != "" {
 			t.Fatalf("unexpected ratings: %+v", view.Messages)
 		}
-		call("member", "GET", "/pilot/settings/numbers", "", 403)
-		numbers := call("owner", "GET", "/pilot/settings/numbers", "", 200)
+		call("member", "GET", "/pilot/settings/usage", "", 403)
+		numbers := call("owner", "GET", "/pilot/settings/usage", "", 200)
 		check(numbers, true, `{"good":false,"reason":"missing","count":1}`, `{"good":true,"reason":"","count":1}`, "The date.",
 			`"kind":"surface","name":"chat"`, `"kind":"mode","name":"normal"`, `"kind":"model","name":"claude-opus-5-5"`, `"priced":`)
 		check(numbers, false, "hunter2", "Jordan", "member@example.test")
 		// The use of each person has names, for those who manage AI only, and nothing of what was asked.
-		call("member", "GET", "/pilot/settings/numbers/people", "", 403)
-		call("owner", "GET", "/pilot/settings/numbers/people?days=0", "", 400)
-		people := call("owner", "GET", "/pilot/settings/numbers/people?days=7", "", 200)
+		call("member", "GET", "/pilot/settings/usage/people", "", 403)
+		call("owner", "GET", "/pilot/settings/usage/people?days=0", "", 400)
+		people := call("owner", "GET", "/pilot/settings/usage/people?days=7", "", 200)
 		check(people, true, `"name":"Jordan","requests":`)
 		check(people, false, "member@example.test", "One", "Done.")
 		// Each filter narrows the requests; one that matches nothing leaves none.
-		check(call("owner", "GET", "/pilot/settings/numbers?surface=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
+		check(call("owner", "GET", "/pilot/settings/usage?surface=chat&model=claude-opus-5-5&kind=answer&mode=normal", "", 200), true,
 			`"kind":"surface","name":"chat"`, `"kind":"kind","name":"answer"`, `"kind":"mode","name":"normal"`)
-		check(call("owner", "GET", "/pilot/settings/numbers?mode=research&kind=compact", "", 200), false, `"kind":"surface"`)
-		check(call("owner", "GET", "/pilot/settings/numbers?model=none", "", 200), false, `"kind":"surface"`)
-		check(call("owner", "GET", "/pilot/settings/numbers/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
-		call("owner", "GET", "/pilot/settings/numbers?person=nobody", "", 400)
+		check(call("owner", "GET", "/pilot/settings/usage?mode=research&kind=compact", "", 200), false, `"kind":"surface"`)
+		check(call("owner", "GET", "/pilot/settings/usage?model=none", "", 200), false, `"kind":"surface"`)
+		check(call("owner", "GET", "/pilot/settings/usage/people?person="+owner.String(), "", 200), false, `"name":"Jordan"`)
+		call("owner", "GET", "/pilot/settings/usage?person=nobody", "", 400)
 
 		// The AI service's own usage knows calls, accounts and models, and nothing of who asked or why.
 		call("member", "GET", "/integrations/ai/usage", "", 403)

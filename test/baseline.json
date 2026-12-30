@@ -272,7 +272,7 @@
     "medianMs": 3.093,
     "slowestMs": 3.876
   },
-  "GET /api/v1/pilot/people": {
+  "GET /api/v1/pilot/mentionable-people": {
     "requests": 2,
     "queriesMedian": 2,
     "queriesMost": 2,

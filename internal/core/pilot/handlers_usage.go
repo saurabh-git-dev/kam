@@ -14,7 +14,7 @@ import (
 
 // What Pilot is used for and how well it works, for people who manage AI. The counts hold no names and no questions.
 
-func (s Handlers) Numbers(c *gin.Context) {
+func (s Handlers) PilotUsage(c *gin.Context) {
 	filter, ok := usageFilter(c)
 	if !ok {
 		return
@@ -59,7 +59,7 @@ func (s Handlers) Numbers(c *gin.Context) {
 	for i, row := range counts {
 		shown[i] = PilotCount(row)
 	}
-	c.JSON(200, NumbersAnswer{Daily: daily, By: groups, Counts: shown, Sessions: sessionCounts(sessions), Ratings: ratings, Notes: notes})
+	c.JSON(200, PilotUsageAnswer{Daily: daily, By: groups, Counts: shown, Sessions: sessionCounts(sessions), Ratings: ratings, Notes: notes})
 }
 
 // sessionCounts names each place by its label, adding up the surfaces that share one, and leaves out what is none.
@@ -83,7 +83,7 @@ func sessionCounts(rows []queries.SessionCountsRow) []PilotCount {
 
 // The use of each person, kept apart from the numbers above so that those stay without names. It shows no more than the
 // usage per person on the settings page does.
-func (s Handlers) NumbersByPerson(c *gin.Context) {
+func (s Handlers) PilotUsageByPerson(c *gin.Context) {
 	filter, ok := usageFilter(c)
 	if !ok {
 		return
@@ -133,7 +133,7 @@ type PilotCount struct {
 	Count int64  `json:"count"`
 }
 
-type NumbersAnswer struct {
+type PilotUsageAnswer struct {
 	Daily  []queries.RequestsByDayRow `json:"daily"`
 	By     []RequestsBy               `json:"by"`
 	Counts []PilotCount               `json:"counts"`

@@ -131,8 +131,8 @@ func (s Handlers) sessionScope(c *gin.Context, keys []string) ([]uuid.UUID, erro
 	return scope, nil
 }
 
-// People lists who a question can point to: those this person already sees in projects and the wiki.
-func (s Handlers) People(c *gin.Context) {
+// MentionablePeople lists who a question can point to: those this person already sees in projects and the wiki.
+func (s Handlers) MentionablePeople(c *gin.Context) {
 	person := base.Me(c)
 	people, err := s.Queries.People(c.Request.Context(), person.ID)
 	if err != nil {

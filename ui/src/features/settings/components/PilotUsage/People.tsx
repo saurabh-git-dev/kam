@@ -1,8 +1,8 @@
-import type { RequestsByPersonRow, NumbersRequest } from "@kam/api"
+import type { RequestsByPersonRow, PilotUsageRequest } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
-import { numbersByPersonOptions } from "../../../../shared/api/hooks/pilot"
+import { pilotUsageByPersonOptions } from "../../../../shared/api/hooks/pilot"
 import { Popup } from "../../SettingsParts"
 import { Groups } from "./Tables"
 
@@ -10,9 +10,9 @@ type Person = RequestsByPersonRow
 
 const fewPeople = 5
 
-export function People({ filter }: { filter: NumbersRequest }) {
+export function People({ filter }: { filter: PilotUsageRequest }) {
     const [open, setOpen] = useState<Person[] | null>(null)
-    const list = useQuery(numbersByPersonOptions(filter))
+    const list = useQuery(pilotUsageByPersonOptions(filter))
     if (list.error)
         return <p role="alert">The use by person could not be loaded. {list.error.message}</p>
     const people = list.data ?? []

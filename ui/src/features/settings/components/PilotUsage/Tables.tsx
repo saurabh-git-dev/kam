@@ -42,7 +42,7 @@ export const groupName = (kind: Group["kind"], name: string) =>
     (kind !== "person" && groupNames[kind]?.[name]) || name
 
 /** What people asked Pilot for in Slack. */
-export const names: Record<string, string> = {
+export const slackRequestNames: Record<string, string> = {
     help: "Asked for help",
     secret: "Contained a password",
     show: "Show a work item",

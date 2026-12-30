@@ -246,7 +246,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | --- | --- | --- | --- |
 | GET `/api/pilot/client.json` | `internal/core/pilot/handlers_connections.go` `DescribeKam` |  | 200 outside.ClientDocument |
 | GET `/api/v1/pilot` | `internal/core/pilot/handlers_settings.go` `Status` |  | 200 pilot.StatusAnswer |
-| GET `/api/v1/pilot/people` | `internal/core/pilot/handlers_sessions.go` `People` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
+| GET `/api/v1/pilot/mentionable-people` | `internal/core/pilot/handlers_sessions.go` `MentionablePeople` |  | 200 base.Page[core/pilot/queries.PeopleRow] |
 | GET `/api/v1/pilot/sessions` | `internal/core/pilot/handlers_sessions.go` `ListSessions` | pilot.ListSessionsQuery | 200 base.Page[core/pilot.SessionRow] |
 | GET `/api/v1/pilot/session-status` | `internal/core/pilot/handlers_sessions.go` `SessionStatus` |  | 200 pilot.SessionStatusAnswer |
 | GET `/api/v1/pilot/session-filters` | `internal/core/pilot/handlers_sessions.go` `SessionFilters` |  | 200 pilot.SessionFiltersAnswer |
@@ -279,8 +279,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/pilot/settings/rules` | `internal/core/pilot/handlers_rules.go` `SavePilotRules` | pilot.RulesInput | 204 |
 | GET `/api/v1/pilot/settings/instructions` | `internal/core/pilot/handlers_instructions.go` `Instructions` |  | 200 pilot.InstructionsAnswer |
 | POST `/api/v1/pilot/settings/instructions` | `internal/core/pilot/handlers_instructions.go` `SaveInstructions` | pilot.SaveInstructionsInput | 204 |
-| GET `/api/v1/pilot/settings/numbers` | `internal/core/pilot/handlers_numbers.go` `Numbers` | pilot.UsageFilter | 200 pilot.NumbersAnswer |
-| GET `/api/v1/pilot/settings/numbers/people` | `internal/core/pilot/handlers_numbers.go` `NumbersByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.RequestsByPersonRow] |
+| GET `/api/v1/pilot/settings/usage` | `internal/core/pilot/handlers_usage.go` `PilotUsage` | pilot.UsageFilter | 200 pilot.PilotUsageAnswer |
+| GET `/api/v1/pilot/settings/usage/people` | `internal/core/pilot/handlers_usage.go` `PilotUsageByPerson` | pilot.UsageFilter | 200 base.Page[core/pilot/queries.RequestsByPersonRow] |
 | GET `/api/v1/pilot/settings/task-models` | `internal/core/pilot/handlers_tasks.go` `TaskModels` |  | 200 pilot.TaskModelsAnswer |
 | POST `/api/v1/pilot/settings/task-models/:task` | `internal/core/pilot/handlers_tasks.go` `SaveTaskModels` | pilot.SaveTaskModelsInput | 204 |
 | GET `/api/v1/pilot/connections` | `internal/core/pilot/handlers_connections.go` `OwnConnections` |  | 200 base.Page[core/pilot.OwnConnection] |

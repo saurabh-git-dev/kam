@@ -103,7 +103,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	if s.number("SELECT count(*) FROM pilot_messages WHERE state='held' AND text LIKE '%something odd'") != 1 {
 		t.Fatal("the question was not held")
 	}
-	numbers := s.call("owner", "GET", "/pilot/settings/numbers", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/usage", "", 200)
 	s.check(numbers, true, `"kind":"surface","name":"slack"`, `"topic":"suggestion","name":"made"`)
-	s.call("member", "GET", "/pilot/settings/numbers", "", 403)
+	s.call("member", "GET", "/pilot/settings/usage", "", 403)
 }

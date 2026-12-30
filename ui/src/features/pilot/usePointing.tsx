@@ -5,7 +5,7 @@ import { BookOpen, UserRound } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useFoundItems } from "../../shared/editor/ItemReferences"
 import { currentWorkspace } from "../../shared/lib/batch"
-import { peopleOptions } from "../../shared/api/hooks/pilot"
+import { mentionablePeopleOptions } from "../../shared/api/hooks/pilot"
 import { wikiIndexOptions } from "../../shared/api/hooks/wiki"
 
 export type Source = { kind: "item" | "page" | "person"; id: string; name: string }
@@ -34,7 +34,7 @@ export function usePointing(value: string, change: (text: string) => void) {
         staleTime: 30_000,
     })
     const people = useQuery({
-        ...peopleOptions(workspace),
+        ...mentionablePeopleOptions(workspace),
         enabled: asked?.sign === "@",
         staleTime: 60_000,
     })

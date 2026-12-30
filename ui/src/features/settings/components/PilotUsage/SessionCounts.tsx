@@ -18,7 +18,7 @@ const names: Record<string, string> = {
 }
 
 /** How Pilot's sessions went, in counts only: where they were, the lookups, how answers ended and what was done. */
-export function SessionNumbers({ counts }: { counts: PilotCount[] }) {
+export function SessionCounts({ counts }: { counts: PilotCount[] }) {
     const of = (topic: string) =>
         counts
             .filter((one) => one.topic === topic)

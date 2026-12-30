@@ -1,4 +1,4 @@
-import type { NumbersAnswer } from "@kam/api"
+import type { PilotUsageAnswer } from "@kam/api"
 import { fullText } from "../../../../shared/lib/dates"
 import { Counts, share, Tiles } from "./Tables"
 
@@ -10,7 +10,7 @@ const reasons: Record<string, string> = {
     "": "No reason given",
 }
 
-export function Ratings({ ratings, notes }: Pick<NumbersAnswer, "ratings" | "notes">) {
+export function Ratings({ ratings, notes }: Pick<PilotUsageAnswer, "ratings" | "notes">) {
     const sum = (good: boolean) =>
         ratings.filter((one) => one.good === good).reduce((all, one) => all + one.count, 0)
     const good = sum(true)

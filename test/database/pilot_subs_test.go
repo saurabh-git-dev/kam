@@ -94,10 +94,10 @@ func testPilotSubs(t *testing.T, s suggestionTest, script func(...string), sent 
 	s.call("member", "POST", "/pilot/sessions/"+sub+"/again", "", 409)
 	s.call("member", "POST", "/pilot/sessions/"+parent.String()+"/again", "", 409)
 	// Admins see how sessions went, in counts only.
-	numbers := s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/usage?days=7", "", 200)
 	s.check(numbers, true, `{"topic":"session","name":"sub sessions","count":1}`, `{"topic":"place","name":"Sub place","count":1}`, `"topic":"lookup","name":"main"`)
 	s.check(numbers, false, "Go through every open item")
-	s.call("member", "GET", "/pilot/settings/numbers?days=7", "", 403)
+	s.call("member", "GET", "/pilot/settings/usage?days=7", "", 403)
 
 	testPersonSubs(t, s, script, sent, askAt, posted, parent)
 
@@ -166,7 +166,7 @@ func testEmptyAnswers(t *testing.T, s suggestionTest, script func(...string), se
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE session_id=$1 AND status='failed'", post.Session); n != 1 {
 		t.Fatalf("%d failed requests", n)
 	}
-	numbers := s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200)
+	numbers := s.call("owner", "GET", "/pilot/settings/usage?days=7", "", 200)
 	s.check(numbers, true, `{"topic":"answer","name":"empty","count":1}`)
 
 	// A session keeps notes; an answer that ends empty has them as its result, and the model reads them back.
@@ -324,7 +324,7 @@ func testAdvisor(t *testing.T, s suggestionTest, script func(...string), sent fu
 	if n := s.number("SELECT count(*) FROM pilot_requests WHERE question_kind='planning' AND model_list='main'"); n != 1 {
 		t.Fatalf("%d questions kept as planning", n)
 	}
-	s.check(s.call("owner", "GET", "/pilot/settings/numbers?days=7", "", 200), true, `"kind":"question","name":"planning","requests":1`, `"kind":"role","name":"advisor","requests":1`)
+	s.check(s.call("owner", "GET", "/pilot/settings/usage?days=7", "", 200), true, `"kind":"question","name":"planning","requests":1`, `"kind":"role","name":"advisor","requests":1`)
 	// Once the helpers of a question used the tokens it may take, none is asked any more.
 	s.exec("UPDATE pilot_settings SET helper_tokens=0")
 	script(scripted("tool_use", advise), scripted("end_turn", block{"text", "Myself.", ""}))

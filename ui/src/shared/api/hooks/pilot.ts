@@ -136,10 +136,10 @@ export const repositoriesOptions = (projects: string[] | null) =>
             ),
     })
 
-export const peopleOptions = (workspace: string) =>
+export const mentionablePeopleOptions = (workspace: string) =>
     queryOptions({
-        queryKey: pilotKeys.people(workspace),
-        queryFn: async ({ signal }) => (await pilotApi.people({ signal })).items,
+        queryKey: pilotKeys.mentionablePeople(workspace),
+        queryFn: async ({ signal }) => (await pilotApi.mentionablePeople({ signal })).items,
     })
 
 export const setProjectPilotOptions = (key: string) =>
@@ -148,11 +148,11 @@ export const setProjectPilotOptions = (key: string) =>
             pilotApi.setProjectSettings({ key, body }, slow()),
     })
 
-// Pilot's settings: the workspace's settings, instructions, numbers, the models of its tasks and other services (the settings
+// Pilot's settings: the workspace's settings, instructions, usage, the models of its tasks and other services (the settings
 // pages). Their keys stay those that the pages invalidate: ["pilot-settings", ...] and ["connections", ...].
 import type {
     AllowConnectionToolInput,
-    NumbersRequest,
+    PilotUsageRequest,
     ConnectionInput,
     SetConnectionToolRolesInput,
     SaveSettingsInput,
@@ -165,9 +165,9 @@ export const pilotSettingsKeys = {
     all: ["pilot-settings"] as const,
     basics: () => [...pilotSettingsKeys.all, "basics"] as const,
     instructions: () => [...pilotSettingsKeys.all, "instructions"] as const,
-    numbers: (filter: NumbersRequest) => [...pilotSettingsKeys.all, "numbers", filter] as const,
-    numbersByPerson: (filter: NumbersRequest) =>
-        [...pilotSettingsKeys.all, "numbers", "people", filter] as const,
+    usage: (filter: PilotUsageRequest) => [...pilotSettingsKeys.all, "usage", filter] as const,
+    usageByPerson: (filter: PilotUsageRequest) =>
+        [...pilotSettingsKeys.all, "usage", "people", filter] as const,
     taskModels: () => [...pilotSettingsKeys.all, "task-models"] as const,
     rules: () => [...pilotSettingsKeys.all, "rules"] as const,
     connections: ["connections"] as const,
@@ -199,16 +199,17 @@ export const saveInstructionsOptions = () =>
     })
 
 /** Pilot's usage: the requests of the last so many days, narrowed by each filter that is set. */
-export const numbersOptions = (filter: NumbersRequest) =>
+export const pilotUsageOptions = (filter: PilotUsageRequest) =>
     queryOptions({
-        queryKey: pilotSettingsKeys.numbers(filter),
-        queryFn: ({ signal }) => pilotApi.numbers(filter, slow(signal)),
+        queryKey: pilotSettingsKeys.usage(filter),
+        queryFn: ({ signal }) => pilotApi.pilotUsage(filter, slow(signal)),
     })
 
-export const numbersByPersonOptions = (filter: NumbersRequest) =>
+export const pilotUsageByPersonOptions = (filter: PilotUsageRequest) =>
     queryOptions({
-        queryKey: pilotSettingsKeys.numbersByPerson(filter),
-        queryFn: async ({ signal }) => (await pilotApi.numbersByPerson(filter, slow(signal))).items,
+        queryKey: pilotSettingsKeys.usageByPerson(filter),
+        queryFn: async ({ signal }) =>
+            (await pilotApi.pilotUsageByPerson(filter, slow(signal))).items,
     })
 
 export const taskModelsOptions = () =>
