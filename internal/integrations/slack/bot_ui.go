@@ -158,7 +158,7 @@ func slackDateInput(placeholder string) support.H {
 
 func (h Hub) SavedView(ctx context.Context, actor uuid.UUID, key string, number int64, id [16]byte, title, message string) support.H {
 	blocks := []support.H{{"type": "section", "text": kit.Plain(message)}}
-	item, err := h.as(actor).Items.Item(ctx, nil, key, number)
+	item, err := h.as(actor).Items.Item(ctx, key, number)
 	if err == nil {
 		// The change is already committed, so a failed read only drops the summary.
 		blocks = append(append(blocks, support.H{"type": "divider"}), slackContextSummary(key, number, item).blocks()...)

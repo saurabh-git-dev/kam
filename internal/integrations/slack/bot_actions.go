@@ -165,7 +165,7 @@ func (chat Bot) lock(ctx context.Context, selection string) (string, uuid.UUID, 
 	if key == "" {
 		return "", uuid.Nil, pgx.ErrNoRows
 	}
-	id, err := chat.as(chat.actor.ID).Items.WritableItem(ctx, chat.tx, key, number)
+	id, err := chat.inWork(chat.actor.ID).Items.WritableItem(ctx, key, number)
 	return key, id, err
 }
 
@@ -192,7 +192,7 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 		if keyName == "" {
 			return nil, pgx.ErrNoRows
 		}
-		labels, err := chat.as(actor.ID).Items.Labels(ctx, chat.tx, key)
+		labels, err := chat.itemsAs(actor.ID).Labels(ctx, key)
 		if err != nil {
 			return nil, err
 		}
@@ -335,7 +335,7 @@ func (chat Bot) applyComment(ctx context.Context, choice BotChoice) (botReply, e
 	if err := choice.origin().save(ctx, chat.q(), comment); err != nil {
 		return botReply{}, err
 	}
-	if err := chat.queueSlackFiles(ctx, chat.tx, chat.actor.ID, id, comment, files); err != nil {
+	if err := chat.queueSlackFiles(ctx, chat.work, chat.actor.ID, id, comment, files); err != nil {
 		return botReply{}, err
 	}
 	if text, err = chat.namePeople(ctx, text); err != nil {
@@ -453,7 +453,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 	if !chat.items.ValidProjectKey(choice.Project) || utf8.RuneCountInString(choice.Text) > 250 || utf8.RuneCountInString(choice.Details) > 3000 || slackTypeLabels[choice.Type] == "" || !chat.items.ValidPriority(choice.Priority) || !chat.items.ValidDay(&choice.Due) {
 		return refused(pgx.ErrNoRows)
 	}
-	projects, err := chat.as(actor.ID).Items.WritableProjects(ctx, chat.tx, choice.Project)
+	projects, err := chat.itemsAs(actor.ID).WritableProjects(ctx, choice.Project)
 	if err != nil {
 		return botReply{}, err
 	}
@@ -510,7 +510,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 		if err := saving.linkThread(ctx, item, choice); err != nil {
 			return err
 		}
-		return saving.queueSlackFiles(ctx, saving.tx, actor.ID, item, 0, choice.Files)
+		return saving.queueSlackFiles(ctx, saving.work, actor.ID, item, 0, choice.Files)
 	})
 	if errors.Is(err, errAnswered) {
 		return reply, replyErr
@@ -638,7 +638,7 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 	if key == "" {
 		return refused(pgx.ErrNoRows)
 	}
-	states, err := chat.as(chat.actor.ID).Items.BoardStates(ctx, chat.tx, key)
+	states, err := chat.itemsAs(chat.actor.ID).BoardStates(ctx, key)
 	if err != nil {
 		return refused(err)
 	}
@@ -702,7 +702,7 @@ func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSe
 		if err != nil {
 			return err
 		}
-		labels, err := h.as(actor).Items.Labels(ctx, nil, choice.Project)
+		labels, err := h.as(actor).Items.Labels(ctx, choice.Project)
 		if err != nil {
 			return err
 		}
@@ -728,7 +728,7 @@ func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSe
 		if err != nil {
 			return err
 		}
-		state, err := h.startingState(ctx, nil, choice.Project, choice.Group, actor)
+		state, err := startingState(ctx, h.as(actor).Items, choice.Project, choice.Group)
 		if err != nil {
 			return err
 		}

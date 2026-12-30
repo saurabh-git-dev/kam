@@ -64,7 +64,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 		return err
 	}
 	key, number := h.ParseWorkKey(ref.Item)
-	item, err := h.as(actor).Items.Item(ctx, nil, key, number)
+	item, err := h.as(actor).Items.Item(ctx, key, number)
 	var body string
 	if err == nil {
 		// Reading a comment to edit locks it, so it is a unit of work of its own.
@@ -142,7 +142,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 			}
 			return errAnswered
 		}
-		item, err = h.as(actor).Items.Item(ctx, tx, key, number)
+		item, err = work.As(actor).Items.Item(ctx, key, number)
 		if err == nil {
 			err = work.As(actor).Edits.EditOwnComment(ctx, key, item.ID, ref.Comment, text)
 		}

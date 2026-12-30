@@ -36,7 +36,7 @@ func (h Hub) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]
 	if len(cards) != 1 || !cards[0].CanEdit {
 		return cards, nil
 	}
-	states, err := h.as(person).Items.BoardStates(ctx, nil, cards[0].ProjectKey)
+	states, err := h.as(person).Items.BoardStates(ctx, cards[0].ProjectKey)
 	if err != nil {
 		log.Printf("The statuses of a work item could not be read for Slack: %v", err)
 	}

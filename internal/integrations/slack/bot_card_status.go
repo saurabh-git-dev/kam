@@ -30,7 +30,7 @@ func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key strin
 		if err != nil {
 			return err
 		}
-		item, err := h.as(actor).Items.WritableItem(ctx, tx, key, number)
+		item, err := work.As(actor).Items.WritableItem(ctx, key, number)
 		if err != nil {
 			return err
 		}

@@ -244,7 +244,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	case "comment":
 		title, submit = "Comment on work item", "Comment"
 		key, number := h.ParseWorkKey(initial)
-		item, err := h.as(actor).Items.Item(ctx, nil, key, number)
+		item, err := h.as(actor).Items.Item(ctx, key, number)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
@@ -312,7 +312,7 @@ func (h Hub) SaveItemAction(ctx context.Context, work host.Work, account slackAc
 		id, number = created, createdNumber
 	} else {
 		var err error
-		id, err = h.as(actor).Items.WritableItem(ctx, tx, key, number)
+		id, err = work.As(actor).Items.WritableItem(ctx, key, number)
 		if err != nil {
 			return id, 0, err
 		}
@@ -320,11 +320,11 @@ func (h Hub) SaveItemAction(ctx context.Context, work host.Work, account slackAc
 	if action == commentAction {
 		saved, err := work.As(actor).Edits.Comment(ctx, key, id, text)
 		if err == nil {
-			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
+			err = errors.Join(h.queueSlackFiles(ctx, work, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
 		}
 		return id, number, err
 	}
-	if err := h.queueSlackFiles(ctx, tx, actor, id, 0, files); err != nil {
+	if err := h.queueSlackFiles(ctx, work, actor, id, 0, files); err != nil {
 		return id, 0, err
 	}
 	if source.Valid() {

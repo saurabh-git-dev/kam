@@ -116,7 +116,7 @@ func TestHostWork(t *testing.T) {
 		if !errors.Is(inner, failed) {
 			t.Errorf("a failed part answers its error: %v", inner)
 		}
-		item, err := work.As(owner).Items.Item(ctx, work.Tx(), "TST", 1)
+		item, err := work.As(owner).Items.Item(ctx, "TST", 1)
 		if err != nil || item.Title != "Outer" {
 			t.Errorf("a lookup in the unit sees its writes, without the failed part's: %v, %s", err, item.Title)
 		}
@@ -136,7 +136,7 @@ func TestHostWork(t *testing.T) {
 	}
 
 	err = services.Do(ctx, func(work host.Work) error {
-		_, err := work.As(uuid.Nil).Items.Item(ctx, work.Tx(), "TST", 1)
+		_, err := work.As(uuid.Nil).Items.Item(ctx, "TST", 1)
 		return err
 	})
 	if !errors.Is(err, host.ErrNoActor) {

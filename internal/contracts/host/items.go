@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -22,17 +21,17 @@ type Items interface {
 }
 
 // ActingItems is what a provider reads and chooses of work items as the acting person may: core checks their rights in
-// SQL as it does for the web app. A tx is the provider's transaction, or nil for none.
+// SQL as it does for the web app. In a unit of work it reads in the unit, and sees what the unit wrote.
 type ActingItems interface {
-	Item(ctx context.Context, tx pgx.Tx, key string, number int64) (Item, error)
-	ItemNumber(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID) (int64, error)
-	ReadableItems(ctx context.Context, tx pgx.Tx, items []uuid.UUID) ([]Found, error)
+	Item(ctx context.Context, key string, number int64) (Item, error)
+	ItemNumber(ctx context.Context, key string, item uuid.UUID) (int64, error)
+	ReadableItems(ctx context.Context, items []uuid.UUID) ([]Found, error)
 	// ItemsByNumber are the items, not archived, with this number in the projects the person may read, the most
 	// recently changed first.
-	ItemsByNumber(ctx context.Context, tx pgx.Tx, number int64) ([]Found, error)
+	ItemsByNumber(ctx context.Context, number int64) ([]Found, error)
 	// SimilarItems are the items, not archived, that the person may read and whose words are like the search, the best
 	// match first. With recent, the most recently changed comes first among those that match the title as well.
-	SimilarItems(ctx context.Context, tx pgx.Tx, search string, limit int32, recent bool) ([]Found, error)
+	SimilarItems(ctx context.Context, search string, limit int32, recent bool) ([]Found, error)
 	// SearchItems are the cards of up to five items that the person, while active, finds by key or title.
 	SearchItems(ctx context.Context, search string) ([]Card, error)
 	Details(ctx context.Context, key string, item uuid.UUID) (Details, error)
@@ -43,21 +42,26 @@ type ActingItems interface {
 	ListItems(ctx context.Context, query ListQuery) ([]ListItem, error)
 	ListNames(ctx context.Context, candidates []string) ([]Name, error)
 	// Refer makes a link of each #KEY-1 in a text to an item that the person may open.
-	Refer(ctx context.Context, tx pgx.Tx, text string) (string, error)
+	Refer(ctx context.Context, text string) (string, error)
 
 	// WritableProjects are the projects where the person may create work, or the one of key when it is set.
-	WritableProjects(ctx context.Context, tx pgx.Tx, key string) ([]Project, error)
-	// WritableItem is the ID of an item that the person may edit, locked until tx ends.
-	WritableItem(ctx context.Context, tx pgx.Tx, key string, number int64) (uuid.UUID, error)
+	WritableProjects(ctx context.Context, key string) ([]Project, error)
 	// WritableItems are the items, not archived, that the person may edit, best match first. With filter false
 	// the search only orders them.
 	WritableItems(ctx context.Context, search string, filter bool, limit int32) ([]ItemChoice, error)
-	CanEdit(ctx context.Context, tx pgx.Tx, item uuid.UUID) (bool, error)
-	BoardStates(ctx context.Context, tx pgx.Tx, key string) ([]State, error)
-	Labels(ctx context.Context, tx pgx.Tx, key string) ([]Label, error)
+	CanEdit(ctx context.Context, item uuid.UUID) (bool, error)
+	BoardStates(ctx context.Context, key string) ([]State, error)
+	Labels(ctx context.Context, key string) ([]Label, error)
 	// Choices are the values of the fields of a project where the person may create work: of one field, or of all
 	// when field is "", whose names have search in them, up to limit of each.
-	Choices(ctx context.Context, tx pgx.Tx, key, field, search string, limit int32) ([]Choice, error)
+	Choices(ctx context.Context, key, field, search string, limit int32) ([]Choice, error)
+}
+
+// ActingItemsInWork is what a unit of work reads of work items as the acting person may, and what it locks.
+type ActingItemsInWork interface {
+	ActingItems
+	// WritableItem is the ID of an item that the person may edit, locked until the unit ends.
+	WritableItem(ctx context.Context, key string, number int64) (uuid.UUID, error)
 }
 
 // TextLimit is the most characters core keeps of one text, such as a description or a question to Pilot.

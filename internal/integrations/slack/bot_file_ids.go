@@ -4,12 +4,12 @@ import (
 	"context"
 	"regexp"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 // Slack files are attached only when someone saves the message they belong to. Slack waits three seconds for an
@@ -60,11 +60,12 @@ func uniqueStrings(values []string) []string {
 }
 
 // queueSlackFiles queues the files for the Slack provider's file work, while the person may edit the item.
-func (h Hub) queueSlackFiles(ctx context.Context, tx pgx.Tx, actor uuid.UUID, item uuid.UUID, comment int64, files []string) error {
+func (h Hub) queueSlackFiles(ctx context.Context, work host.Work, actor uuid.UUID, item uuid.UUID, comment int64, files []string) error {
+	tx := work.Tx()
 	if len(files) == 0 {
 		return nil
 	}
-	if can, err := h.as(actor).Items.CanEdit(ctx, tx, item); err != nil || !can {
+	if can, err := work.As(actor).Items.CanEdit(ctx, item); err != nil || !can {
 		return err
 	}
 	var linked *int64

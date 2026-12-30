@@ -80,6 +80,15 @@ func (h Hub) NewBot(work host.Work, account slackAccount) Bot {
 	return Bot{Hub: h, work: work, tx: work.Tx(), Account: account}
 }
 
+// itemsAs are the work items as person may read them: in the message's unit of work, for a bot made by NewBot, so a
+// read sees what the message saved, and otherwise on their own.
+func (chat Bot) itemsAs(person uuid.UUID) host.ActingItems {
+	if chat.work == nil {
+		return chat.Hub.as(person).Items
+	}
+	return chat.inWork(person).Items
+}
+
 // inWork gives the host services bound to person in the message's unit of work, which only a bot made by NewBot has.
 func (chat Bot) inWork(person uuid.UUID) host.ActingInWork {
 	return chat.work.As(person)
@@ -123,7 +132,7 @@ func (chat Bot) answerNamed(ctx context.Context, message string) (botReply, erro
 	}
 	known := commands.Context{Service: serviceName}
 	var missing []string
-	projects, err := chat.as(chat.actor.ID).Items.WritableProjects(ctx, chat.tx, "")
+	projects, err := chat.itemsAs(chat.actor.ID).WritableProjects(ctx, "")
 	if err != nil {
 		return botReply{}, err
 	}
@@ -254,7 +263,7 @@ func (chat Bot) nameNumber(ctx context.Context, message string) (string, []host.
 	if err != nil {
 		return message, nil, nil
 	}
-	items, err := chat.as(chat.actor.ID).Items.ItemsByNumber(ctx, chat.tx, n)
+	items, err := chat.itemsAs(chat.actor.ID).ItemsByNumber(ctx, n)
 	if err != nil || len(items) == 0 {
 		return message, nil, err
 	}
@@ -278,7 +287,7 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 	if key == "" {
 		return host.Item{}, pgx.ErrNoRows
 	}
-	return chat.as(chat.actor.ID).Items.Item(ctx, chat.tx, key, number)
+	return chat.itemsAs(chat.actor.ID).Item(ctx, key, number)
 }
 
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
@@ -292,7 +301,7 @@ func (chat Bot) replaceItemLinks(ctx context.Context, message string) (string, e
 		if err != nil || i == 5 {
 			break
 		}
-		number, err := chat.as(chat.actor.ID).Items.ItemNumber(ctx, chat.tx, match[1], id)
+		number, err := chat.itemsAs(chat.actor.ID).ItemNumber(ctx, match[1], id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -306,14 +315,14 @@ func (chat Bot) replaceItemLinks(ctx context.Context, message string) (string, e
 
 func (chat Bot) addChoices(ctx context.Context, known *commands.Context, selection string) error {
 	key, _ := chat.ParseWorkKey(selection)
-	states, err := chat.as(chat.actor.ID).Items.BoardStates(ctx, chat.tx, key)
+	states, err := chat.itemsAs(chat.actor.ID).BoardStates(ctx, key)
 	if err != nil {
 		return err
 	}
 	for _, state := range states {
 		known.Statuses = append(known.Statuses, commands.Status{ID: state.ID.String(), Name: state.Name, Group: state.Group, Aliases: state.Aliases})
 	}
-	people, err := chat.as(chat.actor.ID).Items.Choices(ctx, chat.tx, key, "assignee", "", 500)
+	people, err := chat.itemsAs(chat.actor.ID).Choices(ctx, key, "assignee", "", 500)
 	if err != nil {
 		return err
 	}
@@ -693,7 +702,7 @@ func (chat Bot) fillNamed(ctx context.Context, choice *BotChoice, named commands
 	key := choice.Project
 	choices := commands.Choices{Project: key, Me: chat.actor.ID.String(), Service: serviceName, Members: map[string]commands.Person{}}
 	if named.Status != "" {
-		states, err := chat.as(chat.actor.ID).Items.BoardStates(ctx, chat.tx, key)
+		states, err := chat.itemsAs(chat.actor.ID).BoardStates(ctx, key)
 		if err != nil {
 			return nil, err
 		}
@@ -703,7 +712,7 @@ func (chat Bot) fillNamed(ctx context.Context, choice *BotChoice, named commands
 	}
 	labelIcons := map[string]string{}
 	if len(named.Labels) > 0 {
-		labels, err := chat.as(chat.actor.ID).Items.Labels(ctx, chat.tx, key)
+		labels, err := chat.itemsAs(chat.actor.ID).Labels(ctx, key)
 		if err != nil {
 			return nil, err
 		}
@@ -713,7 +722,7 @@ func (chat Bot) fillNamed(ctx context.Context, choice *BotChoice, named commands
 		}
 	}
 	if named.Assignee != "" {
-		people, err := chat.as(chat.actor.ID).Items.Choices(ctx, chat.tx, key, "assignee", "", 500)
+		people, err := chat.itemsAs(chat.actor.ID).Choices(ctx, key, "assignee", "", 500)
 		if err != nil {
 			return nil, err
 		}
@@ -805,7 +814,7 @@ func (chat Bot) fillNamed(ctx context.Context, choice *BotChoice, named commands
 
 func (chat Bot) choiceState(ctx context.Context, choice BotChoice) (host.State, error) {
 	if choice.Status != "" {
-		states, err := chat.as(chat.actor.ID).Items.BoardStates(ctx, chat.tx, choice.Project)
+		states, err := chat.itemsAs(chat.actor.ID).BoardStates(ctx, choice.Project)
 		if err != nil {
 			return host.State{}, err
 		}
@@ -816,12 +825,13 @@ func (chat Bot) choiceState(ctx context.Context, choice BotChoice) (host.State, 
 		}
 		return host.State{}, pgx.ErrNoRows
 	}
-	return chat.startingState(ctx, chat.tx, choice.Project, choice.Group, chat.actor.ID)
+	return startingState(ctx, chat.itemsAs(chat.actor.ID), choice.Project, choice.Group)
 }
 
-// startingState is the first status of the suggested kind, or the project's usual one for new work.
-func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, actor uuid.UUID) (host.State, error) {
-	states, err := h.as(actor).Items.BoardStates(ctx, tx, key)
+// startingState is the first status of the suggested kind, or the project's usual one for new work, among the states
+// of the project that items read.
+func startingState(ctx context.Context, items host.ActingItems, key, group string) (host.State, error) {
+	states, err := items.BoardStates(ctx, key)
 	if err != nil {
 		return host.State{}, err
 	}
@@ -839,7 +849,7 @@ func (h Hub) startingState(ctx context.Context, tx pgx.Tx, key, group string, ac
 }
 
 func (chat Bot) similar(ctx context.Context, text string) ([]host.Found, error) {
-	return chat.as(chat.actor.ID).Items.SimilarItems(ctx, chat.tx, support.Cut(text, 500), 3, false)
+	return chat.itemsAs(chat.actor.ID).SimilarItems(ctx, support.Cut(text, 500), 3, false)
 }
 
 // recentWord asks for the most recently changed match, as in "is that recent restructure task done".
@@ -851,7 +861,7 @@ func (chat Bot) find(ctx context.Context, search string) (botReply, error) {
 	if recent {
 		search = recentWord.ReplaceAllString(search, " ")
 	}
-	items, err := chat.as(chat.actor.ID).Items.SimilarItems(ctx, chat.tx, support.Cut(search, 500), 4, recent)
+	items, err := chat.itemsAs(chat.actor.ID).SimilarItems(ctx, support.Cut(search, 500), 4, recent)
 	if err != nil {
 		return botReply{}, err
 	}

@@ -26,7 +26,7 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 		if err != nil {
 			return "", nil, err
 		}
-		states, err = h.as(actor).Items.BoardStates(ctx, nil, items[0].ProjectKey)
+		states, err = h.as(actor).Items.BoardStates(ctx, items[0].ProjectKey)
 		if err != nil {
 			return "", nil, err
 		}

@@ -74,7 +74,7 @@ type Acting struct {
 // wrote, and what locks or changes, which only a unit of work can.
 type ActingInWork struct {
 	People    ActingPeople
-	Items     ActingItems
+	Items     ActingItemsInWork
 	Edits     ActingEdits
 	Files     ActingFiles
 	Reminders ActingReminders
