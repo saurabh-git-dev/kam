@@ -10,7 +10,11 @@ import (
 	"strings"
 	"testing"
 
+	"kam/internal/core/ai"
+	"kam/internal/core/app"
+	"kam/internal/core/notifications"
 	"kam/internal/database/migration"
+	"kam/internal/integrations/all"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,6 +28,8 @@ var beforeFold = filepath.Join("testdata", "before-fold.sql")
 // foldGenerated are the columns of first rows whose value is made anew on each install: left out (""), or shown by
 // what they point at. A fresh install and an old database may make them in another order or at another time.
 var foldGenerated = map[string]string{
+	"ai_models.id":                     "",
+	"ai_models.updated_at":             "",
 	"backup_settings.changed_at":       "",
 	"bots.id":                          "",
 	"notification_channel_settings.id": "",
@@ -72,6 +78,8 @@ func TestFold(t *testing.T) {
 		t.Fatal(err)
 	}
 	buildOld(t, s, old)
+	startUp(t, fresh)
+	startUp(t, old)
 
 	// A fresh install's first rows are in Old, apart from the values made anew.
 	generated, err := generatedColumns(ctx, fresh)
@@ -207,6 +215,23 @@ func TestFold(t *testing.T) {
 	broken("a changed function", "fold changed", strings.Replace(body, "BEGIN", "BEGIN PERFORM 'fold changed';", 1), body)
 	if d := differ("Rebased", s.schema(t, "fold_old"), "Fresh", freshSchema); len(d) > 0 {
 		t.Fatalf("mending the schema left:\n%s", strings.Join(d, "\n"))
+	}
+}
+
+// startUp writes what a start writes from the registries: the notification channels with their defaults, and the AI
+// models. A fresh install's rows are those of its first start. The setup code of a kam without Root is left out: each
+// start makes a new one.
+func startUp(t *testing.T, db *pgxpool.Pool) {
+	t.Helper()
+	if err := all.Register(); err != nil {
+		t.Fatal(err)
+	}
+	kam := app.App{DB: db, Origin: "https://kam.example.test"}
+	if err := notifications.NewService(&kam).SyncChannels(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := ai.NewService(&kam).FillRegistry(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 }
 
