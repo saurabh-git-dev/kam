@@ -29,6 +29,8 @@ func TestStepLine(t *testing.T) {
 		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "assignee", Old: "max", OldText: "Max Member"}}, "TST-3 · Login page", "Assignee: − Max Member"},
 		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "label", Old: "a", OldText: "Bug"}, {Name: "label", Old: "b", OldText: "UI"}, {Name: "label", New: "c", NewText: "Docs"}},
 			"TST-3 · Login page", "Label: − Bug · Label: − UI · Label: + Docs"},
+		{"update_item", "TST-3", "Login page", []engine.Field{{Name: "relation", New: "a", NewText: "OPS-12", Relation: "blocked_by"}, {Name: "relation", New: "b", NewText: "TST-4", Relation: "related"},
+			{Name: "relation", Old: "c", OldText: "TST-5", Relation: "blocks"}}, "TST-3 · Login page", "Blocked by OPS-12 · Related to TST-4 · − Blocks TST-5"},
 	} {
 		line, details := stepLine(c.kind, "Test work", c.item, c.title, c.fields)
 		if line != c.line || details != c.details {

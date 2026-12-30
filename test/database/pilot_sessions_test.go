@@ -597,14 +597,13 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	check(call("member", "POST", chat+"/messages", `{"retry":true}`, 200), true, "The end")
 	check(prompts[len(prompts)-1], false, "Once upon")
 
-	t.Run("suggestions", func(t *testing.T) {
-		testSuggestions(t, suggestionTest{db: db, server: s, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, start: start, check: check,
-			ask: func(chat string, blocks ...block) string {
-				replies = []string{scripted("tool_use", blocks...), scripted("end_turn", block{"text", "Have a look.", ""})}
-				return ask("member", chat, "Please change it")
-			},
-			sent: func(i int) string { return string(sent(i).Messages[len(sent(i).Messages)-1]) }})
-	})
+	suggesting := suggestionTest{db: db, server: s, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, start: start, check: check,
+		ask: func(chat string, blocks ...block) string {
+			replies = []string{scripted("tool_use", blocks...), scripted("end_turn", block{"text", "Have a look.", ""})}
+			return ask("member", chat, "Please change it")
+		},
+		sent: func(i int) string { return string(sent(i).Messages[len(sent(i).Messages)-1]) }}
+	t.Run("suggestions", func(t *testing.T) { testSuggestions(t, suggesting) })
 
 	t.Run("web pages", func(t *testing.T) {
 		settings(100)
@@ -893,4 +892,5 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
+	t.Run("relations", func(t *testing.T) { testRelations(t, startRelations(t, suggesting)) })
 }

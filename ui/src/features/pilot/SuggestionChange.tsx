@@ -27,6 +27,15 @@ function shown(field: Field, side: "old" | "new") {
     return (side === "old" ? field.oldText : field.newText) || value || "None"
 }
 
+const relationWords: Record<NonNullable<Field["relation"]>, string> = {
+    blocks: "Blocks",
+    blocked_by: "Blocked by",
+    implements: "Implements",
+    implemented_by: "Implemented by",
+    related: "Related to",
+    duplicate: "Duplicate link with",
+}
+
 const added = cn("font-[550] no-underline")
 
 export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; chat: string }) {
@@ -42,6 +51,19 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
                 />
             </>
         )
+    if (field.name === "relation" && field.relation) {
+        const link = (
+            <>
+                {relationWords[field.relation]}{" "}
+                <ItemKeyLink label={field.newText || field.oldText!} />
+            </>
+        )
+        return field.new ? (
+            <ins className={added}>{link}</ins>
+        ) : (
+            <del className={added + " text-destructive"}>Remove link: {link}</del>
+        )
+    }
     if (field.name === "assignee" || field.name === "label")
         return (
             <>

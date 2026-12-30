@@ -40,9 +40,16 @@ func losesLinks(old, new string) bool {
 
 var relationKinds = []string{"blocks", "blocked_by", "implements", "implemented_by", "related", "duplicate"}
 
+// relationWords say how a work item relates to the one named after them.
+var relationWords = map[string]string{"blocks": "Blocks", "blocked_by": "Blocked by", "implements": "Implements", "implemented_by": "Implemented by",
+	"related": "Related to", "duplicate": "Duplicate link with"}
+
+// RelationText names the relation of a field, such as "Blocked by ATL-42".
+func (f Field) RelationText() string { return relationWords[f.Relation] + " " + f.OldText + f.NewText }
+
 type relation struct{ Kind, Key string }
 
-// links are how an existing item hangs together with others. Only agents give them: Pilot's cards don't show them.
+// links are how an existing item hangs together with others. Only agents give a parent.
 type links struct {
 	Parent          *string
 	AddRelations    []relation `json:"add_relations"`
@@ -64,8 +71,8 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 	if given.Parent == nil && len(given.AddRelations)+len(given.RemoveRelations) == 0 {
 		return nil, nil
 	}
-	if who.Save == nil {
-		return nil, inputError("A parent or relations cannot be suggested here. Tell the person which ones to set.")
+	if who.Save == nil && given.Parent != nil {
+		return nil, inputError("The parent of an existing work item cannot be suggested here. Tell the person which one to set.")
 	}
 	var fields []Field
 	if given.Parent != nil {
@@ -126,22 +133,19 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 		if slices.ContainsFunc(rows, func(row items.ListItemRelationsRow) bool { return row.OtherID == other.ID && asSeen(row) == one.Kind }) {
 			continue
 		}
-		fields = append(fields, Field{Name: "relation", New: other.ID.String(), NewText: fmt.Sprintf("%s-%d", other.ProjectKey, other.Number), Relation: one.Kind})
+		field := Field{Name: "relation", New: other.ID.String(), NewText: fmt.Sprintf("%s-%d", other.ProjectKey, other.Number), Relation: one.Kind}
+		if !slices.Contains(fields, field) {
+			who.saw(other.ProjectKey)
+			fields = append(fields, field)
+		}
 	}
 	return fields, nil
 }
 
-// linkProperties describes the links to an agent.
-func linkProperties() map[string]any {
-	relations := func(description string) map[string]any {
-		return several(description, []string{"kind", "key"}, map[string]any{
-			"kind": choice("How this work item relates to the other one", relationKinds...),
-			"key":  text("Key of the other work item, such as ATL-43"),
-		})
-	}
-	return map[string]any{
-		"parent":           text("Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent"),
-		"add_relations":    relations("Relations to add. For a part of a larger work item use parent instead"),
-		"remove_relations": relations("Relations to remove, as get_item shows them"),
-	}
+// relationList describes a list of relations to other work items.
+func relationList(description string) map[string]any {
+	return several(description, []string{"kind", "key"}, map[string]any{
+		"kind": choice("How this work item relates to the other one", relationKinds...),
+		"key":  text("Key of the other work item, such as ATL-43"),
+	})
 }

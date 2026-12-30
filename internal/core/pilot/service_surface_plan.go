@@ -107,6 +107,10 @@ func stepLine(kind, project, item, title string, fields []engine.Field) (string,
 			title = field.New
 		case field.Name == "comment" || field.Name == "description" || field.Name == "add_to_description":
 			details = append(details, name+": “"+now+"”")
+		case field.Name == "relation" && field.New == "":
+			details = append(details, "− "+field.RelationText())
+		case field.Name == "relation":
+			details = append(details, field.RelationText())
 		case field.File != nil:
 			details = append(details, "File: "+now)
 		case field.Several():

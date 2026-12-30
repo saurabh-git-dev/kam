@@ -101,7 +101,7 @@ func several(description string, required []string, properties map[string]any) m
 	return map[string]any{"type": "array", "description": description, "items": map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}}
 }
 
-var optionalFields = []string{"comment", "title", "add_to_description", "description", "status", "priority", "add_assignees", "remove_assignees", "add_labels", "remove_labels", "module", "cycle", "start_date", "due_date", "files"}
+var optionalFields = []string{"comment", "title", "add_to_description", "description", "status", "priority", "add_assignees", "remove_assignees", "add_labels", "remove_labels", "module", "cycle", "start_date", "due_date", "add_relations", "remove_relations", "files"}
 
 const filesHelp = "IDs of files to attach, from get_item or from the files the person added to this chat. Each is attached as a copy. Only when the person asks for files"
 
@@ -114,9 +114,9 @@ func (f Field) optional(given []string) bool {
 		names = append(names, "add_to_description")
 	case f.Name == "file":
 		names = []string{"files"}
-	case f.Several() && f.New != "":
+	case (f.Several() || f.Name == "relation") && f.New != "":
 		names = []string{"add_" + f.Name + "s"}
-	case f.Several():
+	case f.Several() || f.Name == "relation":
 		names = []string{"remove_" + f.Name + "s"}
 	}
 	return slices.ContainsFunc(names, func(name string) bool { return slices.Contains(given, name) })
@@ -163,6 +163,8 @@ func suggestTools() []Tool {
 					"cycle":              text("Name of a cycle, or empty to clear it"),
 					"start_date":         text("YYYY-MM-DD, or empty to clear it"),
 					"due_date":           text("YYYY-MM-DD, or empty to clear it"),
+					"add_relations":      relationList("Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment"),
+					"remove_relations":   relationList("Relations to remove, as get_item shows them"),
 					"files":              texts(filesHelp + ". With a comment they go on the comment"),
 					"optional": map[string]any{"type": "array", "items": choice("", optionalFields...),
 						"description": "Which of these fields the person did not ask for, but may want too. They start unticked on the card"},
@@ -446,6 +448,12 @@ func (c Caller) propose(ctx context.Context, raw json.RawMessage, made []Suggest
 			why = one.Project + " does not let you act"
 		case one.Reason != "":
 			why = one.Reason
+		}
+		// A relation is also a change to the other work item.
+		for _, field := range one.Fields {
+			if project, _, _ := strings.Cut(field.OldText+field.NewText, "-"); field.Name == "relation" && !slices.Contains(c.Acts, project) {
+				why = project + " does not let you act"
+			}
 		}
 	}
 	if len(made) > manyAtOnce {

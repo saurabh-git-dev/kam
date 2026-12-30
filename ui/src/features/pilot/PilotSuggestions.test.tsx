@@ -1,4 +1,4 @@
-import type { ShownAction } from "@kam/api"
+import type { Field, ShownAction } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -11,6 +11,13 @@ const field = (name: string, old: string, value: string, optional = false) => ({
     old,
     new: value,
     optional,
+})
+
+const relation = (kind: NonNullable<Field["relation"]>, from: string, to: string) => ({
+    ...field("relation", from && "i1", to && "i2"),
+    relation: kind,
+    oldText: from,
+    newText: to,
 })
 
 const suggestion = (change: Partial<ShownAction>): ShownAction => ({
@@ -107,6 +114,27 @@ describe("Pilot's suggestions", () => {
         expect(boxes.map((box) => box.checked)).toEqual([true, true, true])
         await userEvent.click(within(card).getByRole("checkbox", { name: /screen\.png/ }))
         expect(boxes.map((box) => box.checked)).toEqual([true, false, true])
+    })
+
+    it("names each relation with the other work item, and says which are removed", () => {
+        show([
+            suggestion({
+                fields: [
+                    relation("blocked_by", "", "ATL-12"),
+                    relation("related", "", "OPS-3"),
+                    relation("blocks", "ATL-9", ""),
+                ],
+            }),
+        ])
+        const card = screen.getByRole("region", { name: "Suggestions" })
+        const lines = within(card)
+            .getAllByRole("checkbox")
+            .map((box) => box.closest("li")!.textContent)
+        expect(lines).toEqual([
+            "Blocked by ATL-12",
+            "Related to OPS-3",
+            "Remove link: Blocks ATL-9",
+        ])
     })
 
     it("opens the editor in a dialog, and Cancel goes back to the card", async () => {
