@@ -60,17 +60,28 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   area in `internal/core` (`core/pilot`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
 - **Host services:** `Plug.Host` holds the services of `internal/contracts/host` that core offers every provider,
   whatever its points, answered by `core/host` (`App.HostServices`). Whatever applies a person's rights is reached
-  only through `Plug.Host.As(person)`: bind the person of kam behind the request once, as `as := p.Host.As(actor)`,
-  then `as.Edits.MoveItem(ctx, tx, key, id, state, false)`. Bound are `People` (what they may do), `Items` (read and
-  choose), `Edits` (change and undo), `Files` (attach), `Reminders` (their own) and `ExternalConversations` (the
-  conversations of a chat service linked to work items); bound to nobody, each call is `host.ErrNoActor`. Where a
-  function acts for two people, give it two handles, named for who they are. A job that acts for a person it stored
-  binds that person. On `Plug.Host` itself is only what applies no one's rights: who people are, an item's key and the
-  validations, storing files, the brand, and counting and clearing the provider's conversations. A provider asks only
-  those that `hostGrants` in `internal/layout_test.go` gives it, a bound one as `As.<service>`
-  (`TestProviderAsksGrantedHosts`); add it there when it needs one. A new host method takes no parameter named
-  `person`, `actor` or `by` (`TestHostActsOnlyThroughHandle`): if its query checks someone's rights, it goes in an
-  `Acting` interface. The conformance test hands none.
+  only through `As(person)`: bind the person of kam behind the request once; bound to nobody, each call is
+  `host.ErrNoActor`. Where a function acts for two people, give it two handles, named for who they are. A job that acts
+  for a person it stored binds that person.
+  - **Lookups** come from `p.Host.As(actor)` outside any transaction: `People` (what they may do), `Items` (read and
+    choose), `Reminders` (read one) and `ExternalConversations` (which conversations are linked). They hold nothing.
+  - **Changes and locks** run only in a **unit of work**, which core begins and ends: `p.Host.Do(ctx, func(work
+    host.Work) error { ... })` commits when the function answers nil and rolls back on an error or a panic.
+    `work.As(actor)` gives every lookup, reading in the unit, and what changes or locks: `Edits` (change and undo),
+    `Items.WritableItem` (lock), `Files` (attach), `Reminders` (change) and `ExternalConversations` (link, unlink,
+    updates, share). `work.People()` and `work.ExternalConversations()` are the services of no person in the unit
+    (a sender kept as they are until it ends; clearing the provider's conversations). `work.Do` is a part that can
+    fail alone, undone with the unit. `work.Tx()` is the one transaction, for the provider's own queries and the point
+    contracts that take one. What a unit changes in work items shows as made in the provider's service.
+  - **No network call inside a unit:** read from the outside service before `Do` and answer after it, so the
+    transaction is not held open while it answers (`TestUnitOfWorkCallsNoService`, which reads only the literal).
+  On `Plug.Host` itself is only what applies no one's rights: who people are, an item's key and the validations,
+  storing files, the brand, and counting the provider's conversations. A provider asks only those that `hostGrants`
+  in `internal/layout_test.go` gives it, a bound one as `As.<service>` (`TestProviderAsksGrantedHosts`); add it there
+  when it needs one. A new host method takes no parameter named `person`, `actor` or `by`
+  (`TestHostActsOnlyThroughHandle`): if its query checks someone's rights, it goes in an `Acting` interface; if it
+  writes or locks, in the one `work.As` gives. No host method takes a `pgx.Tx` (`TestHostWorkOwnsTheTransaction`).
+  The conformance test hands none.
 - **Addresses:** `provider.Addressed`, mounted once however many points the provider has, in the area of the first
   of them with controllers in core, else under its own kind. `Hooks` adds webhooks below `/api/webhooks`, signed; `Routes` adds a person's own
   account below `/integrations/<kind>/account` and the settings below `/integrations/<kind>`, for who may manage

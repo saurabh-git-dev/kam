@@ -137,11 +137,19 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     through `items.Undo`, the one undo of item changes, which Pilot's undo also ends in; `Files`, attaching a stored
     file; `Reminders`, their own; and `ExternalConversations`, the conversations of the service linked to work items.
     Directly on `Plug.Host`, what applies no one's rights: `host.People`, who people are (the provider knows from its
-    store whose Slack account a member is), `host.Items`, an item's key and the validations of fields, `host.Edits`
-    marking a change as made in the service, `host.Files`, storing files, `host.Brand`, the icon of this kam, and
-    `host.ExternalConversations`, counting and clearing the provider's. `core/host` answers them, built on the
-    services of items, files, reminders and `core/externalconversations`, with the rights checked in SQL as for the web
-    app. A method that takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
+    store whose Slack account a member is), `host.Items`, an item's key and the validations of fields, `host.Files`,
+    storing files, `host.Brand`, the icon of this kam, and `host.ExternalConversations`, counting the provider's.
+    `core/host` answers them, built on the services of items, files, reminders and `core/externalconversations`, with
+    the rights checked in SQL as for the web app.
+  - **Units of work** are core's: `Plug.Host.Do` begins one transaction, runs the provider's function with a
+    `host.Work`, and commits when it answers nil or rolls back on an error or a panic; `Work.Do` is a part of it that
+    can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Work.As` gives
+    them reading in the unit, with what changes or locks: `Edits`, `Items.WritableItem`, `Files`, the changes of
+    `Reminders` and of `ExternalConversations`; `Work.People` keeps a sender as they are until the unit ends, and
+    `Work.ExternalConversations` clears the provider's. `Work.Tx` is the one transaction the contract names, for the
+    provider's own queries and the point contracts that take one (`notification.Core`, `codehost.Core`). Every unit
+    is marked as the provider's, so what it changes in work items shows as made in that service. The provider calls
+    its outside service before or after a unit, never inside it.
   - **Linked conversations** are core's (`core/externalconversations`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
     the provider's `externalconversation.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
@@ -176,9 +184,11 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **The host services** are in `provider.Plug.Host`, the same typed `host.Services` for every provider, from
   `core/host` (`App.HostServices`, set by `services.New`). Which provider may ask which is the allow-list `hostGrants`
   in `internal/layout_test.go`: `TestProviderAsksGrantedHosts` fails when a provider asks one it is not given, a bound
-  one as `As.<service>`. `TestHostActsOnlyThroughHandle` keeps the acting person out of every method of
-  `contracts/host`: a parameter named `person`, `actor` or `by` fails it, and one about whom the call is about is named
-  for who that is (`sender`, `assignee`, `people`).
+  one as `As.<service>`, from `Plug.Host.As` or `Work.As`. `TestHostActsOnlyThroughHandle` keeps the acting person
+  out of every method of `contracts/host`: a parameter named `person`, `actor` or `by` fails it, and one about whom the
+  call is about is named for who that is (`sender`, `assignee`, `people`). `TestHostWorkOwnsTheTransaction` keeps
+  `pgx.Tx` out of the contract but `Work.Tx`, and `TestUnitOfWorkCallsNoService` keeps a request to an outside service
+  out of a function literal that a unit runs (it does not follow calls into other functions).
 
 `internal/core/services` builds every service once; the handlers and the background jobs take theirs from
 `services.Core`.
