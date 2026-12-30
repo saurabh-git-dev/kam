@@ -13,7 +13,8 @@ import (
 const updateLastField = "due"
 
 // SaveWorkItemUpdate saves what the edit form changes. A nil description keeps it.
-func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
+func (h Hub) SaveWorkItemUpdate(ctx context.Context, work host.Work, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
+	tx := work.Tx()
 	key := metadata.Project
 	stateField, assigneeField, moduleField, cycleField := "status_"+key, "assignee_"+key, "module_"+key, "cycle_"+key
 	priority := payload.Input("priority")
@@ -40,7 +41,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		return err
 	}
 	if status.Valid {
-		count, err := h.as(actor).Edits.MoveItem(ctx, tx, key, id, status.Bytes, false)
+		count, err := work.As(actor).Edits.MoveItem(ctx, key, id, status.Bytes, false)
 		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 			if blocked.Rule == "strict" {
 				return ItemFieldError{stateField, blocked.Error() + " Finish that first."}
@@ -62,7 +63,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
 			return err
 		}
-		count, err := h.as(actor).Edits.BulkEdit(ctx, tx, key, id, priority, setAssignee, assignee, due)
+		count, err := work.As(actor).Edits.BulkEdit(ctx, key, id, priority, setAssignee, assignee, due)
 		if h.items.WrongDates(err) {
 			return ItemFieldError{"due", "The due date can't be before the start date."}
 		}
@@ -81,7 +82,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if textMark(current.Description) != metadata.Description {
 			return ItemFieldError{"description", "Someone changed the description after you opened this form. Copy your text, then open the form again."}
 		}
-		if err := h.as(actor).Edits.EditItem(ctx, tx, key, id, host.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
+		if err := work.As(actor).Edits.EditItem(ctx, key, id, host.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
 			return err
 		}
 	}
@@ -102,7 +103,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 				return err
 			}
 		}
-		err = h.as(actor).Edits.PlanItem(ctx, tx, key, id, current.ModuleID, current.CycleID)
+		err = work.As(actor).Edits.PlanItem(ctx, key, id, current.ModuleID, current.CycleID)
 		if err != nil {
 			return err
 		}

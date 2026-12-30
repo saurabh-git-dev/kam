@@ -15,16 +15,22 @@ import (
 // TestBoundToNobody keeps services bound to no person from acting at all: every method of every bound service answers
 // host.ErrNoActor before it reads anything, which a zero App, with no database, would fail at.
 func TestBoundToNobody(t *testing.T) {
-	acting := NewService(&app.App{}).Services("slack").As(uuid.Nil)
-	services := reflect.ValueOf(acting)
+	s := NewService(&app.App{})
+	boundToNobody(t, reflect.ValueOf(s.Services("slack").As(uuid.Nil)))
+	boundToNobody(t, reflect.ValueOf(unit{hostCore{s, "slack"}, nil}.As(uuid.Nil)))
+}
+
+// boundToNobody calls every method of every service of services, a host.Acting or host.ActingInWork bound to no person.
+func boundToNobody(t *testing.T, services reflect.Value) {
+	t.Helper()
 	if services.NumField() == 0 {
-		t.Fatal("host.Acting has no services")
+		t.Fatalf("%s has no services", services.Type())
 	}
 	for i := range services.NumField() {
 		service := services.Field(i)
 		name := services.Type().Field(i).Name
 		if service.IsNil() {
-			t.Errorf("As gives no %s", name)
+			t.Errorf("%s has no %s", services.Type().Name(), name)
 			continue
 		}
 		for m := range service.NumMethod() {
@@ -37,7 +43,7 @@ func TestBoundToNobody(t *testing.T) {
 			out := method.Call(args)
 			err, _ := out[len(out)-1].Interface().(error)
 			if !errors.Is(err, host.ErrNoActor) {
-				t.Errorf("%s.%s bound to nobody answers %v, not host.ErrNoActor", name, service.Type().Method(m).Name, err)
+				t.Errorf("%s.%s.%s bound to nobody answers %v, not host.ErrNoActor", services.Type().Name(), name, service.Type().Method(m).Name, err)
 			}
 		}
 	}

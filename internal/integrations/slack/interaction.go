@@ -243,7 +243,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		if len(payload.View.State.Values["files"]["files"].Selections) > 0 {
 			files = ValidFiles(metadata.Files)
 		}
-		id, number, err = h.SaveItemAction(ctx, tx, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
+		id, number, err = h.SaveItemAction(ctx, work, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
 		if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
 			slackFormError(c, fieldError.Field, fieldError.Message)
 			return errAnswered

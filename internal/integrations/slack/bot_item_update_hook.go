@@ -72,7 +72,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 			c.Status(http.StatusOK)
 			return errAnswered
 		}
-		err = h.SaveWorkItemUpdate(ctx, tx, actor, metadata, payload, description)
+		err = h.SaveWorkItemUpdate(ctx, work, actor, metadata, payload, description)
 		if fieldErr, ok := errors.AsType[ItemFieldError](err); ok {
 			slackFormError(c, fieldErr.Field, fieldErr.Message)
 			return errAnswered

@@ -41,7 +41,7 @@ func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key strin
 		if claimed == 0 {
 			return errAnswered
 		}
-		count, err := h.as(actor).Edits.MoveItem(ctx, tx, key, item, state, anyway)
+		count, err := work.As(actor).Edits.MoveItem(ctx, key, item, state, anyway)
 		if err != nil {
 			return err
 		}

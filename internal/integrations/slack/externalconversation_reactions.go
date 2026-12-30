@@ -76,7 +76,7 @@ func (h handlers) reaction(c *gin.Context, ctx context.Context, r slackReaction)
 		if err == nil {
 			person, found := h.actor(ctx, tx, r.Team, r.Member)
 			if err = found; err == nil {
-				_, err = h.as(person).Edits.React(ctx, tx, comment, emojiFromSlack(r.Name), r.Added)
+				_, err = work.As(person).Edits.React(ctx, comment, emojiFromSlack(r.Name), r.Added)
 			}
 		}
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -80,6 +80,11 @@ func (h Hub) NewBot(work host.Work, account slackAccount) Bot {
 	return Bot{Hub: h, work: work, tx: work.Tx(), Account: account}
 }
 
+// inWork gives the host services bound to person in the message's unit of work, which only a bot made by NewBot has.
+func (chat Bot) inWork(person uuid.UUID) host.ActingInWork {
+	return chat.work.As(person)
+}
+
 func (chat Bot) q() *queries.Queries {
 	if chat.tx == nil {
 		return chat.store

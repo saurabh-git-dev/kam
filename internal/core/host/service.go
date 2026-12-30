@@ -59,8 +59,10 @@ func (u unit) Tx() pgx.Tx {
 	return u.tx
 }
 
-func (u unit) As(person uuid.UUID) host.Acting {
-	return u.bind(person)
+func (u unit) As(person uuid.UUID) host.ActingInWork {
+	a := actingCore{u.hostCore, person, u.tx}
+	return host.ActingInWork{People: a, Items: a, Edits: a, Files: a, Reminders: a,
+		ExternalConversations: u.s.ExternalConversation.ActingFor(u.kind, person)}
 }
 
 // Do runs fn in a savepoint of the unit.
@@ -95,14 +97,16 @@ type hostCore struct {
 
 // bind gives the host services bound to person.
 func (c hostCore) bind(person uuid.UUID) host.Acting {
-	a := actingCore{c, person}
-	return host.Acting{People: a, Items: a, Edits: a, Files: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
+	a := actingCore{c, person, nil}
+	return host.Acting{People: a, Items: a, Files: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
 }
 
-// actingCore answers the host services bound to one person for the provider of kind.
+// actingCore answers the host services bound to one person for the provider of kind, in tx when it is a unit of
+// work's, and otherwise as lookups on their own.
 type actingCore struct {
 	hostCore
 	person uuid.UUID
+	tx     pgx.Tx
 }
 
 // acting is the person the services are bound to, or host.ErrNoActor when they are bound to nobody.

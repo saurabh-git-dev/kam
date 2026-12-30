@@ -41,7 +41,7 @@ type Work interface {
 	// Tx is the unit's transaction, for the provider's own queries and the calls of point contracts that take one.
 	Tx() pgx.Tx
 	// As gives the services bound to person, the person of kam behind the request, in this unit.
-	As(person uuid.UUID) Acting
+	As(person uuid.UUID) ActingInWork
 	// Do runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
 	// undone and the unit goes on; what fn did is undone too when the unit itself fails.
 	Do(ctx context.Context, fn func(Work) error) error
@@ -60,8 +60,19 @@ func (s Services) As(person uuid.UUID) Acting {
 	return s.Bind(person)
 }
 
-// Acting are the host services bound to one person, whose rights apply to each call.
+// Acting are the host services bound to one person, whose rights apply to each call: lookups, outside any unit of work.
 type Acting struct {
+	People    ActingPeople
+	Items     ActingItems
+	Files     ActingFiles
+	Reminders ActingReminders
+	// ExternalConversations is for the providers of the external conversation point.
+	ExternalConversations ActingExternalConversations
+}
+
+// ActingInWork are the host services bound to one person in a unit of work: every lookup, which sees what the unit
+// wrote, and what locks or changes, which only a unit of work can.
+type ActingInWork struct {
 	People    ActingPeople
 	Items     ActingItems
 	Edits     ActingEdits

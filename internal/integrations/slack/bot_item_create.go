@@ -27,7 +27,8 @@ func slackItemChoice(payload InteractionPayload, field string) (pgtype.UUID, err
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
-func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
+func (h Hub) createSlackWorkItem(ctx context.Context, work host.Work, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
+	tx := work.Tx()
 	var item uuid.UUID
 	var number int64
 	var metadata CreateMetadata
@@ -84,18 +85,18 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		return item, number, err
 	}
 	title, itemType := payload.Input("title"), payload.Input("type")
-	item, number, err = h.as(actor).Edits.AddItem(ctx, tx, host.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
+	item, number, err = work.As(actor).Edits.AddItem(ctx, host.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
 	if err != nil {
 		return item, number, err
 	}
 	if description != "" || priority != "none" || assignee.Valid || due != "" {
-		err = h.as(actor).Edits.EditItem(ctx, tx, key, item, host.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
+		err = work.As(actor).Edits.EditItem(ctx, key, item, host.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
 		if err != nil {
 			return item, number, err
 		}
 	}
 	if module.Valid || cycle.Valid {
-		err = h.as(actor).Edits.PlanItem(ctx, tx, key, item, module, cycle)
+		err = work.As(actor).Edits.PlanItem(ctx, key, item, module, cycle)
 		if err != nil {
 			return item, number, err
 		}
@@ -106,7 +107,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		if err != nil || id == uuid.Nil {
 			return item, number, ItemFieldError{field, "Choose labels from the list."}
 		}
-		err = h.as(actor).Edits.AddLabel(ctx, tx, key, item, id)
+		err = work.As(actor).Edits.AddLabel(ctx, key, item, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return item, number, ItemFieldError{field, "One of the selected labels is no longer available."}
 		}

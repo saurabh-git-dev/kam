@@ -335,59 +335,59 @@ func (c hostCore) MarkChange(ctx context.Context, tx pgx.Tx) error {
 	return c.queries(tx).MarkProviderSource(ctx, c.kind)
 }
 
-func (c actingCore) AddItem(ctx context.Context, tx pgx.Tx, item host.NewItem) (uuid.UUID, int64, error) {
+func (c actingCore) AddItem(ctx context.Context, item host.NewItem) (uuid.UUID, int64, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return uuid.Nil, 0, nobody
 	}
-	row, err := items.AddItem(ctx, c.db(tx), items.AddItemParams{Actor: person, Key: item.Key, StateID: item.State, Title: item.Title,
+	row, err := items.AddItem(ctx, c.db(c.tx), items.AddItemParams{Actor: person, Key: item.Key, StateID: item.State, Title: item.Title,
 		ClassificationKey: item.Classification, Parent: item.Parent})
 	return row.ID, row.Number, err
 }
 
-func (c actingCore) EditItem(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, edit host.ItemEdit) error {
+func (c actingCore) EditItem(ctx context.Context, key string, item uuid.UUID, edit host.ItemEdit) error {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nobody
 	}
-	_, err := items.EditItem(ctx, c.db(tx), items.EditItemParams{Key: key, Actor: person, ItemID: item,
+	_, err := items.EditItem(ctx, c.db(c.tx), items.EditItemParams{Key: key, Actor: person, ItemID: item,
 		Title: edit.Title, Description: edit.Description, Priority: edit.Priority, Assignee: edit.Assignee, DueDate: edit.Due})
 	return err
 }
 
-func (c actingCore) BulkEdit(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, priority string, setAssignee bool, assignee pgtype.UUID, due *string) (int32, error) {
+func (c actingCore) BulkEdit(ctx context.Context, key string, item uuid.UUID, priority string, setAssignee bool, assignee pgtype.UUID, due *string) (int32, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return 0, nobody
 	}
-	return items.BulkEditItemProperties(ctx, c.db(tx), items.BulkEditItemPropertiesParams{Key: key, Actor: person,
+	return items.BulkEditItemProperties(ctx, c.db(c.tx), items.BulkEditItemPropertiesParams{Key: key, Actor: person,
 		ItemIds: []uuid.UUID{item}, Priority: priority, SetAssignee: setAssignee, Assignee: assignee, DueDate: due})
 }
 
-func (c actingCore) PlanItem(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, module, cycle pgtype.UUID) error {
+func (c actingCore) PlanItem(ctx context.Context, key string, item uuid.UUID, module, cycle pgtype.UUID) error {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nobody
 	}
-	_, err := items.PlanItem(ctx, c.db(tx), items.PlanItemParams{Key: key, Actor: person, ItemID: item, ModuleID: module, CycleID: cycle})
+	_, err := items.PlanItem(ctx, c.db(c.tx), items.PlanItemParams{Key: key, Actor: person, ItemID: item, ModuleID: module, CycleID: cycle})
 	return err
 }
 
-func (c actingCore) AddLabel(ctx context.Context, tx pgx.Tx, key string, item, label uuid.UUID) error {
+func (c actingCore) AddLabel(ctx context.Context, key string, item, label uuid.UUID) error {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nobody
 	}
-	_, err := items.ToggleItemLabel(ctx, c.db(tx), items.ToggleItemLabelParams{Key: key, Actor: person, ItemID: item, LabelID: label, Selected: true})
+	_, err := items.ToggleItemLabel(ctx, c.db(c.tx), items.ToggleItemLabelParams{Key: key, Actor: person, ItemID: item, LabelID: label, Selected: true})
 	return err
 }
 
-func (c actingCore) MoveItem(ctx context.Context, tx pgx.Tx, key string, item, state uuid.UUID, anyway bool) (int32, error) {
+func (c actingCore) MoveItem(ctx context.Context, key string, item, state uuid.UUID, anyway bool) (int32, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return 0, nobody
 	}
-	count, err := items.MoveItems(ctx, c.db(tx), items.MoveItemsParams{Key: key, Actor: person, ItemIds: []uuid.UUID{item}, StateID: state}, anyway)
+	count, err := items.MoveItems(ctx, c.db(c.tx), items.MoveItemsParams{Key: key, Actor: person, ItemIds: []uuid.UUID{item}, StateID: state}, anyway)
 	return count, blockedWork(err)
 }
 
@@ -406,12 +406,12 @@ func blockedWork(err error) error {
 	return refused
 }
 
-func (c actingCore) Comment(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, body string) (int64, error) {
+func (c actingCore) Comment(ctx context.Context, key string, item uuid.UUID, body string) (int64, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return 0, nobody
 	}
-	return items.CommentItem(ctx, c.db(tx), items.CommentItemParams{Actor: person, Key: key, ItemID: item, Body: body})
+	return items.CommentItem(ctx, c.db(c.tx), items.CommentItemParams{Actor: person, Key: key, ItemID: item, Body: body})
 }
 
 func (hostCore) ValidProjectKey(key string) bool { return items.ProjectKey.MatchString(key) }
@@ -422,12 +422,12 @@ func (hostCore) ValidPriority(priority string) bool { return items.ValidPriority
 
 func (hostCore) WrongDates(err error) bool { return items.WrongDates(err) }
 
-func (c actingCore) OwnChanges(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID) ([]host.OwnChange, error) {
+func (c actingCore) OwnChanges(ctx context.Context, key string, item uuid.UUID) ([]host.OwnChange, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nil, nobody
 	}
-	rows, err := c.queries(tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
+	rows, err := c.queries(c.tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
 	changes := make([]host.OwnChange, len(rows))
 	for i, row := range rows {
 		changes[i] = host.OwnChange{ID: row.ID, Field: row.Field, OldValue: row.OldValue, NewValue: row.NewValue, OldLabel: row.OldLabel, NewLabel: row.NewLabel,
@@ -436,15 +436,15 @@ func (c actingCore) OwnChanges(ctx context.Context, tx pgx.Tx, key string, item 
 	return changes, err
 }
 
-func (c actingCore) OwnComment(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, comment int64) (string, error) {
+func (c actingCore) OwnComment(ctx context.Context, key string, item uuid.UUID, comment int64) (string, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return "", nobody
 	}
-	return c.queries(tx).OwnCommentText(ctx, queries.OwnCommentTextParams{ID: comment, ItemID: item, Actor: person, ProjectKey: key})
+	return c.queries(c.tx).OwnCommentText(ctx, queries.OwnCommentTextParams{ID: comment, ItemID: item, Actor: person, ProjectKey: key})
 }
 
-func (c actingCore) EditOwnComment(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, comment int64, body string) error {
+func (c actingCore) EditOwnComment(ctx context.Context, key string, item uuid.UUID, comment int64, body string) error {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nobody
@@ -452,18 +452,18 @@ func (c actingCore) EditOwnComment(ctx context.Context, tx pgx.Tx, key string, i
 	if !items.ValidComment(body) {
 		return pgx.ErrNoRows
 	}
-	if _, err := c.OwnComment(ctx, tx, key, item, comment); err != nil {
+	if _, err := c.OwnComment(ctx, key, item, comment); err != nil {
 		return err
 	}
-	return items.EditComment(ctx, c.db(tx), item, items.EditCommentParams{ID: comment, Body: body}, person)
+	return items.EditComment(ctx, c.db(c.tx), item, items.EditCommentParams{ID: comment, Body: body}, person)
 }
 
-func (c actingCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, key string, number int64) (int64, error) {
+func (c actingCore) DeleteUntouched(ctx context.Context, key string, number int64) (int64, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return 0, nobody
 	}
-	return c.queries(tx).DeleteUntouchedItem(ctx, queries.DeleteUntouchedItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
+	return c.queries(c.tx).DeleteUntouchedItem(ctx, queries.DeleteUntouchedItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
 }
 
 // undoRefusals are the refusals of items.Undo as the host's.
@@ -471,12 +471,12 @@ var undoRefusals = map[error]error{items.ErrUndoneAlready: host.ErrUndoneAlready
 	items.ErrNotUndoable: host.ErrNotUndoable, items.ErrUndoTooLate: host.ErrUndoTooLate, items.ErrChangedSince: host.ErrChangedSince,
 	items.ErrStatusGone: host.ErrStatusGone}
 
-func (c actingCore) Undo(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID, activity []int64, madeAfter time.Time) ([]host.OwnChange, error) {
+func (c actingCore) Undo(ctx context.Context, key string, item uuid.UUID, activity []int64, madeAfter time.Time) ([]host.OwnChange, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nil, nobody
 	}
-	rows, err := items.Undo(ctx, tx, items.UndoParams{Key: key, Item: item, Actor: person, Activity: activity, MadeAfter: madeAfter})
+	rows, err := items.Undo(ctx, c.tx, items.UndoParams{Key: key, Item: item, Actor: person, Activity: activity, MadeAfter: madeAfter})
 	if refusal, ok := undoRefusals[err]; ok {
 		return nil, refusal
 	}
