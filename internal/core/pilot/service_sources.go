@@ -60,16 +60,16 @@ func (p *Sources) Code(ctx context.Context, who engine.Caller, project string, i
 		return found, err
 	}
 	// A host reached through an app only counts while its app is installed, as in the web app.
-	places, err := p.Service.CodeHosts.Places(ctx)
+	remotes, err := p.Service.CodeHosts.Remotes(ctx)
 	if err != nil {
 		return found, err
 	}
 	names := map[uuid.UUID]string{}
 	var rows []linkedRow
-	for _, place := range places {
-		names[place.ID()] = place.Name()
+	for _, remote := range remotes {
+		names[remote.ID()] = remote.Name()
 		for _, row := range linked {
-			if row.HostID == place.ID() {
+			if row.HostID == remote.ID() {
 				rows = append(rows, linkedRow{row.HostID, row.RepositoryID, row.Number, row.Kind, row.Title, row.State})
 			}
 		}

@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Place is one host of the workspace as projects, previews and Pilot see it: one reached through an app, or one an admin
-// connected. Features ask for a place by its key and never ask which one it is.
-type Place interface {
-	// Key names the place among the hosts of a project's repositories and of items' links: the host's ID.
+// Remote is one host of the workspace as projects, previews and Pilot see it: one reached through an app, or one an admin
+// connected. Features ask for a remote by its key and never ask which one it is.
+type Remote interface {
+	// Key names the remote among the hosts of a project's repositories and of items' links: the host's ID.
 	Key() string
 	ID() uuid.UUID
 	// Name is what the workspace calls the host; Kind its kind, and KindName what people call the kind.
@@ -31,15 +31,15 @@ type Place interface {
 	Repositories(ctx context.Context, person app.Person, addable bool) ([]RepositoryChoice, error)
 	// Reader reads code as the person, or is nil when they have no account that works here.
 	Reader(ctx context.Context, person app.Person) (codehost.Code, error)
-	// As opens the place with the person's own account: ErrNoAccount when they linked none, ErrNotInstalled when the
-	// place's app is not installed, another error when the account no longer works.
+	// As opens the remote with the person's own account: ErrNoAccount when they linked none, ErrNotInstalled when the
+	// remote's app is not installed, another error when the account no longer works.
 	As(ctx context.Context, person app.Person) (Account, error)
 	add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error
 	// dropped tidies up after the last project let go of a repository. hookLeft says that the host kept its webhook.
 	dropped(ctx context.Context, id int64) (hookLeft bool, err error)
 }
 
-// Account is a person's own account at a place, as the pages that show linked work read it.
+// Account is a person's own account at a remote, as the pages that show linked work read it.
 type Account interface {
 	codehost.Reviewed
 	Repository(ctx context.Context, id int64) (codehost.Repository, error)
@@ -50,27 +50,27 @@ type Account interface {
 	RefURL(path, kind, ref string) string
 }
 
-// Places are the hosts of the workspace that people can use: a host reached through an app counts once it is installed.
-func (s Service) Places(ctx context.Context) ([]Place, error) { return s.places(ctx, false) }
+// Remotes are the hosts of the workspace that people can use: a host reached through an app counts once it is installed.
+func (s Service) Remotes(ctx context.Context) ([]Remote, error) { return s.remotes(ctx, false) }
 
-// AllPlaces are the hosts of the workspace, also those reached through an app that is not installed. Their As gives
+// AllRemotes are the hosts of the workspace, also those reached through an app that is not installed. Their As gives
 // ErrNotInstalled.
-func (s Service) AllPlaces(ctx context.Context) ([]Place, error) { return s.places(ctx, true) }
+func (s Service) AllRemotes(ctx context.Context) ([]Remote, error) { return s.remotes(ctx, true) }
 
-func (s Service) places(ctx context.Context, uninstalled bool) ([]Place, error) {
-	var found []Place
+func (s Service) remotes(ctx context.Context, uninstalled bool) ([]Remote, error) {
+	var found []Remote
 	apps, err := s.Queries.AppHosts(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range apps {
-		place, err := s.appPlace(ctx, row)
+		remote, err := s.appRemote(ctx, row)
 		switch {
 		case err == nil:
-			found = append(found, place)
+			found = append(found, remote)
 		case uninstalled && errors.Is(err, ErrNotInstalled):
 			host, _ := s.appHost(row)
-			found = append(found, appPlace{s: s, host: host, uninstalled: true})
+			found = append(found, appRemote{s: s, host: host, uninstalled: true})
 		case !errors.Is(err, ErrNotInstalled) && !errors.Is(err, pgx.ErrNoRows):
 			return nil, err
 		}
@@ -80,7 +80,7 @@ func (s Service) places(ctx context.Context, uninstalled bool) ([]Place, error) 
 		return nil, err
 	}
 	for _, row := range rows {
-		found = append(found, connectedPlace{s, row})
+		found = append(found, connectedRemote{s, row})
 	}
 	return found, nil
 }
@@ -98,9 +98,9 @@ func (s Service) HostKey(ctx context.Context, key string) (string, error) {
 	return id.String(), err
 }
 
-// Place finds a host of the workspace by its key. pgx.ErrNoRows when there is none; ErrNotInstalled for a host reached
+// Remote finds a host of the workspace by its key. pgx.ErrNoRows when there is none; ErrNotInstalled for a host reached
 // through an app that is not installed.
-func (s Service) Place(ctx context.Context, key string) (Place, error) {
+func (s Service) Remote(ctx context.Context, key string) (Remote, error) {
 	key, err := s.HostKey(ctx, key)
 	if err != nil {
 		return nil, err
@@ -111,7 +111,7 @@ func (s Service) Place(ctx context.Context, key string) (Place, error) {
 	}
 	row, err := s.Queries.CodeHost(ctx, id)
 	if err == nil {
-		return connectedPlace{s, row}, nil
+		return connectedRemote{s, row}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
@@ -122,15 +122,15 @@ func (s Service) Place(ctx context.Context, key string) (Place, error) {
 	}
 	for _, row := range apps {
 		if row.ID == id {
-			return s.appPlace(ctx, row)
+			return s.appRemote(ctx, row)
 		}
 	}
 	return nil, pgx.ErrNoRows
 }
 
-// appPlace is a host reached through an app while the app is installed: pgx.ErrNoRows when its integration is not in
+// appRemote is a host reached through an app while the app is installed: pgx.ErrNoRows when its integration is not in
 // the build, ErrNotInstalled without an installation.
-func (s Service) appPlace(ctx context.Context, row queries.CodeHost) (Place, error) {
+func (s Service) appRemote(ctx context.Context, row queries.CodeHost) (Remote, error) {
 	host, ok := s.appHost(row)
 	if !ok {
 		return nil, pgx.ErrNoRows
@@ -139,33 +139,33 @@ func (s Service) appPlace(ctx context.Context, row queries.CodeHost) (Place, err
 	if err != nil {
 		return nil, err
 	}
-	return appPlace{s: s, host: host, installation: installation}, nil
+	return appRemote{s: s, host: host, installation: installation}, nil
 }
 
-// appPlace is a host reached through the workspace's app: people read with their own account what the app's active
+// appRemote is a host reached through the workspace's app: people read with their own account what the app's active
 // installation reaches.
-type appPlace struct {
+type appRemote struct {
 	s            Service
 	host         AppHost
 	installation int64
 	uninstalled  bool
 }
 
-func (p appPlace) Key() string      { return p.host.Key() }
-func (p appPlace) ID() uuid.UUID    { return p.host.Row.ID }
-func (p appPlace) Name() string     { return p.host.Row.Name }
-func (p appPlace) Kind() string     { return p.host.Row.Kind }
-func (p appPlace) KindName() string { return codehost.Name(p.host.Row.Kind) }
+func (p appRemote) Key() string      { return p.host.Key() }
+func (p appRemote) ID() uuid.UUID    { return p.host.Row.ID }
+func (p appRemote) Name() string     { return p.host.Row.Name }
+func (p appRemote) Kind() string     { return p.host.Row.Kind }
+func (p appRemote) KindName() string { return codehost.Name(p.host.Row.Kind) }
 
-func (p appPlace) ReadLink(typed string) (codehost.Link, bool) {
+func (p appRemote) ReadLink(typed string) (codehost.Link, bool) {
 	return codehost.ReadLink(p.host.Row.Kind, p.host.Row.Address, typed)
 }
 
-func (p appPlace) Linked(ctx context.Context, person app.Person) (bool, error) {
+func (p appRemote) Linked(ctx context.Context, person app.Person) (bool, error) {
 	return p.host.Reach.Linked(ctx, person.ID)
 }
 
-func (p appPlace) Repositories(ctx context.Context, person app.Person, _ bool) ([]RepositoryChoice, error) {
+func (p appRemote) Repositories(ctx context.Context, person app.Person, _ bool) ([]RepositoryChoice, error) {
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
 	account, err := p.host.Reach.As(ctx, person.ID)
@@ -189,7 +189,7 @@ func (p appPlace) Repositories(ctx context.Context, person app.Person, _ bool) (
 	return found, nil
 }
 
-func (p appPlace) Reader(ctx context.Context, person app.Person) (codehost.Code, error) {
+func (p appRemote) Reader(ctx context.Context, person app.Person) (codehost.Code, error) {
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
 	account, err := p.host.Reach.As(ctx, person.ID)
@@ -200,7 +200,7 @@ func (p appPlace) Reader(ctx context.Context, person app.Person) (codehost.Code,
 	return account, nil
 }
 
-func (p appPlace) As(ctx context.Context, person app.Person) (Account, error) {
+func (p appRemote) As(ctx context.Context, person app.Person) (Account, error) {
 	if p.uninstalled {
 		return nil, ErrNotInstalled
 	}
@@ -214,30 +214,30 @@ func (p appPlace) As(ctx context.Context, person app.Person) (Account, error) {
 	return appAccount{account, p.host.Pages}, nil
 }
 
-func (p appPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, _ RepositoryChoice) error {
+func (p appRemote) add(ctx context.Context, params queries.AddProjectRepositoryParams, _ RepositoryChoice) error {
 	params.InstallationID = &p.installation
 	_, err := p.s.Queries.AddProjectRepository(ctx, params)
 	return err
 }
 
-func (appPlace) dropped(context.Context, int64) (bool, error) { return false, nil }
+func (appRemote) dropped(context.Context, int64) (bool, error) { return false, nil }
 
-type connectedPlace struct {
+type connectedRemote struct {
 	s   Service
 	row queries.CodeHost
 }
 
-func (c connectedPlace) Key() string      { return c.row.ID.String() }
-func (c connectedPlace) ID() uuid.UUID    { return c.row.ID }
-func (c connectedPlace) Name() string     { return c.row.Name }
-func (c connectedPlace) Kind() string     { return c.row.Kind }
-func (c connectedPlace) KindName() string { return codehost.Name(c.row.Kind) }
+func (c connectedRemote) Key() string      { return c.row.ID.String() }
+func (c connectedRemote) ID() uuid.UUID    { return c.row.ID }
+func (c connectedRemote) Name() string     { return c.row.Name }
+func (c connectedRemote) Kind() string     { return c.row.Kind }
+func (c connectedRemote) KindName() string { return codehost.Name(c.row.Kind) }
 
-func (c connectedPlace) ReadLink(typed string) (codehost.Link, bool) {
+func (c connectedRemote) ReadLink(typed string) (codehost.Link, bool) {
 	return codehost.ReadLink(c.row.Kind, c.row.Address, typed)
 }
 
-func (c connectedPlace) Linked(ctx context.Context, person app.Person) (bool, error) {
+func (c connectedRemote) Linked(ctx context.Context, person app.Person) (bool, error) {
 	accounts, err := c.s.Queries.CodeHostAccounts(ctx, person.ID)
 	if err != nil {
 		return false, err
@@ -245,11 +245,11 @@ func (c connectedPlace) Linked(ctx context.Context, person app.Person) (bool, er
 	return slices.ContainsFunc(accounts, func(one queries.CodeHostAccountsRow) bool { return one.HostID == c.row.ID }), nil
 }
 
-func (c connectedPlace) Repositories(ctx context.Context, person app.Person, addable bool) ([]RepositoryChoice, error) {
+func (c connectedRemote) Repositories(ctx context.Context, person app.Person, addable bool) ([]RepositoryChoice, error) {
 	return c.s.connectedPersonRepositories(ctx, person, c.row, addable)
 }
 
-func (c connectedPlace) Reader(ctx context.Context, person app.Person) (codehost.Code, error) {
+func (c connectedRemote) Reader(ctx context.Context, person app.Person) (codehost.Code, error) {
 	own, err := c.s.personHost(ctx, person, c.row)
 	if errors.Is(err, ErrNoAccount) {
 		return nil, nil
@@ -260,7 +260,7 @@ func (c connectedPlace) Reader(ctx context.Context, person app.Person) (codehost
 	return own.(codehost.Code), nil
 }
 
-func (c connectedPlace) As(ctx context.Context, person app.Person) (Account, error) {
+func (c connectedRemote) As(ctx context.Context, person app.Person) (Account, error) {
 	accounts, err := c.s.Queries.CodeHostAccounts(ctx, person.ID)
 	if err != nil {
 		return nil, err
@@ -276,11 +276,11 @@ func (c connectedPlace) As(ctx context.Context, person app.Person) (Account, err
 	return codehost.Open(c.row.Kind, c.row.Address, string(token))
 }
 
-func (c connectedPlace) add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error {
+func (c connectedRemote) add(ctx context.Context, params queries.AddProjectRepositoryParams, choice RepositoryChoice) error {
 	return c.s.addConnectedRepository(ctx, params, c.row, choice)
 }
 
-func (c connectedPlace) dropped(ctx context.Context, id int64) (bool, error) {
+func (c connectedRemote) dropped(ctx context.Context, id int64) (bool, error) {
 	return c.s.RemoveCodeHostRepository(ctx, c.row.ID, id)
 }
 

@@ -53,13 +53,13 @@ func (p *Sources) reader(ctx context.Context, host uuid.UUID) (codehost.Code, er
 	if p.code.readers == nil {
 		p.code.readers = map[uuid.UUID]codehost.Code{}
 	}
-	place, err := p.Service.CodeHosts.Place(ctx, host.String())
+	remote, err := p.Service.CodeHosts.Remote(ctx, host.String())
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !errors.Is(err, codehosts.ErrNotInstalled) {
 		return nil, err
 	}
 	var reader codehost.Code
 	if err == nil {
-		if reader, err = place.Reader(ctx, p.Person); err != nil {
+		if reader, err = remote.Reader(ctx, p.Person); err != nil {
 			return nil, err
 		}
 	}

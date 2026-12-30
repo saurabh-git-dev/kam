@@ -22,22 +22,22 @@ type ReachableRepository struct {
 // host, what their linked account owns or works on. Nothing outside the workspace's hosts is listed. Unlinked names the
 // hosts where the person has no account that works, so what is there is missing.
 func (s Service) ReachableRepositories(ctx context.Context, person app.Person) (found []ReachableRepository, unlinked []string, err error) {
-	places, err := s.Places(ctx)
+	remotes, err := s.Remotes(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, place := range places {
-		seen, err := place.Repositories(ctx, person, false)
+	for _, remote := range remotes {
+		seen, err := remote.Repositories(ctx, person, false)
 		if errors.Is(err, ErrNoAccount) {
-			unlinked = append(unlinked, place.Name())
+			unlinked = append(unlinked, remote.Name())
 			continue
 		}
 		if err != nil {
-			log.Printf("The repositories of a person at %s could not be listed: %v", place.Name(), err)
+			log.Printf("The repositories of a person at %s could not be listed: %v", remote.Name(), err)
 			continue
 		}
 		for _, one := range seen {
-			found = append(found, ReachableRepository{Host: place.ID(), ID: one.ID, Name: one.Name})
+			found = append(found, ReachableRepository{Host: remote.ID(), ID: one.ID, Name: one.Name})
 		}
 	}
 	return found, unlinked, nil

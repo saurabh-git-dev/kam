@@ -99,21 +99,21 @@ func (s Handlers) PreviewCode(c *gin.Context) {
 func (s Handlers) previewCode(c *gin.Context, person app.Person, typed string) CodePreviewAnswer {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	places, err := s.Service.Places(ctx)
+	remotes, err := s.Service.Remotes(ctx)
 	if err != nil {
 		return CodePreviewAnswer{}
 	}
-	for _, place := range places {
-		link, ok := place.ReadLink(typed)
+	for _, remote := range remotes {
+		link, ok := remote.ReadLink(typed)
 		if !ok {
 			continue
 		}
 		// The person's own account reaches only what they may open; on GitHub, only what the App is installed on.
-		code, err := place.Reader(ctx, person)
+		code, err := remote.Reader(ctx, person)
 		if err != nil || code == nil {
 			return CodePreviewAnswer{}
 		}
-		return preview(ctx, code, link, place.Name(), place.Kind())
+		return preview(ctx, code, link, remote.Name(), remote.Kind())
 	}
 	return CodePreviewAnswer{}
 }

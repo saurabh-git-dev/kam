@@ -126,21 +126,21 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 // there.
 func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing, every bool) ([]*CodeHostView, error) {
 	ctx, person := c.Request.Context(), base.Me(c)
-	places, err := s.Service.AllPlaces(ctx)
-	if err != nil || len(places) == 0 {
+	remotes, err := s.Service.AllRemotes(ctx)
+	if err != nil || len(remotes) == 0 {
 		return nil, err
 	}
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
 	var views []*CodeHostView
 	var wait sync.WaitGroup
-	for _, place := range places {
-		if !every && len(wanted[place.ID()]) == 0 {
+	for _, remote := range remotes {
+		if !every && len(wanted[remote.ID()]) == 0 {
 			continue
 		}
-		view := &CodeHostView{ID: place.ID(), Kind: place.Kind(), Name: place.Name(), Status: "unlinked", Links: []DevelopmentLink{}, Hidden: []HiddenLink{}}
+		view := &CodeHostView{ID: remote.ID(), Kind: remote.Kind(), Name: remote.Name(), Status: "unlinked", Links: []DevelopmentLink{}, Hidden: []HiddenLink{}}
 		views = append(views, view)
-		account, err := place.As(ctx, person)
+		account, err := remote.As(ctx, person)
 		switch {
 		case errors.Is(err, ErrNotInstalled):
 			view.Status = "unavailable"

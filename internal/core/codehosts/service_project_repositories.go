@@ -31,11 +31,11 @@ type RepositoryChoice struct {
 }
 
 func (s Service) PersonRepositories(ctx context.Context, person app.Person, host string) ([]RepositoryChoice, error) {
-	place, err := s.Place(ctx, host)
+	remote, err := s.Remote(ctx, host)
 	if err != nil {
 		return nil, err
 	}
-	return place.Repositories(ctx, person, true)
+	return remote.Repositories(ctx, person, true)
 }
 
 // connectedPersonRepositories lists what the person's linked account at a connected host owns or works on. With
@@ -93,11 +93,11 @@ func (s Service) AddProjectRepository(ctx context.Context, key string, person ap
 	if host, err = s.HostKey(ctx, host); err != nil {
 		return err
 	}
-	place, err := s.Place(ctx, host)
+	remote, err := s.Remote(ctx, host)
 	if err != nil {
 		return err
 	}
-	visible, err := place.Repositories(ctx, person, true)
+	visible, err := remote.Repositories(ctx, person, true)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func (s Service) AddProjectRepository(ctx context.Context, key string, person ap
 	if !visible[i].Addable {
 		return ErrNoWebhook
 	}
-	return place.add(ctx, queries.AddProjectRepositoryParams{ProjectID: project, Host: place.Key(), RepositoryID: id, Name: visible[i].Name, Actor: person.ID}, visible[i])
+	return remote.add(ctx, queries.AddProjectRepositoryParams{ProjectID: project, Host: remote.Key(), RepositoryID: id, Name: visible[i].Name, Actor: person.ID}, visible[i])
 }
 
 // addConnectedRepository adds the webhook with the account of the host, if no project has the repository yet, and then
@@ -166,11 +166,11 @@ func (s Service) RemoveProjectRepository(ctx context.Context, key string, person
 	if err != nil || result.Removed == 0 || result.Elsewhere > 0 {
 		return false, err
 	}
-	place, err := s.Place(ctx, host)
+	remote, err := s.Remote(ctx, host)
 	if err != nil {
 		return false, nil
 	}
-	return place.dropped(ctx, id)
+	return remote.dropped(ctx, id)
 }
 
 func (s Service) RemoveCodeHostRepository(ctx context.Context, hostID uuid.UUID, id int64) (hookLeft bool, err error) {

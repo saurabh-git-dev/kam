@@ -68,16 +68,16 @@ func (s Handlers) ProjectRepositories(c *gin.Context) {
 
 func (s Handlers) repositoryHosts(ctx context.Context, person app.Person) ([]RepositoryHost, error) {
 	hosts := []RepositoryHost{}
-	places, err := s.Service.Places(ctx)
+	remotes, err := s.Service.Remotes(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, place := range places {
-		linked, err := place.Linked(ctx, person)
+	for _, remote := range remotes {
+		linked, err := remote.Linked(ctx, person)
 		if err != nil {
 			return nil, err
 		}
-		hosts = append(hosts, RepositoryHost{Key: place.Key(), Name: place.Name(), Kind: place.Kind(), Linked: linked})
+		hosts = append(hosts, RepositoryHost{Key: remote.Key(), Name: remote.Name(), Kind: remote.Kind(), Linked: linked})
 	}
 	return hosts, nil
 }

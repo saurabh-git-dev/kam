@@ -80,12 +80,12 @@ func (s Handlers) Status(c *gin.Context) {
 func (s Handlers) codeHostKinds(c *gin.Context) ([]string, error) {
 	ctx := c.Request.Context()
 	kinds := []string{}
-	places, err := s.Service.CodeHosts.Places(ctx)
+	remotes, err := s.Service.CodeHosts.Remotes(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, place := range places {
-		if name := place.KindName(); name != "" && !slices.Contains(kinds, name) {
+	for _, remote := range remotes {
+		if name := remote.KindName(); name != "" && !slices.Contains(kinds, name) {
 			kinds = append(kinds, name)
 		}
 	}
