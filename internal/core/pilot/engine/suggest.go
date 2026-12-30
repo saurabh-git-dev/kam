@@ -40,15 +40,14 @@ type Field struct {
 	File *FileFrom `json:"file,omitempty"`
 	// ReplyTo is the comment that a new comment answers. Only agents give it, and theirs are saved at once.
 	ReplyTo *int64 `json:"-"`
-	// Relation is how the item is linked to the one in New, or to the one that the link in Old leads to. Only agents
-	// give it.
-	Relation string `json:"-"`
+	// Relation is how the item is linked to the one in New, or was linked to the one in Old.
+	Relation string `json:"relation,omitempty" enum:"blocks,blocked_by,implements,implemented_by,related,duplicate"`
 }
 
 func (f Field) Several() bool { return f.Name == "assignee" || f.Name == "label" }
 
 func (f Field) Reverse() Field {
-	return Field{Name: f.Name, Old: f.New, New: f.Old, OldText: f.NewText, NewText: f.OldText, Optional: f.Optional, File: f.File}
+	return Field{Name: f.Name, Old: f.New, New: f.Old, OldText: f.NewText, NewText: f.OldText, Optional: f.Optional, File: f.File, Relation: f.Relation}
 }
 
 type Suggestion struct {

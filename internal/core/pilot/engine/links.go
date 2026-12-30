@@ -113,7 +113,7 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 		if rows[at].Locked {
 			return nil, inputError(fmt.Sprintf("The duplicate link with %s stays while one of the two is cancelled as a duplicate.", key))
 		}
-		fields = append(fields, Field{Name: "relation", Old: rows[at].ID.String(), OldText: key, Relation: one.Kind})
+		fields = append(fields, Field{Name: "relation", Old: rows[at].OtherID.String(), OldText: key, Relation: one.Kind})
 	}
 	for _, one := range given.AddRelations {
 		other, err := t.toChange(ctx, who, one.Key)

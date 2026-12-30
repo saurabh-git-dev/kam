@@ -375,10 +375,13 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 			continue
 		}
 		if field.Name == "relation" {
-			if err := d.relate(ctx, item, field); err != nil {
+			changed, err := d.relate(ctx, item, field)
+			if err != nil {
 				return nil, err
 			}
-			saved = append(saved, field)
+			if changed {
+				saved = append(saved, field)
+			}
 			continue
 		}
 		if field.Name == "comment" {
@@ -476,20 +479,17 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 	return append(saved, attached...), err
 }
 
-func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field engine.Field) error {
+// relate adds or removes a relation, and says whether that changed anything.
+func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field engine.Field) (bool, error) {
 	id, err := uuid.Parse(field.Old + field.New)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if field.New == "" {
-		err = items.Unrelate(ctx, d.Tx, items.RemoveItemRelationParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, RelationID: id})
-	} else {
-		_, err = items.Relate(ctx, d.Tx, items.RelateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OtherID: id, Kind: field.Relation})
-	}
+	changed, err := items.SetRelation(ctx, d.Tx, items.RelateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OtherID: id, Kind: field.Relation}, field.New != "")
 	if errors.Is(err, pgx.ErrNoRows) {
-		return RefusedAction(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
+		return false, RefusedAction(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
 	}
-	return err
+	return changed, err
 }
 
 func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields []engine.Field) error {

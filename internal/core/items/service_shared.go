@@ -383,6 +383,25 @@ func Unrelate(ctx context.Context, tx pgx.Tx, arg RemoveItemRelationParams) erro
 	return q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{target}})
 }
 
+// SetRelation makes two items linked or not, as seen from the first one, and says whether that changed anything. It
+// needs a transaction.
+func SetRelation(ctx context.Context, tx pgx.Tx, arg RelateParams, linked bool) (bool, error) {
+	from, to, kind := relationEnds(arg.ItemID, arg.OtherID, arg.Kind)
+	id, err := queries.New(tx).RelationBetween(ctx, queries.RelationBetweenParams{SourceID: from, TargetID: to, Kind: kind})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	if linked == (err == nil) {
+		return false, nil
+	}
+	if linked {
+		_, err = Relate(ctx, tx, arg)
+	} else {
+		err = Unrelate(ctx, tx, RemoveItemRelationParams{Key: arg.Key, Actor: arg.Actor, ItemID: arg.ItemID, RelationID: id})
+	}
+	return err == nil, err
+}
+
 // The refusals of an undo. Nothing is changed when one comes back.
 var (
 	ErrUndoneAlready = errors.New("the change was already undone")

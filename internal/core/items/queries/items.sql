@@ -533,6 +533,9 @@ WHERE project_can(other.id,sqlc.arg(actor)::uuid,'project.read')
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY w.number,r.kind,r.id;
 
+-- name: RelationBetween :one
+SELECT id FROM item_relations WHERE source_id=sqlc.arg(source_id)::uuid AND target_id=sqlc.arg(target_id)::uuid AND kind=sqlc.arg(kind)::text;
+
 -- name: AddItemRelation :one
 INSERT INTO item_relations(project_id,source_id,target_id,kind)
 SELECT a.project_id,a.id,b.id,sqlc.arg(kind)::text
