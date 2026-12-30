@@ -47,25 +47,6 @@ describe("Roles", () => {
         )
     })
 
-    it("keeps a retired permission that the grid doesn't show when the role is renamed", async () => {
-        const save = vi.spyOn(settingsApi, "saveRole").mockResolvedValue(undefined as never)
-        const role = { ...roleOf("admin"), permissions: ["people.manage", "apps.manage"] }
-        renderSettings(inPopup(<EditRole role={role} onClose={vi.fn()} />))
-        expect(screen.queryByText(/external apps/i)).toBeNull()
-        const name = screen.getByRole("textbox", { name: "Name", hidden: true })
-        fireEvent.change(name, { target: { value: "Administrators" } })
-        await userEvent.click(screen.getByRole("button", { name: "Save", hidden: true }))
-        await waitFor(() =>
-            expect(save).toHaveBeenCalledWith({
-                body: expect.objectContaining({
-                    name: "Administrators",
-                    id: "admin",
-                    permissions: ["people.manage", "apps.manage"],
-                }),
-            }),
-        )
-    })
-
     it("shows a role that allows more than you can do, without a way to change it", () => {
         renderSettings(inPopup(<EditRole role={roleOf("admin")} onClose={vi.fn()} />), {
             me: meOf(["people.manage"]),

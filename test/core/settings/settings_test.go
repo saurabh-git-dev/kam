@@ -102,7 +102,7 @@ func TestSettings(t *testing.T) {
 		}
 	})
 
-	t.Run("the Admin role as seeded saves under a new name, with the retired apps.manage it still holds", func(t *testing.T) {
+	t.Run("the Admin role as seeded saves under a new name", func(t *testing.T) {
 		admin := func() role {
 			i := slices.IndexFunc(roles(t, people.Owner), func(r role) bool { return r.Kind == "instance" && r.ID == "admin" })
 			if i < 0 {
@@ -111,9 +111,6 @@ func TestSettings(t *testing.T) {
 			return roles(t, people.Owner)[i]
 		}
 		seeded := admin()
-		if !slices.Contains(seeded.Permissions, "apps.manage") {
-			t.Fatalf("the seeded Admin role doesn't hold apps.manage: %v", seeded.Permissions)
-		}
 		// What the web app's role editor sends: the role's own permissions, also those it doesn't show.
 		save := func(name string) {
 			people.Owner.Post(t, "/api/settings/roles", map[string]any{"kind": "instance", "id": "admin", "name": name, "about": seeded.About, "permissions": seeded.Permissions}).Want(200)
