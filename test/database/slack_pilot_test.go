@@ -424,6 +424,17 @@ func TestSlackPilotMessages(t *testing.T) {
 	if status(1) != "In Progress" {
 		t.Fatal("a refused message was partly saved")
 	}
+	// A label the project no longer has fails the change inside the message's unit of work, after its status: no part
+	// of the change is saved, and the message stays claimed, so Slack sending it again does nothing.
+	exec("UPDATE labels SET default_key='bug-gone' WHERE default_key='bug'")
+	say("UOWNER", "mark TST-1 as a bug and done", "That label is unavailable in this project. Nothing was changed")
+	if status(1) != "In Progress" {
+		t.Fatal("a change that failed inside its message was partly saved")
+	}
+	if got := query("SELECT count(*)::text FROM slack_item_action_receipts WHERE team_id='T123' AND view_id=$1", fmt.Sprintf("Ev%04d", events)); got != "1" {
+		t.Fatalf("a message whose change failed inside is no longer claimed: %s", got)
+	}
+	exec("UPDATE labels SET default_key='bug' WHERE default_key='bug-gone'")
 
 	// Remarks and ambiguous instructions only offer a change.
 	before := history()
