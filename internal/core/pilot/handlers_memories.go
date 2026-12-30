@@ -169,7 +169,7 @@ func (s Handlers) RemoveMemory(c *gin.Context) {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	if _, err := s.Queries.ForgetMemory(c.Request.Context(), queries.ForgetMemoryParams{ID: id, Actor: base.Me(c).ID}); err != nil {
+	if _, err := s.Queries.DeleteMemory(c.Request.Context(), queries.DeleteMemoryParams{ID: id, Actor: base.Me(c).ID}); err != nil {
 		base.ItemError(c, err)
 		return
 	}
@@ -177,7 +177,7 @@ func (s Handlers) RemoveMemory(c *gin.Context) {
 }
 
 func (s Handlers) RemoveAllMemories(c *gin.Context) {
-	if err := s.Queries.ForgetAllMemories(c.Request.Context(), base.Me(c).ID); err != nil {
+	if err := s.Queries.DeleteAllMemories(c.Request.Context(), base.Me(c).ID); err != nil {
 		base.ItemError(c, err)
 		return
 	}

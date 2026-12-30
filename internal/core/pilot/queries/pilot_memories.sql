@@ -43,9 +43,9 @@ SELECT id FROM added;
 -- name: ReplaceMemory :execrows
 UPDATE pilot_memories SET text=sqlc.arg(text)::text,used_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 
--- name: ForgetMemory :one
--- Forgets a memory and gives it back, so that it can be put back.
+-- name: DeleteMemory :one
+-- Gives the memory back, so that it can be put back.
 DELETE FROM pilot_memories WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid RETURNING text;
 
--- name: ForgetAllMemories :exec
+-- name: DeleteAllMemories :exec
 DELETE FROM pilot_memories WHERE person_id=sqlc.arg(actor)::uuid;

@@ -190,7 +190,7 @@ func forgetMemory(ctx context.Context, t Tools, who Caller, raw json.RawMessage)
 	if err != nil {
 		return "", ErrNotFound
 	}
-	text, err := t.Queries.ForgetMemory(ctx, queries.ForgetMemoryParams{ID: id, Actor: who.Person})
+	text, err := t.Queries.DeleteMemory(ctx, queries.DeleteMemoryParams{ID: id, Actor: who.Person})
 	if err != nil {
 		return "", ErrNotFound
 	}
