@@ -1,5 +1,5 @@
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useExternalApps } from "../../hooks/useSettings"
+import { useExternalApps } from "../../hooks/useExternalApps"
 import { SwitchRow } from "../Kit/Inputs"
 import { Section } from "../Kit/Layout"
 import { Listed, Switches } from "../Kit/Lists"

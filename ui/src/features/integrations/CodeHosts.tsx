@@ -1,7 +1,7 @@
 import { Accounts } from "./components/CodeHosts/Accounts"
 import { Hosts } from "./components/CodeHosts/Hosts"
 
-export { useCodeHostAccounts } from "./hooks/useCodeHosts"
+export { useCodeHostAccounts } from "./hooks/useCodeHostAccounts"
 
 export function CodeHosts({ admin, family }: { admin: boolean; family?: string }) {
     return (

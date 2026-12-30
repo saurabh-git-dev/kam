@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { tabInAddress } from "./itemTabs"
-import { useItemPanelLayout } from "./useItemPanelLayout"
+import { useItemPanelLayout } from "./hooks/useItemPanelLayout"
 
 const at = (search: string) => history.replaceState(null, "", "/projects/ATL" + search)
 

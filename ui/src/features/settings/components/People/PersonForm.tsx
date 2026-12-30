@@ -5,7 +5,8 @@ import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import { addPersonOptions } from "../../../../shared/api/hooks/settings"
 import { productName } from "../../../../shared/lib/product"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { fieldsOf, useChange } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { LinkToGive, RoleSelect } from "../Kit/Inputs"
 import { AccountFields } from "./Ask"
 
@@ -35,7 +36,7 @@ export function PersonForm({
     const canEmail = !!options.data?.reset
     const [wanted, setWanted] = useState(true)
     const invite = canEmail && wanted
-    const add = useChange(addPersonOptions())
+    const add = useSettingsChange(addPersonOptions())
     return (
         <form
             onSubmit={(event) => {

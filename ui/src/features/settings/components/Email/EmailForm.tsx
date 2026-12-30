@@ -3,7 +3,7 @@ import type { EmailSMTPFormTlsEnum, EmailSettings, SaveEmailInput } from "@kam/a
 import { Button } from "@kam/ui"
 import { saveEmailOptions } from "../../../../shared/api/hooks/email"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { More } from "../Kit/Layout"
 import { Picker } from "../PilotSettings/Picker"
 
@@ -48,7 +48,7 @@ export function EmailForm({
             accessKey: saved?.ses.accessKey,
         },
     }))
-    const save = useChange(saveEmailOptions(), onDone)
+    const save = useSettingsChange(saveEmailOptions(), onDone)
     const kept = saved && !saved.unreadable && saved.provider === form.provider
     const smtp = (key: keyof NonNullable<SaveEmailInput["smtp"]>) => ({
         value: (form.smtp?.[key] as string) ?? "",

@@ -1,5 +1,5 @@
 import { CalendarDays, MessageSquare, Paperclip } from "@kam/ui/icons"
-import type { ItemTabName } from "../../hooks/itemTabs"
+import type { ItemTabName } from "../../itemTabs"
 import type { ReactNode } from "react"
 import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import {

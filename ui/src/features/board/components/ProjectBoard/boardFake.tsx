@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { readDisplay, type Item } from "../../../items/boardDisplay"
-import { BoardContext } from "../../hooks/useBoardContext"
+import { BoardContext } from "../../hooks/useBoard"
 import type { Board } from "../../hooks/useBoardData"
 import { emptyBoard, type BoardPage } from "../../hooks/useBoardPage"
-import { boardView } from "../../hooks/useBoardView"
+import { boardView } from "../../boardView"
 
 export const fakeItem = (number: number, part: Partial<Item> = {}) =>
     ({

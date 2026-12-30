@@ -1,5 +1,5 @@
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { leftOut, ownColumn, startColumns } from "./ColumnEditor"
 
 const row = (

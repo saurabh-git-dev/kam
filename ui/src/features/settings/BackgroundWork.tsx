@@ -4,7 +4,7 @@ import { X } from "@kam/ui/icons"
 import { backgroundWorkOptions, clearWorkErrorOptions } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { fullText } from "../../shared/lib/dates"
-import { useChange } from "./hooks/useSettings"
+import { useSettingsChange } from "./hooks/useSettingsChange"
 import { Section, Summary } from "./components/Kit/Layout"
 import { IconAction, List, Listed, Row } from "./components/Kit/Lists"
 import { productName } from "../../shared/lib/product"
@@ -23,7 +23,7 @@ const kinds: Record<string, string> = {
 
 export function BackgroundWork() {
     const work = useQuery(backgroundWorkOptions())
-    const clear = useChange(clearWorkErrorOptions())
+    const clear = useSettingsChange(clearWorkErrorOptions())
     const failing = (work.data ?? []).filter((one) => one.failures > 0).length
     return (
         <Section

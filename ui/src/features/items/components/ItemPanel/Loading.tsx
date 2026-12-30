@@ -1,6 +1,7 @@
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { body, overview } from "./styles"
-import { Chip, Priority } from "../../WorkUI"
+import { Chip } from "../../Chip"
+import { Priority } from "../../Priority"
 import { usePanel } from "./context"
 
 export function ItemLoading({ split }: { split: boolean }) {

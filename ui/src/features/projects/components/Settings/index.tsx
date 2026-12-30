@@ -14,7 +14,7 @@ import {
 } from "@kam/ui/icons"
 import type { ReactNode } from "react"
 import { can, useMe } from "../../../../shared/lib/me"
-import { ProjectAI } from "../../../pilot/Summaries"
+import { ProjectPilotAccess } from "../../../pilot/Summaries"
 import { usePilotStatus } from "../../../pilot/usePilotStatus"
 import { SectionsFrame } from "../../../settings/components/SectionsFrame"
 import { Section } from "../../../settings/SettingsParts"
@@ -124,7 +124,7 @@ export function ProjectSettings({
         repositories: <Repositories projectKey={projectKey} />,
         pilot: (
             <Section title="Pilot" about="What Pilot may read and change in this project.">
-                <ProjectAI projectKey={projectKey} workspace={workspace} />
+                <ProjectPilotAccess projectKey={projectKey} workspace={workspace} />
             </Section>
         ),
         import: <ProjectImport projectKey={projectKey} />,

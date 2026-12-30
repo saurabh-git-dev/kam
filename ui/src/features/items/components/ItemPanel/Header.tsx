@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { copy } from "../../../../shared/lib/copy"
 import { useItemPanelEdit } from "../../hooks/useItemPanelEdit"
-import { KeyButton } from "../../WorkUI"
+import { KeyButton } from "../../KeyButton"
 import { usePanel } from "./context"
 import { HeaderActions, type Layout } from "./HeaderActions"
 

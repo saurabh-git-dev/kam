@@ -36,7 +36,7 @@ function Page({ id, workspace, admin }: { id: string; workspace: string; admin: 
     return <AIProvider key={id} kind={id} />
 }
 
-export function Directory({
+export function Integrations({
     workspace,
     me,
     provider,

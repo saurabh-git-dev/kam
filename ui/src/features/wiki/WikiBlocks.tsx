@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import { useLocation } from "@tanstack/react-router"
-import { commentInHash, CopyLink, showLinked, useHash } from "../../shared/components/linked"
+import { commentInHash, CopyLink, showLinked, useHash } from "../../shared/components/CopyLink"
 import { SelectionTools } from "./SelectionTools"
 
 // What can have a link: headings, paragraphs, code, files, and each entry of a list, row of a table and part of a quote.

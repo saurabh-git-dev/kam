@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react"
-import type { RestrictedRef } from "../../items/CardDetails"
-import { fieldMatches } from "../../items/Fields"
+import type { RestrictedRef } from "../items/CardDetails"
+import { fieldMatches } from "../items/Fields"
 import {
     groupItems,
     sortItems,
@@ -8,9 +7,9 @@ import {
     type Display,
     type Item,
     type RelatedItem,
-} from "../../items/boardDisplay"
-import { olderLeft, type BoardRequest } from "../boardRequest"
-import type { Board } from "./useBoardData"
+} from "../items/boardDisplay"
+import { olderLeft, type BoardRequest } from "./boardRequest"
+import type { Board } from "./hooks/useBoardData"
 
 /** A filter on something that is gone goes away too. "none" stands for items without one. */
 const known = (value: string | undefined, list: { id: string }[], none = true) =>
@@ -181,25 +180,4 @@ export function boardView({
         byId,
         childrenByParent,
     }
-}
-
-/** The time the board was last drawn for snoozes: it is drawn again when the next snooze ends. */
-export function useSnoozeClock(items: Item[] | undefined) {
-    const [clock, setClock] = useState(() => Date.now())
-    useEffect(() => {
-        const current = Date.now()
-        let next = Infinity
-        for (const item of items ?? []) {
-            const expiration = Date.parse(item.snoozedUntil ?? "")
-            if (expiration > current) next = Math.min(next, expiration)
-        }
-        if (next === Infinity) return
-        const timer = window.setTimeout(
-            () => setClock(Date.now()),
-            Math.min(next - current, 2_147_000_000),
-        )
-        return () => window.clearTimeout(timer)
-    }, [items, clock])
-    // oxlint-disable-next-line react/purity -- a redraw for another reason shows the time it happens
-    return Math.max(clock, Date.now())
 }

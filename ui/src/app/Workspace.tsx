@@ -30,7 +30,7 @@ import {
     Search,
     Pilot,
     SettingsPage,
-    Directory,
+    Integrations,
     Wiki,
     MyWork,
     ProjectList,
@@ -215,7 +215,7 @@ export function Workspace({
                                     me={me}
                                 />
                             ) : settings === "integrations" ? (
-                                <Directory
+                                <Integrations
                                     key={workspace + provider}
                                     provider={provider}
                                     workspace={workspace}

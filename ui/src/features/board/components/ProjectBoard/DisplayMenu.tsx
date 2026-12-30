@@ -9,7 +9,7 @@ import {
     type Sort,
 } from "../../../items/boardDisplay"
 import { ColumnToggles } from "./ColumnToggles"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { useShows } from "./CardParts"
 import { tableProperties } from "./TableView"
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { readDisplay, type Item } from "../../items/boardDisplay"
-import type { BoardRequest } from "../boardRequest"
-import type { Board } from "./useBoardData"
-import { emptyBoard } from "./useBoardPage"
-import { boardView } from "./useBoardView"
+import { readDisplay, type Item } from "../items/boardDisplay"
+import type { BoardRequest } from "./boardRequest"
+import type { Board } from "./hooks/useBoardData"
+import { emptyBoard } from "./hooks/useBoardPage"
+import { boardView } from "./boardView"
 
 const item = (number: number, part: Partial<Item> = {}): Item => ({
     id: "i" + number,

@@ -3,7 +3,8 @@ import type { TestEmailInput } from "@kam/api"
 import { Button, cn } from "@kam/ui"
 import { testEmailOptions } from "../../../../shared/api/hooks/email"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { fieldsOf, useChange } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 
 /**
  * Sends a test message with the settings of one kind of mail. With `next`, sending is the page's main action, and that
@@ -18,7 +19,7 @@ export function SendTest({
     kind?: TestEmailInput["kind"]
     next?: ReactNode
 }) {
-    const test = useChange(testEmailOptions())
+    const test = useSettingsChange(testEmailOptions())
     const main = next !== undefined
     return (
         <>

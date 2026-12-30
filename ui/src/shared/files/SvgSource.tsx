@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
 import { useState } from "react"
 import { svgFileOptions } from "../api/hooks/files"
-import { CopyText } from "../components/linked"
+import { CopyText } from "../components/CopyLink"
 import type { Shown } from "./Attachments/kinds"
 
 /** More than this would make the page slow. Copy source always gives all of it. */

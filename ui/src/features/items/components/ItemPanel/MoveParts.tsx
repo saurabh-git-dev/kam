@@ -4,7 +4,7 @@ import { Box, CircleDot, FolderKanban, Plus, RefreshCw, Tag, UserRound } from "@
 import { Faces } from "../../../../shared/components/People"
 import type { MoveItem } from "../../hooks/useMoveItem"
 import { ItemPicker, StatusPicker, labelOption, personOption } from "../../ItemPickers"
-import { Chip } from "../../WorkUI"
+import { Chip } from "../../Chip"
 
 const toggle = (list: string[], id: string) =>
     list.includes(id) ? list.filter((one) => one !== id) : [...list, id]

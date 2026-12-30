@@ -38,7 +38,7 @@ many parts read the same things. How to cut one up is in [add-component](../add-
 - A change that saves and shows the result is `useAction(mutationOptions, queryKeysToReadAgain)` from
   `shared/api/useAction.ts`, not a new `useMutation` with its own invalidation.
 - An error is `<ErrorText error={x.error} />` (`shared/components/ErrorText.tsx`); a copy button is `CopyText` or
-  `CopyLink` (`shared/components/linked.tsx`).
+  `CopyLink` (`shared/components/CopyLink.tsx`).
 - Requests go through the TanStack Query hooks in `shared/api/hooks/<area>.ts`, built on the generated `@kam/api`
   client. A refusal arrives as `Refused` (`shared/lib/request.ts`) with kam's words and its field errors. Never call
   `fetch` from a component, and never edit `@kam/api` by hand: `pnpm generate` writes it.

@@ -7,7 +7,8 @@ import {
 } from "../../../../shared/api/hooks/webhooks"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { fieldsOf, useChanges } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useChangeGroup } from "../../hooks/useSettingsChange"
 import { SwitchRow } from "../Kit/Inputs"
 import { Deliveries } from "./Deliveries"
 import { RemoveWebhook } from "./OtherWebhook"
@@ -28,7 +29,7 @@ export function EditWebhook({
     const [said, setSaid] = useState("")
     const change = useSave(changeWebhookOptions())
     const renew = useSave(renewWebhookSecretOptions())
-    const save = useChanges([change, renew])
+    const save = useChangeGroup([change, renew])
     const run = (body: WebhookChange) => {
         setSaid("")
         change.mutate({ webhook: one.id, body }, { onSuccess: () => setSaid("Saved.") })

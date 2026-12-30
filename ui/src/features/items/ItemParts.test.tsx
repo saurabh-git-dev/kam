@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { PlanningPreview } from "./PlanningPreview"
-import { CopyKey, Priority } from "./WorkUI"
+import { CopyKey } from "./KeyButton"
+import { Priority } from "./Priority"
 
 describe("The small parts of work items", () => {
     it("names a priority for screen readers", () => {

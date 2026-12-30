@@ -10,10 +10,10 @@ import {
     useState,
     type ReactNode,
 } from "react"
-import { showLinked } from "../../../../shared/components/linked"
+import { showLinked } from "../../../../shared/components/CopyLink"
 import type { Column, Item } from "../../../items/boardDisplay"
 import { moreOlder } from "../../boardRequest"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { Shimmer } from "../../Shimmer"
 
 type Target = { column: string; item: string; state: string }

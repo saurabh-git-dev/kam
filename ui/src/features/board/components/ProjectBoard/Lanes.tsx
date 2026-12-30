@@ -1,6 +1,6 @@
 import { WorkflowIcon } from "@kam/ui/workflow"
 import type { Column } from "../../../items/boardDisplay"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { OlderButton } from "./CardParts"
 import { ColumnHeader } from "./ColumnHeader"

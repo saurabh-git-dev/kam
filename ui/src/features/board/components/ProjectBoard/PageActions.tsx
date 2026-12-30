@@ -4,7 +4,7 @@ import { createPortal } from "react-dom"
 import { CommandMenu, type ProjectCommand } from "../../../../shared/components/CommandMenu"
 import { layouts } from "../../../items/boardDisplay"
 import { ProjectSummary } from "../../../pilot/Summaries"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { count } from "./FilterSummary"
 
 function useProjectCommands(navigation: ProjectCommand[]) {

@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { saveBackupsOptions, testBackupStorageOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Fields } from "../Kit/Dialog"
 import { SwitchRow } from "../Kit/Inputs"
 import { BackupNote } from "./BackupNote"
@@ -20,7 +20,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
         ...testBackupStorageOptions(),
         onSuccess: () => setStep("what"),
     })
-    const save = useChange(saveBackupsOptions(), onClose)
+    const save = useSettingsChange(saveBackupsOptions(), onClose)
     const submit = (event: FormEvent) => {
         event.preventDefault()
         if (step === "where")

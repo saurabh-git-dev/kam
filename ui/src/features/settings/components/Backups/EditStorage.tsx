@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query"
 import { Button, DialogTitle } from "@kam/ui"
 import { saveBackupsOptions, testBackupStorageOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Fields } from "../Kit/Dialog"
 import { saving } from "./runs"
 import { emptyStorage, Permissions, StorageFields, type Storage } from "./StorageFields"
@@ -18,7 +18,7 @@ export function EditStorage({ saved, onClose }: { saved: Settings; onClose: () =
     const [database, setDatabase] = useState<Storage>(saved.database ?? emptyStorage)
     const [same, setSame] = useState(saved.filesSameStorage)
     const [files, setFiles] = useState<Storage>(saved.files ?? emptyStorage)
-    const save = useChange(saveBackupsOptions(), onClose)
+    const save = useSettingsChange(saveBackupsOptions(), onClose)
     const test = useMutation(testBackupStorageOptions())
     const tried = useMutation({
         mutationFn: async () => {

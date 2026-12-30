@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
     planItem: vi.fn(() => Promise.resolve()),
 }))
 vi.mock("../../../../shared/api/hooks/items", () => ({ itemsApi: api }))
-vi.mock("../../../items/BlockedWork", () => ({
+vi.mock("../../../items/BlockedQuestion", () => ({
     sendMove: (send: (anyway?: true) => Promise<unknown>) => send(),
 }))
 const { SelectionBar } = await import("./SelectionBar")

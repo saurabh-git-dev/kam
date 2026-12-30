@@ -1,4 +1,4 @@
-import type { DeletedLine } from "../../hooks/historyAnswers"
+import type { DeletedLine } from "../../historyAnswers"
 import { Button } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 import {

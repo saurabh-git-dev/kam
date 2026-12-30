@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
 import { pausedSignInOptions, resumeSignInOptions } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { useChange } from "./hooks/useSettings"
+import { useSettingsChange } from "./hooks/useSettingsChange"
 import { List, Row, RowText } from "./components/Kit/Lists"
 
 const people = (rows: Paused[]) =>
@@ -12,7 +12,7 @@ const people = (rows: Paused[]) =>
 /** What a restore turned off for now, kept so Root can turn it on again once it works on this server. */
 export function PausedSignIn() {
     const list = useQuery(pausedSignInOptions())
-    const resume = useChange(resumeSignInOptions())
+    const resume = useSettingsChange(resumeSignInOptions())
     const rows = list.data ?? []
     if (!rows.length) return null
     const providers = rows.filter((r) => r.kind === "provider")

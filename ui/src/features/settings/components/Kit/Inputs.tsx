@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import { buttonVariants, Switch } from "@kam/ui"
-import { CopyText } from "../../../../shared/components/linked"
+import { CopyText } from "../../../../shared/components/CopyLink"
 import { covers, useMe } from "../../../../shared/lib/me"
-import { useRoles } from "../../hooks/useSettings"
+import { useRoles } from "../../hooks/useRoles"
 
 export function SwitchRow({
     name,

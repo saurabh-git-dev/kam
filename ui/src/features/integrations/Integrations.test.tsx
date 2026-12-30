@@ -8,7 +8,7 @@ import { aiApi } from "../../shared/api/hooks/ai"
 import { settingsApi } from "../../shared/api/hooks/settings"
 import type { Me } from "../../shared/lib/me"
 import { renderPage } from "./components/testing"
-import { Directory, PushDevice, WebPush } from "./Integrations"
+import { Integrations, PushDevice, WebPush } from "./Integrations"
 
 const delivery = (change: Partial<DeliveryStatusRow> = {}) => ({
     settings: {
@@ -46,7 +46,7 @@ afterEach(() => vi.restoreAllMocks())
 describe("the integrations", () => {
     it("lists each one with whether it is active as an icon, and each AI provider on its own for those who manage AI", async () => {
         vi.spyOn(aiApi, "listAccounts").mockResolvedValue({ items: [], next: "" })
-        renderPage(<Directory workspace="default" me={me(["*"])} />)
+        renderPage(<Integrations workspace="default" me={me(["*"])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
         const github = within(list).getByRole("link", { name: /GitHub/ })
         expect(github.getAttribute("href")).toBe("/settings/integrations/github")
@@ -63,7 +63,7 @@ describe("the integrations", () => {
     })
 
     it("leaves AI providers out for someone who may not manage AI", async () => {
-        renderPage(<Directory workspace="default" me={me([])} />)
+        renderPage(<Integrations workspace="default" me={me([])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
         expect(within(list).queryByRole("link", { name: /Anthropic|OpenAI/ })).toBeNull()
     })

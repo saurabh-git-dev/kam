@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type RefObject } from "react"
 import type { ItemTab } from "../components/ItemPanel/context"
-import { tabInAddress, tabName } from "./itemTabs"
+import { tabInAddress, tabName } from "../itemTabs"
 
 const key = "kam.itemLayout"
 

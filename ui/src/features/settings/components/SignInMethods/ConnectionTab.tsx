@@ -1,6 +1,6 @@
 import type { SignInProvider } from "@kam/api"
 import type { ReactNode } from "react"
-import { CopyText } from "../../../../shared/components/linked"
+import { CopyText } from "../../../../shared/components/CopyLink"
 import type { ProviderForm } from "../../hooks/useEditProvider"
 import { Advanced, Steps } from "../Kit/Layout"
 import { SwitchRow } from "../Kit/Inputs"

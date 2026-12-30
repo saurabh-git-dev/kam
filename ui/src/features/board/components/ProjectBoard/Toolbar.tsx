@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { CalendarDays, ChartGantt, Columns3, List, Search, Table2 } from "@kam/ui/icons"
 import { layouts } from "../../../items/boardDisplay"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { ColumnsButton } from "./ColumnEditor"
 import { DisplayMenu } from "./DisplayMenu"
 import { FilterMenu } from "./FilterMenu"

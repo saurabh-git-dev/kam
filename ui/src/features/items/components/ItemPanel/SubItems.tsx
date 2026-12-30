@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { useItemPanelLinks, type RelationSearch } from "../../hooks/useItemPanelRelations"
+import { useItemPanelLinks, type RelationSearch } from "../../hooks/useItemPanelLinks"
 import { SubItemActions } from "../../ItemPickers"
 import { RelationIcon } from "../../RelationIcon"
 import { usePanel, type Write } from "./context"

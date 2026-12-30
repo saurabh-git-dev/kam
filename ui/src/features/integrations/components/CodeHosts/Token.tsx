@@ -6,7 +6,7 @@ import {
     renewCodeHostTokenOptions,
 } from "../../../../shared/api/hooks/codehosts"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useCodeHostChange } from "../../hooks/useCodeHosts"
+import { useCodeHostChange } from "../../hooks/useCodeHostAccounts"
 import { codeHostFamily, familyOf } from "../../../../providers/registry"
 
 type Rights = "adminRights" | "personRights"

@@ -1,12 +1,12 @@
 import { Badge, buttonVariants, Spinner, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Bot, Lock } from "@kam/ui/icons"
-import { CopyText } from "../../shared/components/linked"
+import { CopyText } from "../../shared/components/CopyLink"
 import { pilotMarkdown } from "../../shared/editor/pilotText"
 import { botFace, faces, Name, programFace } from "../../shared/components/People"
 import { AppLink } from "../../shared/components/AppLink"
 import { Markdown } from "../../shared/editor/Markdown"
 import { currentWorkspace } from "../../shared/lib/batch"
-import { ChatSuggestions } from "./PilotSuggestions"
+import { SessionSuggestions } from "./SessionSuggestions"
 
 /** Pilot's answer to a comment that asked it. message, chat, suggests and privateAnswer are only for who asked. */
 export type Reply = {
@@ -44,7 +44,7 @@ export function PilotPrivate({ reply, workspace }: { reply?: Reply; workspace: s
             {reply.suggests && (
                 <>
                     <small className="text-muted">Only you see these suggestions.</small>
-                    <ChatSuggestions workspace={workspace} chat={reply.chat} />
+                    <SessionSuggestions workspace={workspace} chat={reply.chat} />
                 </>
             )}
             <AppLink
@@ -122,7 +122,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                 )}
                 {reply.suggests && reply.chat && (
                     <div className="mt-2">
-                        <ChatSuggestions workspace={currentWorkspace()} chat={reply.chat} />
+                        <SessionSuggestions workspace={currentWorkspace()} chat={reply.chat} />
                     </div>
                 )}
             </div>

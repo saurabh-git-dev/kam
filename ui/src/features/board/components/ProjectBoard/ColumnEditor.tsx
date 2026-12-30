@@ -2,7 +2,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@
 import { Columns3, Plus } from "@kam/ui/icons"
 import { useState } from "react"
 import type { Display, State, ViewColumn } from "../../../items/boardDisplay"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { ColumnRow } from "./ColumnRow"
 import { StateChip } from "./ColumnStatuses"
 

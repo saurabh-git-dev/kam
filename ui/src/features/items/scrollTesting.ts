@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { vi } from "vitest"
-import { useItemPanelScroll } from "./useItemPanelScroll"
+import { useItemPanelScroll } from "./hooks/useItemPanelScroll"
 
 /** What the test's stand-ins for the address and the ResizeObserver read and set. */
 export const opened = { link: "", resized: () => {} }

@@ -1,7 +1,7 @@
 import { act } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { markLinked } from "../../../shared/components/linked"
-import { opened, range, tab } from "./scrollTesting"
+import { markLinked } from "../../../shared/components/CopyLink"
+import { opened, range, tab } from "../scrollTesting"
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] })
@@ -21,7 +21,7 @@ afterEach(() => {
     vi.useRealTimers()
     document.body.replaceChildren()
 })
-vi.mock("../../../shared/components/linked", () => ({
+vi.mock("../../../shared/components/CopyLink", () => ({
     useHash: () => opened.link,
     markLinked: vi.fn(),
 }))

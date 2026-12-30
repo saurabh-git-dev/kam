@@ -1,6 +1,6 @@
 import { Button, Dialog, DialogContent, DialogTitle } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 export function StatusChoice() {
     const { moves, data } = useBoard()

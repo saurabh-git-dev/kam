@@ -6,7 +6,7 @@ import {
     type ColumnSort,
     type ViewColumn,
 } from "../../../items/boardDisplay"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { ActionMenu, type MenuEntry } from "./ActionMenu"
 import { startColumns, useColumnEditor } from "./ColumnEditor"
 

@@ -1,7 +1,7 @@
 import { Code, FileText, History, MessageSquare, Network } from "@kam/ui/icons"
 import { feedLook } from "./styles"
 import { useState, type ReactNode } from "react"
-import { useItemPanelLinks } from "../../hooks/useItemPanelRelations"
+import { useItemPanelLinks } from "../../hooks/useItemPanelLinks"
 import { usePanel, type ItemTab } from "./context"
 
 const tabIcons: Record<ItemTab, typeof FileText> = {

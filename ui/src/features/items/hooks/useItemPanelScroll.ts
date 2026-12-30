@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
-import { useHash } from "../../../shared/components/linked"
+import { useHash } from "../../../shared/components/CopyLink"
 import type { ItemTab } from "../components/ItemPanel/context"
 import { commentLine, startOf, type Target } from "../commentPlace"
 import { useHeldPlace } from "./useHeldPlace"

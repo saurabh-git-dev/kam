@@ -6,12 +6,13 @@ import { productName } from "../../../shared/lib/product"
 import { TimeZoneField } from "../../account/TimeZone"
 import { AuthPage } from "../../sign-in/AuthPage"
 import { Logo } from "../../settings/components/General/Logo"
-import { fieldsOf, useChange } from "../../settings/hooks/useSettings"
+import { fieldsOf } from "../../settings/fieldsOf"
+import { useSettingsChange } from "../../settings/hooks/useSettingsChange"
 import type { StepProps } from "../hooks/useSetupStep"
 import { Skip } from "./Skip"
 
 export function Team({ me, steps }: StepProps & { me: Me }) {
-    const rename = useChange(renameKamOptions(), steps.next)
+    const rename = useSettingsChange(renameKamOptions(), steps.next)
     return (
         <AuthPage title="Your team" about="Everyone sees this name and logo.">
             <form id="team" onSubmit={(event) => rename.mutate({ name: fieldsOf(event).name })}>

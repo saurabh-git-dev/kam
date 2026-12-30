@@ -1,5 +1,5 @@
 import { ArrowRight } from "@kam/ui/icons"
-import { Chip } from "../../../items/WorkUI"
+import { Chip } from "../../../items/Chip"
 import { describe, type Notice } from "../../noticeText"
 
 function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {

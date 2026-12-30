@@ -4,7 +4,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { pilotKeys } from "../../shared/api/hooks/pilot"
-import { Suggestions } from "./PilotSuggestions"
+import { Suggestions } from "./SessionSuggestions"
 
 const field = (name: string, old: string, value: string, optional = false) => ({
     name,

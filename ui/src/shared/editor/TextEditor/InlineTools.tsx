@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { Editor } from "@tiptap/react"
 import { MessageSquare, Sparkles } from "@kam/ui/icons"
-import { CopyText } from "../../components/linked"
+import { CopyText } from "../../components/CopyLink"
 import { SelectionBar } from "../SelectionBar"
 import { markdown } from "../Markdown"
 import { TableTools } from "./EditorBars"

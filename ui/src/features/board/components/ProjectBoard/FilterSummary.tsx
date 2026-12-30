@@ -1,6 +1,7 @@
-import { Chip, Priority } from "../../../items/WorkUI"
-import { leaveUnread } from "../../hooks/useUnreadFilter"
-import { useBoard } from "../../hooks/useBoardContext"
+import { Chip } from "../../../items/Chip"
+import { Priority } from "../../../items/Priority"
+import { leaveUnread } from "../../hooks/useUnreadInAddress"
+import { useBoard } from "../../hooks/useBoard"
 
 export const count = (n: number) => n + (n === 1 ? " item" : " items")
 

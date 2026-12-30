@@ -7,7 +7,7 @@ import { useSuggestions } from "./hooks/useSuggestions"
 import { SuggestionRow } from "./SuggestionRow"
 
 /** One plan block for each answer of the session. */
-export function ChatSuggestions({ workspace, chat }: { workspace: string; chat: string }) {
+export function SessionSuggestions({ workspace, chat }: { workspace: string; chat: string }) {
     const all = useQuery(listActionsOptions(workspace, chat))
     const plans = new Map<string, ShownAction[]>()
     for (const row of all.data ?? []) {

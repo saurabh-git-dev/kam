@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { lazy, Suspense, useEffect } from "react"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 const loadPanel = () => import("../../../items/components/ItemPanel")
 const ItemPanel = lazy(() => loadPanel().then((m) => ({ default: m.ItemPanel })))

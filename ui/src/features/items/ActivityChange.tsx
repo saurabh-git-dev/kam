@@ -1,5 +1,6 @@
 import { ArrowRight, CirclePlus, UserRoundPlus, UserRoundMinus, Tag } from "@kam/ui/icons"
-import { Chip, chipLook, Priority } from "./WorkUI"
+import { Chip, chipLook } from "./Chip"
+import { Priority } from "./Priority"
 import type { State } from "./boardDisplay"
 import { dayOnly, dayText } from "../../shared/lib/dates"
 import { Markdown } from "../../shared/editor/Markdown"

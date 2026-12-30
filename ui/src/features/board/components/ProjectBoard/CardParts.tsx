@@ -2,9 +2,9 @@ import { Button } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
 import type { Column, Item, Property } from "../../../items/boardDisplay"
-import { Chip } from "../../../items/WorkUI"
+import { Chip } from "../../../items/Chip"
 import { olderLeft, showOlder } from "../../boardRequest"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 export function useShows() {
     const { display } = useBoard()

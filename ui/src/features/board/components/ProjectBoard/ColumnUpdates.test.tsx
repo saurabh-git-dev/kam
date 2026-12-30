@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
-import { BoardContext } from "../../hooks/useBoardContext"
+import { BoardContext } from "../../hooks/useBoard"
 import type { BoardPage } from "../../hooks/useBoardPage"
 import { unreadByItem, type LiveChange } from "../../liveChanges"
 import { BoardSurface } from "./BoardSurface"

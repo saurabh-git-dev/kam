@@ -1,7 +1,7 @@
 // The item answer, as the rows the item panel and the card read. The answer groups what belongs together; the panel
 // still reads flat rows, the item's own files and the comments' files in one list.
 import type { ItemAnswer, ItemFile, ModelFile } from "@kam/api"
-import type { Attachment } from "../../../shared/files/Attachments/kinds"
+import type { Attachment } from "../../shared/files/Attachments/kinds"
 
 /** A file as the panel lists it. standalone: no text or comment shows it, so the list below the description does. */
 export type DetailFile = Attachment & { uploadedBy: string; standalone: boolean }

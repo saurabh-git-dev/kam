@@ -4,7 +4,7 @@ import { LoadingSettings } from "../../../../shared/components/LoadingPages"
 import { LoadingPlans } from "../../../projects/components/Plans/LoadingPlans"
 import { Plans } from "../../../projects/Plans"
 import type { TemplateChange } from "../../../projects/Templates"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 const ProjectSettings = lazy(() =>
     import("../../../projects/ProjectSettings").then((m) => ({ default: m.ProjectSettings })),

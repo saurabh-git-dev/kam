@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { pilotKeys } from "../../shared/api/hooks/pilot"
 import type { Item } from "../items/boardDisplay"
-import { ProjectAI } from "./ProjectAI"
+import { ProjectPilotAccess } from "./ProjectPilotAccess"
 import { ItemNoteView, ProjectFacts, ProjectNoteView, type Work } from "./SummaryParts"
 
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ history: { push: vi.fn() } }) }))
@@ -156,12 +156,12 @@ const status = (canManage: boolean) => ({
 
 describe("Pilot's settings of a project", () => {
     it("are only there for someone who manages the project", () => {
-        withClient(<ProjectAI workspace="kam" projectKey="ATL" />, status(false))
+        withClient(<ProjectPilotAccess workspace="kam" projectKey="ATL" />, status(false))
         expect(screen.queryByLabelText("Access")).toBeNull()
     })
 
     it("show the access and what Pilot may also read", () => {
-        withClient(<ProjectAI workspace="kam" projectKey="ATL" />, status(true))
+        withClient(<ProjectPilotAccess workspace="kam" projectKey="ATL" />, status(true))
         expect((screen.getByLabelText("Access") as HTMLSelectElement).value).toBe("read")
         expect(
             (screen.getByRole("checkbox", { name: /Attached files/ }) as HTMLInputElement).checked,

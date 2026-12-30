@@ -5,7 +5,7 @@ import { copy } from "../../../shared/lib/copy"
 import { readDisplay, type Display, type Layout } from "../../items/boardDisplay"
 import type { BoardFilters } from "./useBoardFilters"
 import type { BoardWrite } from "./useBoardMoves"
-import { leaveUnread } from "./useUnreadFilter"
+import { leaveUnread } from "./useUnreadInAddress"
 
 type Arrangement = { layout: Layout; display: Display }
 

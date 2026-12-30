@@ -7,7 +7,7 @@ import { LoadingAssigned } from "../../shared/components/LoadingPages"
 import { myWorkOptions } from "../../shared/api/hooks/inbox"
 import { isClosed, isOverdue, today } from "../../shared/lib/dates"
 import { DueDate } from "./DueDate"
-import { Priority } from "./WorkUI"
+import { Priority } from "./Priority"
 
 type Assigned = MyWorkRow
 

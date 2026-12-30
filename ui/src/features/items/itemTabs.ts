@@ -1,4 +1,4 @@
-import type { ItemTab } from "../components/ItemPanel/context"
+import type { ItemTab } from "./components/ItemPanel/context"
 
 const names = {
     Overview: "overview",

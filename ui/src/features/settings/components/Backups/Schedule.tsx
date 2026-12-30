@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button, Switch } from "@kam/ui"
 import { saveBackupsOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Switches } from "../Kit/Lists"
 import { saving } from "./runs"
 
@@ -50,7 +50,7 @@ function ScheduleRow(props: {
 
 export function Schedule({ saved }: { saved: Settings }) {
     const [form, setForm] = useState(saved)
-    const save = useChange(saveBackupsOptions())
+    const save = useSettingsChange(saveBackupsOptions())
     const set = (next: Partial<typeof form>) => {
         save.reset()
         setForm({ ...form, ...next })

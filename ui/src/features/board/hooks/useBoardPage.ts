@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { useAction } from "../../../shared/api/useAction"
-import type { ItemTabName } from "../../items/hooks/itemTabs"
+import type { ItemTabName } from "../../items/itemTabs"
 import type { NewItemHandle } from "../../items/NewItem"
 import { projectArea } from "../../projects/projectArea"
 import { useBoardArrangement } from "./useBoardArrangement"
@@ -12,9 +12,10 @@ import { useBoardMoves } from "./useBoardMoves"
 import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
-import { boardView, useSnoozeClock } from "./useBoardView"
+import { boardView } from "../boardView"
+import { useSnoozeClock } from "./useSnoozeClock"
 import { useUnloadedUpdates } from "./useUnloadedUpdates"
-import { useUnreadInAddress, useUnreadItems } from "./useUnreadFilter"
+import { useUnreadInAddress, useUnreadItems } from "./useUnreadInAddress"
 
 export const emptyBoard: Board = {
     restrictedRelations: [],

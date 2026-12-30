@@ -9,7 +9,13 @@ import { usePilotStatus } from "./usePilotStatus"
 
 type Reads = "readFiles" | "readCode" | "readSource" | "inComments"
 
-export function ProjectAI({ workspace, projectKey }: { workspace: string; projectKey: string }) {
+export function ProjectPilotAccess({
+    workspace,
+    projectKey,
+}: {
+    workspace: string
+    projectKey: string
+}) {
     const ai = usePilotStatus(workspace)
     const id = useId()
     const save = useAction(setProjectPilotOptions(projectKey), [pilotKeys.status(workspace)])

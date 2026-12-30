@@ -6,7 +6,7 @@ import {
     integrationErrorsOptions,
 } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { useChange } from "./hooks/useSettings"
+import { useSettingsChange } from "./hooks/useSettingsChange"
 import { Aside } from "./components/Kit/Lists"
 
 // The server gives only the errors of integrations that you may manage.
@@ -16,7 +16,7 @@ const useIntegrationErrors = () =>
 // What went wrong the last time with an integration. It stays after the next success, until someone clears it.
 export function LastError({ of }: { of: string }) {
     const errors = useIntegrationErrors()
-    const clear = useChange(clearIntegrationErrorOptions())
+    const clear = useSettingsChange(clearIntegrationErrorOptions())
     const last = errors.data?.find((one) => one.integration === of)
     if (!last) return null
     return (

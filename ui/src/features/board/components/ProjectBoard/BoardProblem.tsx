@@ -1,7 +1,7 @@
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@kam/ui"
 import { FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 export function BrokenBoard({
     problem,

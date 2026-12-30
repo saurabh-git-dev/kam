@@ -1,7 +1,8 @@
 import { dayText } from "../../../../shared/lib/dates"
 import { DueDate } from "../../../items/DueDate"
 import { fieldText } from "../../../items/Fields"
-import { CopyKey, Priority } from "../../../items/WorkUI"
+import { CopyKey } from "../../../items/KeyButton"
+import { Priority } from "../../../items/Priority"
 import { propertyNames, type Item, type Property } from "../../../items/boardDisplay"
 import { cardLine } from "../../liveChanges"
 import {
@@ -11,7 +12,7 @@ import {
     InlinePriority,
     InlineStatus,
 } from "./InlinePickers"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { ChangeDot } from "./ChangeDot"
 import { ColumnDot, UpdateMark } from "./ColumnUpdates"
 import {

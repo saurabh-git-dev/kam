@@ -1,4 +1,4 @@
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { OlderButton, useColumnOlder } from "./CardParts"
 import { ColumnMenu } from "./ColumnMenu"

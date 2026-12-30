@@ -35,8 +35,8 @@ export const ReleaseDot = lazy(() =>
 export const SettingsPage = lazy(() =>
     import("../features/settings/SettingsPages").then((m) => ({ default: m.SettingsPage })),
 )
-export const Directory = lazy(() =>
-    import("../features/integrations/Integrations").then((m) => ({ default: m.Directory })),
+export const Integrations = lazy(() =>
+    import("../features/integrations/Integrations").then((m) => ({ default: m.Integrations })),
 )
 export const Wiki = lazy(() => import("../features/wiki/Wiki").then((m) => ({ default: m.Wiki })))
 export const MyWork = lazy(() =>
@@ -46,10 +46,10 @@ export const ProjectList = lazy(() =>
     import("../features/projects/ProjectList").then((m) => ({ default: m.ProjectList })),
 )
 export const BlockedQuestion = lazy(() =>
-    import("../features/items/BlockedWork").then((m) => ({ default: m.BlockedQuestion })),
+    import("../features/items/BlockedQuestion").then((m) => ({ default: m.BlockedQuestion })),
 )
 export const ArchivedNotice = lazy(() =>
-    import("../features/projects/ProjectArchive").then((m) => ({ default: m.ArchivedNotice })),
+    import("../features/projects/ArchivedNotice").then((m) => ({ default: m.ArchivedNotice })),
 )
 export const FormerMentions = lazy(() =>
     import("../shared/components/People").then((m) => ({ default: m.FormerMentions })),

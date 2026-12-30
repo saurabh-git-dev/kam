@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button, DialogTitle } from "@kam/ui"
 import { addWebhookOptions } from "../../../../shared/api/hooks/webhooks"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { fieldsOf } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
 import { Fields, useSave, type Choices, type Made } from "./WebhookFields"
 import { productName } from "../../../../shared/lib/product"
 

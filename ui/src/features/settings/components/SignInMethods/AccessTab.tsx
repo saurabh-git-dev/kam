@@ -1,6 +1,6 @@
 import type { SignInProvider } from "@kam/api"
 import type { ProviderForm } from "../../hooks/useEditProvider"
-import { useRoles } from "../../hooks/useSettings"
+import { useRoles } from "../../hooks/useRoles"
 import { SwitchRow } from "../Kit/Inputs"
 import { signIn } from "../../../../providers/registry"
 import { Group } from "./providerKinds"

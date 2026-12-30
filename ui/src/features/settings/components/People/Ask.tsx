@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Button } from "@kam/ui"
-import { fieldsOf } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
 
 export function Ask({
     title,

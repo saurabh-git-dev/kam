@@ -2,7 +2,7 @@ import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { sortNames, type Column } from "../../../items/boardDisplay"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { useColumnOlder } from "./CardParts"
 import { ColumnDot } from "./ColumnUpdates"
 

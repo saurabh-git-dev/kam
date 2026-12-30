@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { markLinked } from "../../../shared/components/linked"
+import { markLinked } from "../../../shared/components/CopyLink"
 import { commentLine, isAtEnd, placeOf, sideOf, type Target } from "../commentPlace"
 import { useReaderScroll } from "./useReaderScroll"
 

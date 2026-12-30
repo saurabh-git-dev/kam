@@ -1,9 +1,9 @@
 // The item's Comments and Activities answers, as the rows the panel draws. Each answer's object carries its own data;
 // the panel's rows are one shape for comments and changes.
 import type { Activity, Comment } from "@kam/api"
-import type { Reply } from "../../pilot/PilotReply"
+import type { Reply } from "../pilot/PilotReply"
 import { fileRow } from "./itemAnswer"
-import type { Entry } from "../components/ItemPanel/context"
+import type { Entry } from "./components/ItemPanel/context"
 
 export function activityRow(entry: Activity): Entry {
     const added = entry.people?.added[0]

@@ -2,7 +2,7 @@ import type { BulkEditPropertiesInput, EditItemInput } from "@kam/api"
 import { useQueryClient, type QueryKey, type UseMutationResult } from "@tanstack/react-query"
 import { useState, type DragEvent, type KeyboardEvent } from "react"
 import { itemsApi } from "../../../shared/api/hooks/items"
-import { sendMove } from "../../items/BlockedWork"
+import { sendMove } from "../../items/BlockedQuestion"
 import {
     dropState,
     type Column,

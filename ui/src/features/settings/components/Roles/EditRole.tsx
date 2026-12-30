@@ -5,7 +5,9 @@ import { removeRoleOptions, saveRoleOptions } from "../../../../shared/api/hooks
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { covers, useMe } from "../../../../shared/lib/me"
-import { fieldsOf, useChange, useChanges, type Role } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useSettingsChange, useChangeGroup } from "../../hooks/useSettingsChange"
+import { type Role } from "../../hooks/useRoles"
 import { columns, PermissionGrid } from "./PermissionGrid"
 import { productName } from "../../../../shared/lib/product"
 
@@ -18,9 +20,9 @@ function describe(role: Role, strong: boolean) {
 export function EditRole({ role, onClose }: { role: Role; onClose: () => void }) {
     const me = useMe()
     const [permissions, setPermissions] = useState(role.permissions)
-    const save = useChange(saveRoleOptions(), onClose)
-    const remove = useChange(removeRoleOptions(), onClose)
-    const change = useChanges([save, remove])
+    const save = useSettingsChange(saveRoleOptions(), onClose)
+    const remove = useSettingsChange(removeRoleOptions(), onClose)
+    const change = useChangeGroup([save, remove])
     const strong = !covers(me.data, role.permissions)
     const locked = role.fixed || strong
     return (

@@ -5,14 +5,14 @@ import { AppMark } from "../../../../shared/components/AppMark"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { logoChanged } from "../../../../shared/lib/logo"
 import { productName } from "../../../../shared/lib/product"
-import { useChange, useChanges } from "../../hooks/useSettings"
+import { useSettingsChange, useChangeGroup } from "../../hooks/useSettingsChange"
 
 export function Logo({ className = "mb-5 max-w-md" }: { className?: string }) {
     const [shown, setShown] = useState<Error | null>(null)
     const show = () => logoChanged().catch(setShown)
-    const upload = useChange(uploadLogoOptions(), show)
-    const remove = useChange(removeLogoOptions(), show)
-    const changes = useChanges([upload, remove])
+    const upload = useSettingsChange(uploadLogoOptions(), show)
+    const remove = useSettingsChange(removeLogoOptions(), show)
+    const changes = useChangeGroup([upload, remove])
     return (
         <div className={cn("grid gap-2", className)}>
             <span>Logo</span>

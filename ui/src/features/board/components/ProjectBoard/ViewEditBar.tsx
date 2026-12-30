@@ -2,7 +2,7 @@ import { Button } from "@kam/ui"
 import { Check, CopyPlus, Undo2, X } from "@kam/ui/icons"
 import type { ReactNode } from "react"
 import { useState } from "react"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { ViewDialogs, type ViewDialog } from "./ViewDialogs"
 
 function Label({ children }: { children: ReactNode }) {

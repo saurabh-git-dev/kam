@@ -9,7 +9,7 @@ import {
 } from "../../../../shared/api/hooks/webhooks"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fullText } from "../../../../shared/lib/dates"
-import { useChanges } from "../../hooks/useSettings"
+import { useChangeGroup } from "../../hooks/useSettingsChange"
 import { IconAction, List, Listed, Row, RowText } from "../Kit/Lists"
 import { events, useSave } from "./WebhookFields"
 import { productName } from "../../../../shared/lib/product"
@@ -43,7 +43,7 @@ export function Deliveries({ one }: { one: Webhook }) {
     })
     const test = useSave(testWebhookOptions())
     const repeat = useSave(repeatWebhookDeliveryOptions())
-    const save = useChanges([test, repeat])
+    const save = useChangeGroup([test, repeat])
     return (
         <section className="grid gap-2" aria-label="Last messages">
             <div className="flex items-center justify-between gap-3">

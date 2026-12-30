@@ -10,7 +10,8 @@ import {
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOnly } from "../../../../shared/lib/dates"
-import { fieldsOf, useChange, useChanges } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useSettingsChange, useChangeGroup } from "../../hooks/useSettingsChange"
 import { Fields } from "../Kit/Dialog"
 import { KeyExpires, lastDay, MachinePermissions, ShownKey, type Machine } from "./MachineFields"
 
@@ -30,11 +31,11 @@ export function EditMachine({ machine, onClose }: { machine: Machine; onClose: (
     const [key, setKey] = useState("")
     const [permissions, setPermissions] = useState(machine.permissions)
     const [said, setSaid] = useState("")
-    const save = useChange(saveMachineOptions())
-    const renew = useChange(newMachineKeyOptions())
-    const dropKey = useChange(removeMachineKeyOptions())
-    const remove = useChange(removeMachineOptions())
-    const change = useChanges([save, renew, dropKey, remove])
+    const save = useSettingsChange(saveMachineOptions())
+    const renew = useSettingsChange(newMachineKeyOptions())
+    const dropKey = useSettingsChange(removeMachineKeyOptions())
+    const remove = useSettingsChange(removeMachineOptions())
+    const change = useChangeGroup([save, renew, dropKey, remove])
     const run = <T, V>(
         one: UseMutationResult<T, Error, V>,
         variables: V,

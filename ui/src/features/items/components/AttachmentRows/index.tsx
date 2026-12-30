@@ -8,7 +8,7 @@ import {
     type Attachment,
 } from "../../../../shared/files/Attachments/kinds"
 import { DownloadTool, Tool } from "../../../../shared/files/Attachments/Tool"
-import type { DetailLink } from "../../hooks/itemAnswer"
+import type { DetailLink } from "../../itemAnswer"
 import { FileAbout, LinkAbout } from "./About"
 
 export type ItemLink = DetailLink

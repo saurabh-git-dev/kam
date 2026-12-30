@@ -11,7 +11,7 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { currentWorkspace } from "../../../../shared/lib/batch"
 import { usePilotStatus } from "../../../pilot/usePilotStatus"
-import { useChanges } from "../../SettingsParts"
+import { useChangeGroup } from "../../SettingsParts"
 import { usePilotConnectionSave } from "../../hooks/usePilotConnectionSave"
 import { OwnKey } from "./OwnKey"
 import { SignInResult } from "./SignInResult"
@@ -27,7 +27,7 @@ export function OwnServices() {
     const list = useQuery({ ...ownConnectionsOptions(), enabled: !!ai.data?.enabled })
     const signIn = usePilotConnectionSave(startConnectionOptions())
     const signOut = usePilotConnectionSave(signOutConnectionOptions())
-    const save = useChanges([signIn, signOut])
+    const save = useChangeGroup([signIn, signOut])
     if (!list.data?.length) return null
     const act = (one: OwnConnection) => {
         const ownKey = one.signIn === "own_key"

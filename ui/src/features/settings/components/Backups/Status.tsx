@@ -4,7 +4,7 @@ import { backUpNowOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOf, fullText, timeText, today } from "../../../../shared/lib/dates"
 import { when } from "../../RestoreSteps"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { List, Row } from "../Kit/Lists"
 import { failing, running, runState, type Run } from "./runs"
 
@@ -37,7 +37,7 @@ function lines(run: Run, settings: Settings, on: boolean, every: number) {
 }
 
 export function Status({ runs, settings }: { runs: Run[]; settings: Settings }) {
-    const now = useChange(backUpNowOptions())
+    const now = useSettingsChange(backUpNowOptions())
     const on = { database: settings.databaseOn, files: settings.filesOn }
     const every = { database: settings.databaseEveryHours, files: settings.filesEveryHours }
     const busy = runs.some(running)

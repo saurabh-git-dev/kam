@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
     editItem: vi.fn(),
 }))
 vi.mock("../../../shared/api/hooks/items", () => ({ itemsApi: api }))
-vi.mock("../../items/BlockedWork", () => ({
+vi.mock("../../items/BlockedQuestion", () => ({
     sendMove: (send: (anyway?: true) => Promise<unknown>) => send(),
 }))
 const { useBoardMoves } = await import("./useBoardMoves")

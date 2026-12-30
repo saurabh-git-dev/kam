@@ -1,7 +1,7 @@
 import { Button, Skeleton } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { BlockedSettings } from "../../../items/BlockedWork"
+import { BlockedSettings } from "../../../items/BlockedQuestion"
 import { More, PageOrCard } from "../../../settings/SettingsParts"
 import { useWorkflowSettings } from "../../hooks/useWorkflowSettings"
 import { EntryForm } from "./EntryForm"

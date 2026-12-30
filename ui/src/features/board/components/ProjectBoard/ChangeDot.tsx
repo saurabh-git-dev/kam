@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { agoText } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
 import { describeChange, type Unread } from "../../liveChanges"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 const dotFor = 30_000
 const fadeFor = 500

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
-import { detailOf } from "../../hooks/itemAnswer"
+import { detailOf } from "../../itemAnswer"
 import { FileRow, LinkRow } from "../AttachmentRows"
 import { FileView } from "../AttachmentRows/FileView"
 

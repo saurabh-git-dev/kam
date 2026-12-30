@@ -1,6 +1,9 @@
 import { dayOnly } from "../../shared/lib/dates"
 
-export { count, fieldsOf, useChanges, useRoles } from "./hooks/useSettings"
+export { count } from "./count"
+export { fieldsOf } from "./fieldsOf"
+export { useChangeGroup } from "./hooks/useSettingsChange"
+export { useRoles } from "./hooks/useRoles"
 export {
     Advanced,
     More,

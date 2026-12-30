@@ -1,6 +1,6 @@
 import type { ProjectCommand } from "../../../../shared/components/CommandMenu"
 import { LoadingSettings } from "../../../../shared/components/LoadingPages"
-import { BoardContext } from "../../hooks/useBoardContext"
+import { BoardContext } from "../../hooks/useBoard"
 import { useBoardPage } from "../../hooks/useBoardPage"
 import { BoardSurface } from "./BoardSurface"
 import { BrokenBoard, StaleNotice, UnavailableItem } from "./BoardProblem"

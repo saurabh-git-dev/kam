@@ -16,7 +16,9 @@ import {
 } from "../../../shared/api/hooks/settings"
 import { confirm } from "../../../shared/lib/confirm"
 import { covers, useMe } from "../../../shared/lib/me"
-import { count, useChange, useChanges, useRoles } from "./useSettings"
+import { count } from "../count"
+import { useRoles } from "./useRoles"
+import { useChangeGroup, useSettingsChange } from "./useSettingsChange"
 
 export type Person = ListedPerson
 
@@ -26,17 +28,17 @@ export function useEditPerson(person: Person, onClose: () => void) {
     const [link, setLink] = useState("")
     const [said, setSaid] = useState("")
     const [asking, setAsking] = useState<"deactivate" | "delete" | null>(null)
-    const details = useChange(changePersonOptions())
-    const setRole = useChange(setPersonRoleOptions())
-    const allow = useChange(allowPasswordOptions())
-    const unlinkProvider = useChange(unlinkPersonProviderOptions())
-    const resetTwoStep = useChange(resetTwoStepOptions())
-    const signOut = useChange(signOutPersonOptions())
-    const passwordLink = useChange(personPasswordLinkOptions())
-    const emailLink = useChange(emailPasswordLinkOptions())
-    const deactivate = useChange(deactivatePersonOptions())
-    const activate = useChange(activatePersonOptions())
-    const change = useChanges([
+    const details = useSettingsChange(changePersonOptions())
+    const setRole = useSettingsChange(setPersonRoleOptions())
+    const allow = useSettingsChange(allowPasswordOptions())
+    const unlinkProvider = useSettingsChange(unlinkPersonProviderOptions())
+    const resetTwoStep = useSettingsChange(resetTwoStepOptions())
+    const signOut = useSettingsChange(signOutPersonOptions())
+    const passwordLink = useSettingsChange(personPasswordLinkOptions())
+    const emailLink = useSettingsChange(emailPasswordLinkOptions())
+    const deactivate = useSettingsChange(deactivatePersonOptions())
+    const activate = useSettingsChange(activatePersonOptions())
+    const change = useChangeGroup([
         details,
         setRole,
         allow,
@@ -49,7 +51,7 @@ export function useEditPerson(person: Person, onClose: () => void) {
         activate,
     ])
     // The list can show the person as deleted before this is done, so closing cannot wait for this window.
-    const remove = useChange(deletePersonOptions(), onClose)
+    const remove = useSettingsChange(deletePersonOptions(), onClose)
     const strong = !covers(
         me.data,
         roles.data?.find((one) => one.kind === "instance" && one.id === person.role)?.permissions ??

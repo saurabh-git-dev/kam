@@ -1,5 +1,5 @@
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { startColumns } from "./ColumnEditor"
 
 /** Nothing ticked shows every status the view shows. */

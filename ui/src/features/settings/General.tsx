@@ -2,14 +2,15 @@ import { Button } from "@kam/ui"
 import { renameKamOptions } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { useMe } from "../../shared/lib/me"
-import { fieldsOf, useChange } from "./hooks/useSettings"
+import { fieldsOf } from "./fieldsOf"
+import { useSettingsChange } from "./hooks/useSettingsChange"
 import { Section } from "./components/Kit/Layout"
 import { productName } from "../../shared/lib/product"
 import { Logo } from "./components/General/Logo"
 
 export function General() {
     const me = useMe()
-    const rename = useChange(renameKamOptions())
+    const rename = useSettingsChange(renameKamOptions())
     return (
         <Section title="General" about={`The name and logo of this ${productName}.`}>
             <form

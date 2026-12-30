@@ -2,7 +2,7 @@ import type { BulkEditPropertiesInput } from "@kam/api"
 import { useEffect, useState } from "react"
 import { itemsApi } from "../../../shared/api/hooks/items"
 import { confirm } from "../../../shared/lib/confirm"
-import { sendMove } from "../../items/BlockedWork"
+import { sendMove } from "../../items/BlockedQuestion"
 import type { Item } from "../../items/boardDisplay"
 import type { BoardPage } from "./useBoardPage"
 

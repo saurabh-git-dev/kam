@@ -3,9 +3,10 @@ import { itemsApi } from "../../../../shared/api/hooks/items"
 import { isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
 import { ItemPicker, StatusPicker, labelOption, personOption } from "../../../items/ItemPickers"
-import { Chip, Priority } from "../../../items/WorkUI"
+import { Chip } from "../../../items/Chip"
+import { Priority } from "../../../items/Priority"
 import { Tag } from "@kam/ui/icons"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 import { DueMark, PeopleMark } from "./InlineMarks"
 
 export const inlineLook =

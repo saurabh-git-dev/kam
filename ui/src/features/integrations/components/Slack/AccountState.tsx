@@ -1,7 +1,7 @@
 import type { AccountStatusAnswer } from "@kam/api"
 import { Button, buttonVariants } from "@kam/ui"
 import { Link2Off } from "@kam/ui/icons"
-import { CopyText } from "../../../../shared/components/linked"
+import { CopyText } from "../../../../shared/components/CopyLink"
 import type { SlackLink } from "../../hooks/useSlackAccount"
 import { LinkingCode } from "./LinkingCode"
 import { productName } from "../../../../shared/lib/product"

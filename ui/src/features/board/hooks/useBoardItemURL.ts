@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
-import type { ItemTabName } from "../../items/hooks/itemTabs"
+import type { ItemTabName } from "../../items/itemTabs"
 import type { Board } from "./useBoardData"
 
 function itemInAddress(

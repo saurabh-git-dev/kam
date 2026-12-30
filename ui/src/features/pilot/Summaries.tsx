@@ -14,7 +14,7 @@ import { ItemNoteView, ProjectFacts, ProjectNoteView, type Work } from "./Summar
 import { closing, PilotMenu, SummaryPopup } from "./SummaryPopup"
 import { usePilotStatus } from "./usePilotStatus"
 
-export { ProjectAI } from "./ProjectAI"
+export { ProjectPilotAccess } from "./ProjectPilotAccess"
 
 function useAllowed(workspace: string, projectKey: string) {
     const { data } = usePilotStatus(workspace)

@@ -6,7 +6,7 @@ import { readDraft } from "../../../../shared/lib/drafts"
 import { Refused } from "../../../../shared/lib/request"
 import { WikiDraft } from "."
 
-vi.mock("../../../pilot/PilotWriter", () => ({ usePilotWriter: () => undefined }))
+vi.mock("../../../pilot/usePilotWriter", () => ({ usePilotWriter: () => undefined }))
 vi.mock("../../../../shared/editor/TextEditor", () => ({
     needsMarkdown: () => false,
     TextEditor: ({

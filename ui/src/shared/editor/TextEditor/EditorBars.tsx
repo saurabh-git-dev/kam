@@ -1,6 +1,6 @@
 import { Button } from "@kam/ui"
 import type { Editor } from "@tiptap/react"
-import { CopyText } from "../../components/linked"
+import { CopyText } from "../../components/CopyLink"
 import { floatingTopBar, textButton, topBar } from "./chrome"
 
 export function LinkForm({

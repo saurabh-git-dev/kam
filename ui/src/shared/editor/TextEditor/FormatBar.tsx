@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { Editor } from "@tiptap/react"
 import { AtSign, Hash, Image, Plus, Redo2, Undo2 } from "@kam/ui/icons"
-import { CopyText } from "../../components/linked"
+import { CopyText } from "../../components/CopyLink"
 import { iconButton, toolbar } from "./chrome"
 
 /** Writes @ or # at the cursor, with a space before it when it follows a word. */

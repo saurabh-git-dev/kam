@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2, X } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { Faces } from "../../../../shared/components/People"
 import type { Item, Person, State } from "../../../items/boardDisplay"
-import { Priority } from "../../../items/WorkUI"
+import { Priority } from "../../../items/Priority"
 import type { PlansState } from "../../hooks/usePlans"
 import type { Kind, Plan } from "./words"
 

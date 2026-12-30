@@ -8,7 +8,8 @@ import {
 } from "../../../shared/api/hooks/settings"
 import { signIn } from "../../../providers/registry"
 import { providerTabs } from "../components/SignInMethods/providerKinds"
-import { fieldsOf, useChange, useChanges } from "./useSettings"
+import { fieldsOf } from "../fieldsOf"
+import { useChangeGroup, useSettingsChange } from "./useSettingsChange"
 import { productName } from "../../../shared/lib/product"
 
 type Switches = Pick<
@@ -39,11 +40,11 @@ export function useEditProvider(provider: SignInProvider) {
     const [fallback, setFallback] = useState(first < 0 ? "" : provider.roles[first].role)
     const hasRole = roles.length > 0 || !!fallback
     const [said, setSaid] = useState("")
-    const add = useChange(addProviderOptions())
-    const update = useChange(updateProviderOptions())
-    const test = useChange(testProviderOptions())
-    const remove = useChange(removeProviderOptions())
-    const change = useChanges([add, update, test, remove])
+    const add = useSettingsChange(addProviderOptions())
+    const update = useSettingsChange(updateProviderOptions())
+    const test = useSettingsChange(testProviderOptions())
+    const remove = useSettingsChange(removeProviderOptions())
+    const change = useChangeGroup([add, update, test, remove])
 
     // A new provider goes through the tabs in order. A saved one can change any of them and saves them all.
     const steps = providerTabs.filter((one) => open || one.value !== "sessions")

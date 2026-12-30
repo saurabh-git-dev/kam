@@ -12,7 +12,8 @@ import {
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { listProvidersOptions } from "../../../../shared/api/hooks/settings"
-import { count, useRules } from "../../hooks/useSettings"
+import { count } from "../../count"
+import { useSignInRules } from "../../hooks/useSignInRules"
 import { LastErrorNote } from "../../LastError"
 import { PausedSignIn } from "../../PausedSignIn"
 import { Popup } from "../Kit/Dialog"
@@ -26,7 +27,7 @@ import { SecondSteps } from "./SecondSteps"
 import { productName } from "../../../../shared/lib/product"
 
 export function SignInMethods() {
-    const rulesState = useRules()
+    const rulesState = useSignInRules()
     const list = useQuery(listProvidersOptions())
     const [open, setOpen] = useState<SignInProvider | null>(null)
     const { rules, change, set } = rulesState

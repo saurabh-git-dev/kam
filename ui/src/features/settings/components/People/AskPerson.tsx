@@ -4,7 +4,8 @@ import { anonymizePersonOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { can, useMe } from "../../../../shared/lib/me"
 import type { Person, PersonEdit } from "../../hooks/useEditPerson"
-import { count, useChange } from "../../hooks/useSettings"
+import { count } from "../../count"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Ask } from "./Ask"
 
 export function AskDeactivate({
@@ -72,7 +73,7 @@ export function AskDelete({ person, edit }: { person: Person; edit: PersonEdit }
 export function DeletedPerson({ person, onClose }: { person: Person; onClose: () => void }) {
     const me = useMe()
     const [asking, setAsking] = useState(false)
-    const change = useChange(anonymizePersonOptions(), onClose)
+    const change = useSettingsChange(anonymizePersonOptions(), onClose)
     return (
         <>
             <DialogTitle>{person.name}</DialogTitle>

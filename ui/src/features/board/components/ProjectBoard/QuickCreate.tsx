@@ -2,7 +2,7 @@ import type { AddItemInput } from "@kam/api"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { NewItem } from "../../../items/NewItem"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 export function QuickCreate() {
     const { data, view, write, newItem, projectKey } = useBoard()

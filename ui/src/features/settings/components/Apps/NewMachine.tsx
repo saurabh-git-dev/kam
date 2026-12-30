@@ -3,14 +3,15 @@ import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { saveMachineOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
-import { fieldsOf, useChange } from "../../hooks/useSettings"
+import { fieldsOf } from "../../fieldsOf"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Fields } from "../Kit/Dialog"
 import { KeyExpires, MachinePermissions, ShownKey } from "./MachineFields"
 
 export function NewMachine({ onClose }: { onClose: () => void }) {
     const [key, setKey] = useState("")
     const [permissions, setPermissions] = useState<string[]>([])
-    const add = useChange(saveMachineOptions(), (answer) => answer && setKey(answer.key))
+    const add = useSettingsChange(saveMachineOptions(), (answer) => answer && setKey(answer.key))
     if (key)
         return (
             <>

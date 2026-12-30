@@ -210,9 +210,9 @@ describe("the list of chats", () => {
         )
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
-            expect(client.getQueryData<SessionRow[]>(pilotKeys.sessionList("w", {}))?.[0].unread).toBe(
-                false,
-            ),
+            expect(
+                client.getQueryData<SessionRow[]>(pilotKeys.sessionList("w", {}))?.[0].unread,
+            ).toBe(false),
         )
         view.rerender(list(client))
         expect(await dot("a")).toBeNull()

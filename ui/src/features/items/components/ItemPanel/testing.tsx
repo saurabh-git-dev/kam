@@ -3,7 +3,7 @@ import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
 import type { Activity, Comment } from "@kam/api"
-import type { DeletedLine } from "../../hooks/historyAnswers"
+import type { DeletedLine } from "../../historyAnswers"
 import type { Reply } from "../../../pilot/PilotReply"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import {

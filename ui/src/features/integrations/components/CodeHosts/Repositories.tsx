@@ -5,7 +5,7 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fullText } from "../../../../shared/lib/dates"
 import { count, IconAction } from "../../../settings/SettingsParts"
-import { useCodeHostChange } from "../../hooks/useCodeHosts"
+import { useCodeHostChange } from "../../hooks/useCodeHostAccounts"
 import { productName } from "../../../../shared/lib/product"
 
 type Repository = CodeHostSettings["repositories"][number]

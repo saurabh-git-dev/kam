@@ -1,13 +1,13 @@
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import type { useRules } from "../../hooks/useSettings"
+import type { useSignInRules } from "../../hooks/useSignInRules"
 import { SwitchRow } from "../Kit/Inputs"
 import { Section } from "../Kit/Layout"
 import { Listed, Switches } from "../Kit/Lists"
 import { productName } from "../../../../shared/lib/product"
 
 /** The second steps that exist, and who has to use one. */
-export function SecondSteps({ rules, change, set }: ReturnType<typeof useRules>) {
+export function SecondSteps({ rules, change, set }: ReturnType<typeof useSignInRules>) {
     return (
         <Section
             title="2FA"

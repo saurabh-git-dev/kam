@@ -2,7 +2,7 @@ import type { View } from "@kam/api"
 import { Button, Dialog, DialogContent, DialogTitle, Input } from "@kam/ui"
 import { useState } from "react"
 import { IconPicker } from "../../../../shared/components/IconPicker"
-import { useBoard } from "../../hooks/useBoardContext"
+import { useBoard } from "../../hooks/useBoard"
 
 export type ViewDialog = { kind: "saveAs" } | { kind: "rename" | "icon" | "share"; view: View }
 

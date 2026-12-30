@@ -4,7 +4,7 @@ import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { removeEmailOptions } from "../../../../shared/api/hooks/email"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { confirm } from "../../../../shared/lib/confirm"
-import { useChange } from "../../hooks/useSettings"
+import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { Popup } from "../Kit/Dialog"
 import { Summary } from "../Kit/Layout"
 import { EmailForm, type EmailKind } from "./EmailForm"
@@ -39,7 +39,7 @@ function secretState(saved: EmailSettings) {
 /** The saved settings of one kind of mail, with a way to change, test and remove them. */
 export function EmailCard({ kind, saved }: { kind: EmailKind; saved: EmailSettings }) {
     const [editing, setEditing] = useState(false)
-    const remove = useChange(removeEmailOptions())
+    const remove = useSettingsChange(removeEmailOptions())
     return (
         <div className="grid gap-3">
             <Summary

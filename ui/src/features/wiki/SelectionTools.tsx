@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type RefObject } from "react"
 import { TextBar } from "../../shared/editor/EditorTools"
-import { CopyLink } from "../../shared/components/linked"
+import { CopyLink } from "../../shared/components/CopyLink"
 
 const textIn = (root: RefObject<HTMLDivElement | null>) => root.current?.querySelector(".kam-prose")
 

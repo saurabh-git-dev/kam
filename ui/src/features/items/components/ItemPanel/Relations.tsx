@@ -1,5 +1,5 @@
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { useItemPanelLinks, useRelationSearch } from "../../hooks/useItemPanelRelations"
+import { useItemPanelLinks, useRelationSearch } from "../../hooks/useItemPanelLinks"
 import { ParentPicker } from "../../ItemPickers"
 import { usePanel } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"

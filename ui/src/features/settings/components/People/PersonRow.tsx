@@ -4,7 +4,7 @@ import { Faces } from "../../../../shared/components/People"
 import { signInMark } from "../../../../providers/registry"
 import { dayOnly } from "../../../../shared/lib/dates"
 import type { Person } from "../../hooks/useEditPerson"
-import { roleName, type Role } from "../../hooks/useSettings"
+import { roleName, type Role } from "../../hooks/useRoles"
 import { Aside, RowButton } from "../Kit/Lists"
 
 // Roles that can change everyone's access, so their chips stand out in the list.

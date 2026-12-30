@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from "@kam/ui/icons"
 import { useRef } from "react"
-import { showLinked } from "../../../../shared/components/linked"
+import { showLinked } from "../../../../shared/components/CopyLink"
 import { describeChange, type LiveChange } from "../../../board/liveChanges"
 import type { Arrived } from "../../hooks/useHeldPlace"
 import { usePanel } from "./context"
