@@ -157,8 +157,7 @@ func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseS
 func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool, error) {
 	var attached bool
 	err := h.plug.Host.Do(ctx, func(work host.Work) error {
-		tx := work.Tx()
-		taken, err := h.store.WithTx(tx).TakeSlackFile(ctx, job)
+		taken, err := h.store.WithTx(work.Tx()).TakeSlackFile(ctx, job)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errAnswered
 		}
@@ -166,7 +165,7 @@ func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool,
 			return err
 		}
 		file.Item, file.Comment = taken.ItemID, taken.CommentID
-		attached, err = h.as(taken.Actor).Files.Attach(ctx, tx, file)
+		attached, err = work.As(taken.Actor).Files.Attach(ctx, file)
 		return err
 	})
 	if errors.Is(err, errAnswered) {

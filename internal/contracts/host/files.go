@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 // Files keeps files that people send through a provider, while this kam stores files.
@@ -21,11 +20,11 @@ type Files interface {
 	StoresFiles() bool
 }
 
-// ActingFiles adds files to work items as the acting person.
+// ActingFiles adds files to work items as the acting person, in a unit of work.
 type ActingFiles interface {
-	// Attach adds a stored file to an item, or to its comment, in the provider's transaction. It is false, and
-	// nothing is added, when the person may no longer edit the item.
-	Attach(ctx context.Context, tx pgx.Tx, file Attachment) (bool, error)
+	// Attach adds a stored file to an item, or to its comment. It is false, and nothing is added, when the person may
+	// no longer edit the item.
+	Attach(ctx context.Context, file Attachment) (bool, error)
 }
 
 // ReceivedFile waits in a temporary file, because its checksum must be known before it is stored.

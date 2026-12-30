@@ -66,7 +66,6 @@ func (s Services) As(person uuid.UUID) Acting {
 type Acting struct {
 	People    ActingPeople
 	Items     ActingItems
-	Files     ActingFiles
 	Reminders ActingReminders
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ActingExternalConversations
