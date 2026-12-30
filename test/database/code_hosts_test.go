@@ -65,7 +65,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	// Only an admin connects a host, and only a real one.
 	call(403, "viewer", "GET", hosts, "")
 	call(403, "viewer", "POST", hosts, `{"address":"`+address+`","token":"admin-token"}`)
-	exec("UPDATE members SET role='admin' WHERE person_id=$1", people["owner"])
+	exec("UPDATE person_roles SET role='admin' WHERE person_id=$1", people["owner"])
 	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"bad-token"}`)
 	call(422, "owner", "POST", hosts, `{"address":"`+machine.URL+`?x=1","token":"admin-token"}`)
 	if got := string(call(422, "owner", "POST", hosts, `{"address":"nowhere","name":"`+strings.Repeat("x", 41)+`","kind":"github"}`)); !strings.Contains(got, `"pointer":"#/address"`) ||

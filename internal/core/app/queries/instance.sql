@@ -1,7 +1,7 @@
 -- name: InstanceSettings :one
 -- Root counts only while that person has a way to sign in.
 SELECT s.password_login,s.two_step_required,s.root_two_step,s.step_app,s.step_passkey,s.step_email,s.mcp,s.own_apps,s.calendar_links,EXISTS(
- SELECT 1 FROM members m JOIN people p ON p.id=m.person_id AND p.active WHERE m.role='root'
+ SELECT 1 FROM person_roles m JOIN people p ON p.id=m.person_id AND p.active WHERE m.role='root'
  AND (s.password_login AND p.password_hash IS NOT NULL OR EXISTS(SELECT 1 FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=p.id)))::boolean AS has_root
 FROM instance_settings s;
 
@@ -66,13 +66,13 @@ SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT ar
  -- Less access for the app counts at once, for tokens that are out already as well.
  (CASE WHEN a.kind='address' THEN g.rights ELSE ARRAY(SELECT one FROM unnest(g.rights) one WHERE one=ANY(a.rights)) END)::text[] AS rights,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
- WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
+ WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN person_roles w ON w.person_id=o.id
   JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner_id AND o.active) ELSE false END)::boolean AS stopped,
  -- The providers that the role has to link come before anything else.
  EXISTS(SELECT 1 FROM sign_in_providers o WHERE must_link(o.id,p.id)
   AND NOT EXISTS(SELECT 1 FROM sign_in_identities i WHERE i.issuer=o.issuer AND i.person_id=p.id))::boolean AS must_link
 FROM oauth_grants g JOIN oauth_apps a ON a.id=g.app_id JOIN people p ON p.id=g.person_id
-LEFT JOIN members m ON m.person_id=p.id
+LEFT JOIN person_roles m ON m.person_id=p.id
 WHERE g.id=coalesce(sqlc.narg(grant_id)::uuid,(SELECT t.grant_id FROM oauth_tokens t WHERE t.token_hash=sqlc.arg(token_hash)::bytea AND NOT t.refresh AND t.expires_at>now()))
  AND g.idle_until>now() AND g.expires_at>now()
  AND p.active AND (a.ends_at IS NULL OR a.ends_at>now()) AND (a.kind='web')=sqlc.arg(web)::boolean;
@@ -80,7 +80,7 @@ WHERE g.id=coalesce(sqlc.narg(grant_id)::uuid,(SELECT t.grant_id FROM oauth_toke
 -- name: KeyPerson :one
 SELECT k.secret_hash,k.expires_at,k.last_used_at,p.id,p.email,p.name,m.role,
  coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
-FROM account_keys k JOIN people p ON p.id=k.person_id AND p.active AND p.kind='machine' JOIN members m ON m.person_id=p.id
+FROM account_keys k JOIN people p ON p.id=k.person_id AND p.active AND p.kind='machine' JOIN person_roles m ON m.person_id=p.id
 WHERE k.id=sqlc.arg(id)::text;
 
 -- name: KeyUsed :exec

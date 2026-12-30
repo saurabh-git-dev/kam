@@ -2,7 +2,7 @@
 SELECT p.name,p.email AS address,coalesce(m.role,'')::text AS role,coalesce(t.confirmed,false)::boolean AS app,coalesce(t.email,false)::boolean AS email,
  (SELECT count(*) FROM passkeys k WHERE k.person_id=p.id)::int AS passkeys,coalesce(t.prefer,'')::text AS prefer,
  coalesce(cardinality(t.recovery),0)::int AS recovery_left,coalesce(t.sealed_secret,'')::bytea AS sealed_secret
-FROM people p LEFT JOIN two_steps t ON t.person_id=p.id LEFT JOIN members m ON m.person_id=p.id
+FROM people p LEFT JOIN two_steps t ON t.person_id=p.id LEFT JOIN person_roles m ON m.person_id=p.id
 WHERE p.id=sqlc.arg(person_id)::uuid;
 
 -- name: LockTwoStep :exec
@@ -111,7 +111,7 @@ INSERT INTO password_links(token_hash,person_id,expires_at,by_email) VALUES(sqlc
 -- A stopped app is one that the rules, or the role of its owner, do not allow now.
 SELECT a.id,a.kind,a.name,a.redirects,a.rights,a.machine_id,a.owner_id,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
- WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
+ WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN person_roles w ON w.person_id=o.id
   JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner_id AND o.active) ELSE false END)::boolean AS stopped,
  EXISTS(SELECT 1 FROM oauth_secrets s WHERE s.app_id=a.id)::boolean AS has_secret,
  EXISTS(SELECT 1 FROM oauth_secrets s WHERE s.app_id=a.id AND s.hash=sqlc.arg(secret_hash)::bytea AND (s.expires_at IS NULL OR s.expires_at>now()))::boolean AS secret_right
@@ -202,7 +202,7 @@ DELETE FROM oauth_grants WHERE app_id=sqlc.arg(app_id)::text;
 -- The account of a machine stays, so its name stays in the history of what it did.
 WITH a AS (DELETE FROM oauth_apps WHERE id=sqlc.arg(id)::text AND kind=sqlc.arg(kind)::text AND kind<>'web' RETURNING name,machine_id),
  p AS (UPDATE people SET active=false,deleted_at=now() FROM a WHERE people.id=a.machine_id),
- m AS (DELETE FROM members USING a WHERE person_id=a.machine_id)
+ m AS (DELETE FROM person_roles USING a WHERE person_id=a.machine_id)
 SELECT name FROM a;
 
 -- name: AddPendingLink :exec
@@ -235,7 +235,7 @@ SELECT time_zones()::text AS name;
 
 -- name: InvitePerson :exec
 WITH person AS (INSERT INTO people (email, name, password_hash) VALUES ($1, $2, $4) RETURNING id)
-INSERT INTO members(person_id,role) SELECT id,$3 FROM person;
+INSERT INTO person_roles(person_id,role) SELECT id,$3 FROM person;
 
 -- name: PersonByLogin :one
 -- A username has no @, so it never matches someone else's address.
@@ -311,7 +311,7 @@ SELECT o.id,o.name,o.kind,must_link(o.id,sqlc.arg(person_id)::uuid) AS required 
 -- name: UnlinkProvider :one
 -- The role stays, as one from kam.
 WITH gone AS (DELETE FROM sign_in_identities i USING sign_in_providers o WHERE o.issuer=i.issuer AND o.id=sqlc.arg(provider_id)::uuid AND i.person_id=sqlc.arg(person_id)::uuid RETURNING i.person_id),
- kept AS (UPDATE members m SET provider_id=NULL WHERE m.person_id=sqlc.arg(person_id)::uuid AND m.provider_id=sqlc.arg(provider_id)::uuid)
+ kept AS (UPDATE person_roles m SET provider_id=NULL WHERE m.person_id=sqlc.arg(person_id)::uuid AND m.provider_id=sqlc.arg(provider_id)::uuid)
 SELECT count(*)::int FROM gone;
 
 -- name: OtherWaysIn :one
@@ -353,15 +353,15 @@ SELECT value,role FROM sign_in_roles WHERE provider_id=sqlc.arg(provider_id)::uu
 
 -- name: GiveProviderRole :exec
 -- Whoever was made Root by hand stays Root.
-INSERT INTO members(person_id,role,provider_id) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(role)::text,sqlc.arg(provider_id)::uuid)
-ON CONFLICT(person_id) DO UPDATE SET role=excluded.role,provider_id=excluded.provider_id WHERE members.role<>'root';
+INSERT INTO person_roles(person_id,role,provider_id) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(role)::text,sqlc.arg(provider_id)::uuid)
+ON CONFLICT(person_id) DO UPDATE SET role=excluded.role,provider_id=excluded.provider_id WHERE person_roles.role<>'root';
 
 -- name: DropProviderRole :exec
 -- The provider does not give one any more.
-DELETE FROM members WHERE person_id=sqlc.arg(person_id)::uuid AND provider_id=sqlc.arg(provider_id)::uuid;
+DELETE FROM person_roles WHERE person_id=sqlc.arg(person_id)::uuid AND provider_id=sqlc.arg(provider_id)::uuid;
 
 -- name: AccountRole :one
-SELECT coalesce((SELECT role FROM members WHERE person_id=sqlc.arg(person_id)::uuid),'')::text;
+SELECT coalesce((SELECT role FROM person_roles WHERE person_id=sqlc.arg(person_id)::uuid),'')::text;
 
 -- name: PersonByIdentity :one
 SELECT p.id,p.active FROM people p JOIN sign_in_identities i ON i.person_id=p.id WHERE i.issuer=sqlc.arg(issuer)::text AND i.subject=sqlc.arg(subject)::text;
@@ -409,5 +409,5 @@ UPDATE instance_settings SET password_login=true;
 
 -- name: SetRole :execrows
 -- A change by hand counts as from kam. A provider that syncs roles sets its own again at the next sign-in.
-INSERT INTO members(person_id,role) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(role)::text)
+INSERT INTO person_roles(person_id,role) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(role)::text)
 ON CONFLICT(person_id) DO UPDATE SET role=excluded.role,provider_id=NULL;

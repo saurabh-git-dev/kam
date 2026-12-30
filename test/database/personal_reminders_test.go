@@ -39,7 +39,7 @@ func TestPersonalReminders(t *testing.T) {
 	}
 	owner, other := uuid.New(), uuid.New()
 	if _, err := db.Exec(ctx, `WITH x(id,email,name) AS (VALUES ($1::uuid,'pr-owner@example.test','Pia'),($2,'pr-other@example.test','Ole')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, owner, other); err != nil {
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, owner, other); err != nil {
 		t.Fatal(err)
 	}
 	s := reminders.NewService(&app.App{DB: db})
@@ -165,7 +165,7 @@ func TestFinishedRemindersAreRemoved(t *testing.T) {
 	}
 	owner := uuid.New()
 	if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'fr-owner@example.test','Fia'))
- INSERT INTO members(person_id,role) VALUES ($1,'member')`, owner); err != nil {
+ INSERT INTO person_roles(person_id,role) VALUES ($1,'member')`, owner); err != nil {
 		t.Fatal(err)
 	}
 	s := reminders.NewService(&app.App{DB: db})
@@ -230,7 +230,7 @@ func TestReminderDeliveries(t *testing.T) {
 		}
 	}
 	person := uuid.New()
-	exec(`WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'pd@example.test','Pat')) INSERT INTO members(person_id,role) VALUES ($1,'member')`, person)
+	exec(`WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'pd@example.test','Pat')) INSERT INTO person_roles(person_id,role) VALUES ($1,'member')`, person)
 	s := reminders.NewService(&app.App{DB: db})
 	emailReady := true
 	s.Ready = func(_ context.Context, kind string) (bool, error) { return kind != "email" || emailReady, nil }
@@ -423,7 +423,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	}
 	owner, other := uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'rp-owner@example.test','Rae'),($2,'rp-other@example.test','Oli')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, owner, other)
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, owner, other)
 	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "RPL", Name: "Places", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)

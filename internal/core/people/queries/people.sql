@@ -2,7 +2,7 @@
 SELECT r.kind,r.id,r.name,r.about,r.fixed,
  coalesce((SELECT array_agg(p.permission ORDER BY p.permission) FROM role_permissions p WHERE p.kind=r.kind AND p.role=r.id),'{}')::text[] AS permissions,
  -- Someone in several projects counts once for each.
- (CASE WHEN r.kind='instance' THEN (SELECT count(*) FROM members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL WHERE m.role=r.id)
+ (CASE WHEN r.kind='instance' THEN (SELECT count(*) FROM person_roles m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL WHERE m.role=r.id)
   ELSE (SELECT count(*) FROM project_members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL WHERE m.role=r.id) END)::int AS people
 FROM roles r WHERE r.kind<>'machine' ORDER BY r.kind,r.position,lower(r.name),r.id;
 
@@ -23,16 +23,16 @@ DELETE FROM roles WHERE kind=sqlc.arg(kind)::text AND id=sqlc.arg(id)::text AND 
 
 -- name: RoleInUse :one
 -- Accounts that are switched off count too, because they can come back.
-SELECT (CASE WHEN sqlc.arg(kind)::text='instance' THEN EXISTS(SELECT 1 FROM members m WHERE m.role=sqlc.arg(id)::text) OR EXISTS(SELECT 1 FROM sign_in_roles s WHERE s.role=sqlc.arg(id)::text)
+SELECT (CASE WHEN sqlc.arg(kind)::text='instance' THEN EXISTS(SELECT 1 FROM person_roles m WHERE m.role=sqlc.arg(id)::text) OR EXISTS(SELECT 1 FROM sign_in_roles s WHERE s.role=sqlc.arg(id)::text)
  ELSE EXISTS(SELECT 1 FROM project_members m WHERE m.role=sqlc.arg(id)::text) END)::boolean;
 
 -- name: AccountToManage :one
 SELECT p.id,p.name,p.email,p.active,p.machine,(p.deleted_at IS NOT NULL)::boolean AS deleted,coalesce(m.role,'')::text AS role,(m.provider_id IS NOT NULL)::boolean AS from_provider,
  coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
-FROM people p LEFT JOIN members m ON m.person_id=p.id WHERE p.id=sqlc.arg(id)::uuid;
+FROM people p LEFT JOIN person_roles m ON m.person_id=p.id WHERE p.id=sqlc.arg(id)::uuid;
 
 -- name: DeletePersonRole :execrows
-DELETE FROM members WHERE person_id=sqlc.arg(person_id)::uuid;
+DELETE FROM person_roles WHERE person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SetActive :execrows
 UPDATE people SET active=sqlc.arg(active)::boolean WHERE id=sqlc.arg(id)::uuid AND active<>sqlc.arg(active)::boolean AND deleted_at IS NULL AND NOT machine;
@@ -75,7 +75,7 @@ WITH a AS (DELETE FROM inbox_entries WHERE recipient_id=sqlc.arg(id)::uuid), wai
  c AS (DELETE FROM saved_views WHERE owner_id=sqlc.arg(id)::uuid AND visibility='private'),
  d AS (DELETE FROM item_watchers WHERE person_id=sqlc.arg(id)::uuid),
  e AS (DELETE FROM project_members WHERE person_id=sqlc.arg(id)::uuid)
-DELETE FROM members WHERE person_id=sqlc.arg(id)::uuid;
+DELETE FROM person_roles WHERE person_id=sqlc.arg(id)::uuid;
 
 -- name: RemoveAddressFromHistory :exec
 UPDATE instance_history SET detail=replace(detail,sqlc.arg(email)::text,'deleted account') WHERE strpos(detail,sqlc.arg(email)::text)>0;
@@ -117,7 +117,7 @@ SELECT p.id,p.name,(CASE WHEN p.deleted_at IS NULL THEN p.email ELSE '' END)::te
  p.created_at,
  coalesce(m.role,'')::text AS role,(m.provider_id IS NOT NULL)::boolean AS from_provider,
  (SELECT count(*) FROM item_assignees a JOIN work_items w ON w.id=a.item_id AND w.archived_at IS NULL JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled') WHERE a.person_id=p.id)::int AS open_items
-FROM people p LEFT JOIN members m ON m.person_id=p.id WHERE NOT p.machine ORDER BY lower(p.name),p.id;
+FROM people p LEFT JOIN person_roles m ON m.person_id=p.id WHERE NOT p.machine ORDER BY lower(p.name),p.id;
 
 -- name: ChangePerson :one
 UPDATE people SET name=sqlc.arg(name)::text,email=sqlc.arg(email)::text,username=nullif(sqlc.arg(username)::text,'')

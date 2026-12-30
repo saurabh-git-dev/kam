@@ -340,7 +340,7 @@ func TestInstance(t *testing.T) {
 		addPerson("harper", roleID)
 		addPerson("norole", "")
 		none, member, helper, admin := signedIn("norole@example.test"), signedIn("harper@example.test"), signedIn("harper@example.test"), signedIn("casey")
-		exec("UPDATE members SET role='member' WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
+		exec("UPDATE person_roles SET role='member' WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
 		if got := none.call(200, "GET", "/api/me", nil); field(t, got, "role") != "" {
 			t.Fatal(got)
 		}
@@ -360,7 +360,7 @@ func TestInstance(t *testing.T) {
 			admin.call(403, "GET", instance+path, nil)
 			admin.call(403, "POST", instance+path, object{})
 		}
-		exec("UPDATE members SET role=$1 WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')", roleID)
+		exec("UPDATE person_roles SET role=$1 WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')", roleID)
 		// Writing needs reading, so that came along.
 		if got := field(t, helper.call(200, "GET", "/api/me", nil), "permissions"); !strings.Contains(got, "wiki.read") {
 			t.Fatal(got)
@@ -516,7 +516,7 @@ func TestInstance(t *testing.T) {
 			owner.call(409, "POST", instance+"/people/"+id+action, object{})
 		}
 		owner.call(409, "POST", instance+"/people/"+id+"/role", object{"role": "member"})
-		if got := text("SELECT name||' '||username||' '||(password_hash IS NULL)||' '||(SELECT count(*) FROM sign_in_identities WHERE person_id=p.id)||(SELECT count(*) FROM project_members WHERE person_id=p.id)||(SELECT count(*) FROM members WHERE person_id=p.id)||(SELECT count(*) FROM inbox_entries WHERE recipient_id=p.id) FROM people p WHERE id=$1", id); got != "leaving leaver true 0000" {
+		if got := text("SELECT name||' '||username||' '||(password_hash IS NULL)||' '||(SELECT count(*) FROM sign_in_identities WHERE person_id=p.id)||(SELECT count(*) FROM project_members WHERE person_id=p.id)||(SELECT count(*) FROM person_roles WHERE person_id=p.id)||(SELECT count(*) FROM inbox_entries WHERE recipient_id=p.id) FROM people p WHERE id=$1", id); got != "leaving leaver true 0000" {
 			t.Fatal(got)
 		}
 		if got := owner.call(200, "GET", instance+"/people", nil) + owner.call(200, "GET", instance+"/history", nil); strings.Contains(got, email) || strings.Contains(got, "deleted.invalid") {
@@ -908,8 +908,8 @@ func TestInstance(t *testing.T) {
 			}
 		}
 		manager, person := signedIn("casey"), signedIn("harper@example.test")
-		exec("UPDATE members SET role='admin' WHERE person_id=$1", casey)
-		exec("UPDATE members SET role='member' WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
+		exec("UPDATE person_roles SET role='admin' WHERE person_id=$1", casey)
+		exec("UPDATE person_roles SET role='member' WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
 		see(owner, "the relay refused it", "the limit is reached", "the issuer is gone")
 		see(manager, "the relay refused it", "the limit is reached")
 		see(person)
@@ -950,7 +950,7 @@ func TestInstance(t *testing.T) {
 	}
 	role := func(email string) string {
 		t.Helper()
-		return text("SELECT coalesce((SELECT m.role FROM members m JOIN people p ON p.id=m.person_id WHERE p.email=$1),'none')", email)
+		return text("SELECT coalesce((SELECT m.role FROM person_roles m JOIN people p ON p.id=m.person_id WHERE p.email=$1),'none')", email)
 	}
 
 	t.Run("a provider gives the roles in its table", func(t *testing.T) {
@@ -1392,7 +1392,7 @@ func TestInstance(t *testing.T) {
 
 	t.Run("a required provider comes first, and a name can follow the provider", func(t *testing.T) {
 		harper := signedIn("harper@example.test")
-		theirs := text("SELECT role FROM members WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
+		theirs := text("SELECT role FROM person_roles WHERE person_id=(SELECT id FROM people WHERE email='harper@example.test')")
 		// Only the roles in the list have to link it, Root never, and a role that does not exist is refused.
 		settings["requiredRoles"], settings["syncName"] = []string{"no-such-role"}, true
 		owner.call(409, "POST", instance+"/providers/"+providerID, settings)

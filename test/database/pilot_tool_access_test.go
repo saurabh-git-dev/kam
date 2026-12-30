@@ -39,7 +39,7 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 		calls.Add(1)
 		// The member loses their role while Pilot is still answering.
 		if demote.CompareAndSwap(true, false) {
-			if _, err := s.db.Exec(context.Background(), "UPDATE members SET role='viewer' WHERE person_id=$1", s.member); err != nil {
+			if _, err := s.db.Exec(context.Background(), "UPDATE person_roles SET role='viewer' WHERE person_id=$1", s.member); err != nil {
 				t.Error(err)
 			}
 		}
@@ -107,7 +107,7 @@ func testPilotToolRoles(t *testing.T, s suggestionTest, script func(...string), 
 	if calls.Load() != 1 {
 		t.Fatal("the second call reached the service", calls.Load())
 	}
-	s.exec("UPDATE members SET role='member' WHERE person_id=$1", s.member)
+	s.exec("UPDATE person_roles SET role='member' WHERE person_id=$1", s.member)
 	s.check(answer("member", 0)[0], true, offered)
 
 	// Every call is recorded, allowed and refused, without what was sent or answered.

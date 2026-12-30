@@ -37,7 +37,7 @@ SELECT email_failure,email_failed_at FROM instance_settings;
 SELECT p.id,p.name,
  coalesce((SELECT array_agg(r.permission ORDER BY r.permission) FROM role_permissions r WHERE r.kind='machine' AND r.role=m.role),'{}')::text[] AS permissions,
  k.id AS key_id,k.expires_at,k.last_used_at,k.created_by AS key_created_by,k.created_at AS key_created_at
-FROM people p JOIN members m ON m.person_id=p.id AND m.role_kind='machine' LEFT JOIN account_keys k ON k.person_id=p.id
+FROM people p JOIN person_roles m ON m.person_id=p.id AND m.role_kind='machine' LEFT JOIN account_keys k ON k.person_id=p.id
 WHERE p.kind='machine' AND p.deleted_at IS NULL ORDER BY lower(p.name),p.id;
 
 -- name: CreateMachine :one
@@ -46,7 +46,7 @@ INSERT INTO people(name,email,machine,kind) VALUES(sqlc.arg(name)::text,sqlc.arg
 -- name: CreateMachineRole :exec
 -- The role is hidden and belongs to this account alone, so it is named after the account's id.
 WITH r AS (INSERT INTO roles(kind,id,name) VALUES('machine',sqlc.arg(person_id)::uuid::text,sqlc.arg(person_id)::uuid::text))
-INSERT INTO members(person_id,role) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(person_id)::uuid::text);
+INSERT INTO person_roles(person_id,role) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(person_id)::uuid::text);
 
 -- name: RenameMachine :one
 UPDATE people SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::uuid AND kind='machine' AND deleted_at IS NULL RETURNING id;
@@ -79,7 +79,7 @@ DELETE FROM account_keys WHERE person_id=sqlc.arg(person_id)::uuid;
 -- The person row stays, deleted, so the history of what it did still names it.
 WITH p AS (UPDATE people SET active=false,deleted_at=now() WHERE id=sqlc.arg(id)::uuid AND kind='machine' AND deleted_at IS NULL RETURNING id,name),
  k AS (DELETE FROM account_keys USING p WHERE person_id=p.id),
- m AS (DELETE FROM members USING p WHERE person_id=p.id)
+ m AS (DELETE FROM person_roles USING p WHERE person_id=p.id)
 SELECT name FROM p;
 
 -- name: RemoveMachineRole :exec

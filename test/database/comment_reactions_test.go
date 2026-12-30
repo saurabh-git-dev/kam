@@ -46,7 +46,7 @@ func TestCommentReactions(t *testing.T) {
 	}
 	author, reader, viewer, outsider := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'author@example.test','Ann'),($2,'reader@example.test','Ben'),($3,'viewer@example.test','Vic'),($4,'outsider@example.test','Oz')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, author, reader, viewer, outsider)
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, author, reader, viewer, outsider)
 	project, err := projectsq.New(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "RCT", Name: "Reactions", CreatorID: author})
 	if err != nil {
 		t.Fatal(err)

@@ -76,7 +76,7 @@ SELECT s.two_step_required,s.root_two_step,s.step_email,
  (SELECT count(*) FROM passkeys)::bigint AS passkeys,
  (SELECT count(*) FROM two_steps WHERE confirmed OR email)::bigint AS two_steps,
  coalesce((SELECT array_agg(p.name ORDER BY p.name) FROM two_steps t JOIN people p ON p.id=t.person_id
-  JOIN members m ON m.person_id=p.id AND m.role='root'
+  JOIN person_roles m ON m.person_id=p.id AND m.role='root'
   WHERE t.email AND NOT t.confirmed AND p.active),'{}')::text[] AS root_email_only
 FROM instance_settings s;
 
@@ -92,7 +92,7 @@ ON CONFLICT(kind) WHERE dismissed_at IS NULL DO UPDATE SET title=excluded.title,
 UPDATE admin_notices SET dismissed_at=now() WHERE kind=$1 AND dismissed_at IS NULL;
 
 -- name: RootEmails :many
-SELECT p.email FROM members m JOIN people p ON p.id=m.person_id
+SELECT p.email FROM person_roles m JOIN people p ON p.id=m.person_id
 WHERE m.role='root' AND p.active AND NOT p.machine ORDER BY p.email;
 
 -- name: PauseProviders :exec

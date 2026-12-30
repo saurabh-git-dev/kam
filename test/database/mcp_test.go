@@ -21,7 +21,7 @@ import (
 func testMCP(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, origin string, web *browser, robin uuid.UUID, exec func(string, ...any), text func(string, ...any) string) {
 	ctx := t.Context()
 	other := uuid.MustParse(text("INSERT INTO people(email,name) VALUES('sam-mcp@example.test','Sam') RETURNING id::text"))
-	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", other)
+	exec("INSERT INTO person_roles(person_id,role) VALUES($1,'member')", other)
 	for _, key := range []string{"AGT", "OFF"} {
 		project, err := newTestQueries(s.DB).CreateProject(ctx, projectsq.CreateProjectParams{Key: key, Name: "Agents " + key, CreatorID: robin})
 		if err != nil {

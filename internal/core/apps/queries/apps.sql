@@ -9,7 +9,7 @@ ON CONFLICT(id) DO UPDATE SET name=excluded.name,redirects=excluded.redirects WH
 -- name: ConnectedApps :many
 SELECT g.id,a.name,a.kind,a.id AS app_id,g.rights,a.rights AS app_rights,g.only_mcp,g.created_at,(g.idle_until-interval '4 days')::timestamptz AS used_at,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
- WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
+ WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN person_roles w ON w.person_id=o.id
   JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner_id AND o.active) ELSE false END)::boolean AS stopped
 FROM oauth_grants g JOIN oauth_apps a ON a.id=g.app_id
 WHERE g.person_id=sqlc.arg(person_id)::uuid AND a.kind<>'web' AND g.idle_until>now() AND g.expires_at>now() ORDER BY g.created_at DESC,g.id;

@@ -12,20 +12,20 @@ erDiagram
     people }o--|| calendar_links : "person_id"
     people }o--|| instance_history : "actor_id"
     people }o--|| instance_history : "subject_id"
-    people }o--|| members : "person_id"
     people }o--|| passkeys : "person_id"
     people }o--|| password_links : "person_id"
     people }o--|| pending_sign_in_links : "person_id"
+    people }o--|| person_roles : "person_id"
     people }o--|| sign_in_identities : "person_id"
     people }o--|| sign_in_pauses : "person_id"
     people }o--|| sign_in_steps : "person_id"
     people }o--|| two_step_challenges : "person_id"
     people }o--|| two_steps : "person_id"
-    roles }o--|| members : "role_kind, role"
+    roles }o--|| person_roles : "role_kind, role"
     roles }o--|| role_permissions : "kind, role"
     roles }o--|| sign_in_roles : "role_kind, role"
-    sign_in_providers }o--|| members : "provider_id"
     sign_in_providers }o--|| pending_sign_in_links : "provider_id"
+    sign_in_providers }o--|| person_roles : "provider_id"
     sign_in_providers }o--|| sign_in_pauses : "provider_id"
     sign_in_providers }o--|| sign_in_roles : "provider_id"
 ```
@@ -119,21 +119,6 @@ erDiagram
 - CHECK (one)
 - PRIMARY KEY (one)
 
-## members
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| person_id | uuid |  |  |
-| role | text |  |  |
-| provider_id | uuid | yes |  |
-| role_kind | text |  |  |
-
-- FOREIGN KEY (person_id) REFERENCES people(id)
-- FOREIGN KEY (provider_id) REFERENCES sign_in_providers(id) ON DELETE SET NULL
-- FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id)
-- PRIMARY KEY (person_id)
-- CREATE UNIQUE INDEX members_machine_role ON members (role) WHERE (role_kind = 'machine'::text)
-
 ## passkeys
 
 | Column | Type | Null | Default |
@@ -210,6 +195,21 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (email)
 - UNIQUE (username)
+
+## person_roles
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| person_id | uuid |  |  |
+| role | text |  |  |
+| provider_id | uuid | yes |  |
+| role_kind | text |  |  |
+
+- FOREIGN KEY (person_id) REFERENCES people(id)
+- FOREIGN KEY (provider_id) REFERENCES sign_in_providers(id) ON DELETE SET NULL
+- FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id)
+- PRIMARY KEY (person_id)
+- CREATE UNIQUE INDEX person_roles_machine_role ON person_roles (role) WHERE (role_kind = 'machine'::text)
 
 ## role_permissions
 

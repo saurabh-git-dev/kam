@@ -83,7 +83,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	people := map[string]uuid.UUID{}
 	for _, name := range []string{"owner", "member", "viewer", "outsider"} {
 		people[name] = uuid.New()
-		if _, err := db.Exec(ctx, "WITH x(id,email,name,role) AS (VALUES ($1::uuid,$2,$3,'member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", people[name], name+"@example.test", name); err != nil {
+		if _, err := db.Exec(ctx, "WITH x(id,email,name,role) AS (VALUES ($1::uuid,$2,$3,'member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", people[name], name+"@example.test", name); err != nil {
 			t.Fatal(err)
 		}
 		if err := startTestSession(ctx, q, name, people[name]); err != nil {
@@ -136,7 +136,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		if !strings.Contains(call(200, "owner", "GET", "/wiki", nil), "Chapter") {
 			t.Fatal("missing page")
 		}
-		if _, err := db.Exec(ctx, "UPDATE members SET role='viewer' WHERE person_id=$1", people["outsider"]); err != nil {
+		if _, err := db.Exec(ctx, "UPDATE person_roles SET role='viewer' WHERE person_id=$1", people["outsider"]); err != nil {
 			t.Fatal(err)
 		}
 		call(200, "outsider", "GET", "/wiki/"+page.ID, nil)
@@ -179,12 +179,12 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		if query("SELECT (parent_id IS NOT NULL)::text FROM wiki_pages WHERE title='Zebra crossing'") != "true" {
 			t.Fatal("the page should return to its place")
 		}
-		if _, err := db.Exec(ctx, "UPDATE members SET role='member' WHERE person_id=$1", people["outsider"]); err != nil {
+		if _, err := db.Exec(ctx, "UPDATE person_roles SET role='member' WHERE person_id=$1", people["outsider"]); err != nil {
 			t.Fatal(err)
 		}
 
 		setRole := func(role string) {
-			if _, err := db.Exec(ctx, "UPDATE members SET role=$2 WHERE person_id=$1", people["owner"], role); err != nil {
+			if _, err := db.Exec(ctx, "UPDATE person_roles SET role=$2 WHERE person_id=$1", people["owner"], role); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -292,12 +292,12 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		sees("owner", under, true)
 		move(204, "member", under, object{"parentId": secret})
 		closed("owner", under)
-		if _, err := db.Exec(ctx, "UPDATE members SET role='viewer' WHERE person_id=$1", people["member"]); err != nil {
+		if _, err := db.Exec(ctx, "UPDATE person_roles SET role='viewer' WHERE person_id=$1", people["member"]); err != nil {
 			t.Fatal(err)
 		}
 		call(200, "member", "GET", "/wiki/"+secret, nil)
 		move(404, "member", secret, object{"private": false})
-		if _, err := db.Exec(ctx, "UPDATE members SET role='member' WHERE person_id=$1", people["member"]); err != nil {
+		if _, err := db.Exec(ctx, "UPDATE person_roles SET role='member' WHERE person_id=$1", people["member"]); err != nil {
 			t.Fatal(err)
 		}
 		sees("owner", secret, false)
@@ -528,7 +528,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			return out
 		}
 		as := func(role string) {
-			if _, err := db.Exec(ctx, "UPDATE members SET role=$2 WHERE person_id=$1", people["outsider"], role); err != nil {
+			if _, err := db.Exec(ctx, "UPDATE person_roles SET role=$2 WHERE person_id=$1", people["outsider"], role); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -1393,7 +1393,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if got := call(200, "outsider", http.MethodGet, "/wiki/"+page.ID+"/files", nil); !strings.Contains(got, attached) || !strings.Contains(got, wikiFile) {
 		t.Fatalf("wrong wiki files: %s", got)
 	}
-	if _, err := db.Exec(ctx, "UPDATE members SET role='viewer' WHERE person_id=$1", people["outsider"]); err != nil {
+	if _, err := db.Exec(ctx, "UPDATE person_roles SET role='viewer' WHERE person_id=$1", people["outsider"]); err != nil {
 		t.Fatal(err)
 	}
 	upload(404, "outsider", "/wiki-files/attachments?name=c.txt")

@@ -40,7 +40,7 @@ func TestHostWork(t *testing.T) {
 	}
 	owner := uuid.New()
 	if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'owner@example.test','Casey') RETURNING id)
- INSERT INTO members(person_id,role) SELECT id,'member' FROM p`, owner); err != nil {
+ INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM p`, owner); err != nil {
 		t.Fatal(err)
 	}
 	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})

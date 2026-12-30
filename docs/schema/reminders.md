@@ -7,8 +7,8 @@ Made from the migrations of `internal/core/migrations/*_reminders_*.sql`. Writte
 
 ```mermaid
 erDiagram
-    members }o--|| reminder_runs : "person_id"
-    members }o--|| reminders : "person_id"
+    person_roles }o--|| reminder_runs : "person_id"
+    person_roles }o--|| reminders : "person_id"
     pilot_messages }o--|| reminder_runs : "message_id"
     pilot_requests }o--|| reminder_runs : "request_id"
     pilot_sessions }o--|| reminders : "session_id"
@@ -37,7 +37,7 @@ erDiagram
 | retry_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (message_id) REFERENCES pilot_messages(id) ON DELETE SET NULL
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
@@ -75,7 +75,7 @@ erDiagram
 - CHECK ((length(body) <= 8000))
 - CHECK ((length(title) <= 120))
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE SET NULL
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - CREATE INDEX reminders_due ON reminders (next_at) WHERE (next_at IS NOT NULL)

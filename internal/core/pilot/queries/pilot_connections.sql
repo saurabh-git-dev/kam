@@ -23,12 +23,12 @@ DELETE FROM pilot_connection_access WHERE connection_id=sqlc.arg(connection_id):
 -- name: AddPilotConnectionAccess :exec
 INSERT INTO pilot_connection_access(connection_id,role,person_id)
 SELECT c.id,r.id,NULL::uuid FROM pilot_connections c JOIN roles r ON r.kind='instance' AND r.id=ANY(sqlc.arg(roles)::text[]) WHERE c.id=sqlc.arg(connection_id)::uuid
-UNION ALL SELECT c.id,NULL,m.person_id FROM pilot_connections c CROSS JOIN members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL
+UNION ALL SELECT c.id,NULL,m.person_id FROM pilot_connections c CROSS JOIN person_roles m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL
  WHERE c.id=sqlc.arg(connection_id)::uuid AND m.person_id=ANY(sqlc.arg(people)::uuid[]);
 
 -- name: PilotConnectionChoices :many
 SELECT 'role'::text AS kind,r.id::text AS id,r.name::text AS name FROM roles r WHERE r.kind='instance' AND r.id<>'root'
-UNION ALL SELECT 'person',p.id::text,coalesce(nullif(p.name,''),p.email) FROM members m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL AND p.active ORDER BY 1 DESC,3,2;
+UNION ALL SELECT 'person',p.id::text,coalesce(nullif(p.name,''),p.email) FROM person_roles m JOIN people p ON p.id=m.person_id AND p.deleted_at IS NULL AND p.active ORDER BY 1 DESC,3,2;
 
 -- name: PilotConnectionAllowed :one
 SELECT connection_can(sqlc.arg(id)::uuid,sqlc.arg(actor)::uuid);

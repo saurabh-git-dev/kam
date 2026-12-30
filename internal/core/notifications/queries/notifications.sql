@@ -9,7 +9,7 @@ SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,pl.reminders
  coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.minutes,'day',r.day,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
-FROM members m JOIN notification_providers c ON NOT c.hidden
+FROM person_roles m JOIN notification_providers c ON NOT c.hidden
 CROSS JOIN LATERAL (SELECT p.id,p.person_id,p.reminders FROM notification_places p WHERE p.provider=c.provider
  AND (p.person_id=m.person_id OR p.person_id IS NULL) ORDER BY p.person_id NULLS LAST LIMIT 1) pl
 JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
@@ -19,7 +19,7 @@ ORDER BY c.keeps DESC,c.provider;
 -- name: SaveNotificationPlace :one
 WITH place AS (
  INSERT INTO notification_places(person_id,provider)
- SELECT m.person_id,sqlc.arg(provider)::text FROM members m
+ SELECT m.person_id,sqlc.arg(provider)::text FROM person_roles m
  WHERE m.person_id=sqlc.arg(person_id)::uuid
  ON CONFLICT(person_id,provider) DO UPDATE SET provider=excluded.provider RETURNING id
 ), cleared AS (
@@ -40,7 +40,7 @@ WITH team AS (
  SELECT id FROM notification_places WHERE person_id IS NULL AND provider=sqlc.arg(provider)::text
 ), place AS (
  INSERT INTO notification_places(person_id,provider,reminders)
- SELECT m.person_id,sqlc.arg(provider)::text,sqlc.arg(reminders)::boolean FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+ SELECT m.person_id,sqlc.arg(provider)::text,sqlc.arg(reminders)::boolean FROM person_roles m WHERE m.person_id=sqlc.arg(person_id)::uuid
  ON CONFLICT(person_id,provider) DO UPDATE SET reminders=excluded.reminders RETURNING id,(xmax=0) AS fresh
 ), copied AS (
  INSERT INTO notification_rules(place_id,position,minutes,events,priorities,relations,projects,scope,enabled,schedule,day,at)
@@ -90,13 +90,13 @@ SELECT coalesce(q.enabled,false)::boolean AS enabled,coalesce(q.days,'{0,1,2,3,4
  coalesce(q.urgent_through,true)::boolean AS urgent_through,
  CASE WHEN q.snoozed_until>now() THEN q.snoozed_until END::timestamptz AS snoozed_until,
  time_zone(m.person_id)::text AS time_zone
-FROM members m LEFT JOIN quiet_hours q ON q.person_id=m.person_id
+FROM person_roles m LEFT JOIN quiet_hours q ON q.person_id=m.person_id
 WHERE m.person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SetQuietHours :execrows
 INSERT INTO quiet_hours(person_id,enabled,days,start_time,end_time,urgent_through)
 SELECT m.person_id,sqlc.arg(enabled)::boolean,sqlc.arg(days)::int[],sqlc.arg(start)::text::time,sqlc.arg(finish)::text::time,sqlc.arg(urgent_through)::boolean
-FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+FROM person_roles m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id) DO UPDATE SET enabled=excluded.enabled,days=excluded.days,start_time=excluded.start_time,
  end_time=excluded.end_time,urgent_through=excluded.urgent_through;
 
@@ -108,7 +108,7 @@ SELECT m.person_id,CASE sqlc.arg(until)::text
   WHEN 'tomorrow' THEN ((today(m.person_id)+1)+time '08:00') AT TIME ZONE time_zone(m.person_id)
   WHEN 'monday' THEN ((today(m.person_id)+(8-extract(isodow FROM today(m.person_id))::int))+time '08:00') AT TIME ZONE time_zone(m.person_id)
  END
-FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+FROM person_roles m WHERE m.person_id=sqlc.arg(person_id)::uuid
  AND sqlc.arg(until)::text IN ('hour','tomorrow','monday','off')
 ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
 
@@ -157,7 +157,7 @@ GROUP BY n.person_id ORDER BY min(n.due_at) LIMIT 50;
 SELECT p.endpoint_hash,p.subscription,d.contact,d.sealed_key,d.public_key
 FROM push_devices p JOIN oauth_grants s ON s.id=p.grant_id AND s.person_id=p.person_id
 JOIN people u ON u.id=p.person_id AND u.active
-JOIN members m ON m.person_id=p.person_id
+JOIN person_roles m ON m.person_id=p.person_id
 CROSS JOIN delivery_settings d JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
 WHERE p.person_id=$1 AND s.idle_until>now() AND s.expires_at>now()
  AND (sqlc.narg(grant_id)::uuid IS NULL OR p.grant_id=sqlc.narg(grant_id));
@@ -192,13 +192,13 @@ SELECT id FROM found UNION ALL SELECT id FROM added;
 
 -- name: LiveChangeSettings :one
 SELECT coalesce(s.show_on_board,true)::boolean AS show_on_board,coalesce(s.sound,false)::boolean AS sound,coalesce(s.sound_minutes,5)::int AS sound_minutes
-FROM members m LEFT JOIN live_change_settings s ON s.person_id=m.person_id
+FROM person_roles m LEFT JOIN live_change_settings s ON s.person_id=m.person_id
 WHERE m.person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SetLiveChangeSettings :execrows
 INSERT INTO live_change_settings(person_id,show_on_board,sound,sound_minutes)
 SELECT m.person_id,sqlc.arg(show_on_board)::boolean,sqlc.arg(sound)::boolean,sqlc.arg(sound_minutes)::int
-FROM members m WHERE m.person_id=sqlc.arg(person_id)::uuid
+FROM person_roles m WHERE m.person_id=sqlc.arg(person_id)::uuid
 ON CONFLICT(person_id) DO UPDATE SET show_on_board=excluded.show_on_board,sound=excluded.sound,sound_minutes=excluded.sound_minutes;
 
 -- name: SealedPushKey :one
@@ -214,7 +214,7 @@ WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_k
 -- waited past expire seconds (0 for never) stays for ExpireChannel. The first attempt marks the entry as told of by an alert.
 WITH batch AS (
  SELECT n.person_id,a.item_id,n.attempts,(n.schedule<>'every_minute' OR n.minutes>0) AS bundled FROM notification_deliveries n
- JOIN item_activities a ON a.id=n.activity_id JOIN members m ON m.person_id=n.person_id
+ JOIN item_activities a ON a.id=n.activity_id JOIN person_roles m ON m.person_id=n.person_id
  WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now()
   AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
  ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
@@ -269,7 +269,7 @@ DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text
  AND due_at<now()-make_interval(secs=>sqlc.arg(expire)::int);
 
 -- name: PersonEmail :one
-SELECT u.email FROM people u JOIN members m ON m.person_id=u.id WHERE u.id=$1 AND u.active;
+SELECT u.email FROM people u JOIN person_roles m ON m.person_id=u.id WHERE u.id=$1 AND u.active;
 
 -- name: ChannelNotices :many
 -- The changes to send (pending): still waiting for the channel and not seen. Otherwise the changes a message already
@@ -284,7 +284,7 @@ SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title
  (e.reaction IS NULL AND person.id=ANY(h.mentions))::boolean AS mentioned,
  project_can(p.id,person.id,'items.write',false) AS can_edit
 FROM people person
-JOIN members wm ON wm.person_id=person.id
+JOIN person_roles wm ON wm.person_id=person.id
 JOIN item_activities h ON h.id=ANY(sqlc.arg(activity_ids)::bigint[]) JOIN people u ON u.id=h.actor_id
 LEFT JOIN inbox_entries e ON e.recipient_id=person.id AND e.activity_id=h.id
 LEFT JOIN people reactor ON reactor.id=e.reacted_by AND e.reaction IS NOT NULL

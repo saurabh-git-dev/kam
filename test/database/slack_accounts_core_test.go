@@ -67,7 +67,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 	admin, member, harper := uuid.New(), uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name,role) AS (VALUES ($1::uuid,'admin@example.test','Casey','admin'),($2,'member@example.test','Jordan','member'),
  ($3,'harper@example.test','Harper','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x)
- INSERT INTO members(person_id,role) SELECT id,role FROM x`, admin, member, harper)
+ INSERT INTO person_roles(person_id,role) SELECT id,role FROM x`, admin, member, harper)
 	for token, person := range map[string]uuid.UUID{"admin": admin, "member": member, "harper": harper} {
 		if err := startTestSession(ctx, q, token, person); err != nil {
 			t.Fatal(err)

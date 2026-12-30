@@ -130,7 +130,7 @@ func TestBackups(t *testing.T) {
 		return value
 	}
 	exec(`INSERT INTO people(email,name) VALUES('ada@example.test','Ada'),('bo@example.test','Bo')`)
-	exec(`INSERT INTO members(person_id,role) SELECT id,'root' FROM people WHERE email='ada@example.test'`)
+	exec(`INSERT INTO person_roles(person_id,role) SELECT id,'root' FROM people WHERE email='ada@example.test'`)
 	exec(`INSERT INTO instance_history(actor,action) VALUES('test','one'),('test','two')`)
 	exec(`INSERT INTO passkeys(person_id,name,credential_id,credential) SELECT id,'Laptop','\x01','{}' FROM people WHERE name='Ada'`)
 	exec(`INSERT INTO two_steps(person_id,email) SELECT id,true FROM people WHERE name='Ada'`)

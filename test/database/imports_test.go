@@ -89,8 +89,8 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	start := map[string]any{"source": "github", "token": "test-token-123", "repository": "acme/web", "api": server.URL}
 
 	// Someone who only works in the project may not, and nobody signed out may.
-	exec(`UPDATE members SET role='member' WHERE person_id=$1`, robin)
-	defer exec(`UPDATE members SET role='admin' WHERE person_id=$1`, robin)
+	exec(`UPDATE person_roles SET role='member' WHERE person_id=$1`, robin)
+	defer exec(`UPDATE person_roles SET role='admin' WHERE person_id=$1`, robin)
 	exec(`INSERT INTO project_members(project_id,person_id,role) SELECT id,$1,'member' FROM projects WHERE key='IMP'`, robin)
 	person.call(404, "POST", "/api/v1/projects/IMP/imports", start)
 	person.call(404, "GET", "/api/v1/projects/IMP/imports", nil)

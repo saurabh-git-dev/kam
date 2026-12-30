@@ -40,7 +40,7 @@ WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) 
 -- Who is not in the project yet, for those who may add them: people, and the bots that have their own role in projects.
 SELECT u.id,u.name,u.email,u.machine,(u.kind='bot')::boolean AS bot FROM projects p CROSS JOIN people u
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage',false) AND u.active
- AND (EXISTS(SELECT 1 FROM members w WHERE w.person_id=u.id)
+ AND (EXISTS(SELECT 1 FROM person_roles w WHERE w.person_id=u.id)
   OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))
  AND NOT EXISTS(SELECT 1 FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id) ORDER BY lower(u.name),u.email;
 
@@ -54,7 +54,7 @@ ORDER BY u.name;
 -- Nobody gives more than they have in this project, and nobody changes someone who has more.
 INSERT INTO project_members(project_id,person_id,role)
 SELECT p.id,u.id,sqlc.arg(role)::text FROM projects p JOIN people u ON u.email=sqlc.arg(email)::text AND u.active
-WHERE p.key=$1 AND (EXISTS(SELECT 1 FROM members wm WHERE wm.person_id=u.id)
+WHERE p.key=$1 AND (EXISTS(SELECT 1 FROM person_roles wm WHERE wm.person_id=u.id)
   OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))
  AND u.id<>sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'members.manage',false)
  AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND (r.role=sqlc.arg(role)::text OR r.role=(SELECT m.role FROM project_members m WHERE m.project_id=p.id AND m.person_id=u.id)) AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission,false))

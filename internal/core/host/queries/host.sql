@@ -119,7 +119,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,st.name AS state
  latest.at AS activity_at,
  CASE WHEN latest.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=latest.comment_id AND c.deleted_at IS NULL),'')),361) ELSE '' END::text AS activity_excerpt
 FROM people actor
-JOIN members wm ON wm.person_id=actor.id
+JOIN person_roles wm ON wm.person_id=actor.id
 CROSS JOIN projects p
 JOIN work_items w ON w.project_id=p.id
 JOIN project_states st ON st.project_id=p.id AND st.id=w.state_id
@@ -157,13 +157,13 @@ WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active AND NOT u.machine AND project
 -- A person while they are active, with whether their role includes Pilot AI. The provider knows whose account in the
 -- service it is.
 SELECT actor.id,can(actor.id,'pilot.use')::boolean AS may_ask
-FROM people actor JOIN members wm ON wm.person_id=actor.id
+FROM people actor JOIN person_roles wm ON wm.person_id=actor.id
 WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active;
 
 -- name: LockSender :one
 -- Sender, with the person kept as they are until the transaction ends.
 SELECT actor.id,can(actor.id,'pilot.use')::boolean AS may_ask
-FROM people actor JOIN members wm ON wm.person_id=actor.id
+FROM people actor JOIN person_roles wm ON wm.person_id=actor.id
 WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active
 FOR SHARE OF actor,wm;
 
@@ -274,7 +274,7 @@ WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.
 -- returned.
 WITH target AS (
  SELECT w.id,m.person_id FROM work_items w JOIN projects p ON p.id=w.project_id
- JOIN members m ON m.person_id=sqlc.arg(actor)::uuid
+ JOIN person_roles m ON m.person_id=sqlc.arg(actor)::uuid
  WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,m.person_id,'items.write',false)
 ), stored AS (
  INSERT INTO files(id,file_name,size_bytes,uploaded_by,media_type,sha256)

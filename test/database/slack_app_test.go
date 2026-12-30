@@ -60,7 +60,7 @@ func TestSlackAppManagement(t *testing.T) {
 	}
 	q := newTestQueries(db)
 	admin, member := uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'admin@example.test','Casey','admin'),($2,'member@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", admin, member)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'admin@example.test','Casey','admin'),($2,'member@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", admin, member)
 	for name, id := range map[string]uuid.UUID{"admin": admin, "member": member} {
 		if err := startTestSession(ctx, q, name, id); err != nil {
 			t.Fatal(err)

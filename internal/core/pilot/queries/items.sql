@@ -4,7 +4,7 @@ SELECT x.id,x.name FROM people x WHERE x.active AND NOT x.machine AND x.name<>''
  EXISTS(SELECT 1 FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
   AND (EXISTS(SELECT 1 FROM project_members pm WHERE pm.project_id=p.id AND pm.person_id=x.id)
    OR EXISTS(SELECT 1 FROM item_assignees a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=p.id AND a.person_id=x.id)))
- OR EXISTS(SELECT 1 FROM members m WHERE m.person_id=x.id) AND can(sqlc.arg(actor)::uuid,'wiki.write'))
+ OR EXISTS(SELECT 1 FROM person_roles m WHERE m.person_id=x.id) AND can(sqlc.arg(actor)::uuid,'wiki.write'))
 ORDER BY lower(x.name),x.id;
 
 -- name: Item :one
@@ -181,5 +181,5 @@ SELECT (can(sqlc.arg(actor)::uuid,'pilot.use') AND pilot_on(p.id))::boolean FROM
 
 -- name: Asker :one
 SELECT p.id,p.email,p.name,m.role,coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
-FROM people p JOIN members m ON m.person_id=p.id
+FROM people p JOIN person_roles m ON m.person_id=p.id
 WHERE p.id=sqlc.arg(person_id)::uuid AND p.active;

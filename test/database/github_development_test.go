@@ -63,7 +63,7 @@ func TestGitHubDevelopment(t *testing.T) {
 	for _, name := range []string{"owner", "colleague", "unlinked", "viewer", "outsider"} {
 		id := uuid.New()
 		people[name] = id
-		exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,$2,$3,'member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", id, name+"@example.test", name)
+		exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,$2,$3,'member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", id, name+"@example.test", name)
 		if err := startTestSession(ctx, q, name, id); err != nil {
 			t.Fatal(err)
 		}

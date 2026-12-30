@@ -65,7 +65,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	q := newTestQueries(db)
 	owner, worker := uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, worker)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", owner, worker)
 	if err := startTestSession(ctx, q, "worker", worker); err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	// Web Push and email start as they were before places had rules: off. Email without rules sends nothing.
 	exec(`INSERT INTO notification_places(person_id,provider)
- SELECT m.person_id,x.provider FROM members m CROSS JOIN (VALUES('web'),('email')) x(provider)`)
+ SELECT m.person_id,x.provider FROM person_roles m CROSS JOIN (VALUES('web'),('email')) x(provider)`)
 	change(items[0], owner, "priority", "high")
 	change(items[0], owner, "assignee", owner.String())
 	queued(0)

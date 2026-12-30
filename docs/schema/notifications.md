@@ -13,11 +13,6 @@ erDiagram
     item_activities }o--|| inbox_queue : "activity_id"
     item_activities }o--|| inbox_queue : "first_activity_id"
     item_activities }o--|| notification_queue : "activity_id"
-    members }o--|| browser_notification_windows : "person_id"
-    members }o--|| notification_deliveries : "person_id"
-    members }o--|| notification_places : "person_id"
-    members }o--|| push_devices : "person_id"
-    members }o--|| quiet_hours : "person_id"
     notification_places }o--|| notification_rules : "place_id"
     notification_providers }o--|| notification_deliveries : "provider"
     notification_providers }o--|| notification_places : "provider"
@@ -26,6 +21,11 @@ erDiagram
     people }o--|| inbox_entries : "recipient_id"
     people }o--|| inbox_queue : "recipient_id"
     people }o--|| notification_accounts : "person_id"
+    person_roles }o--|| browser_notification_windows : "person_id"
+    person_roles }o--|| notification_deliveries : "person_id"
+    person_roles }o--|| notification_places : "person_id"
+    person_roles }o--|| push_devices : "person_id"
+    person_roles }o--|| quiet_hours : "person_id"
 ```
 
 ## browser_notification_windows
@@ -35,7 +35,7 @@ erDiagram
 | person_id | uuid |  |  |
 | next_at | timestamp with time zone |  |  |
 
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id)
 
 ## delivery_settings
@@ -114,7 +114,7 @@ erDiagram
 | at | time without time zone | yes |  |
 
 - FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, activity_id) ON DELETE CASCADE
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 - PRIMARY KEY (person_id, provider, activity_id)
 - CREATE INDEX notification_deliveries_due ON notification_deliveries (due_at)
@@ -130,7 +130,7 @@ erDiagram
 | provider | text |  |  |
 | reminders | boolean |  | false |
 
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 - PRIMARY KEY (id)
 - UNIQUE NULLS NOT DISTINCT (person_id, provider)
@@ -195,7 +195,7 @@ erDiagram
 | grant_id | uuid |  |  |
 
 - FOREIGN KEY (grant_id) REFERENCES oauth_grants(id) ON DELETE CASCADE
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - PRIMARY KEY (grant_id)
 - UNIQUE (endpoint_hash)
 - CREATE INDEX push_recipient ON push_devices (person_id)
@@ -213,5 +213,5 @@ erDiagram
 | snoozed_until | timestamp with time zone | yes |  |
 
 - CHECK ((days <@ '{0,1,2,3,4,5,6}'::integer[]))
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id)

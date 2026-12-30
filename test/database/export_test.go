@@ -23,8 +23,8 @@ func testExport(t *testing.T, owner, person *browser, robin uuid.UUID, exec func
 	exec(`INSERT INTO item_relations(project_id,source_id,target_id,kind,target_project_id)
  SELECT b.project_id,b.id,a.id,'blocks',a.project_id FROM work_items a JOIN projects pa ON pa.id=a.project_id AND pa.key='EXP',
   work_items b JOIN projects pb ON pb.id=b.project_id AND pb.key='SEC'`)
-	exec(`UPDATE members SET role='member' WHERE person_id=$1`, robin)
-	defer exec(`UPDATE members SET role='admin' WHERE person_id=$1`, robin)
+	exec(`UPDATE person_roles SET role='member' WHERE person_id=$1`, robin)
+	defer exec(`UPDATE person_roles SET role='admin' WHERE person_id=$1`, robin)
 
 	const path = "/api/v1/projects/EXP/export"
 	// Someone who only works in the project may not.

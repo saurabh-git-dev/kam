@@ -48,7 +48,7 @@ func TestCommentHistory(t *testing.T) {
 	}
 	author, ben, cat := uuid.New(), uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'ann@example.test','Ann'),($2,'ben@example.test','Ben'),($3,'cat@example.test','Cat')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, author, ben, cat)
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, author, ben, cat)
 	project, err := projectsq.New(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "CMH", Name: "Comments", CreatorID: author})
 	if err != nil {
 		t.Fatal(err)

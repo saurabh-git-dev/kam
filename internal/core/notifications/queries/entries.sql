@@ -2,7 +2,7 @@
 -- What deciding an inbox entry reads: the change, its item, and how the person stands to them now.
 SELECT a.item_id,a.actor_id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.via,a.mentions,a.comment_id,
  w.project_id,w.priority,(w.created_by=p.id)::boolean AS created,p.machine,p.kind,coalesce(p.time_zone,'')::text AS time_zone,
- EXISTS(SELECT 1 FROM members m WHERE m.person_id=p.id)::boolean AS member,
+ EXISTS(SELECT 1 FROM person_roles m WHERE m.person_id=p.id)::boolean AS member,
  EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=p.id AND s.activity_id=a.id)::boolean AS seen,
  EXISTS(SELECT 1 FROM item_assignees x WHERE x.item_id=a.item_id AND x.person_id=p.id)::boolean AS assigned,
  ((EXISTS(SELECT 1 FROM item_assignees x WHERE x.item_id=a.item_id AND x.person_id=p.id)

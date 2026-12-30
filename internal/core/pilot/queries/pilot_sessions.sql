@@ -19,7 +19,7 @@ WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
 -- Only projects the person can read can be in the scope, and only an item in one of them can be its subject.
 INSERT INTO pilot_sessions(person_id,scope,item_id,read_only,page_id,surface,research,archived_at,place_key,place,parent_id)
 SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(read_only)::boolean,sqlc.narg(page_id)::uuid,sqlc.arg(surface)::text,
- sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb,sqlc.narg(parent_id)::uuid FROM members m
+ sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb,sqlc.narg(parent_id)::uuid FROM person_roles m
 WHERE m.person_id=sqlc.arg(actor)::uuid
  AND NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
   WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read',false))
@@ -62,7 +62,7 @@ SELECT c.id,c.title,c.used_at,(c.archived_at IS NOT NULL)::boolean AS archived,c
  (c.archived_at IS NULL AND coalesce(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at,false))::boolean AS unread,
  st.state,EXISTS(SELECT 1 FROM pilot_requests q WHERE q.session_id=c.id AND q.model_list='collector')::boolean AS collector,
  (SELECT o.origin FROM pilot_messages o WHERE o.session_id=root.id AND o.origin IS NOT NULL ORDER BY o.id LIMIT 1) AS origin
-FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id JOIN st ON st.id=c.id
+FROM pilot_sessions c JOIN person_roles m ON m.person_id=c.person_id JOIN st ON st.id=c.id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
 LEFT JOIN pilot_sessions up ON up.id=c.parent_id
 JOIN pilot_sessions root ON root.id=coalesce(up.id,c.id)
@@ -82,7 +82,7 @@ ORDER BY c.used_at DESC,c.id LIMIT 200;
 -- Whether any chat in the person's list is working or unread, by the rules of Sessions.
 SELECT coalesce(bool_or(c.working_until>now()),false)::boolean AS working,
  coalesce(bool_or(last.role='assistant' AND last.ending IN ('','cut_off') AND last.created_at>c.seen_at),false)::boolean AS unread
-FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
+FROM pilot_sessions c JOIN person_roles m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT o.role,o.ending,o.created_at FROM pilot_messages o WHERE o.session_id=c.id ORDER BY o.id DESC LIMIT 1) last ON true
 WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM pilot_messages x WHERE x.session_id=c.id)) AND c.archived_at IS NULL;
 
@@ -104,7 +104,7 @@ SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.parent_
  EXISTS(SELECT 1 FROM pilot_sessions s WHERE s.parent_id=c.id
   AND (s.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting')))::boolean AS sub_working,
  ARRAY(SELECT p.key FROM pilot_session_projects r JOIN projects p ON p.id=r.project_id WHERE r.session_id=c.id ORDER BY p.key)::text[] AS read_projects
-FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
+FROM pilot_sessions c JOIN person_roles m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT p.key || '-' || w.number AS key FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE w.id=c.item_id AND project_can(p.id,c.person_id,'project.read',false)) item ON true
 LEFT JOIN wiki_pages page ON page.id=c.page_id AND page.deleted_at IS NULL AND (page.private_to IS NULL OR page.private_to=c.person_id) AND can(c.person_id,'wiki.read')

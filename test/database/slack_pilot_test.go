@@ -74,7 +74,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	}
 	q := newTestQueries(db)
 	owner, viewer, outsider := uuid.New(), uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey Roe','member'),($2,'viewer@example.test','Jordan','member'),($3,'outsider@example.test','Robin','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, viewer, outsider)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey Roe','member'),($2,'viewer@example.test','Jordan','member'),($3,'outsider@example.test','Robin','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", owner, viewer, outsider)
 	secret := []byte("slack-signing-fixture")
 	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
@@ -845,7 +845,7 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// A message that names the project, and a status, label and assignee that each match one thing, creates the item at once.
 	nora, quinn := uuid.New(), uuid.New()
-	exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'nora@example.test','Nora Diaz'),($2,'quinn@example.test','Nora Quinn')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", nora, quinn)
+	exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'nora@example.test','Nora Diaz'),($2,'quinn@example.test','Nora Quinn')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x", nora, quinn)
 	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UNORA') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", nora)
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member'),($1,$3,'member')", project.ID, nora, quinn)
 	newest := func() int {
@@ -930,7 +930,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("a message with something that didn't match created work")
 	}
 	shah := uuid.New()
-	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'shah@example.test','Nora Shah')) INSERT INTO members(person_id,role) VALUES ($1,'member')", shah)
+	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'shah@example.test','Nora Shah')) INSERT INTO person_roles(person_id,role) VALUES ($1,'member')", shah)
 	exec("DELETE FROM project_members WHERE person_id IN ($1,$2)", nora, quinn)
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, shah)
 	last = newest()
@@ -945,7 +945,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	click("UOWNER", near, "Undo", "was deleted")
 	// Someone without a Slack link is found by the name Slack shows for them.
 	guest := uuid.New()
-	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'guest@example.test','Alex Guest')) INSERT INTO members(person_id,role) VALUES ($1,'member')", guest)
+	exec("WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'guest@example.test','Alex Guest')) INSERT INTO person_roles(person_id,role) VALUES ($1,'member')", guest)
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member')", project.ID, guest)
 	say("UOWNER", "create an TST task to fix the footer and assign to <@UGUEST>", "Assignee: Alex Guest", "as Alex Guest")
 	// Two equally close, or nothing close, keeps the card.

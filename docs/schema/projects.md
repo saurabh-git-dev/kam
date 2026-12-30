@@ -8,9 +8,9 @@ Made from the migrations of `internal/core/migrations/*_projects_*.sql`. Written
 ```mermaid
 erDiagram
     item_activities }o--|| seen_changes : "activity_id"
-    members }o--|| live_change_settings : "person_id"
     people }o--|| project_members : "person_id"
     people }o--|| seen_changes : "person_id"
+    person_roles }o--|| live_change_settings : "person_id"
     project_fields }o--|| project_field_options : "field_id"
     projects }o--|| cycles : "project_id"
     projects }o--|| labels : "project_id"
@@ -66,7 +66,7 @@ erDiagram
 | sound_minutes | integer |  | 5 |
 
 - CHECK ((sound_minutes = ANY (ARRAY[1, 5, 15])))
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id)
 
 ## modules

@@ -52,7 +52,7 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	}
 	c := externalConversationTest{t: t, db: db, s: &app.App{DB: db}, item: uuid.New(), owner: uuid.New(), viewer: uuid.New(), stranger: uuid.New(),
 		place: host.ConversationPlace{Channel: "C1", Thread: "100.1"}}
-	c.exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'viewer@example.test','Jordan'),($3,'stranger@example.test','Robin')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", c.owner, c.viewer, c.stranger)
+	c.exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'viewer@example.test','Jordan'),($3,'stranger@example.test','Robin')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x", c.owner, c.viewer, c.stranger)
 	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: c.owner})
 	if err != nil {
 		t.Fatal(err)

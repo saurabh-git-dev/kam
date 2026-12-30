@@ -58,7 +58,7 @@ func TestItemUndo(t *testing.T) {
 	}
 	owner, other, helper, stranger := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'other@example.test','Jordan'),($3,'helper@example.test','Robin'),
- ($4,'stranger@example.test','Sam')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`,
+ ($4,'stranger@example.test','Sam')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`,
 		owner, other, helper, stranger)
 	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
 	if err != nil {

@@ -38,7 +38,7 @@ func TestBoardLoading(t *testing.T) {
 	people := map[string]uuid.UUID{}
 	for _, name := range []string{"owner", "outsider"} {
 		people[name] = uuid.New()
-		if _, err := db.Exec(ctx, "WITH x(id,email,name) AS (VALUES ($1::uuid,$2,$3)), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", people[name], name+"@example.test", name); err != nil {
+		if _, err := db.Exec(ctx, "WITH x(id,email,name) AS (VALUES ($1::uuid,$2,$3)), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x", people[name], name+"@example.test", name); err != nil {
 			t.Fatal(err)
 		}
 		if err := startTestSession(ctx, q, name, people[name]); err != nil {

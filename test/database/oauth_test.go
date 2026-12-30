@@ -77,9 +77,9 @@ func TestOAuth(t *testing.T) {
 	type object = map[string]any
 	add := func(sql string) uuid.UUID { t.Helper(); return uuid.MustParse(text(sql)) }
 	robin := add("INSERT INTO people(email,name) VALUES('robin-oauth@example.test','Robin') RETURNING id::text")
-	exec("INSERT INTO members(person_id,role) VALUES($1,'admin')", robin)
+	exec("INSERT INTO person_roles(person_id,role) VALUES($1,'admin')", robin)
 	root := add("INSERT INTO people(email,name,password_hash) VALUES('root-oauth@example.test','Root','x') RETURNING id::text")
-	exec("INSERT INTO members(person_id,role) VALUES($1,'root')", root)
+	exec("INSERT INTO person_roles(person_id,role) VALUES($1,'root')", root)
 	exec("UPDATE instance_settings SET mcp=false")
 
 	signInAs := func(id uuid.UUID) *browser {
@@ -475,7 +475,7 @@ func TestOAuth(t *testing.T) {
 		if res := send("POST", projects, key, `{"key":"MAC","name":"Made by a machine"}`); res.Code != 201 {
 			t.Fatal(res.Code, res.Body)
 		}
-		if text("SELECT role_kind||' '||role FROM members WHERE person_id=$1", machine) != "machine "+machine {
+		if text("SELECT role_kind||' '||role FROM person_roles WHERE person_id=$1", machine) != "machine "+machine {
 			t.Fatal("a machine account should have its own machine role")
 		}
 		if text("SELECT project_can(id,$1,'items.write',false)::text FROM projects WHERE key='MAC'", machine) != "true" {
@@ -499,11 +499,11 @@ func TestOAuth(t *testing.T) {
 		if strings.Contains(owner.call(200, "GET", instance+"/roles", nil), machine) {
 			t.Fatal("a machine role is among the roles")
 		}
-		if _, err := db.Exec(ctx, "UPDATE members SET role='admin' WHERE person_id=$1", machine); err == nil {
+		if _, err := db.Exec(ctx, "UPDATE person_roles SET role='admin' WHERE person_id=$1", machine); err == nil {
 			t.Fatal("a machine account took a role of kam")
 		}
 		other := text("INSERT INTO people(name,email,machine,kind) VALUES('Other','other@machine.invalid',true,'machine') RETURNING id::text")
-		if _, err := db.Exec(ctx, "INSERT INTO members(person_id,role) VALUES($1,$2)", other, machine); err == nil {
+		if _, err := db.Exec(ctx, "INSERT INTO person_roles(person_id,role) VALUES($1,$2)", other, machine); err == nil {
 			t.Fatal("two machine accounts share a role")
 		}
 		if _, err := db.Exec(ctx, "INSERT INTO role_permissions(kind,role,permission) VALUES('machine',$1,'*')", machine); err == nil {
@@ -523,7 +523,7 @@ func TestOAuth(t *testing.T) {
 		}
 		// Nobody can mention a machine account. A bot hears of a mention, but only when a person writes it.
 		bot := text("INSERT INTO people(name,email,machine,kind) VALUES('Helper','helper@bot.invalid',true,'bot') RETURNING id::text")
-		exec("INSERT INTO members(person_id,role) VALUES($1,'admin')", bot)
+		exec("INSERT INTO person_roles(person_id,role) VALUES($1,'admin')", bot)
 		say := func(actor string) {
 			exec(addComment, item, actor, "[@Deploy bot](person:"+machine+") [@Helper](person:"+bot+")")
 		}

@@ -239,7 +239,7 @@ func seedScale(ctx context.Context, t *testing.T, db *pgxpool.Pool, q testQuerie
 		if name == "guest" {
 			role = "viewer"
 		}
-		if _, err := db.Exec(ctx, "WITH x(id,email,name) AS (VALUES ($1::uuid,$2,$3)), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,$4 FROM x", id, name+"@scale.test", "Scale "+name, role); err != nil {
+		if _, err := db.Exec(ctx, "WITH x(id,email,name) AS (VALUES ($1::uuid,$2,$3)), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,$4 FROM x", id, name+"@scale.test", "Scale "+name, role); err != nil {
 			t.Fatal(err)
 		}
 		if err := startTestSession(ctx, q, "scale-"+name, id); err != nil {

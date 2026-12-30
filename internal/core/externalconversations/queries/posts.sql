@@ -33,7 +33,7 @@ FROM x
 JOIN item_activities h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor_id
 JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 JOIN people sharer ON sharer.id=x.sharer_id AND sharer.active
-JOIN members wm ON wm.person_id=sharer.id
+JOIN person_roles wm ON wm.person_id=sharer.id
 LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id AND changed.id::text=h.new_value
 LEFT JOIN project_states old ON h.field='state' AND old.project_id=p.id AND old.id::text=h.old_value
 LEFT JOIN people assigned ON h.field='assignee' AND assigned.id::text=h.new_value

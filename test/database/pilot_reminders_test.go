@@ -48,7 +48,7 @@ func TestPilotReminders(t *testing.T) {
 	}
 	q := newTestQueries(db)
 	owner, member := uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'rem-owner@example.test','Rhea','admin'),($2,'rem-member@example.test','Remy','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, member)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'rem-owner@example.test','Rhea','admin'),($2,'rem-member@example.test','Remy','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", owner, member)
 	for name, id := range map[string]uuid.UUID{"rem-owner": owner, "rem-member": member} {
 		if err := startTestSession(ctx, q, name, id); err != nil {
 			t.Fatal(err)

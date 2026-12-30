@@ -46,7 +46,7 @@ func TestMoveItemToProject(t *testing.T) {
 	}
 	mover, watcher := uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name) AS (VALUES ($1::uuid,'mover@example.test','Mover'),($2::uuid,'watcher@example.test','Watcher')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, mover, watcher)
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, mover, watcher)
 	// Several statements go without parameters, so the two people are written in.
 	exec(strings.NewReplacer("$1", "'"+mover.String()+"'", "$2", "'"+watcher.String()+"'").Replace(`
 INSERT INTO projects(key,name) VALUES ('MVA','From'),('MVB','To'),('MVC','Read only');

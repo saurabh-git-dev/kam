@@ -37,7 +37,7 @@ func TestDueReminders(t *testing.T) {
 	}
 	owner, doer, outsider := uuid.New(), uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name,role) AS (VALUES ($1::uuid,'rem-owner@example.test','Remi','admin'),($2,'rem-doer@example.test','Dana','member'),($3,'rem-out@example.test','Olli','member')),
- p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x`, owner, doer, outsider)
+ p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x`, owner, doer, outsider)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "REM", Name: "Reminders", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +132,7 @@ func TestDueReminders(t *testing.T) {
 	// work due the day after tomorrow is due soon. Someone where it is still yesterday hears nothing of it yet.
 	ahead, behind := uuid.New(), uuid.New()
 	exec(`WITH x(id,email,name,tz) AS (VALUES ($1::uuid,'rem-ahead@example.test','Ahead',''),($2,'rem-behind@example.test','Behind',''))
- , p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x`, ahead, behind)
+ , p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, ahead, behind)
 	exec(`INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member'),($1,$3,'member')`, project.ID, ahead, behind)
 	// Pick zones 13 hours apart from the server, so their day differs from the server's for most of each day.
 	var server string

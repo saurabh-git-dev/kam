@@ -76,7 +76,7 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 			before = role
 		}
 	}
-	role := func(id string) { exec("UPDATE members SET role=$1 WHERE person_id=$2", id, robin) }
+	role := func(id string) { exec("UPDATE person_roles SET role=$1 WHERE person_id=$2", id, robin) }
 	role("narrow")
 	api(200, "GET", wiki, token)
 	api(403, "POST", wiki, token)

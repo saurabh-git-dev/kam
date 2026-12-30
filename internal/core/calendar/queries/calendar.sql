@@ -12,7 +12,7 @@ DELETE FROM calendar_links WHERE person_id=sqlc.arg(person)::uuid;
 -- name: CalendarPerson :one
 -- Only while the person is active and calendar links are on in this kam.
 WITH noted AS (UPDATE calendar_links SET used_at=now() WHERE token_hash=sqlc.arg(token_hash)::bytea AND (used_at IS NULL OR used_at<now()-interval '10 minutes'))
-SELECT p.id FROM calendar_links l JOIN people p ON p.id=l.person_id AND p.active JOIN members m ON m.person_id=p.id
+SELECT p.id FROM calendar_links l JOIN people p ON p.id=l.person_id AND p.active JOIN person_roles m ON m.person_id=p.id
 CROSS JOIN instance_settings s WHERE l.token_hash=sqlc.arg(token_hash)::bytea AND s.calendar_links;
 
 -- name: CalendarItems :many

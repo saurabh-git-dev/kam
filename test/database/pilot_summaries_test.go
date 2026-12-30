@@ -51,7 +51,7 @@ func TestPilotSummaries(t *testing.T) {
 	}
 	q := newTestQueries(db)
 	owner, member, viewer, outsider := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'member@example.test','Jordan','member'),($3,'viewer@example.test','Robin','member'),($4,'outsider@example.test','Sam','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, member, viewer, outsider)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'member@example.test','Jordan','member'),($3,'viewer@example.test','Robin','member'),($4,'outsider@example.test','Sam','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", owner, member, viewer, outsider)
 	for name, id := range map[string]uuid.UUID{"owner": owner, "member": member, "viewer": viewer, "outsider": outsider} {
 		if err := startTestSession(ctx, q, name, id); err != nil {
 			t.Fatal(err)

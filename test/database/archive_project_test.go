@@ -53,14 +53,14 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 			s.check(s.call(who, "POST", project+path, "{}", 409), true, "archived")
 		}
 	}
-	s.exec("UPDATE members SET role='root' WHERE person_id=$1", s.owner)
+	s.exec("UPDATE person_roles SET role='root' WHERE person_id=$1", s.owner)
 	s.call("owner", "POST", project+"/items", "{}", 409)
 	for _, wanted := range []string{"items.write", "comments.write", "project.manage", "members.manage"} {
 		if s.number("SELECT count(*) FROM projects p,people x WHERE p.key='OLD' AND project_can(p.id,x.id,$1,false)", wanted) != 0 {
 			t.Fatal("someone can still change an archived project:", wanted)
 		}
 	}
-	s.exec("UPDATE members SET role='admin' WHERE person_id=$1", s.owner)
+	s.exec("UPDATE person_roles SET role='admin' WHERE person_id=$1", s.owner)
 	// News of code hosts does not reach it, and takes nothing away.
 	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,sealed_token,sealed_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
 	var gitHub string

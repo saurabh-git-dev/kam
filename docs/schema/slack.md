@@ -9,12 +9,12 @@ Made from the migrations of `internal/integrations/slack/migrations`. Written by
 erDiagram
     item_comments }o--|| slack_comment_messages : "comment_id"
     item_comments }o--|| slack_files : "comment_id"
-    members }o--|| slack_item_messages : "person_id"
     people }o--|| slack_account_challenges : "person_id"
     people }o--|| slack_account_links : "person_id"
     people }o--|| slack_files : "actor_id"
     people }o--|| slack_install_states : "person_id"
     people }o--|| slack_sign_in_states : "person_id"
+    person_roles }o--|| slack_item_messages : "person_id"
     slack_sign_in_configs }o--|| slack_sign_in_states : "one"
     slack_workspace_connections }o--|| slack_account_challenges : "one"
     slack_workspace_connections }o--|| slack_account_links : "one"
@@ -160,7 +160,7 @@ erDiagram
 | activity_ids | bigint[] |  | '{}'::bigint[] |
 
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
-- FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, item_id)
 
 ## slack_pending_apps

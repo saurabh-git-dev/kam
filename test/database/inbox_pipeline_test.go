@@ -40,7 +40,7 @@ func TestInboxPipeline(t *testing.T) {
 		}
 	}
 	owner, worker := uuid.New(), uuid.New()
-	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, worker)
+	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'worker@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,role FROM x", owner, worker)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +252,7 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	outsider := uuid.New()
 	exec("INSERT INTO people(id,email,name) VALUES($1,'out@example.test','Out')", outsider)
-	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", outsider)
+	exec("INSERT INTO person_roles(person_id,role) VALUES($1,'member')", outsider)
 	if unread(outsider)+recent(outsider) != "" {
 		t.Fatalf("someone outside the project sees %q and %q", unread(outsider), recent(outsider))
 	}

@@ -11,8 +11,8 @@ import (
 func testCalendar(t *testing.T, owner, person *browser, robin uuid.UUID, exec func(string, ...any)) {
 	const link = "/api/calendar-link"
 	// An admin reads every project. A member reads only those they are in.
-	exec(`UPDATE members SET role='member' WHERE person_id=$1`, robin)
-	defer exec(`UPDATE members SET role='admin' WHERE person_id=$1`, robin)
+	exec(`UPDATE person_roles SET role='member' WHERE person_id=$1`, robin)
+	defer exec(`UPDATE person_roles SET role='admin' WHERE person_id=$1`, robin)
 	stranger := &browser{t: t, handler: person.handler}
 	for _, key := range []string{"CAL", "HID"} {
 		owner.call(201, "POST", "/api/v1/projects", map[string]any{"key": key, "name": key + " work"})

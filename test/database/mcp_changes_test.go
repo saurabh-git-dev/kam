@@ -21,7 +21,7 @@ import (
 func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s app.App, origin string, owner, web *browser, robin uuid.UUID, exec func(string, ...any), text func(string, ...any) string) {
 	ctx := t.Context()
 	viewer := uuid.MustParse(text("INSERT INTO people(email,name) VALUES('vic-mcp@example.test','Vic') RETURNING id::text"))
-	exec("INSERT INTO members(person_id,role) VALUES($1,'member')", viewer)
+	exec("INSERT INTO person_roles(person_id,role) VALUES($1,'member')", viewer)
 	for _, key := range []string{"CHG", "RDO"} {
 		if _, err := newTestQueries(s.DB).CreateProject(ctx, projectsq.CreateProjectParams{Key: key, Name: "Changes " + key, CreatorID: robin}); err != nil {
 			t.Fatal(err)
@@ -158,7 +158,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 
 	// The role and the switch count at once, also for a connection that worked before.
 	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
-	exec("UPDATE members SET role='viewer' WHERE person_id=$1", viewer)
+	exec("UPDATE person_roles SET role='viewer' WHERE person_id=$1", viewer)
 	if got := send(403, "POST", oauth.MCPPath, guest, list).Body.String(); !strings.Contains(got, "role does not allow MCP") {
 		t.Fatal(got)
 	}

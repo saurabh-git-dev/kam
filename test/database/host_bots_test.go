@@ -30,8 +30,8 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 	}
 	send := func(method, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
-		exec("UPDATE members SET role='admin' WHERE person_id=$1", people["owner"])
-		defer exec("UPDATE members SET role='member' WHERE person_id=$1", people["owner"])
+		exec("UPDATE person_roles SET role='admin' WHERE person_id=$1", people["owner"])
+		defer exec("UPDATE person_roles SET role='member' WHERE person_id=$1", people["owner"])
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", "https://kam.example.test")
