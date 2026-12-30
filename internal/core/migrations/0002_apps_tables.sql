@@ -11,16 +11,15 @@ CREATE TABLE oauth_apps (
     ends_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     rights text[] DEFAULT '{}'::text[] NOT NULL,
-    owner uuid,
+    owner_id uuid,
     CONSTRAINT oauth_apps_check CHECK (((kind = 'machine'::text) = (machine_id IS NOT NULL))),
     CONSTRAINT oauth_apps_kind_check CHECK ((kind = ANY (ARRAY['web'::text, 'registered'::text, 'address'::text, 'machine'::text]))),
     CONSTRAINT oauth_apps_machine_id_key UNIQUE (machine_id),
     CONSTRAINT oauth_apps_pkey PRIMARY KEY (id),
     CONSTRAINT oauth_apps_machine_id_fkey FOREIGN KEY (machine_id) REFERENCES people(id) ON DELETE CASCADE,
-    CONSTRAINT oauth_apps_owner_fkey FOREIGN KEY (owner) REFERENCES people(id) ON DELETE CASCADE
+    CONSTRAINT oauth_apps_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES people(id) ON DELETE CASCADE
 );
-CREATE INDEX oauth_apps_owner ON oauth_apps (owner);
-INSERT INTO oauth_apps (id, kind, name, redirects, machine_id, ends_at, created_at, rights, owner) VALUES ('web', 'web', 'Web app', '{}', NULL, NULL, now(), '{}', NULL);
+CREATE INDEX oauth_apps_owner_id ON oauth_apps (owner_id);
 
 CREATE TABLE oauth_grants (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -84,6 +83,8 @@ CREATE TABLE oauth_tokens (
     CONSTRAINT oauth_tokens_grant_id_fkey FOREIGN KEY (grant_id) REFERENCES oauth_grants(id) ON DELETE CASCADE
 );
 CREATE INDEX oauth_tokens_grant ON oauth_tokens (grant_id);
+
+INSERT INTO oauth_apps (id, kind, name, redirects, machine_id, ends_at, rights, owner_id) VALUES ('web', 'web', 'Web app', '{}', NULL, NULL, '{}', NULL);
 
 -- migrate: down
 DROP TABLE oauth_tokens,

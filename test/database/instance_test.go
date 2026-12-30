@@ -29,7 +29,6 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/accounts"
 	"kam/internal/core/app"
-	"kam/internal/database/migration"
 	"kam/internal/platform/email"
 )
 
@@ -198,7 +197,7 @@ func TestInstance(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	sealed := newSecretKey(t, fakeSecretKey)

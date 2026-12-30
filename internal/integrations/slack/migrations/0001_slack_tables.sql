@@ -1,19 +1,17 @@
 -- description: The tables of Slack: the connection, accounts, tracked threads, files and messages
--- needs: core/0021_webhooks_functions
+-- needs: core/0024_webhooks_functions
 -- migrate: up
 -- Slack: the app, linked accounts, tracked threads and what kam posts.
 
 CREATE TABLE slack_app_configurations (
     one boolean DEFAULT true NOT NULL,
-    encrypted_access_token bytea NOT NULL,
-    encrypted_refresh_token bytea NOT NULL,
+    sealed_access_token bytea NOT NULL,
+    sealed_refresh_token bytea NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     CONSTRAINT slack_app_configurations_one_check CHECK (one),
     CONSTRAINT slack_app_configurations_pkey PRIMARY KEY (one)
 );
 
--- Empty command: the product's name. applied_command: the command the app in Slack has until it is next updated,
--- when that differs from command.
 CREATE TABLE slack_app_names (
     one boolean DEFAULT true NOT NULL,
     name text NOT NULL,
@@ -43,7 +41,7 @@ CREATE TABLE slack_item_messages (
     activity_ids bigint[] DEFAULT '{}'::bigint[] NOT NULL,
     CONSTRAINT slack_item_messages_pkey PRIMARY KEY (person_id, item_id),
     CONSTRAINT slack_item_messages_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
-    CONSTRAINT slack_item_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+    CONSTRAINT slack_item_messages_person_id_fkey FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 );
 
 CREATE TABLE slack_pending_apps (
@@ -51,8 +49,12 @@ CREATE TABLE slack_pending_apps (
     config_id uuid DEFAULT gen_random_uuid() NOT NULL,
     app_id text NOT NULL,
     client_id text NOT NULL,
-    encrypted_client_secret bytea NOT NULL,
-    encrypted_signing_secret bytea NOT NULL,
+    sealed_client_secret bytea NOT NULL,
+    sealed_signing_secret bytea NOT NULL,
+    team_id text,
+    team_name text,
+    bot_id text,
+    sealed_token bytea,
     CONSTRAINT slack_pending_apps_one_check CHECK (one),
     CONSTRAINT slack_pending_apps_pkey PRIMARY KEY (one)
 );
@@ -62,11 +64,13 @@ CREATE TABLE slack_workspace_connections (
     team_id text NOT NULL,
     team_name text NOT NULL,
     bot_id text NOT NULL,
-    encrypted_token bytea NOT NULL,
+    sealed_token bytea,
     verified_at timestamp with time zone DEFAULT now() NOT NULL,
-    encrypted_signing_secret bytea,
+    sealed_signing_secret bytea,
+    disconnected_at timestamp with time zone,
     CONSTRAINT slack_workspace_connections_one_check CHECK (one),
-    CONSTRAINT slack_workspace_connections_pkey PRIMARY KEY (one)
+    CONSTRAINT slack_workspace_connections_pkey PRIMARY KEY (one),
+    CONSTRAINT slack_workspace_connections_token_check CHECK (((sealed_token IS NULL) = (disconnected_at IS NOT NULL)))
 );
 
 CREATE TABLE slack_account_challenges (
@@ -110,18 +114,18 @@ CREATE TABLE slack_comment_messages (
 );
 
 CREATE TABLE slack_files (
-    id bigint GENERATED ALWAYS AS IDENTITY,
+    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
     one boolean DEFAULT true NOT NULL,
     item_id uuid NOT NULL,
     comment_id bigint,
-    actor uuid NOT NULL,
+    actor_id uuid NOT NULL,
     file_id text NOT NULL,
     attempts integer DEFAULT 0 NOT NULL,
     due_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT slack_files_file_id_check CHECK ((file_id ~ '^F[A-Z0-9]{3,31}$'::text)),
     CONSTRAINT slack_files_one_check CHECK (one),
     CONSTRAINT slack_files_pkey PRIMARY KEY (id),
-    CONSTRAINT slack_files_actor_fkey FOREIGN KEY (actor) REFERENCES people(id) ON DELETE CASCADE,
+    CONSTRAINT slack_files_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES people(id) ON DELETE CASCADE,
     CONSTRAINT slack_files_comment_id_fkey FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE,
     CONSTRAINT slack_files_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
     CONSTRAINT slack_files_one_fkey FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
@@ -138,32 +142,12 @@ CREATE TABLE slack_item_action_receipts (
     CONSTRAINT slack_item_action_receipts_one_fkey FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
 );
 
-CREATE TABLE slack_item_threads (
-    one boolean DEFAULT true NOT NULL,
-    team_id text NOT NULL,
-    channel_id text NOT NULL,
-    thread_ts text NOT NULL,
-    item_id uuid NOT NULL,
-    linked_by uuid,
-    linked_at timestamp with time zone DEFAULT now() NOT NULL,
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    updates_by uuid,
-    CONSTRAINT slack_item_threads_one_check CHECK (one),
-    CONSTRAINT slack_item_threads_id_key UNIQUE (id),
-    CONSTRAINT slack_item_threads_pkey PRIMARY KEY (team_id, channel_id, thread_ts, item_id),
-    CONSTRAINT slack_item_threads_item_id_fkey FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE,
-    CONSTRAINT slack_item_threads_linked_by_fkey FOREIGN KEY (linked_by) REFERENCES people(id) ON DELETE SET NULL,
-    CONSTRAINT slack_item_threads_one_fkey FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE,
-    CONSTRAINT slack_item_threads_updates_by_fkey FOREIGN KEY (updates_by) REFERENCES people(id) ON DELETE SET NULL
-);
-CREATE INDEX slack_item_threads_item ON slack_item_threads (item_id);
-
 CREATE TABLE slack_sign_in_configs (
     one boolean DEFAULT true NOT NULL,
     config_id uuid DEFAULT gen_random_uuid() NOT NULL,
     team_id text NOT NULL,
     client_id text NOT NULL,
-    encrypted_client_secret bytea NOT NULL,
+    sealed_client_secret bytea NOT NULL,
     CONSTRAINT slack_sign_in_configs_one_check CHECK (one),
     CONSTRAINT slack_sign_in_configs_pkey PRIMARY KEY (one),
     CONSTRAINT slack_sign_in_configs_one_fkey FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
@@ -184,35 +168,9 @@ CREATE TABLE slack_sign_in_states (
     CONSTRAINT slack_sign_in_states_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 
-CREATE TABLE slack_thread_posts (
-    thread_id uuid NOT NULL,
-    activity_id bigint NOT NULL,
-    shared_by uuid,
-    due_at timestamp with time zone DEFAULT (now() + '00:00:20'::interval) NOT NULL,
-    attempts integer DEFAULT 0 NOT NULL,
-    sent_at timestamp with time zone,
-    CONSTRAINT slack_thread_posts_pkey PRIMARY KEY (thread_id, activity_id),
-    CONSTRAINT slack_thread_posts_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE,
-    CONSTRAINT slack_thread_posts_shared_by_fkey FOREIGN KEY (shared_by) REFERENCES people(id) ON DELETE CASCADE,
-    CONSTRAINT slack_thread_posts_thread_id_fkey FOREIGN KEY (thread_id) REFERENCES slack_item_threads(id) ON DELETE CASCADE
-);
-CREATE INDEX slack_thread_posts_due ON slack_thread_posts (due_at) WHERE (sent_at IS NULL);
-
--- Slack's notification channel, its boundaries and its default rule.
-INSERT INTO notification_providers(provider,needs_account,gather_seconds,bundle) VALUES ('slack',true,30,'item');
-INSERT INTO notification_places(person_id,provider) VALUES (NULL,'slack');
-INSERT INTO notification_rules(place_id,position,schedule,minutes,events)
-SELECT id,0,'every_minute',0,'{assignment,comment,"mention unwatched","mention watched",due_reminder,overdue_reminder,state,unblocked,reply}' FROM notification_places
-WHERE person_id IS NULL AND provider='slack';
-
 -- migrate: down
-DELETE FROM notification_deliveries WHERE provider='slack';
-DELETE FROM notification_places WHERE provider='slack';
-DELETE FROM notification_providers WHERE provider='slack';
-DROP TABLE slack_thread_posts,
- slack_sign_in_states,
+DROP TABLE slack_sign_in_states,
  slack_sign_in_configs,
- slack_item_threads,
  slack_item_action_receipts,
  slack_files,
  slack_comment_messages,

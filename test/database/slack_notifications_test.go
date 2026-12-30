@@ -26,7 +26,6 @@ import (
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/channels/web"
 	pilotservice "kam/internal/core/pilot"
-	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
@@ -53,7 +52,7 @@ func TestSlackNotifications(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	cipher := newSecretKey(t, fakeSecretKey)

@@ -114,15 +114,6 @@ func Names(sql string) []string {
 	return out
 }
 
-// Shared are the tables of core that an integration's migration may write in a plain statement, for rows of its own:
-// a notification channel with its places and default rules, which its way down removes with what waits in it, and the
-// conversations of a conversation service linked to work items with their posts, which a migration moved from the
-// integration's own tables. Everything else an integration changes in core's tables goes through core's contracts.
-// notification_providers and notification_places are notification_channels and notification_channel_settings since
-// core 0064, under the names the applied migrations use.
-var Shared = []string{"notification_providers", "notification_places", "notification_rules", "notification_deliveries",
-	"external_conversation_objects", "item_external_conversation_links", "external_conversation_posts"}
-
 // Writes lists the tables that the SQL writes outside of function bodies.
 func Writes(sql string) []string {
 	var out []string
@@ -136,7 +127,8 @@ func Writes(sql string) []string {
 }
 
 // CheckProvider checks the SQL of an integration's migration: everything it makes, changes, removes or writes carries
-// its prefix. A trigger may be on a table of core's, as long as the trigger carries the prefix.
+// its prefix, so it writes no table of core's. A trigger may be on a table of core's, as long as the trigger carries the
+// prefix.
 func CheckProvider(owner, name, sql string) error {
 	prefix := Prefix(owner)
 	text := plain(sql)
@@ -146,7 +138,7 @@ func CheckProvider(owner, name, sql string) error {
 		}
 	}
 	for _, t := range Writes(text) {
-		if !strings.HasPrefix(t, prefix) && !slices.Contains(Shared, t) {
+		if !strings.HasPrefix(t, prefix) {
 			return fmt.Errorf("%s/%s: writes to %s, which is not its own (%s…)", owner, name, t, prefix)
 		}
 	}

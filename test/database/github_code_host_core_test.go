@@ -16,7 +16,6 @@ import (
 
 	"kam/internal/core"
 	"kam/internal/core/app"
-	"kam/internal/database/migration"
 	"kam/internal/integrations/github"
 	"kam/test/fakes"
 
@@ -41,7 +40,7 @@ func TestGitHubCodeHostInCore(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	cipher := newSecretKey(t, fakeSecretKey)

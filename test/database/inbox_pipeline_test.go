@@ -12,8 +12,6 @@ import (
 
 	inboxq "kam/internal/core/inbox/queries"
 
-	"kam/internal/database/migration"
-
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -29,7 +27,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	q := newTestQueries(db)

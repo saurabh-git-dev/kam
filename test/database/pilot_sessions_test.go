@@ -21,7 +21,6 @@ import (
 	"kam/internal/core/items"
 	"kam/internal/core/pilot"
 	"kam/internal/core/pilot/engine"
-	"kam/internal/database/migration"
 	"kam/test/fakes"
 
 	"github.com/google/uuid"
@@ -79,7 +78,7 @@ func TestPilotSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	cipher := newSecretKey(t, fakeSecretKey)

@@ -10,7 +10,6 @@ import (
 	"kam/internal/core/ai"
 	"kam/internal/core/app"
 	"kam/internal/core/services"
-	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -39,7 +38,7 @@ func TestSecretKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	if err := all.Register(); err != nil {

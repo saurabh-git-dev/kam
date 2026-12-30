@@ -23,7 +23,6 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/backups"
 	"kam/internal/core/services"
-	"kam/internal/database/migration"
 	"kam/internal/platform/config"
 	"kam/internal/platform/email"
 	"kam/internal/platform/objectstore"
@@ -113,7 +112,7 @@ func TestBackups(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(sql string, args ...any) {

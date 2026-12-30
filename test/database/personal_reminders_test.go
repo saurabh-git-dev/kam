@@ -15,7 +15,6 @@ import (
 	"kam/internal/core/notifications/channels"
 	projectsq "kam/internal/core/projects/queries"
 	"kam/internal/core/reminders"
-	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -34,7 +33,7 @@ func TestPersonalReminders(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	owner, other := uuid.New(), uuid.New()
@@ -160,7 +159,7 @@ func TestFinishedRemindersAreRemoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	owner := uuid.New()
@@ -219,7 +218,7 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	channels.Register()
@@ -410,7 +409,7 @@ func TestReminderItemAndPlaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	channels.Register()

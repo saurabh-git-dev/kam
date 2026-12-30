@@ -30,7 +30,6 @@ import (
 	hostservice "kam/internal/core/host"
 	"kam/internal/core/reminders"
 	"kam/internal/core/services"
-	"kam/internal/database/migration"
 	slackprovider "kam/internal/integrations/slack"
 	slackkit "kam/internal/libs/slack"
 	"kam/test/fakes"
@@ -54,7 +53,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	cipher := newSecretKey(t, fakeSecretKey)

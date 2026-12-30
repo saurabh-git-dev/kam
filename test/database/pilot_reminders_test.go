@@ -14,7 +14,6 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/reminders"
 	"kam/internal/core/services"
-	"kam/internal/database/migration"
 	"kam/test/fakes"
 
 	projectsq "kam/internal/core/projects/queries"
@@ -37,7 +36,7 @@ func TestPilotReminders(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(sql string, args ...any) {

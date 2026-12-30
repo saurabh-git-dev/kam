@@ -7,9 +7,9 @@ CREATE TABLE live_change_settings (
     show_on_board boolean DEFAULT true NOT NULL,
     sound boolean DEFAULT false NOT NULL,
     sound_minutes integer DEFAULT 5 NOT NULL,
-    CONSTRAINT live_change_settings_sound_minutes_check CHECK ((sound_minutes = ANY (ARRAY[1, 5, 15]))),
     CONSTRAINT live_change_settings_pkey PRIMARY KEY (person_id),
-    CONSTRAINT live_change_settings_person_id_fkey FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
+    CONSTRAINT live_change_settings_sound_minutes_check CHECK ((sound_minutes = ANY (ARRAY[1, 5, 15]))),
+    CONSTRAINT live_change_settings_person_id_fkey FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 );
 
 CREATE TABLE projects (
@@ -119,10 +119,10 @@ CREATE TABLE project_states (
     aliases text[] NOT NULL,
     icon text DEFAULT 'circle'::text NOT NULL,
     color text DEFAULT '#64748b'::text NOT NULL,
-    CONSTRAINT project_states_state_group_check CHECK ((state_group = ANY (ARRAY['backlog'::text, 'unstarted'::text, 'started'::text, 'completed'::text, 'cancelled'::text]))),
     CONSTRAINT project_state_identity UNIQUE (project_id, id),
     CONSTRAINT project_states_pkey PRIMARY KEY (id),
     CONSTRAINT project_states_project_id_name_key UNIQUE (project_id, name),
+    CONSTRAINT project_states_state_group_check CHECK ((state_group = ANY (ARRAY['backlog'::text, 'unstarted'::text, 'started'::text, 'completed'::text, 'cancelled'::text]))),
     CONSTRAINT project_states_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
@@ -134,6 +134,16 @@ CREATE TABLE workflow_label_defaults (
     "position" integer NOT NULL,
     CONSTRAINT workflow_label_defaults_pkey PRIMARY KEY (default_key)
 );
+
+CREATE TABLE seen_changes (
+    person_id uuid NOT NULL,
+    activity_id bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT seen_changes_pkey PRIMARY KEY (person_id, activity_id),
+    CONSTRAINT seen_changes_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+);
+CREATE INDEX seen_changes_created_at ON seen_changes (created_at);
+
 INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position") VALUES ('triage', 'Triage', '#9333ea', 'inbox', 0);
 INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position") VALUES ('blocked', 'Blocked', '#dc2626', 'ban', 1);
 INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position") VALUES ('on_hold', 'On Hold', '#ea580c', 'pause', 2);
@@ -145,7 +155,8 @@ INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position")
 INSERT INTO workflow_label_defaults (default_key, name, color, icon, "position") VALUES ('parked', 'Parked', '#0d9488', 'moon', 4);
 
 -- migrate: down
-DROP TABLE workflow_label_defaults,
+DROP TABLE seen_changes,
+ workflow_label_defaults,
  project_states,
  project_members,
  project_field_options,

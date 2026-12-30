@@ -25,7 +25,6 @@ import (
 	"kam/internal/core/files"
 	"kam/internal/core/items"
 	"kam/internal/core/wiki"
-	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -43,7 +42,7 @@ func TestItemBasics(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	query := func(sql string, args ...any) string {

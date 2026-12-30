@@ -21,7 +21,6 @@ import (
 	"kam/internal/core"
 	"kam/internal/core/app"
 	"kam/internal/core/codehosts"
-	"kam/internal/database/migration"
 	"kam/test/fakes"
 
 	"github.com/google/uuid"
@@ -43,7 +42,7 @@ func TestGitHubDevelopment(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	cipher := newSecretKey(t, fakeSecretKey)

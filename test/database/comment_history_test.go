@@ -11,8 +11,6 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	"kam/internal/database/migration"
-
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,7 +28,7 @@ func TestCommentHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(sql string, args ...any) {

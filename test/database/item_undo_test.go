@@ -9,7 +9,6 @@ import (
 	"kam/internal/core/items"
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
-	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -33,7 +32,7 @@ func TestItemUndo(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(sql string, args ...any) {

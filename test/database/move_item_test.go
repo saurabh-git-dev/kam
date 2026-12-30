@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"kam/internal/core/items"
-	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -27,7 +26,7 @@ func TestMoveItemToProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(sql string, args ...any) {

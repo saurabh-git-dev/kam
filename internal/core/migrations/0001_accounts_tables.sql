@@ -20,10 +20,11 @@ CREATE TABLE instance_settings (
     setup_open_until timestamp with time zone,
     onboarding text DEFAULT 'done'::text NOT NULL,
     secret_key_fingerprint text DEFAULT ''::text NOT NULL,
+    email_settings jsonb DEFAULT '{}'::jsonb NOT NULL,
+    sealed_email_secrets bytea,
     CONSTRAINT instance_settings_one_check CHECK (one),
     CONSTRAINT instance_settings_pkey PRIMARY KEY (one)
 );
-INSERT INTO instance_settings (one, password_login, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name) VALUES (true, true, NULL, false, '', NULL, false, true, false, false, true, true, true, '');
 
 CREATE TABLE people (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -38,19 +39,18 @@ CREATE TABLE people (
     password_allowed boolean DEFAULT true NOT NULL,
     time_zone text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    welcomed_at timestamp with time zone,
+    pilot_memory boolean DEFAULT true NOT NULL,
     CONSTRAINT deleted_is_off CHECK (((deleted_at IS NULL) OR (NOT active))),
     CONSTRAINT machine_without_password CHECK (((NOT machine) OR (password_hash IS NULL))),
     CONSTRAINT people_email_check CHECK ((email = lower(email))),
+    CONSTRAINT people_email_key UNIQUE (email),
     CONSTRAINT people_kind CHECK (((kind <> 'person'::text) = machine)),
     CONSTRAINT people_kind_check CHECK ((kind = ANY (ARRAY['person'::text, 'machine'::text, 'bot'::text, 'system'::text]))),
-    CONSTRAINT people_username_check CHECK ((username ~ '^[a-z0-9][a-z0-9._-]{1,39}$'::text)),
-    CONSTRAINT people_email_key UNIQUE (email),
     CONSTRAINT people_pkey PRIMARY KEY (id),
+    CONSTRAINT people_username_check CHECK ((username ~ '^[a-z0-9][a-z0-9._-]{1,39}$'::text)),
     CONSTRAINT people_username_key UNIQUE (username)
 );
-INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000001', 'pilot@bot.invalid', 'Pilot', NULL, true, NULL, true, NULL, 'bot', true, '');
-INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000002', 'imported@system.invalid', 'Imported', NULL, true, NULL, true, NULL, 'system', true, '');
-INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone) VALUES ('00000000-0000-4000-8000-000000000003', 'kam@system.invalid', 'kam', NULL, true, NULL, true, NULL, 'system', true, '');
 
 CREATE TABLE account_keys (
     id text NOT NULL,
@@ -73,12 +73,11 @@ CREATE TABLE bots (
     person_id uuid NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
     retired_at timestamp with time zone,
-    CONSTRAINT bots_pkey PRIMARY KEY (id),
     CONSTRAINT bots_person_id_key UNIQUE (person_id),
+    CONSTRAINT bots_pkey PRIMARY KEY (id),
     CONSTRAINT bots_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id)
 );
-CREATE UNIQUE INDEX bots_current ON bots (key, coalesce(connection,'')) WHERE (retired_at IS NULL);
-INSERT INTO bots(id,key,person_id) VALUES ('00000000-0000-4000-8000-000000000001','pilot','00000000-0000-4000-8000-000000000001');
+CREATE UNIQUE INDEX bots_current ON bots (key, COALESCE(connection, ''::text)) WHERE (retired_at IS NULL);
 
 CREATE TABLE calendar_links (
     person_id uuid NOT NULL,
@@ -91,8 +90,8 @@ CREATE TABLE calendar_links (
 );
 
 CREATE TABLE instance_history (
-    id bigint GENERATED ALWAYS AS IDENTITY,
-    at timestamp with time zone DEFAULT now() NOT NULL,
+    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     actor text NOT NULL,
     action text NOT NULL,
     detail text DEFAULT ''::text NOT NULL,
@@ -121,8 +120,8 @@ CREATE TABLE passkeys (
     credential jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     used_at timestamp with time zone,
-    CONSTRAINT passkeys_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT passkeys_credential_id_key UNIQUE (credential_id),
+    CONSTRAINT passkeys_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT passkeys_pkey PRIMARY KEY (id),
     CONSTRAINT passkeys_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
@@ -151,14 +150,6 @@ CREATE TABLE roles (
     CONSTRAINT roles_pkey PRIMARY KEY (kind, id)
 );
 CREATE UNIQUE INDEX roles_name ON roles (kind, lower(name));
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'root', 'Root', 'Everything, including sign-in methods and rules', true, 0);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'admin', 'Admin', 'People, settings and every project', false, 1);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'member', 'Member', 'The wiki, Pilot, and projects they are added to', false, 2);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'viewer', 'Viewer', 'Reads the wiki, and projects they are added to', false, 3);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'admin', 'Project admin', 'Everything in the project', true, 0);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'member', 'Member', 'Works on items and plans', false, 1);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'viewer', 'Viewer', 'Only reads', false, 2);
-INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'bot', 'Bot', 'Reads, comments and changes items, for a bot', true, 3);
 
 CREATE TABLE role_permissions (
     kind text NOT NULL,
@@ -168,46 +159,6 @@ CREATE TABLE role_permissions (
     CONSTRAINT role_permissions_pkey PRIMARY KEY (kind, role, permission),
     CONSTRAINT role_permissions_kind_role_fkey FOREIGN KEY (kind, role) REFERENCES roles(kind, id) ON DELETE CASCADE
 );
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'root', '*');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'people.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'roles.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'apps.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'integrations.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'ai.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'ai.use');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'history.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'projects.create');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'project.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'comments.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'items.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'project.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'members.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'ai.use');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'projects.create');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'wiki.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'wiki.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'viewer', 'ai.use');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'viewer', 'wiki.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'project.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'comments.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'items.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'project.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'members.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'project.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'comments.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'items.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'viewer', 'project.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'mcp.use');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'mcp.use');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'apps.create');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'repositories.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'repositories.manage');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'project.read');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'comments.write');
-INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'items.write');
 
 CREATE TABLE sign_in_attempts (
     key text NOT NULL,
@@ -233,22 +184,22 @@ CREATE TABLE sign_in_providers (
     required_roles text[] DEFAULT '{}'::text[] NOT NULL,
     sign_out_there boolean DEFAULT false NOT NULL,
     follow_session boolean DEFAULT false NOT NULL,
-    CONSTRAINT sign_in_providers_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT sign_in_providers_issuer_key UNIQUE (issuer),
+    CONSTRAINT sign_in_providers_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT sign_in_providers_pkey PRIMARY KEY (id)
 );
 
-CREATE TABLE members (
+CREATE TABLE person_roles (
     person_id uuid NOT NULL,
     role text NOT NULL,
     provider_id uuid,
     role_kind text NOT NULL,
-    CONSTRAINT members_pkey PRIMARY KEY (person_id),
-    CONSTRAINT members_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id),
-    CONSTRAINT members_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES sign_in_providers(id) ON DELETE SET NULL,
-    CONSTRAINT members_role FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id)
+    CONSTRAINT person_roles_pkey PRIMARY KEY (person_id),
+    CONSTRAINT person_roles_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id),
+    CONSTRAINT person_roles_provider_id_fkey FOREIGN KEY (provider_id) REFERENCES sign_in_providers(id) ON DELETE SET NULL,
+    CONSTRAINT person_roles_role FOREIGN KEY (role_kind, role) REFERENCES roles(kind, id)
 );
-CREATE UNIQUE INDEX members_machine_role ON members (role) WHERE (role_kind = 'machine'::text);
+CREATE UNIQUE INDEX person_roles_machine_role ON person_roles (role) WHERE (role_kind = 'machine'::text);
 
 CREATE TABLE pending_sign_in_links (
     token_hash bytea NOT NULL,
@@ -265,7 +216,7 @@ CREATE TABLE pending_sign_in_links (
 CREATE INDEX pending_sign_in_links_expires ON pending_sign_in_links (expires_at);
 
 CREATE TABLE sign_in_pauses (
-    id bigint GENERATED ALWAYS AS IDENTITY,
+    id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
     kind text NOT NULL,
     person_id uuid,
     provider_id uuid,
@@ -317,8 +268,8 @@ CREATE TABLE two_steps (
     email boolean DEFAULT false NOT NULL,
     prefer text DEFAULT ''::text NOT NULL,
     CONSTRAINT two_steps_app CHECK (((NOT confirmed) OR (sealed_secret IS NOT NULL))),
-    CONSTRAINT two_steps_prefer_check CHECK ((prefer = ANY (ARRAY[''::text, 'app'::text, 'passkey'::text, 'email'::text]))),
     CONSTRAINT two_steps_person_id_key UNIQUE (person_id),
+    CONSTRAINT two_steps_prefer_check CHECK ((prefer = ANY (ARRAY[''::text, 'app'::text, 'passkey'::text, 'email'::text]))),
     CONSTRAINT two_steps_person_id_fkey FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 );
 
@@ -330,6 +281,72 @@ CREATE TABLE workspace_logos (
     CONSTRAINT workspace_logos_pkey PRIMARY KEY (name)
 );
 
+INSERT INTO instance_settings (one, password_login, setup_code, two_step_required, email_failure, email_failed_at, root_two_step, step_app, step_passkey, step_email, mcp, own_apps, calendar_links, name, setup_open_until, onboarding, secret_key_fingerprint, email_settings, sealed_email_secrets) VALUES (true, true, NULL, false, '', NULL, false, true, false, false, true, true, true, '', NULL, 'done', '', '{}', NULL);
+
+INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone, welcomed_at, pilot_memory) VALUES ('00000000-0000-4000-8000-000000000001', 'pilot@bot.invalid', 'Pilot', NULL, true, NULL, true, NULL, 'bot', true, '', NULL, true);
+INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone, welcomed_at, pilot_memory) VALUES ('00000000-0000-4000-8000-000000000002', 'imported@system.invalid', 'Imported', NULL, true, NULL, true, NULL, 'system', true, '', NULL, true);
+INSERT INTO people (id, email, name, password_hash, active, username, machine, deleted_at, kind, password_allowed, time_zone, welcomed_at, pilot_memory) VALUES ('00000000-0000-4000-8000-000000000003', 'kam@system.invalid', 'kam', NULL, true, NULL, true, NULL, 'system', true, '', NULL, true);
+
+INSERT INTO bots (id, key, connection, person_id, enabled, retired_at) VALUES ('00000000-0000-4000-8000-000000000001', 'pilot', NULL, '00000000-0000-4000-8000-000000000001', true, NULL);
+
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'root', 'Root', 'Everything, including sign-in methods and rules', true, 0);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'admin', 'Admin', 'People, settings and every project', false, 1);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'member', 'Member', 'The wiki, Pilot, and projects they are added to', false, 2);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('instance', 'viewer', 'Viewer', 'Reads the wiki, and projects they are added to', false, 3);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'admin', 'Project admin', 'Everything in the project', true, 0);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'member', 'Member', 'Works on items and plans', false, 1);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'viewer', 'Viewer', 'Only reads', false, 2);
+INSERT INTO roles (kind, id, name, about, fixed, "position") VALUES ('project', 'bot', 'Bot', 'Reads, comments and changes items, for a bot', true, 3);
+
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'root', '*');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'people.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'roles.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'integrations.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'ai.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'history.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'projects.create');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'wiki.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'comments.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'items.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'project.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'members.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'projects.create');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'wiki.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'wiki.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'viewer', 'wiki.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'comments.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'items.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'project.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'members.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'comments.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'member', 'items.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'viewer', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'mcp.use');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'mcp.use');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'apps.create');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'repositories.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'admin', 'repositories.manage');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'project.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'comments.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('project', 'bot', 'items.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'reminders.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'reminders.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'reminders.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'reminders.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'memories.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'memories.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'memories.read');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'memories.write');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'pilot.use');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'member', 'pilot.use');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'viewer', 'pilot.use');
+INSERT INTO role_permissions (kind, role, permission) VALUES ('instance', 'admin', 'pilot.manage');
+
 -- migrate: down
 DROP TABLE workspace_logos,
  two_steps,
@@ -338,7 +355,7 @@ DROP TABLE workspace_logos,
  sign_in_roles,
  sign_in_pauses,
  pending_sign_in_links,
- members,
+ person_roles,
  sign_in_providers,
  sign_in_attempts,
  role_permissions,

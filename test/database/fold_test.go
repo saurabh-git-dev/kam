@@ -25,13 +25,16 @@ import (
 // migrations are deleted. Until then today's migrations make that database.
 var beforeFold = filepath.Join("testdata", "before-fold.sql")
 
+// foldPrepare is what an existing database runs before kam migration rebase: the deletes of rows the fold no longer
+// makes. TestFold runs it on Old when Old comes from beforeFold.
+var foldPrepare = filepath.Join("..", "..", "scripts", "fold-prepare.sql")
+
 // foldGenerated are the columns of first rows whose value is made anew on each install: left out (""), or shown by
 // what they point at. A fresh install and an old database may make them in another order or at another time.
 var foldGenerated = map[string]string{
 	"ai_models.id":                     "",
 	"ai_models.updated_at":             "",
 	"backup_settings.changed_at":       "",
-	"bots.id":                          "",
 	"notification_channel_settings.id": "",
 	"notification_rules.place_id":      "(SELECT coalesce(s.person_id::text,'everyone')||' '||s.provider FROM notification_channel_settings s WHERE s.id=t.place_id)",
 	"oauth_apps.created_at":            "",
@@ -39,7 +42,7 @@ var foldGenerated = map[string]string{
 }
 
 // foldFixed are generated columns that the first rows set themselves, so they must be equal.
-var foldFixed = []string{"people.id"}
+var foldFixed = []string{"bots.id", "people.id"}
 
 // foldStayEmpty are the tables fillEmpty cannot put a row into, and why.
 var foldStayEmpty = map[string]string{}
@@ -77,7 +80,13 @@ func TestFold(t *testing.T) {
 	if err := migration.Run(ctx, fresh, false); err != nil {
 		t.Fatal(err)
 	}
-	buildOld(t, s, old)
+	if buildOld(t, s, old) {
+		prepare, err := os.ReadFile(foldPrepare)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.load(t, "fold_old", prepare)
+	}
 	startUp(t, fresh)
 	startUp(t, old)
 
@@ -134,8 +143,37 @@ func TestFold(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := migration.Rebase(ctx, old); err != nil {
+	// A database already on today's migrations stays as it is; an old one is refused by migration up, and by the
+	// rebase while it differs from what the fold's files make, keeping its history.
+	if moved, err := migration.Rebase(ctx, fresh); err != nil || moved {
+		t.Fatal("a database on today's migrations moved:", moved, err)
+	}
+	if err := migration.Run(ctx, old, false); err == nil {
+		t.Fatal("migration up took the history of before the fold")
+	}
+	oldHistory := foldHistory(t, old)
+	if _, err := old.Exec(ctx, `ALTER TABLE people ADD COLUMN not_today text;
+CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM 'before the fold'; RETURN NULL; END $$`); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := migration.Rebase(ctx, old); err == nil || !strings.Contains(err.Error(), "not_today") {
+		t.Fatal("a database that is not what the fold's files make moved:", err)
+	}
+	if again := foldHistory(t, old); !slices.Equal(again, oldHistory) {
+		t.Fatal("a refused rebase changed the history")
+	}
+	if _, err := old.Exec(ctx, "ALTER TABLE people DROP COLUMN not_today"); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := migration.Rebase(ctx, old); err != nil || !moved {
+		t.Fatal("the old database did not move:", moved, err)
+	}
+	if moved, err := migration.Rebase(ctx, old); err != nil || moved {
+		t.Fatal("a rebased database moved again:", moved, err)
+	}
+	var touch string
+	if err := old.QueryRow(ctx, "SELECT prosrc FROM pg_proc WHERE proname='touch_item'").Scan(&touch); err != nil || strings.Contains(touch, "before the fold") {
+		t.Fatal("the rebase did not write touch_item again:", err)
 	}
 	after, err := tableSums(ctx, old)
 	if err != nil {
@@ -235,13 +273,13 @@ func startUp(t *testing.T, db *pgxpool.Pool) {
 	}
 }
 
-// buildOld makes Old: from beforeFold when it is there, else by today's migrations, which it then writes to
-// beforeFold when KAM_WRITE_BEFORE_FOLD=1.
-func buildOld(t *testing.T, s foldServer, old *pgxpool.Pool) {
+// buildOld makes Old: from beforeFold when it is there, and says so, else by today's migrations, which it then writes
+// to beforeFold when KAM_WRITE_BEFORE_FOLD=1.
+func buildOld(t *testing.T, s foldServer, old *pgxpool.Pool) bool {
 	t.Helper()
 	if sql, err := os.ReadFile(beforeFold); err == nil {
 		s.load(t, "fold_old", sql)
-		return
+		return true
 	} else if !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
@@ -257,6 +295,7 @@ func buildOld(t *testing.T, s foldServer, old *pgxpool.Pool) {
 		}
 		t.Logf("wrote %s", beforeFold)
 	}
+	return false
 }
 
 func foldHistory(t *testing.T, db *pgxpool.Pool) []string {

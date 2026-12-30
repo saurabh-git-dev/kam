@@ -11,7 +11,6 @@ import (
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
 	projectsq "kam/internal/core/projects/queries"
-	"kam/internal/database/migration"
 	"kam/internal/platform/email"
 
 	"github.com/google/uuid"
@@ -30,7 +29,7 @@ func TestNotificationDigests(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	q := newTestQueries(db)

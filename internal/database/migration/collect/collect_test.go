@@ -156,30 +156,3 @@ func TestChecksumLeavesOutNeeds(t *testing.T) {
 		t.Error("the checksum changed with -- needs:")
 	}
 }
-
-// Shared is no wider than the integrations' migrations need: each of its tables is written by a plain statement of one.
-func TestSharedIsNeeded(t *testing.T) {
-	root, err := repository()
-	if err != nil {
-		t.Fatal(err)
-	}
-	files, err := filepath.Glob(filepath.Join(root, "internal", "integrations", "*", "migrations", "*.sql"))
-	if err != nil || len(files) == 0 {
-		t.Fatal("no migrations of integrations", err)
-	}
-	written := map[string]bool{}
-	for _, file := range files {
-		text, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, table := range rules.Writes(string(text)) {
-			written[table] = true
-		}
-	}
-	for _, table := range rules.Shared {
-		if !written[table] {
-			t.Errorf("no integration's migration writes %s: take it off rules.Shared", table)
-		}
-	}
-}

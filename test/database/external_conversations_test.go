@@ -10,7 +10,6 @@ import (
 	"kam/internal/contracts/host"
 	"kam/internal/core/app"
 	"kam/internal/core/externalconversations"
-	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -47,7 +46,7 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
 		t.Fatalf("need an empty test database: %v", err)
 	}
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	c := externalConversationTest{t: t, db: db, s: &app.App{DB: db}, item: uuid.New(), owner: uuid.New(), viewer: uuid.New(), stranger: uuid.New(),

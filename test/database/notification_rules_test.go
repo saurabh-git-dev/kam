@@ -19,7 +19,6 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
-	"kam/internal/database/migration"
 	"kam/internal/platform/email"
 
 	"github.com/google/uuid"
@@ -38,7 +37,7 @@ func TestNotificationRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := migration.Run(ctx, db, false); err != nil {
+	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	q := newTestQueries(db)
@@ -486,7 +485,7 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 		t.Fatal("chosen without projects:", got)
 	}
 
-	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden and what waited in it
+	// The start writes Slack's channel from the registry. At start-up a channel whose provider is gone is hidden and what waited in it
 	// is dropped; one that comes back is shown again with what people had set, and gets no second set of defaults.
 	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_channels WHERE provider='slack'"); got != "item30true" {
 		t.Fatal("Slack's channel:", got)

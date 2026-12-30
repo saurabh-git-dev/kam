@@ -27,8 +27,8 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 }
 
 // fold is the last migration of each owner that the fold made. A database is moved onto those, and migration up runs
-// the newer ones after.
-var fold = map[string]int{"core": 21, "github": 2, "slack": 2}
+// the newer ones after. Folding is only until the v1 release: then fold, Rebase and TestFold go.
+var fold = map[string]int{"core": 24, "github": 1, "slack": 1}
 
 // Fold lists the fold's migrations in the order they run: what a database is moved onto.
 func Fold() ([]File, error) {
@@ -80,40 +80,6 @@ func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
 		}
 	}
 	return true, tx.Commit(ctx)
-}
-
-// RunFold brings an empty database up to the fold's migrations alone, laid out as a database from before the fold:
-// taking back newer migrations cannot do that, since a column they dropped comes back at the end of its table.
-func RunFold(ctx context.Context, db *pgxpool.Pool) error {
-	all, err := owners()
-	if err != nil {
-		return err
-	}
-	tx, err := db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	if err := prepare(ctx, tx); err != nil {
-		return err
-	}
-	done, err := history(ctx, tx)
-	if err != nil {
-		return err
-	}
-	if len(done) > 0 {
-		return errors.New("the database is not empty")
-	}
-	var only []string
-	for _, f := range Order(all) {
-		if f.Number <= fold[f.Owner] {
-			only = append(only, f.ID())
-		}
-	}
-	if err := apply(ctx, tx, all, nil, only); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
 }
 
 // current says whether the history starts with the fold's migrations already.
