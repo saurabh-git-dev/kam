@@ -11,12 +11,14 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -213,47 +215,52 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
 		return
 	}
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
-		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
-		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		slackFormError(c, field, ErrLinkedActor.Error())
-		return
-	}
-	if err != nil {
-		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
-		return
-	}
-	claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
-	if err != nil {
-		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
-		return
-	}
-	if claimed == 0 {
-		c.Status(http.StatusOK)
-		return
-	}
+	var actor, id uuid.UUID
 	var files []string
-	if len(payload.View.State.Values["files"]["files"].Selections) > 0 {
-		files = ValidFiles(metadata.Files)
-	}
-	id, number, err := h.SaveItemAction(ctx, tx, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
-	if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
-		slackFormError(c, fieldError.Field, fieldError.Message)
+	began := false
+	err = h.slackChange(ctx, func(work host.Work) error {
+		began = true
+		tx := work.Tx()
+		var err error
+		actor, err = h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			slackFormError(c, field, ErrLinkedActor.Error())
+			return errAnswered
+		}
+		if err != nil {
+			slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
+			return errAnswered
+		}
+		claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
+		if err != nil {
+			slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
+			return errAnswered
+		}
+		if claimed == 0 {
+			c.Status(http.StatusOK)
+			return errAnswered
+		}
+		if len(payload.View.State.Values["files"]["files"].Selections) > 0 {
+			files = ValidFiles(metadata.Files)
+		}
+		id, number, err = h.SaveItemAction(ctx, tx, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
+		if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
+			slackFormError(c, fieldError.Field, fieldError.Message)
+			return errAnswered
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			slackFormError(c, field, "You don't have permission to update this work item or project.")
+			return errAnswered
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, errAnswered):
 		return
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		slackFormError(c, field, "You don't have permission to update this work item or project.")
+	case !began:
+		slackFormError(c, field, product.Name+" is unavailable. Try submitting again.")
 		return
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
-	if err != nil {
+	case err != nil:
 		slackFormError(c, field, product.Name+" could not save this change. Try submitting again.")
 		return
 	}

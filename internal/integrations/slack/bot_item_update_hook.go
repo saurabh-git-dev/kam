@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -53,39 +54,42 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		slackFormError(c, updateLastField, product.Name+" is unavailable. Try again.")
 		return
 	}
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
+	began := false
+	err = h.slackChange(ctx, func(work host.Work) error {
+		began = true
+		tx := work.Tx()
+		actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		if err != nil {
+			slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
+			return errAnswered
+		}
+		claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
+		if err != nil {
+			slackFormError(c, updateLastField, product.Name+" is unavailable. Try again.")
+			return errAnswered
+		}
+		if claimed == 0 {
+			c.Status(http.StatusOK)
+			return errAnswered
+		}
+		err = h.SaveWorkItemUpdate(ctx, tx, actor, metadata, payload, description)
+		if fieldErr, ok := errors.AsType[ItemFieldError](err); ok {
+			slackFormError(c, fieldErr.Field, fieldErr.Message)
+			return errAnswered
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
+			return errAnswered
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, errAnswered):
+		return
+	case !began:
 		slackFormError(c, updateLastField, product.Name+" is unavailable. Try again.")
 		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
-	if err != nil {
-		slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
-		return
-	}
-	claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
-	if err != nil {
-		slackFormError(c, updateLastField, product.Name+" is unavailable. Try again.")
-		return
-	}
-	if claimed == 0 {
-		c.Status(http.StatusOK)
-		return
-	}
-	err = h.SaveWorkItemUpdate(ctx, tx, actor, metadata, payload, description)
-	if fieldErr, ok := errors.AsType[ItemFieldError](err); ok {
-		slackFormError(c, fieldErr.Field, fieldErr.Message)
-		return
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
-		return
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
-	if err != nil {
+	case err != nil:
 		slackFormError(c, updateLastField, product.Name+" couldn't save these changes. Review the selected values and try again.")
 		return
 	}

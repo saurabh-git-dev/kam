@@ -8,12 +8,14 @@ import (
 	"strconv"
 	"strings"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -110,42 +112,48 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 		slackFormError(c, "comment", unavailable)
 		return
 	}
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
-		slackFormError(c, "comment", unavailable)
-		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		slackFormError(c, "comment", ErrLinkedActor.Error())
-		return
-	}
-	if err != nil {
-		slackFormError(c, "comment", unavailable)
-		return
-	}
-	claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
-	if err != nil || claimed == 0 {
+	var actor uuid.UUID
+	var item host.Item
+	began := false
+	err = h.slackChange(ctx, func(work host.Work) error {
+		began = true
+		tx := work.Tx()
+		var err error
+		actor, err = h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			slackFormError(c, "comment", ErrLinkedActor.Error())
+			return errAnswered
+		}
 		if err != nil {
 			slackFormError(c, "comment", unavailable)
-		} else {
-			c.Status(http.StatusOK)
+			return errAnswered
 		}
+		claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: payload.View.ID})
+		if err != nil || claimed == 0 {
+			if err != nil {
+				slackFormError(c, "comment", unavailable)
+			} else {
+				c.Status(http.StatusOK)
+			}
+			return errAnswered
+		}
+		item, err = h.as(actor).Items.Item(ctx, tx, key, number)
+		if err == nil {
+			err = h.as(actor).Edits.EditOwnComment(ctx, tx, key, item.ID, ref.Comment, text)
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			slackFormError(c, "comment", notOwnComment)
+			return errAnswered
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, errAnswered):
 		return
-	}
-	item, err := h.as(actor).Items.Item(ctx, tx, key, number)
-	if err == nil {
-		err = h.as(actor).Edits.EditOwnComment(ctx, tx, key, item.ID, ref.Comment, text)
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		slackFormError(c, "comment", notOwnComment)
+	case !began:
+		slackFormError(c, "comment", unavailable)
 		return
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
-	if err != nil {
+	case err != nil:
 		slackFormError(c, "comment", product.Name+" could not save this change. Try submitting again.")
 		return
 	}
