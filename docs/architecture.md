@@ -173,7 +173,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   A channel declares its name, its timing (the least minutes of a bundle, how long it gathers, whether it bundles per
   item or all together, the digests it offers), its default rules, `Ready` and how it sends. At start-up core copies the
   timing into the channel's row of `notification_channels`, which the database functions read, hides the row of a
-  channel no longer registered, and starts one that comes back afresh from its defaults. Core hands a channel only the
+  channel no longer registered and drops what waited in it, and shows one that comes back again with what people had set. Core hands a channel only the
   notices the person may still read, as `notification.Notice`; the channel words them itself and answers sent, later or
   failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
   notifications calls AI (`TestLayout`).

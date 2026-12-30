@@ -327,13 +327,12 @@ ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_acco
  least_minutes=excluded.least_minutes,gather_seconds=excluded.gather_seconds,bundle=excluded.bundle,digests=excluded.digests;
 
 -- name: HideChannels :exec
--- Channels whose provider is gone: not shown, nothing sent.
-UPDATE notification_channels SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]);
-
--- name: ResetChannel :exec
--- A channel that starts afresh loses what people set and what waited in it.
-WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
-DELETE FROM notification_channel_settings WHERE provider=sqlc.arg(provider)::text;
+-- Channels whose provider is gone: not shown, nothing sent, and what waited in them is dropped. What people set stays
+-- for when the provider is back.
+WITH hidden AS (
+ UPDATE notification_channels SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]) RETURNING provider
+)
+DELETE FROM notification_deliveries n USING hidden h WHERE n.provider=h.provider;
 
 -- name: AddDefaultPlace :one
 INSERT INTO notification_channel_settings(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;

@@ -31,7 +31,7 @@ type Channel struct {
 	// on. Only core's inbox does.
 	StoresNotices bool
 	Timing        Timing
-	// Defaults are the rules of everyone who has not set their own, used when the channel starts afresh.
+	// Defaults are the rules of everyone who has not set their own, which a new channel starts with.
 	Defaults []Rule
 	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.
 	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)

@@ -142,7 +142,7 @@ inbox, email and web push are channels of core in `internal/core/notifications/c
   `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification
   tables are in `rules.Shared`. Whom the channel can reach it tells core with `notification.Core.SetAccount` and
   `RemoveAllAccounts`, in the transaction that changes its own accounts. A channel whose provider is no longer registered is hidden at start-up; registered
-  again, it starts afresh from its defaults and people's own rules of it go.
+  again, it is shown again with the rules people had set. Core never deletes them.
 - **Sending:** `Send` gets a `notification.Batch` (the person, the notices they may still read, the attempts so far, and
   whether it is a bundle) and words the notices itself; it answers `notification.Sent()`, `notification.Later(after, err)` or
   `notification.Failed(err)`. Retries are its own: core only records the outcome. A channel that delivers by itself, as web

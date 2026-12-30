@@ -328,8 +328,8 @@ func (s Service) ExpireChannels(ctx context.Context) error {
 }
 
 // SyncChannels copies what each registered channel declares to its row, at start-up, for the database to read. A
-// channel whose provider is no longer registered is hidden; one that comes back, or is new, starts afresh with its
-// default rules.
+// channel whose provider is no longer registered is hidden and keeps what people set, so one that comes back goes on
+// as it was. Only a new channel gets its default rules.
 func (s Service) SyncChannels(ctx context.Context) error {
 	tx, err := s.DB.Begin(ctx)
 	if err != nil {
@@ -341,26 +341,20 @@ func (s Service) SyncChannels(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	hidden := map[string]bool{}
+	known := map[string]bool{}
 	for _, row := range rows {
-		hidden[row.Provider] = row.Hidden
+		known[row.Provider] = true
 	}
 	var registered []string
 	for _, one := range s.Channels() {
 		kind, channel := one.Kind, one.Impl
 		registered = append(registered, kind)
-		was, known := hidden[kind]
-		if known && was {
-			if err := q.ResetChannel(ctx, kind); err != nil {
-				return err
-			}
-		}
 		t := channel.Timing
 		if err := q.SaveChannel(ctx, queries.SaveChannelParams{Provider: kind, Keeps: channel.StoresNotices, NeedsAccount: channel.NeedsAccount,
 			LeastMinutes: int32(t.LeastMinutes), GatherSeconds: int32(t.Gather / time.Second), Bundle: t.Bundle, Digests: orEmpty(t.Digests)}); err != nil {
 			return err
 		}
-		if !known || was {
+		if !known[kind] {
 			if err := addDefaults(ctx, q, kind, channel.Defaults); err != nil {
 				return err
 			}

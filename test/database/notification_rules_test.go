@@ -486,8 +486,8 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 		t.Fatal("chosen without projects:", got)
 	}
 
-	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden, and one that comes
-	// back starts afresh with its defaults.
+	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden and what waited in it
+	// is dropped; one that comes back is shown again with what people had set, and gets no second set of defaults.
 	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_channels WHERE provider='slack'"); got != "item30true" {
 		t.Fatal("Slack's channel:", got)
 	}
@@ -495,14 +495,18 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 		t.Fatal(err)
 	}
 	exec("INSERT INTO notification_channels(provider) VALUES ('gone')")
+	exec("INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) SELECT $1,max(id),'gone',now() FROM item_activities", worker)
 	exec("UPDATE notification_channels SET hidden=true WHERE provider='slack'")
 	exec("INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'slack')", worker)
 	if err := notifications.NewService(&s).SyncChannels(ctx); err != nil {
 		t.Fatal(err)
 	}
+	if got := text("SELECT count(*) FROM notification_deliveries WHERE provider='gone'"); got != "0" {
+		t.Fatal("waiting in a hidden channel:", got)
+	}
 	if got := text(`SELECT string_agg(c.provider||':'||c.hidden::text||':'||(SELECT count(*) FROM notification_channel_settings pl JOIN notification_rules r ON r.place_id=pl.id
  WHERE pl.provider=c.provider AND pl.person_id IS NULL),' ' ORDER BY c.provider)||' '||(SELECT count(*) FROM notification_channel_settings WHERE person_id IS NOT NULL AND provider='slack')
- FROM notification_channels c`); got != "email:false:2 gone:true:0 inbox:false:1 slack:false:1 web:false:1 0" {
+ FROM notification_channels c`); got != "email:false:2 gone:true:0 inbox:false:1 slack:false:1 web:false:1 1" {
 		t.Fatal("start-up:", got)
 	}
 
