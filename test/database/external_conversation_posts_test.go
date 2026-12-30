@@ -10,6 +10,8 @@ import (
 	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/externalconversations"
+
+	"github.com/google/uuid"
 )
 
 // postingKind is a chat provider that only takes posts, as the test tells it to.
@@ -52,6 +54,7 @@ func TestExternalConversationPosts(t *testing.T) {
 	s := externalconversations.NewService(c.s)
 	links := s.For(postingKind)
 	c.links = links
+	c.as = func(person uuid.UUID) host.ActingExternalConversations { return s.ActingFor(postingKind, person) }
 	// send runs the job until nothing is due, and says which fields each post carried.
 	send := func() [][]string {
 		t.Helper()
@@ -76,7 +79,7 @@ func TestExternalConversationPosts(t *testing.T) {
 		}
 		return fields
 	}
-	if _, err := links.Link(ctx, nil, c.owner, c.item, c.place, true); err != nil {
+	if _, err := c.as(c.owner).Link(ctx, nil, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}
 	link := c.link()
@@ -115,7 +118,7 @@ func TestExternalConversationPosts(t *testing.T) {
 	if err := c.db.QueryRow(ctx, addComment, c.item, c.owner, "A note").Scan(&comment); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := links.Share(ctx, c.owner, "TST", c.item, link, comment); err != nil {
+	if _, err := c.as(c.owner).Share(ctx, "TST", c.item, link, comment); err != nil {
 		t.Fatal(err)
 	}
 	postingDelivery, postingErr = externalconversation.Failed, errors.New("try later")
@@ -140,7 +143,7 @@ func TestExternalConversationPosts(t *testing.T) {
 	c.change("state", "")
 	send()
 	postingDelivery = externalconversation.Delivered
-	if listed, _ := links.Links(ctx, c.owner, "TST", c.item); len(listed) != 1 || listed[0].Updates {
+	if listed, _ := c.as(c.owner).Links(ctx, "TST", c.item); len(listed) != 1 || listed[0].Updates {
 		t.Fatalf("updates are off once the conversation is gone: %+v", listed)
 	}
 	c.change("state", "")

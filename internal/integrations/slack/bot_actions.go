@@ -571,7 +571,7 @@ func (chat Bot) linkThread(ctx context.Context, item uuid.UUID, choice BotChoice
 		return nil
 	}
 	// Core links the thread only for who may edit the item.
-	_, err := chat.threads.Link(ctx, chat.tx, chat.actor.ID, item, source.place(), false)
+	_, err := chat.as(chat.actor.ID).ExternalConversations.Link(ctx, chat.tx, item, source.place(), false)
 	return err
 }
 
@@ -581,7 +581,7 @@ func (chat Bot) unlink(ctx context.Context, selection string, choice BotChoice) 
 		return refused(err)
 	}
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
-	removed, err := chat.threads.Unlink(ctx, chat.tx, chat.actor.ID, id, source.place())
+	removed, err := chat.as(chat.actor.ID).ExternalConversations.Unlink(ctx, chat.tx, id, source.place())
 	if err != nil {
 		return botReply{}, err
 	}

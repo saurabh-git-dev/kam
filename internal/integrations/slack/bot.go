@@ -275,7 +275,7 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 }
 
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
-	return chat.threads.LinkedItems(ctx, chat.tx, chat.actor.ID, chat.Source.place())
+	return chat.as(chat.actor.ID).ExternalConversations.LinkedItems(ctx, chat.tx, chat.Source.place())
 }
 
 func (chat Bot) replaceItemLinks(ctx context.Context, message string) (string, error) {

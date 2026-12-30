@@ -9,6 +9,7 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/externalconversations/queries"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -24,6 +25,11 @@ func NewService(a *app.App) Service {
 // For is host.ExternalConversations for the provider of kind.
 func (s Service) For(kind string) host.ExternalConversations {
 	return links{s, kind}
+}
+
+// ActingFor is host.ActingExternalConversations for the provider of kind, bound to person.
+func (s Service) ActingFor(kind string, person uuid.UUID) host.ActingExternalConversations {
+	return actingLinks{links{s, kind}, person}
 }
 
 func (s Service) queries(tx pgx.Tx) *queries.Queries {

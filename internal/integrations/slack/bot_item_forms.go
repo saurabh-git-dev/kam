@@ -329,7 +329,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 	if source.Valid() {
 		// Core links the thread only for who may edit the item.
 		updates := len(payload.View.State.Values["updates"]["updates"].Selections) > 0
-		if _, err := h.threads.Link(ctx, tx, actor, id, source.place(), updates); err != nil {
+		if _, err := h.as(actor).ExternalConversations.Link(ctx, tx, id, source.place(), updates); err != nil {
 			return id, 0, err
 		}
 	}

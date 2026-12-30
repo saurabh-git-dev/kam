@@ -48,7 +48,7 @@ type hostCore struct {
 // bind gives the host services bound to person.
 func (c hostCore) bind(person uuid.UUID) host.Acting {
 	a := actingCore{c, person}
-	return host.Acting{Items: a, Edits: a, Reminders: a}
+	return host.Acting{Items: a, Edits: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
 }
 
 // actingCore answers the host services bound to one person for the provider of kind.

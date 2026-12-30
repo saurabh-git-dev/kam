@@ -39,6 +39,8 @@ type Acting struct {
 	Items     ActingItems
 	Edits     ActingEdits
 	Reminders ActingReminders
+	// ExternalConversations is for the providers of the external conversation point.
+	ExternalConversations ActingExternalConversations
 }
 
 // ErrNoActor is any call of services bound to no person.
