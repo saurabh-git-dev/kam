@@ -132,7 +132,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
     rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
     provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
-    them and the validations of their fields; `host.Edits`, changing them and undoing the person's own changes;
+    them and the validations of their fields; `host.Edits`, changing them and undoing the person's own changes
+    through `items.Undo`, the one undo of item changes, which Pilot's undo also ends in;
     `host.Files`; `host.Reminders`, the person's own; `host.Brand`, the icon of this kam; and `host.ExternalConversations`,
     the conversations of the service linked to work items. `core/host` answers them, built on the services of items,
     files, reminders and `core/externalconversations`, with the rights checked in SQL as for the web app. A method that
