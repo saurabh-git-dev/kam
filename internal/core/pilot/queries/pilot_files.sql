@@ -24,7 +24,7 @@ WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid LIMIT 1;
 -- A file of an item or a chat is copied. The person's own draft, which nothing links to yet, is linked as it is.
 SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,p.key AS project_key,w.id AS item_id,NULL::uuid AS session_id,false AS draft
 FROM item_attachments a JOIN files n ON n.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 UNION ALL
 SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,c.id,false
 FROM pilot_session_files f JOIN files n ON n.id=f.id JOIN pilot_sessions c ON c.id=f.session_id WHERE f.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid

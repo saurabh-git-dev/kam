@@ -43,5 +43,5 @@ SELECT v.version,v.body,v.edited_at,v.edited_by,coalesce(u.name,'Unknown person'
 FROM item_text_versions v JOIN work_items w ON w.id=v.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN people u ON u.id=v.edited_by
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND v.comment_id IS NOT DISTINCT FROM sqlc.narg(comment_id)::bigint
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY v.version DESC LIMIT 200;

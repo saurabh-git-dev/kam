@@ -37,7 +37,7 @@ JOIN members wm ON wm.person_id=sharer.id
 LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id AND changed.id::text=h.new_value
 LEFT JOIN project_states old ON h.field='state' AND old.project_id=p.id AND old.id::text=h.old_value
 LEFT JOIN people assigned ON h.field='assignee' AND assigned.id::text=h.new_value
-WHERE project_can(p.id,sharer.id,'items.write')
+WHERE project_can(p.id,sharer.id,'items.write',false)
 ORDER BY h.created_at,h.id;
 
 -- name: FinishExternalConversationPosts :exec

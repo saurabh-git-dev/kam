@@ -1,7 +1,7 @@
 -- name: LockWritableItem :one
 -- Locks an item that the actor may change, so that an undo checks and reverts what nobody else changes meanwhile.
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 FOR UPDATE OF w;
 
 -- name: ActivityToUndo :many

@@ -5,7 +5,7 @@ SELECT time_zone FROM people WHERE id=sqlc.arg(person)::uuid;
 
 -- name: ReadableProjects :many
 -- The projects of these keys the person may read; the rest are left out.
-SELECT p.id,p.key FROM projects p WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(person)::uuid,'project.read');
+SELECT p.id,p.key FROM projects p WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(person)::uuid,'project.read',false);
 
 -- name: AddReminder :one
 INSERT INTO reminders(person_id,kind,title,body,projects,schedule,time_zone,ends_on,channels,paused,next_at,created_via,places,item_id)
@@ -36,8 +36,8 @@ WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(person)::uuid AND deleted_at>
 SELECT r.id,r.kind,r.title,r.body,r.schedule,r.time_zone,coalesce(o.time_zone,'')::text AS owner_zone,r.ends_on,r.channels,r.paused,
  r.failures,r.next_at,r.session_id,r.created_via,r.created_at,r.updated_at,r.deleted_at,r.places,r.item_id,
  coalesce((SELECT p.key || '-' || w.number FROM work_items w JOIN projects p ON p.id=w.project_id
-  WHERE w.id=r.item_id AND project_can(p.id,r.person_id,'project.read')),'')::text AS item_key,
- ARRAY(SELECT p.key FROM projects p WHERE p.id=ANY(r.projects) AND project_can(p.id,r.person_id,'project.read') ORDER BY p.key)::text[] AS project_keys,
+  WHERE w.id=r.item_id AND project_can(p.id,r.person_id,'project.read',false)),'')::text AS item_key,
+ ARRAY(SELECT p.key FROM projects p WHERE p.id=ANY(r.projects) AND project_can(p.id,r.person_id,'project.read',false) ORDER BY p.key)::text[] AS project_keys,
  last.due_at AS last_at,coalesce(last.status,'')::text AS last_status,coalesce(last.reason,'')::text AS last_reason,
  coalesce((SELECT sum(u.cost) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=last.request_id),0)::float8 AS last_cost
 FROM reminders r JOIN people o ON o.id=r.person_id
@@ -111,7 +111,7 @@ SELECT x.id,x.person_id,x.pending,x.attempts,x.body,x.status,x.reason,x.created_
  coalesce(p.key || '-' || w.number,'')::text AS item_key,coalesce(w.title,'')::text AS item_title,coalesce(st.name,'')::text AS item_state,
  coalesce(st.icon,'')::text AS item_icon,coalesce(st.state_group='completed',false)::boolean AS item_completed
 FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.id=r.person_id
-LEFT JOIN work_items w ON w.id=r.item_id AND project_can(w.project_id,r.person_id,'project.read')
+LEFT JOIN work_items w ON w.id=r.item_id AND project_can(w.project_id,r.person_id,'project.read',false)
 LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN project_states st ON st.id=w.state_id
 WHERE x.pending<>'{}' AND x.retry_at<=now()
 ORDER BY x.retry_at LIMIT 20
@@ -159,7 +159,7 @@ UPDATE reminders SET next_at=now() WHERE id=sqlc.arg(id)::uuid AND person_id=sql
 -- name: ReadableItem :one
 -- A work item by its key, when the person may read it.
 SELECT w.id,(p.key || '-' || w.number)::text AS key,w.title FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE upper(p.key)=upper(sqlc.arg(project)::text) AND w.number=sqlc.arg(number)::int AND project_can(p.id,sqlc.arg(person)::uuid,'project.read');
+WHERE upper(p.key)=upper(sqlc.arg(project)::text) AND w.number=sqlc.arg(number)::int AND project_can(p.id,sqlc.arg(person)::uuid,'project.read',false);
 
 -- name: May :one
 SELECT can(sqlc.arg(person)::uuid,sqlc.arg(permission)::text)::boolean;

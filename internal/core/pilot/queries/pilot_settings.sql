@@ -28,11 +28,11 @@ ON CONFLICT(one) DO UPDATE SET enabled=excluded.enabled,person_daily_allowance=e
 SELECT p.id,p.key,p.name,coalesce(a.mode,'propose')::text AS mode,
  (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
   array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,
- project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS can_manage,
- project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
+ project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)::boolean AS can_manage,
+ project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
  coalesce(a.in_comments,true)::boolean AS in_comments,(p.archived_at IS NOT NULL)::boolean AS archived
 FROM projects p LEFT JOIN pilot_project_settings a ON a.project_id=p.id
-WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY p.name,p.key;
 
 -- name: SetProjectSettings :execrows
@@ -40,7 +40,7 @@ INSERT INTO pilot_project_settings(project_id,mode,read_files,read_code,read_sou
 SELECT p.id,coalesce(sqlc.narg(mode)::text,'propose'),coalesce(sqlc.narg(read_files)::boolean,false),coalesce(sqlc.narg(read_code)::boolean,false),coalesce(sqlc.narg(read_source)::boolean,false),
  coalesce(sqlc.narg(in_comments)::boolean,true) FROM projects p
 WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_project_settings.mode),
  read_files=coalesce(sqlc.narg(read_files)::boolean,pilot_project_settings.read_files),read_code=coalesce(sqlc.narg(read_code)::boolean,pilot_project_settings.read_code),read_source=coalesce(sqlc.narg(read_source)::boolean,pilot_project_settings.read_source),
  in_comments=coalesce(sqlc.narg(in_comments)::boolean,pilot_project_settings.in_comments);
@@ -59,13 +59,13 @@ WHERE a.enabled AND EXISTS(SELECT 1 FROM ai_accounts v WHERE v.enabled);
 -- What the person who asked can read. in_comments tells whether the project lets a reply in another project read it,
 -- and open_to_all whether everyone who can open the item's project can open this one too.
 SELECT p.key,p.name,
- (NOT EXISTS(SELECT 1 FROM people u WHERE u.active AND u.kind<>'bot' AND project_can(home.id,u.id,'project.read') AND NOT project_can(p.id,u.id,'project.read')))::boolean AS open_to_all,coalesce(a.mode,'propose')::text AS mode,
+ (NOT EXISTS(SELECT 1 FROM people u WHERE u.active AND u.kind<>'bot' AND project_can(home.id,u.id,'project.read',false) AND NOT project_can(p.id,u.id,'project.read',false)))::boolean AS open_to_all,coalesce(a.mode,'propose')::text AS mode,
  (CASE WHEN coalesce(a.mode,'propose') IN ('off','read') THEN coalesce(a.mode,'propose') ELSE (ARRAY['read','propose','act'])[least(array_position(ARRAY['read','propose','act'],coalesce(a.mode,'propose')),
-  array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
+  array_position(ARRAY['read','propose','act'],coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')))] END)::text AS allowed,project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)::boolean AS can_edit,coalesce(a.read_files,false)::boolean AS read_files,coalesce(a.read_code,false)::boolean AS read_code,coalesce(a.read_source,false)::boolean AS read_source,
  coalesce(a.in_comments,true)::boolean AS in_comments,(p.archived_at IS NOT NULL)::boolean AS archived
 FROM projects home CROSS JOIN projects p LEFT JOIN pilot_project_settings a ON a.project_id=p.id
 WHERE home.key=sqlc.arg(key)::text AND coalesce(a.mode,'propose')<>'off'
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY p.name,p.key;
 
 -- name: PostRetryMinutes :one

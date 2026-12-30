@@ -1,7 +1,7 @@
 -- name: People :many
 -- Only people this person already sees elsewhere: in their projects, or in the list for wiki comments.
 SELECT x.id,x.name FROM people x WHERE x.active AND NOT x.machine AND x.name<>'' AND (
- EXISTS(SELECT 1 FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ EXISTS(SELECT 1 FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
   AND (EXISTS(SELECT 1 FROM project_members pm WHERE pm.project_id=p.id AND pm.person_id=x.id)
    OR EXISTS(SELECT 1 FROM item_assignees a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=p.id AND a.person_id=x.id)))
  OR EXISTS(SELECT 1 FROM members m WHERE m.person_id=x.id) AND can(sqlc.arg(actor)::uuid,'wiki.write'))
@@ -15,7 +15,7 @@ SELECT w.id,p.key AS project_key,w.number,w.title,w.description,w.priority,st.na
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: ItemRelations :many
 -- Only parent and blocking links to a hidden project are listed, by key alone, as on the board.
@@ -26,10 +26,10 @@ FROM work_items anchor JOIN projects home ON home.id=anchor.project_id
 JOIN item_relations r ON anchor.id IN (r.source_id,r.target_id)
 JOIN work_items w ON w.id=CASE WHEN r.source_id=anchor.id THEN r.target_id ELSE r.source_id END
 JOIN project_states st ON st.id=w.state_id JOIN projects other ON other.id=w.project_id
-CROSS JOIN LATERAL (SELECT project_can(other.id,sqlc.arg(actor)::uuid,'project.read') AS readable) seen
+CROSS JOIN LATERAL (SELECT project_can(other.id,sqlc.arg(actor)::uuid,'project.read',false) AS readable) seen
 WHERE home.key=sqlc.arg(key)::text AND anchor.id=sqlc.arg(item_id)::uuid
  AND (seen.readable OR r.kind IN ('parent','blocks'))
- AND project_can(home.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(home.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY r.kind,other.key,w.number;
 
 -- name: ListItems :many
@@ -37,7 +37,7 @@ SELECT p.key AS project_key,w.number,w.title,st.name AS state,st.icon AS state_i
  assignee_names(w.id)::text AS assignees,count(*) OVER()::bigint AS total
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND w.archived_at IS NULL
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
  AND (sqlc.arg(state_group)::text='any' OR st.state_group=sqlc.arg(state_group)::text
   OR sqlc.arg(state_group)::text='open' AND st.state_group NOT IN ('completed','cancelled'))
  AND (sqlc.arg(due)::text='any' OR sqlc.arg(due)::text='overdue' AND w.due_date<today(sqlc.arg(actor)::uuid)
@@ -63,7 +63,7 @@ SELECT m.name,count(w.id) FILTER (WHERE st.state_group NOT IN ('completed','canc
 FROM modules m JOIN projects p ON p.id=m.project_id
 LEFT JOIN work_items w ON w.module_id=m.id AND w.archived_at IS NULL LEFT JOIN project_states st ON st.id=w.state_id
 WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 GROUP BY m.id,m.name ORDER BY m.name;
 
 -- name: ProjectCounts :one
@@ -76,7 +76,7 @@ SELECT p.name,
   AND a.new_value=w.state_id::text AND a.created_at>now()-interval '7 days'))::bigint AS completed_this_week
 FROM projects p LEFT JOIN work_items w ON w.project_id=p.id AND w.archived_at IS NULL LEFT JOIN project_states st ON st.id=w.state_id
 WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 GROUP BY p.id,p.name;
 
 -- name: ProjectChanges :many
@@ -84,7 +84,7 @@ SELECT w.number,w.title,u.name AS actor,s.name AS state,a.created_at AS at
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 JOIN project_states s ON s.project_id=p.id AND s.id::text=a.new_value
 WHERE a.field='state' AND a.created_at>now()-interval '7 days' AND w.archived_at IS NULL AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY a.created_at DESC,a.id DESC LIMIT 40;
 
 -- name: ItemToChange :one
@@ -99,18 +99,18 @@ LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id LE
 LEFT JOIN item_relations h ON h.source_id=w.id AND h.kind='parent'
 WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_by_key(sqlc.arg(key)::text,sqlc.narg(number)::bigint))
  AND coalesce(a.mode,'propose') IN ('propose','act') AND coalesce((SELECT t.highest_mode FROM pilot_settings t),'act')<>'read'
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 FOR UPDATE OF w;
 
 -- name: Members :many
 -- The people who can be assigned and mentioned in a project, as in ChangeChoices, for everyone who can open it.
 SELECT u.id,u.name FROM projects p JOIN project_members pm ON pm.project_id=p.id JOIN people u ON u.id=pm.person_id AND u.active AND NOT u.machine
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY lower(u.name),u.id;
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) ORDER BY lower(u.name),u.id;
 
 -- name: ChangeChoices :many
 WITH target AS (
  SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 )
 SELECT x.field::text AS field,x.id::uuid AS id,x.name::text AS name,x.state_group::text AS state_group FROM (
  SELECT 'state' AS field,s.id,s.name,CASE s.state_group WHEN 'backlog' THEN 0 WHEN 'unstarted' THEN 1 ELSE 3 END AS grp,s.position::bigint AS pos,s.state_group FROM project_states s JOIN target t ON t.id=s.project_id
@@ -150,13 +150,13 @@ SELECT set_config('app.via','pilot',true);
 SELECT set_config('app.via','app:'||sqlc.arg(app)::text,true);
 
 -- name: PilotWikiOpen :one
-SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.kind<>'bot' AND project_can(p.id,u.id,'project.read')
+SELECT (NOT EXISTS(SELECT 1 FROM projects p JOIN people u ON u.active AND u.kind<>'bot' AND project_can(p.id,u.id,'project.read',false)
  WHERE p.key=sqlc.arg(key)::text AND NOT can(u.id,'wiki.read')))::boolean AS open;
 
 -- name: ItemFile :one
 -- A file can be linked to several items; any one the person can read will do.
 SELECT f.file_name,f.size_bytes,f.media_type,p.key AS project_key,w.number FROM item_attachments a JOIN files f ON f.id=a.id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE a.id=sqlc.arg(id)::uuid AND a.deleted_at IS NULL AND NOT a.draft AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY w.number LIMIT 1;
 
 -- name: ProjectRepositories :many
@@ -165,7 +165,7 @@ ORDER BY w.number LIMIT 1;
 -- installation, while it can reach it.
 SELECT h.id AS host_id,r.repository_id,p.key FROM project_repositories r JOIN projects p ON p.id=r.project_id
  JOIN code_hosts h ON h.id::text=r.host LEFT JOIN code_host_apps a ON h.app AND a.kind=h.kind
-WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
  AND (NOT h.app OR (a.installation_id=r.installation_id AND r.unreachable_at IS NULL))
 ORDER BY h.app DESC,h.id,r.repository_id,p.key LIMIT 100;
 

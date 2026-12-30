@@ -69,7 +69,7 @@ FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number
 JOIN code_hosts h ON h.id::text=g.host
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: BoardCodeLinks :many
@@ -78,7 +78,7 @@ FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id AND g.number
 JOIN code_hosts h ON h.id::text=g.host
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text
- AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: ItemCodeActivity :many
@@ -90,7 +90,7 @@ FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id
 JOIN code_hosts h ON h.id::text=g.host
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 WHERE a.field='code' AND p.key=sqlc.arg(key)::text
- AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY a.created_at DESC,a.id DESC;
 
 -- name: ItemCodeRefs :many
@@ -100,7 +100,7 @@ SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.created_at AS at,
 FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id AND r.number IS NULL JOIN code_hosts h ON h.id::text=r.host
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY l.created_at DESC,r.kind,r.ref LIMIT 100;
 
 -- name: AddCodeRef :many
@@ -128,7 +128,7 @@ RETURNING item_id,object_id;
 WITH target AS (
  SELECT w.id AS item_id FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
   AND EXISTS(SELECT 1 FROM project_repositories r WHERE r.project_id=p.id AND r.host=sqlc.arg(host)::text
    AND r.repository_id=sqlc.arg(repository_id)::bigint)
 ), object AS (
@@ -151,7 +151,7 @@ WITH was AS (
  SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id
  JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
   AND r.host=sqlc.arg(host_id)::uuid::text AND r.repository_id=sqlc.arg(repository_id)::bigint AND r.kind=sqlc.arg(kind)::text
   AND r.ref=sqlc.arg(ref)::text AND r.number IS NULL
 )
@@ -202,18 +202,18 @@ FROM projects p JOIN project_repositories r ON r.project_id=p.id
 LEFT JOIN code_hosts h ON h.id::text=r.host
 LEFT JOIN code_host_apps a ON h.app AND a.kind=h.kind
 WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false)
 ORDER BY coalesce(h.app,false) DESC,lower(coalesce(h.name,'')),lower(r.name),r.repository_id;
 
 -- name: RepositoryProject :one
 SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false);
 
 -- name: AddProjectRepository :execrows
 -- Adds a repository to a project, or connects it again. For another host, its webhook must be saved first.
 INSERT INTO project_repositories(project_id,host,repository_id,name,installation_id)
 SELECT p.id,sqlc.arg(host)::text,sqlc.arg(repository_id)::bigint,sqlc.arg(name)::text,sqlc.narg(installation_id)::bigint
-FROM projects p WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
+FROM projects p WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false)
 ON CONFLICT(project_id,host,repository_id) DO UPDATE SET name=excluded.name,installation_id=excluded.installation_id,
  unreachable_at=NULL;
 
@@ -223,13 +223,13 @@ UPDATE project_repositories r SET link_pull_requests=coalesce(sqlc.narg(link_pul
  link_branches=coalesce(sqlc.narg(link_branches)::boolean,r.link_branches),
  link_commits=coalesce(sqlc.narg(link_commits)::boolean,r.link_commits)
 FROM projects p WHERE p.id=r.project_id AND p.key=sqlc.arg(key)::text AND r.host=sqlc.arg(host)::text
- AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage');
+ AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false);
 
 -- name: RemoveProjectRepository :one
 WITH removed AS (
  DELETE FROM project_repositories r USING projects p
  WHERE p.id=r.project_id AND p.id=sqlc.arg(project_id)::uuid AND r.host=sqlc.arg(host)::text
-  AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
+  AND r.repository_id=sqlc.arg(repository_id)::bigint AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false)
  RETURNING r.project_id
 )
 SELECT (SELECT count(*) FROM removed)::bigint AS removed,
@@ -312,13 +312,13 @@ WHERE w.id IN (SELECT id FROM mentioned UNION SELECT item_id FROM linked);
 -- name: CanWriteItem :one
 SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
 -- name: SaveItemCodeLink :one
 WITH target AS (
  SELECT w.id AS item_id,o.id AS object_id FROM work_items w JOIN projects p ON p.id=w.project_id,code_host_objects o
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
   AND o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
 ), was AS (
  SELECT l.dismissed FROM item_code_links l JOIN target t USING(item_id,object_id)
@@ -333,7 +333,7 @@ WITH was AS (
  SELECT l.item_id,l.object_id,l.dismissed FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
  JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
  WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
   AND o.host=sqlc.arg(host)::text AND o.repository_id=sqlc.arg(repository_id)::bigint AND o.number=sqlc.arg(number)::bigint
 )
 UPDATE item_code_links l SET dismissed=true FROM was
@@ -344,26 +344,26 @@ RETURNING l.item_id,l.object_id,(NOT was.dismissed)::boolean AS changed;
 -- The bot of the host completes the item, so the rule works only while that bot may change items in the project.
 -- bot is the bot of a linked host that may not yet, with its address only for those who manage members, to add it.
 SELECT u.name,EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL
-  WHERE l.item_id=w.id AND NOT l.dismissed AND project_allows(p.id,b.person_id,'items.write'))::boolean AS works,
- coalesce(missing.name,'')::text AS bot,(CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'members.manage') THEN coalesce(missing.email,'') ELSE '' END)::text AS bot_email
+  WHERE l.item_id=w.id AND NOT l.dismissed AND project_can(p.id,b.person_id,'items.write',true))::boolean AS works,
+ coalesce(missing.name,'')::text AS bot,(CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'members.manage',false) THEN coalesce(missing.email,'') ELSE '' END)::text AS bot_email
 FROM item_merge_rules r JOIN people u ON u.id=r.set_by JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN LATERAL (SELECT x.name,x.email FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
   JOIN bots b ON b.connection=o.host AND b.retired_at IS NULL JOIN people x ON x.id=b.person_id
-  WHERE l.item_id=w.id AND NOT l.dismissed AND NOT project_allows(p.id,b.person_id,'items.write') ORDER BY x.name,x.id LIMIT 1) missing ON true
+  WHERE l.item_id=w.id AND NOT l.dismissed AND NOT project_can(p.id,b.person_id,'items.write',true) ORDER BY x.name,x.id LIMIT 1) missing ON true
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: SetMergeRule :one
 INSERT INTO item_merge_rules(item_id,set_by)
 SELECT w.id,sqlc.arg(actor)::uuid FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ON CONFLICT(item_id) DO UPDATE SET set_by=excluded.set_by RETURNING item_id;
 
 -- name: RemoveMergeRule :exec
 DELETE FROM item_merge_rules r USING work_items w,projects p
 WHERE w.id=r.item_id AND p.id=w.project_id AND p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
 -- name: CodeSubjectState :one
 SELECT state FROM code_host_objects WHERE host=$1 AND repository_id=$2 AND number=sqlc.arg(number)::bigint FOR UPDATE;
@@ -383,14 +383,14 @@ SELECT w.id,p.key,done.id AS state_id
 FROM item_merge_rules r JOIN work_items w ON w.id=r.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id
 JOIN project_states s ON s.id=w.state_id AND s.state_group NOT IN ('completed','cancelled')
 CROSS JOIN LATERAL (SELECT x.id FROM project_states x WHERE x.project_id=p.id AND x.state_group='completed' ORDER BY x.position,x.id LIMIT 1) done
-WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(bot)::uuid,'items.write')
+WHERE w.id=ANY(sqlc.arg(item_ids)::uuid[]) AND project_can(p.id,sqlc.arg(bot)::uuid,'items.write',false)
  AND NOT EXISTS(SELECT 1 FROM item_code_links l JOIN code_host_objects g ON g.id=l.object_id
   WHERE l.item_id=w.id AND NOT l.dismissed AND g.kind='pull_request' AND g.state IN ('open','draft'))
 ORDER BY p.key,w.number;
 
 -- name: MergedItems :many
 -- The items linked to a pull request, with whether the host's bot may comment on each.
-SELECT w.id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write')::boolean AS comments
+SELECT w.id,project_can(p.id,sqlc.arg(bot)::uuid,'comments.write',false)::boolean AS comments
 FROM item_code_links l JOIN code_host_objects o ON o.id=l.object_id
 JOIN work_items w ON w.id=l.item_id AND w.archived_at IS NULL JOIN projects p ON p.id=w.project_id AND p.archived_at IS NULL
 WHERE o.host=$1 AND o.repository_id=$2 AND o.number=sqlc.arg(number)::bigint AND NOT l.dismissed

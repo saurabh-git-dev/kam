@@ -3,7 +3,7 @@
 
 -- name: MoveTargets :many
 SELECT p.key,p.name FROM projects p
-WHERE p.key<>sqlc.arg(key)::text AND p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+WHERE p.key<>sqlc.arg(key)::text AND p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ORDER BY lower(p.name),p.key;
 
 -- name: MoveSource :one
@@ -12,7 +12,7 @@ SELECT w.id,w.number,p.id AS from_project,p.key AS from_key,t.id AS to_project,t
  EXISTS(SELECT 1 FROM project_states s WHERE s.id=sqlc.arg(state_id)::uuid AND s.project_id=t.id)::boolean AS state_fits
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN projects t ON t.key=sqlc.arg(target)::text
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND w.archived_at IS NULL AND t.id<>p.id AND t.archived_at IS NULL
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND project_can(t.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) AND project_can(t.id,sqlc.arg(actor)::uuid,'items.write',false)
 FOR UPDATE OF w;
 
 -- name: MoveChoices :many
@@ -20,9 +20,9 @@ FOR UPDATE OF w;
 -- the colour and icon of a status or label, and detail a status's group, for the pickers.
 WITH item AS (
  SELECT w.* FROM work_items w JOIN projects p ON p.id=w.project_id
- WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ), target AS (
- SELECT t.id FROM projects t WHERE t.key=sqlc.arg(target)::text AND t.archived_at IS NULL AND project_can(t.id,sqlc.arg(actor)::uuid,'items.write')
+ SELECT t.id FROM projects t WHERE t.key=sqlc.arg(target)::text AND t.archived_at IS NULL AND project_can(t.id,sqlc.arg(actor)::uuid,'items.write',false)
 ), state AS (
  SELECT moved_state(i.state_id,t.id) AS id FROM item i,target t
 )
@@ -34,7 +34,7 @@ SELECT 'label',l.id,l.name,EXISTS(SELECT 1 FROM item i JOIN item_labels x ON x.i
 FROM labels l JOIN target t ON t.id=l.project_id WHERE EXISTS(SELECT 1 FROM item)
 UNION ALL
 SELECT 'person',u.id,u.name,EXISTS(SELECT 1 FROM item i JOIN item_assignees a ON a.item_id=i.id WHERE a.person_id=u.id),0,'','',''
-FROM people u,target t WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(t.id,u.id,'project.read') AND EXISTS(SELECT 1 FROM item)
+FROM people u,target t WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(t.id,u.id,'project.read',false) AND EXISTS(SELECT 1 FROM item)
 UNION ALL
 SELECT 'cycle',c.id,c.name,false,0,'','','' FROM cycles c JOIN target t ON t.id=c.project_id WHERE c.ends_on>=current_date AND EXISTS(SELECT 1 FROM item)
 UNION ALL
@@ -50,11 +50,11 @@ SELECT 'dropped',c.id,'Cycle "'||c.name||'"',false,0,'','','' FROM item i JOIN c
 UNION ALL
 SELECT 'dropped',m.id,'Module "'||m.name||'"',false,0,'','','' FROM item i JOIN modules m ON m.id=i.module_id WHERE EXISTS(SELECT 1 FROM target)
 UNION ALL
-SELECT 'dropped',r.id,'Parent'||CASE WHEN project_can(o.id,sqlc.arg(actor)::uuid,'project.read') THEN ' '||o.key||'-'||w.number ELSE '' END,false,0,'','',''
+SELECT 'dropped',r.id,'Parent'||CASE WHEN project_can(o.id,sqlc.arg(actor)::uuid,'project.read',false) THEN ' '||o.key||'-'||w.number ELSE '' END,false,0,'','',''
 FROM item i JOIN item_relations r ON r.source_id=i.id AND r.kind='parent' JOIN work_items w ON w.id=r.target_id JOIN projects o ON o.id=w.project_id JOIN target t ON t.id<>o.id
 UNION ALL
 SELECT 'unwatched',u.id,u.name,false,0,'','','' FROM item i CROSS JOIN LATERAL item_followers(i.id) f JOIN people u ON u.id=f.person_id,target t
-WHERE NOT project_can(t.id,u.id,'project.read')
+WHERE NOT project_can(t.id,u.id,'project.read',false)
 UNION ALL
 SELECT 'children','00000000-0000-0000-0000-000000000000'::uuid,count(*)::text,false,0,'','','' FROM item i JOIN item_relations r ON r.target_id=i.id AND r.kind='parent' JOIN work_items c ON c.id=r.source_id AND c.project_id=i.project_id
 UNION ALL
@@ -145,21 +145,21 @@ SELECT n.id,n.old_number,n.new_number::bigint AS new_number FROM numbered n JOIN
 WITH gone AS (
  DELETE FROM item_assignees a WHERE a.item_id=ANY(sqlc.arg(item_ids)::uuid[])
   AND (a.item_id=sqlc.arg(item_id)::uuid AND NOT a.person_id=ANY(sqlc.arg(assignee_ids)::uuid[])
-   OR NOT project_can(sqlc.arg(to_project)::uuid,a.person_id,'project.read'))
+   OR NOT project_can(sqlc.arg(to_project)::uuid,a.person_id,'project.read',false))
 )
 INSERT INTO item_assignees(item_id,person_id)
 SELECT sqlc.arg(item_id)::uuid,u.id FROM people u
-WHERE u.id=ANY(sqlc.arg(assignee_ids)::uuid[]) AND u.active AND project_can(sqlc.arg(to_project)::uuid,u.id,'project.read')
+WHERE u.id=ANY(sqlc.arg(assignee_ids)::uuid[]) AND u.active AND project_can(sqlc.arg(to_project)::uuid,u.id,'project.read',false)
 ON CONFLICT DO NOTHING;
 
 -- name: DropWatchers :many
 WITH gone AS (
  DELETE FROM item_watchers o
- WHERE o.item_id=ANY(sqlc.arg(item_ids)::uuid[]) AND NOT project_can(sqlc.arg(to_project)::uuid,o.person_id,'project.read')
+ WHERE o.item_id=ANY(sqlc.arg(item_ids)::uuid[]) AND NOT project_can(sqlc.arg(to_project)::uuid,o.person_id,'project.read',false)
  RETURNING o.person_id
 )
 SELECT DISTINCT u.name FROM gone g JOIN people u ON u.id=g.person_id ORDER BY u.name;
 
 -- name: MovedItemKey :one
 SELECT p.key,w.number,w.id FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);

@@ -1,12 +1,12 @@
 -- name: BoardStates :many
 SELECT s.id,s.name,s.position,s.state_group,s.aliases,s.icon,s.color,
- project_can(p.id,sqlc.arg(actor)::uuid,'items.write')::boolean AS can_edit,
- project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS can_manage,
- project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')::boolean AS can_comment,
- project_can(p.id,sqlc.arg(actor)::uuid,'members.manage')::boolean AS can_manage_members,
- project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')::boolean AS can_manage_repositories
+ project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)::boolean AS can_edit,
+ project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)::boolean AS can_manage,
+ project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false)::boolean AS can_comment,
+ project_can(p.id,sqlc.arg(actor)::uuid,'members.manage',false)::boolean AS can_manage_members,
+ project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage',false)::boolean AS can_manage_repositories
  FROM project_states s JOIN projects p ON p.id=s.project_id
-WHERE p.key=$1 AND project_can(p.id, sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=$1 AND project_can(p.id, sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY s.position,s.id;
 
 -- name: BoardItems :many
@@ -18,12 +18,12 @@ ORDER BY s.position,s.id;
 -- Rows with context=true are not on the board: they are parents, sub-items and open blockers of work that is,
 -- so its cards stay right. allowed decides each project once, not once for each row.
 WITH allowed AS MATERIALIZED (
- SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read,
-  project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AS can_write
+ SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) AS can_read,
+  project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) AS can_write
  FROM projects p
 ), project AS (
  SELECT p.id,p.key FROM projects p
- WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ), matching AS NOT MATERIALIZED (
  SELECT w.id,w.state_id,w.closed_at,w.number,w.start_date,w.due_date FROM project p JOIN work_items w ON w.project_id=p.id
  WHERE w.archived_at IS NULL
@@ -118,7 +118,7 @@ ORDER BY w.rank,w.number;
 
 -- name: BoardOlderCounts :many
 SELECT w.state_id,count(*)::int AS older FROM projects p JOIN work_items w ON w.project_id=p.id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
  AND w.archived_at IS NULL AND w.closed_at<now()-interval '14 days'
  AND (sqlc.arg(search)::text='' OR strpos(lower(p.key||'-'||w.number::text||' '||w.title),lower(sqlc.arg(search)::text))>0)
  AND (sqlc.arg(state)::text='' OR w.state_id::text=sqlc.arg(state)::text)
@@ -135,32 +135,32 @@ GROUP BY w.state_id;
 
 -- name: BoardUsage :many
 SELECT 'state'::text AS kind,w.state_id AS id,count(*)::int AS used FROM projects p JOIN work_items w ON w.project_id=p.id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 GROUP BY w.state_id
 UNION ALL
 SELECT 'label'::text,l.label_id,count(*)::int FROM projects p JOIN item_labels l ON l.project_id=p.id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 GROUP BY l.label_id;
 
 -- name: StateItemIDs :many
 -- Every item in one status, archived ones too, for a project manager who removes the status and moves them first.
 SELECT w.id FROM projects p JOIN work_items w ON w.project_id=p.id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
  AND w.state_id=sqlc.arg(state_id)::uuid
 ORDER BY w.number;
 
 -- name: ProjectLabels :many
-SELECT l.id,l.name,l.color,l.position,l.icon,coalesce(l.default_key,'')::text AS default_key FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY l.position,l.name;
+SELECT l.id,l.name,l.color,l.position,l.icon,coalesce(l.default_key,'')::text AS default_key FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) ORDER BY l.position,l.name;
 
 -- name: CreateLabel :one
-INSERT INTO labels(project_id,name,color,icon) SELECT p.id,sqlc.arg(name)::text,sqlc.arg(color)::text,sqlc.arg(icon)::text FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING id;
+INSERT INTO labels(project_id,name,color,icon) SELECT p.id,sqlc.arg(name)::text,sqlc.arg(color)::text,sqlc.arg(icon)::text FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING id;
 
 -- name: CreateState :one
 INSERT INTO project_states(project_id,name,state_group,position,aliases,color,icon)
-SELECT p.id,sqlc.arg(name)::text,sqlc.arg(grp)::text,(SELECT coalesce(max(position),0)+1 FROM project_states WHERE project_id=p.id),sqlc.narg(aliases)::text[],sqlc.arg(color)::text,sqlc.arg(icon)::text FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING id;
+SELECT p.id,sqlc.arg(name)::text,sqlc.arg(grp)::text,(SELECT coalesce(max(position),0)+1 FROM project_states WHERE project_id=p.id),sqlc.narg(aliases)::text[],sqlc.arg(color)::text,sqlc.arg(icon)::text FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING id;
 
 -- name: EditState :one
-UPDATE project_states a SET name=sqlc.arg(name)::text,color=coalesce(nullif(sqlc.arg(color)::text,''),a.color),icon=coalesce(nullif(sqlc.arg(icon)::text,''),a.icon),position=sqlc.arg(position)::int,aliases=coalesce(sqlc.narg(aliases)::text[],a.aliases) FROM projects p WHERE p.id=a.project_id AND a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING a.id;
+UPDATE project_states a SET name=sqlc.arg(name)::text,color=coalesce(nullif(sqlc.arg(color)::text,''),a.color),icon=coalesce(nullif(sqlc.arg(icon)::text,''),a.icon),position=sqlc.arg(position)::int,aliases=coalesce(sqlc.narg(aliases)::text[],a.aliases) FROM projects p WHERE p.id=a.project_id AND a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING a.id;
 
 -- name: RemoveState :one
 WITH target AS (
@@ -171,20 +171,20 @@ WITH target AS (
  ))::boolean AS last_backlog
  FROM project_states a JOIN projects p ON p.id=a.project_id
  WHERE a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 ), removed AS (
  DELETE FROM project_states a USING target t WHERE a.id=t.id AND NOT t.in_use AND NOT t.last_backlog RETURNING a.id
 )
 SELECT t.in_use,t.last_backlog,(removed.id IS NOT NULL)::boolean AS removed FROM target t LEFT JOIN removed USING(id);
 
 -- name: EditLabel :one
-UPDATE labels a SET name=sqlc.arg(name)::text,color=coalesce(nullif(sqlc.arg(color)::text,''),a.color),icon=coalesce(nullif(sqlc.arg(icon)::text,''),a.icon),position=sqlc.arg(position)::int FROM projects p WHERE p.id=a.project_id AND a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING a.id;
+UPDATE labels a SET name=sqlc.arg(name)::text,color=coalesce(nullif(sqlc.arg(color)::text,''),a.color),icon=coalesce(nullif(sqlc.arg(icon)::text,''),a.icon),position=sqlc.arg(position)::int FROM projects p WHERE p.id=a.project_id AND a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING a.id;
 
 -- name: RemoveLabel :one
 WITH target AS (
  SELECT a.id,a.default_key FROM labels a JOIN projects p ON p.id=a.project_id
  WHERE a.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 ), removed AS (
  DELETE FROM labels l USING target t WHERE l.id=t.id AND t.default_key IS DISTINCT FROM 'triage'
  RETURNING l.id
@@ -193,16 +193,16 @@ SELECT (removed.id IS NOT NULL)::boolean AS removed FROM target t LEFT JOIN remo
 
 -- name: RestoreLabels :one
 SELECT seed_labels(p.id)::int AS restored FROM projects p WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: ListViews :many
 -- The project's default view, then those shared with the project, then the reader's own.
 -- A view is edited by its owner, and a shared or default one also by the project's managers.
 SELECT v.id,v.slug,v.name,v.icon,v.layout,v.search,v.priority,v.only_mine,v.visibility,v.project_default,v.position,v.updated_at,
  v.display::text AS display,(v.owner_id IS NOT DISTINCT FROM sqlc.arg(actor)::uuid)::boolean AS owned,
- (p.archived_at IS NULL AND (v.owner_id IS NOT DISTINCT FROM sqlc.arg(actor)::uuid OR ((v.project_default OR v.visibility='project') AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))))::boolean AS can_edit,
+ (p.archived_at IS NULL AND (v.owner_id IS NOT DISTINCT FROM sqlc.arg(actor)::uuid OR ((v.project_default OR v.visibility='project') AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false))))::boolean AS can_edit,
  EXISTS(SELECT 1 FROM saved_view_choices c WHERE c.view_id=v.id AND c.person_id=sqlc.arg(actor)::uuid)::boolean AS chosen
-FROM saved_views v JOIN projects p ON p.id=v.project_id WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+FROM saved_views v JOIN projects p ON p.id=v.project_id WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 AND (v.project_default OR v.visibility='project' OR v.owner_id=sqlc.arg(actor)::uuid)
 ORDER BY v.project_default DESC,(v.visibility='project') DESC,v.position,lower(v.name),v.id;
 
@@ -211,7 +211,7 @@ ORDER BY v.project_default DESC,(v.visibility='project') DESC,v.position,lower(v
 INSERT INTO saved_views(project_id,owner_id,name,icon,layout,search,priority,only_mine,visibility,display,position)
 SELECT p.id,sqlc.arg(actor)::uuid,sqlc.arg(name)::text,sqlc.arg(icon)::text,sqlc.arg(layout)::text,sqlc.arg(search)::text,sqlc.arg(priority)::text,sqlc.arg(only_mine)::boolean,sqlc.arg(visibility)::text,sqlc.arg(display)::text::jsonb,
  coalesce((SELECT max(o.position)+1 FROM saved_views o WHERE o.project_id=p.id AND o.owner_id=sqlc.arg(actor)::uuid),0)
-FROM projects p WHERE p.key=sqlc.arg(key)::text AND p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+FROM projects p WHERE p.key=sqlc.arg(key)::text AND p.archived_at IS NULL AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 RETURNING id;
 
 -- name: UpdateView :one
@@ -220,18 +220,18 @@ UPDATE saved_views v SET name=sqlc.arg(name)::text,icon=sqlc.arg(icon)::text,lay
  visibility=CASE WHEN v.project_default THEN 'project' ELSE sqlc.arg(visibility)::text END,
  position=coalesce(sqlc.narg(position)::int,v.position),updated_at=now()
 FROM projects p WHERE p.id=v.project_id AND p.key=sqlc.arg(key)::text AND p.archived_at IS NULL AND v.id=sqlc.arg(id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND (v.owner_id=sqlc.arg(actor)::uuid OR ((v.project_default OR v.visibility='project') AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
+ AND (v.owner_id=sqlc.arg(actor)::uuid OR ((v.project_default OR v.visibility='project') AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)))
 RETURNING v.id;
 
 -- name: DeleteView :one
 DELETE FROM saved_views v USING projects p WHERE p.id=v.project_id AND p.key=sqlc.arg(key)::text AND p.archived_at IS NULL
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AND v.id=sqlc.arg(id)::uuid AND NOT v.project_default
- AND (v.owner_id=sqlc.arg(actor)::uuid OR (v.visibility='project' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) AND v.id=sqlc.arg(id)::uuid AND NOT v.project_default
+ AND (v.owner_id=sqlc.arg(actor)::uuid OR (v.visibility='project' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)))
 RETURNING v.id;
 
 -- name: ChooseView :one
-WITH p AS (SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')),
+WITH p AS (SELECT p.id FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)),
 cleared AS (DELETE FROM saved_view_choices c USING p WHERE c.project_id=p.id AND c.person_id=sqlc.arg(actor)::uuid AND sqlc.narg(id)::uuid IS NULL),
 chosen AS (
  INSERT INTO saved_view_choices(project_id,person_id,view_id)
@@ -245,29 +245,29 @@ SELECT (SELECT count(*) FROM p)::int AS found,(SELECT count(*) FROM chosen)::int
 SELECT f.id,f.name,f.kind,f.hint,f.position,(f.archived_at IS NOT NULL)::boolean AS archived,
  (SELECT count(*) FROM item_field_values v WHERE v.field_id=f.id)::int AS used
 FROM project_fields f JOIN projects p ON p.id=f.project_id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY f.position,f.created_at,f.id;
 
 -- name: ProjectFieldOptions :many
 SELECT o.id,o.field_id,o.name,o.archived FROM project_field_options o JOIN project_fields f ON f.id=o.field_id JOIN projects p ON p.id=f.project_id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY o.field_id,o.position,o.name;
 
 -- name: ProjectFieldValues :many
 SELECT v.item_id,v.field_id,v.value FROM item_field_values v JOIN projects p ON p.id=v.project_id JOIN project_fields f ON f.id=v.field_id AND f.archived_at IS NULL
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: AddProjectField :one
 INSERT INTO project_fields(project_id,name,kind,hint,position)
 SELECT p.id,sqlc.arg(name)::text,sqlc.arg(kind)::text,sqlc.arg(hint)::text,(SELECT coalesce(max(position)+1,0) FROM project_fields WHERE project_id=p.id)
-FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
  AND (SELECT count(*) FROM project_fields f WHERE f.project_id=p.id AND f.archived_at IS NULL)<30 RETURNING id;
 
 -- name: EditProjectField :one
 UPDATE project_fields f SET name=sqlc.arg(name)::text,hint=sqlc.arg(hint)::text,position=sqlc.arg(position)::int,
  archived_at=CASE WHEN sqlc.arg(archived)::boolean THEN coalesce(f.archived_at,now()) END
 FROM projects p WHERE p.id=f.project_id AND p.key=sqlc.arg(key)::text AND f.id=sqlc.arg(id)::uuid
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
  AND (sqlc.arg(archived)::boolean OR f.archived_at IS NULL OR (SELECT count(*) FROM project_fields x WHERE x.project_id=p.id AND x.archived_at IS NULL)<30) RETURNING f.kind;
 
 -- name: SaveFieldOptions :exec
@@ -287,17 +287,17 @@ UPDATE project_field_options o SET archived=true WHERE o.field_id=sqlc.arg(field
 
 -- name: ListModules :many
 SELECT m.id,m.name FROM modules m JOIN projects p ON p.id=m.project_id WHERE p.key=$1
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY m.name;
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) ORDER BY m.name;
 
 -- name: ListCycles :many
 SELECT c.id,c.name,c.starts_on::text AS starts_on,c.ends_on::text AS ends_on FROM cycles c JOIN projects p ON p.id=c.project_id WHERE p.key=$1
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY c.starts_on,c.name;
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) ORDER BY c.starts_on,c.name;
 
 -- name: NewModule :one
-INSERT INTO modules(project_id,name) SELECT p.id,sqlc.arg(name)::text FROM projects p WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING id;
+INSERT INTO modules(project_id,name) SELECT p.id,sqlc.arg(name)::text FROM projects p WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) RETURNING id;
 
 -- name: NewCycle :one
-INSERT INTO cycles(project_id,name,starts_on,ends_on) SELECT p.id,sqlc.arg(name)::text,sqlc.arg(start_date)::text::date,sqlc.arg(end_date)::text::date FROM projects p WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') RETURNING id;
+INSERT INTO cycles(project_id,name,starts_on,ends_on) SELECT p.id,sqlc.arg(name)::text,sqlc.arg(start_date)::text::date,sqlc.arg(end_date)::text::date FROM projects p WHERE p.key=$1 AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) RETURNING id;
 
 -- name: MoveCycleItems :one
 WITH prior AS (
@@ -309,7 +309,7 @@ WITH prior AS (
    AND (sqlc.narg(destination_id)::uuid IS NULL OR EXISTS (
      SELECT 1 FROM cycles c WHERE c.project_id=p.id AND c.id=sqlc.narg(destination_id)::uuid
    ))
-   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
  ORDER BY w.id FOR UPDATE OF w
 ), changed AS (
  UPDATE work_items w SET cycle_id=sqlc.narg(destination_id)::uuid
@@ -328,14 +328,14 @@ UPDATE cycles c
 SET name=sqlc.arg(name)::text,starts_on=sqlc.arg(start_date)::text::date,ends_on=sqlc.arg(end_date)::text::date
 FROM projects p
 WHERE c.project_id=p.id AND c.id=sqlc.arg(cycle_id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 RETURNING c.id;
 
 -- name: UpdateModule :one
 UPDATE modules m SET name=sqlc.arg(name)::text
 FROM projects p
 WHERE p.id=m.project_id AND m.id=sqlc.arg(module_id)::uuid AND p.key=$1
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 RETURNING m.id;
 
 -- name: SetModuleItems :one
@@ -345,7 +345,7 @@ WITH prior AS (
  WHERE p.key=$1 AND m.id=sqlc.arg(module_id)::uuid
    AND w.id=ANY(sqlc.arg(item_ids)::uuid[])
    AND CASE WHEN sqlc.arg(linked)::boolean THEN w.module_id IS NULL OR w.module_id=m.id ELSE w.module_id=m.id END
-   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
+   AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
  ORDER BY w.id FOR UPDATE OF w
 ), changed AS (
  UPDATE work_items w SET module_id=CASE WHEN sqlc.arg(linked)::boolean THEN sqlc.arg(module_id)::uuid END
@@ -363,7 +363,7 @@ SELECT count(*)::int FROM changed;
 WITH target AS (
  SELECT x.id,x.project_id FROM cycles x JOIN projects p ON p.id=x.project_id
  WHERE x.id=sqlc.arg(cycle_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF x
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) FOR UPDATE OF x
 ), released AS (
  UPDATE work_items w SET cycle_id=NULL FROM target t WHERE w.project_id=t.project_id AND w.cycle_id=t.id RETURNING w.id,t.id AS cycle_id
 ), history AS (
@@ -376,7 +376,7 @@ DELETE FROM cycles x USING target t WHERE x.id=t.id AND (SELECT count(*) FROM re
 WITH target AS (
  SELECT x.id,x.project_id FROM modules x JOIN projects p ON p.id=x.project_id
  WHERE x.id=sqlc.arg(module_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') FOR UPDATE OF x
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) FOR UPDATE OF x
 ), released AS (
  UPDATE work_items w SET module_id=NULL FROM target t WHERE w.project_id=t.project_id AND w.module_id=t.id RETURNING w.id,t.id AS module_id
 ), history AS (
@@ -386,11 +386,11 @@ WITH target AS (
 DELETE FROM modules x USING target t WHERE x.id=t.id AND (SELECT count(*) FROM released)>=0 RETURNING x.id;
 
 -- name: BlockedRule :one
-SELECT p.blocked_rule FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+SELECT p.blocked_rule FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: SetBlockedRule :one
 UPDATE projects p SET blocked_rule=sqlc.arg(rule)::text WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage') RETURNING p.id;
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING p.id;
 
 -- name: BoardPeople :many
 -- Project members, anyone who still has work here after leaving, and the bots that can be mentioned here: those that act
@@ -405,50 +405,50 @@ SELECT u.id,u.name,(m.person_id IS NOT NULL AND u.active AND NOT u.machine)::boo
  (u.kind='bot' AND u.active)::boolean AS bot,
  -- The name of their role when it only reads here, so pickers can say so; empty when it may change items (also while
  -- the project is archived, when nobody changes anything).
- (CASE WHEN m.person_id IS NOT NULL AND NOT u.machine AND NOT project_allows(p.id,u.id,'items.write')
+ (CASE WHEN m.person_id IS NOT NULL AND NOT u.machine AND NOT project_can(p.id,u.id,'items.write',true)
   THEN COALESCE(r.name,'') ELSE '' END)::text AS read_only,
  coalesce(b.key,'')::text AS bot_key
 FROM projects p CROSS JOIN people u LEFT JOIN project_members m ON m.project_id=p.id AND m.person_id=u.id
  LEFT JOIN roles r ON r.kind='project' AND r.id=m.role
  LEFT JOIN bots b ON b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(mentionable)::text[])
 WHERE p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
  AND (m.person_id IS NOT NULL AND u.kind<>'bot'
   OR u.id IN (SELECT person_id FROM busy)
   OR u.active AND b.key IS NOT NULL AND (CASE WHEN b.key=ANY(sqlc.arg(delegated)::text[])
-   THEN project_can(p.id,sqlc.arg(actor)::uuid,'comments.write') ELSE m.person_id IS NOT NULL END))
+   THEN project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false) ELSE m.person_id IS NOT NULL END))
 ORDER BY u.name,u.id;
 
 -- name: ListTemplates :many
 SELECT t.id,t.name,t.title,t.priority,t.description,t.label_ids
 FROM item_templates t JOIN projects p ON p.id=t.project_id
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY t.name;
 
 -- name: CreateTemplate :one
 INSERT INTO item_templates(project_id,name,title,priority,description,label_ids)
 SELECT p.id,sqlc.arg(name)::text,sqlc.arg(title)::text,sqlc.arg(priority)::text,sqlc.arg(description)::text,sqlc.arg(label_ids)::uuid[]
-FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+FROM projects p WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING id;
 
 -- name: EditTemplate :one
 UPDATE item_templates t SET name=sqlc.arg(name)::text,title=sqlc.arg(title)::text,priority=sqlc.arg(priority)::text,
  description=sqlc.arg(description)::text,label_ids=sqlc.arg(label_ids)::uuid[]
 FROM projects p WHERE p.id=t.project_id AND t.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING t.id;
 
 -- name: DeleteTemplate :one
 DELETE FROM item_templates t USING projects p WHERE p.id=t.project_id AND t.id=sqlc.arg(id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING t.id;
 
 -- name: BoardRelationItems :many
 -- The items of other readable projects that this project's items are linked to, for the board. It starts from this
 -- project's relations, and allowed decides each project once.
 WITH allowed AS MATERIALIZED (
- SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read,
-  project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AS can_write
+ SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) AS can_read,
+  project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false) AS can_write
  FROM projects p
 ), home AS (
  SELECT p.id FROM projects p JOIN allowed a ON a.id=p.id AND a.can_read WHERE p.key=sqlc.arg(key)::text
@@ -475,7 +475,7 @@ ORDER BY p.key,w.number;
 -- return the other endpoint's UUID, title or project details here. It starts from this project's
 -- relations, and allowed decides each project once.
 WITH allowed AS MATERIALIZED (
- SELECT p.id,p.key,project_can(p.id,sqlc.arg(actor)::uuid,'project.read') AS can_read
+ SELECT p.id,p.key,project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) AS can_read
  FROM projects p
 ), home AS (
  SELECT a.id FROM allowed a JOIN projects p ON p.id=a.id WHERE a.can_read AND p.key=sqlc.arg(key)::text
@@ -495,4 +495,4 @@ ORDER BY e.local_id,remote.key,other.number,e.kind;
 
 -- name: MovedItemKey :one
 SELECT (p.key||'-'||w.number::text)::text FROM work_items w JOIN projects p ON p.id=w.project_id
-WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND p.key<>sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND p.key<>sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);

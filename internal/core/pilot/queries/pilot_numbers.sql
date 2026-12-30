@@ -17,7 +17,7 @@ WHERE created_at>=now()-make_interval(days=>sqlc.arg(days)::integer) AND note<>'
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
  SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,
-  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
+  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)
@@ -47,7 +47,7 @@ LEFT JOIN asked ON asked.day=d.day::date GROUP BY d.day ORDER BY d.day;
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
  SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,r.model_list,coalesce(r.question_kind,'') AS question_kind,
-  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
+  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)
@@ -79,7 +79,7 @@ GROUP BY by.kind,by.name ORDER BY by.kind,coalesce(sum(used.input_tokens+used.ou
 WITH since AS (SELECT ((now() AT TIME ZONE 'UTC')::date-sqlc.arg(days)::integer+1)::timestamp AT TIME ZONE 'UTC' AS t),
 picked AS (
  SELECT r.id,r.person_id,r.surface,r.kind,r.research,r.status,r.created_at,
-  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read') THEN p.key ELSE '' END AS project
+  CASE WHEN project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false) THEN p.key ELSE '' END AS project
  FROM pilot_requests r CROSS JOIN since LEFT JOIN projects p ON p.id=r.project_id
  WHERE r.status<>'running' AND r.created_at>=since.t
   AND (sqlc.arg(kind)::text='' OR r.kind=sqlc.arg(kind)::text)

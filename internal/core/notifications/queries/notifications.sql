@@ -61,7 +61,7 @@ WITH due AS MATERIALIZED (
  JOIN projects p ON p.id=w.project_id
  WHERE n.provider='web' AND n.person_id=sqlc.arg(person_id)::uuid
   AND e.read_at IS NULL AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
-  AND project_can(p.id,n.person_id,'project.read')
+  AND project_can(p.id,n.person_id,'project.read',false)
  ORDER BY n.activity_id LIMIT 100 FOR UPDATE OF n SKIP LOCKED
 ), claimed AS (
  INSERT INTO browser_notification_windows(person_id,next_at)
@@ -169,7 +169,7 @@ FROM work_items w JOIN project_states s ON s.id=w.state_id JOIN projects p ON p.
 JOIN item_assignees a ON a.item_id=w.id JOIN people u ON u.id=a.person_id
 WHERE w.due_date BETWEEN current_date-4 AND current_date+2 AND w.archived_at IS NULL AND p.archived_at IS NULL
  AND s.state_group NOT IN ('completed','cancelled') AND (w.snoozed_until IS NULL OR w.snoozed_until<=now())
- AND u.active AND u.kind='person' AND NOT u.machine AND project_can(w.project_id,a.person_id,'project.read')
+ AND u.active AND u.kind='person' AND NOT u.machine AND project_can(w.project_id,a.person_id,'project.read',false)
 ORDER BY w.id,a.person_id;
 
 -- name: AddReminder :execrows
@@ -282,7 +282,7 @@ SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title
  CASE WHEN h.field='priority' THEN h.new_value ELSE '' END::text AS next_priority,
  CASE WHEN h.field IN ('comment','comment edited') THEN left(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),''),3000) ELSE '' END::text AS comment,
  (e.reaction IS NULL AND person.id=ANY(h.mentions))::boolean AS mentioned,
- project_can(p.id,person.id,'items.write') AS can_edit
+ project_can(p.id,person.id,'items.write',false) AS can_edit
 FROM people person
 JOIN members wm ON wm.person_id=person.id
 JOIN item_activities h ON h.id=ANY(sqlc.arg(activity_ids)::bigint[]) JOIN people u ON u.id=h.actor_id
@@ -296,7 +296,7 @@ LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id 
 WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
  AND (sqlc.arg(provider)::text='' OR e.recipient_id IS NOT NULL AND e.read_at IS NULL AND EXISTS(SELECT 1 FROM notification_deliveries n
   WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=person.id AND n.activity_id=h.id))
- AND project_can(p.id,person.id,'project.read')
+ AND project_can(p.id,person.id,'project.read',false)
 ORDER BY h.created_at,h.id;
 
 -- name: ChannelFor :one

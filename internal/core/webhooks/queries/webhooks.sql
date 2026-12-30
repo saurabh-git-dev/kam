@@ -3,7 +3,7 @@
 SELECT h.id,h.name,h.url,h.events,h.texts,h.enabled,h.all_projects,h.stopped,h.failing_since,h.created_at,
  (h.owner_id=sqlc.arg(actor)::uuid)::boolean AS mine,p.name AS owner_name,(p.active AND p.deleted_at IS NULL)::boolean AS owner_active,
  ARRAY(SELECT x.key FROM webhook_projects w JOIN projects x ON x.id=w.project_id WHERE w.webhook_id=h.id AND h.owner_id=sqlc.arg(actor)::uuid
-  AND project_can(x.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY x.key)::text[] AS project_keys
+  AND project_can(x.id,sqlc.arg(actor)::uuid,'project.read',false) ORDER BY x.key)::text[] AS project_keys
 FROM webhooks h JOIN people p ON p.id=h.owner_id ORDER BY lower(h.name),h.id;
 
 -- name: AddWebhook :exec
@@ -24,7 +24,7 @@ DELETE FROM webhook_projects WHERE webhook_id=sqlc.arg(id)::uuid;
 -- name: AddWebhookProjects :execrows
 INSERT INTO webhook_projects(webhook_id,project_id)
 SELECT h.id,p.id FROM webhooks h JOIN projects p ON p.key=ANY(sqlc.arg(keys)::text[])
-WHERE h.id=sqlc.arg(id)::uuid AND project_can(p.id,h.owner_id,'project.read');
+WHERE h.id=sqlc.arg(id)::uuid AND project_can(p.id,h.owner_id,'project.read',false);
 
 -- name: SetWebhookSecret :one
 UPDATE webhooks SET sealed_secret=sqlc.arg(sealed_secret)::bytea WHERE id=sqlc.arg(id)::uuid AND owner_id=sqlc.arg(owner)::uuid RETURNING name;
@@ -40,7 +40,7 @@ DELETE FROM webhooks WHERE id=sqlc.arg(id)::uuid RETURNING name;
 -- name: WebhookDeliveries :many
 SELECT d.id,d.event,d.created_at,d.due_at,d.attempts,d.status,d.problem,d.sent_at,coalesce(p.key||'-'||w.number,'')::text AS item
 FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id
-WHERE h.id=sqlc.arg(id)::uuid AND h.owner_id=sqlc.arg(owner)::uuid AND (p.id IS NULL OR project_can(p.id,h.owner_id,'project.read'))
+WHERE h.id=sqlc.arg(id)::uuid AND h.owner_id=sqlc.arg(owner)::uuid AND (p.id IS NULL OR project_can(p.id,h.owner_id,'project.read',false))
  AND (sqlc.narg(created_before)::timestamptz IS NULL OR d.created_at<sqlc.narg(created_before)::timestamptz
   OR d.created_at=sqlc.narg(created_before)::timestamptz AND d.id>sqlc.narg(after_id)::uuid)
 ORDER BY d.created_at DESC,d.id LIMIT 20;

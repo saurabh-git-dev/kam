@@ -20,7 +20,7 @@ CROSS JOIN instance_settings s WHERE l.token_hash=sqlc.arg(token_hash)::bytea AN
 SELECT w.id,p.key AS project_key,p.name AS project_name,w.number,w.title,s.name AS state,w.priority,w.due_date::date AS due_date
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id JOIN item_assignees a ON a.item_id=w.id AND a.person_id=sqlc.arg(actor)::uuid
 WHERE w.due_date IS NOT NULL AND w.archived_at IS NULL AND p.archived_at IS NULL AND s.state_group NOT IN ('completed','cancelled')
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY w.due_date,p.key,w.number LIMIT 1000;
 
 -- name: CalendarCycles :many
@@ -28,5 +28,5 @@ ORDER BY w.due_date,p.key,w.number LIMIT 1000;
 SELECT c.id,p.key AS project_key,p.name AS project_name,c.name,c.starts_on,c.ends_on
 FROM cycles c JOIN projects p ON p.id=c.project_id JOIN project_members m ON m.project_id=p.id AND m.person_id=sqlc.arg(actor)::uuid
 WHERE p.archived_at IS NULL AND c.ends_on>=(now()-interval '31 days')::date
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY c.starts_on,p.key,c.name LIMIT 500;

@@ -27,20 +27,20 @@ RETURNING id;
 
 -- name: MayComment :one
 SELECT EXISTS(SELECT 1 FROM work_items w JOIN projects p ON p.id=w.project_id
- WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
+ WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false)
   AND (sqlc.narg(reply_to)::bigint IS NULL OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=sqlc.narg(reply_to)::bigint AND c.item_id=w.id AND c.deleted_at IS NULL)))::boolean;
 
 -- name: OwnComment :one
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND c.author_id=sqlc.arg(actor)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean;
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false))::boolean;
 
 -- name: MayDeleteComment :one
 -- People delete their own comments. Whoever manages the project can delete anyone's.
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
-   OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))::boolean;
+  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false))
+   OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)))::boolean;
 
 -- name: EditComment :execrows
 -- The caller has checked who may edit, and saves the next version, whose row in the log tells whom the text newly
@@ -91,8 +91,8 @@ SELECT count(*) FROM marked;
 WITH was AS (
  SELECT c.id,c.deleted_at FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
-   OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
+  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false))
+   OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false))
 ), restored AS (
  UPDATE item_comments c SET deleted_at=NULL,deleted_by=NULL FROM was WHERE c.id=was.id
  RETURNING c.id,c.item_id,c.author_id,c.mentions,c.on_behalf_of,c.created_at
@@ -116,12 +116,12 @@ UPDATE item_comments SET reply_to=NULL,answers=NULL WHERE reply_to=sqlc.arg(id):
 -- Whoever manages the project deletes a deleted comment for good, with its versions.
 DELETE FROM item_comments c USING work_items w JOIN projects p ON p.id=w.project_id
 WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=c.item_id AND w.id=sqlc.arg(item_id)::uuid
- AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
+ AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: LiveComments :many
 SELECT c.id FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
 WHERE c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY c.id;
 
 -- name: LinkCommentFiles :execrows
@@ -142,7 +142,7 @@ SELECT count(*) FROM item_attachments WHERE comment_id=sqlc.arg(comment_id)::big
 -- name: CommentThread :one
 -- The thread that a comment of this item is in, by the ID of its first comment. Deleted comments count too.
 SELECT coalesce(c.reply_to,c.id)::bigint FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
-WHERE c.id=sqlc.arg(id)::bigint AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE c.id=sqlc.arg(id)::bigint AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: ThreadComments :many
 -- The comments of the threads `roots`, deleted ones too, oldest first, with what the caller may do to each. A deleted
@@ -151,15 +151,15 @@ SELECT c.id,c.reply_to,c.answers,c.author_id AS author_id,au.name AS author,(c.a
  c.via,c.on_behalf_of AS on_behalf_of_id,coalesce(ob.name,'')::text AS on_behalf_of,c.created_at,c.edited_at,
  c.deleted_at,c.deleted_by AS deleted_by_id,coalesce(db.name,'')::text AS deleted_by,
  greatest((SELECT count(*) FROM item_text_versions v WHERE v.comment_id=c.id),1)::int AS versions,
- (c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean AS own,
- project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS manage
+ (c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write',false))::boolean AS own,
+ project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)::boolean AS manage
 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id JOIN people au ON au.id=c.author_id
 LEFT JOIN people ob ON ob.id=c.on_behalf_of LEFT JOIN people db ON db.id=c.deleted_by
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY c.id;
 
 -- name: MayDeleteOwnComment :one
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author_id=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
-  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;
+  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false))::boolean;

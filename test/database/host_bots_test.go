@@ -83,7 +83,7 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 
 	// It may change items only in a project that added it, and only while it is on.
 	project := text("SELECT id FROM projects ORDER BY key LIMIT 1")
-	may := func() string { return text("SELECT project_can($1,$2,'items.write')", project, second) }
+	may := func() string { return text("SELECT project_can($1,$2,'items.write',false)", project, second) }
 	if may() != "false" {
 		t.Fatal("a bot may change items in a project that did not add it")
 	}
@@ -91,6 +91,16 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 	if may() != "true" {
 		t.Fatal("the Bot role does not let a bot change items")
 	}
+	// In an archived project only what asks for archived projects too lets a bot or a person change something.
+	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member') ON CONFLICT (project_id,person_id) DO UPDATE SET role='member'", project, people["owner"])
+	exec("UPDATE projects SET archived_at=now() WHERE id=$1", project)
+	for _, who := range []string{second, people["owner"].String()} {
+		got := text("SELECT project_can($1,$2,'items.write',false)||' '||project_can($1,$2,'items.write',true)||' '||project_can($1,$2,'project.read',false)", project, who)
+		if got != "false true true" {
+			t.Fatalf("in an archived project, %s may: %s", who, got)
+		}
+	}
+	exec("UPDATE projects SET archived_at=NULL WHERE id=$1", project)
 	id := text("SELECT id FROM bots WHERE person_id=$1", second)
 	if res := send("POST", "/api/settings/bots/"+id, `{"enabled":false}`); res.Code != 204 {
 		t.Fatalf("turn a bot off: %d %s", res.Code, res.Body)

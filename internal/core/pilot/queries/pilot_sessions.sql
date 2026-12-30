@@ -7,7 +7,7 @@ JOIN LATERAL (SELECT o.summary,o.source_hash,o.created_at FROM pilot_messages o
  WHERE o.session_id=c.id AND o.role='assistant' AND o.summary IS NOT NULL ORDER BY o.id DESC LIMIT 1) m ON true
 WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface='summary' AND p.key=sqlc.arg(key)::text
  AND (c.item_id=sqlc.narg(item_id)::uuid OR sqlc.narg(item_id)::uuid IS NULL AND c.item_id IS NULL AND cardinality(c.scope)=1)
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY m.created_at DESC,c.id LIMIT 1;
 
 -- name: OpenedSession :exec
@@ -22,9 +22,9 @@ SELECT m.person_id,sqlc.narg(scope)::uuid[],sqlc.narg(item_id)::uuid,sqlc.arg(re
  sqlc.arg(research)::boolean,CASE WHEN sqlc.arg(archived)::boolean THEN now() END,sqlc.arg(place_key)::text,sqlc.narg(place)::jsonb,sqlc.narg(parent_id)::uuid FROM members m
 WHERE m.person_id=sqlc.arg(actor)::uuid
  AND NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
-  WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read'))
+  WHERE p.id IS NULL OR NOT project_can(p.id,m.person_id,'project.read',false))
  AND (sqlc.narg(item_id)::uuid IS NULL OR EXISTS(SELECT 1 FROM work_items w JOIN projects p ON p.id=w.project_id
-  WHERE w.id=sqlc.narg(item_id)::uuid AND project_can(p.id,m.person_id,'project.read')))
+  WHERE w.id=sqlc.narg(item_id)::uuid AND project_can(p.id,m.person_id,'project.read',false)))
  AND (sqlc.narg(page_id)::uuid IS NULL OR can(m.person_id,'wiki.read') AND EXISTS(SELECT 1 FROM wiki_pages w
   WHERE w.id=sqlc.narg(page_id)::uuid AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=m.person_id)))
 RETURNING id;
@@ -38,7 +38,7 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AN
  AND (NOT sqlc.arg(ongoing)::boolean OR c.used_at>now()-make_interval(hours => coalesce((SELECT a.session_gap_hours FROM pilot_settings a),12)))
  -- A locked session is left behind: the place starts a new one.
  AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
-  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
+  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read',false) FROM projects p WHERE p.id=r.project_id),false))
 ORDER BY c.used_at DESC,c.id LIMIT 1;
 
 -- name: Sessions :many
@@ -99,14 +99,14 @@ FROM pilot_sessions c LEFT JOIN pilot_sessions up ON up.id=c.parent_id WHERE c.p
 -- It is locked when the person can no longer read a project whose content is in it.
 SELECT c.id,c.title,c.scope,c.read_only,c.used_at,c.surface,c.research,c.parent_id,coalesce((SELECT up.title FROM pilot_sessions up WHERE up.id=c.parent_id),'')::text AS parent_title,c.model_id,c.effort,c.context_tokens,c.context_estimated,(c.archived_at IS NOT NULL)::boolean AS archived,coalesce(c.working_until>now(),false)::boolean AS working,coalesce(item.key,'')::text AS item,page.id AS page_id,coalesce(page.title,'')::text AS page_title,
  c.web,EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
-  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
+  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read',false) FROM projects p WHERE p.id=r.project_id),false))::boolean AS locked,
  -- A sub session of the chat still answers, or is about to: its result comes into the chat when it ends.
  EXISTS(SELECT 1 FROM pilot_sessions s WHERE s.parent_id=c.id
   AND (s.working_until>now() OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting')))::boolean AS sub_working,
  ARRAY(SELECT p.key FROM pilot_session_projects r JOIN projects p ON p.id=r.project_id WHERE r.session_id=c.id ORDER BY p.key)::text[] AS read_projects
 FROM pilot_sessions c JOIN members m ON m.person_id=c.person_id
 LEFT JOIN LATERAL (SELECT p.key || '-' || w.number AS key FROM work_items w JOIN projects p ON p.id=w.project_id
- WHERE w.id=c.item_id AND project_can(p.id,c.person_id,'project.read')) item ON true
+ WHERE w.id=c.item_id AND project_can(p.id,c.person_id,'project.read',false)) item ON true
 LEFT JOIN wiki_pages page ON page.id=c.page_id AND page.deleted_at IS NULL AND (page.private_to IS NULL OR page.private_to=c.person_id) AND can(c.person_id,'wiki.read')
 WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
 
@@ -116,7 +116,7 @@ UPDATE pilot_sessions c SET title=coalesce(sqlc.narg(title)::text,c.title),read_
  scope=CASE WHEN sqlc.arg(set_scope)::boolean THEN sqlc.narg(scope)::uuid[] ELSE c.scope END
 WHERE c.id=sqlc.arg(id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
  AND (NOT sqlc.arg(set_scope)::boolean OR NOT EXISTS(SELECT 1 FROM unnest(sqlc.narg(scope)::uuid[]) x(id) LEFT JOIN projects p ON p.id=x.id
-  WHERE p.id IS NULL OR NOT project_can(p.id,c.person_id,'project.read')));
+  WHERE p.id IS NULL OR NOT project_can(p.id,c.person_id,'project.read',false)));
 
 -- name: DeleteSession :execrows
 DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(actor)::uuid;
@@ -209,12 +209,12 @@ asked AS (SELECT r.id,r.created_at,r.session_id,r.ended_at,
  WHERE c.person_id=sqlc.arg(actor)::uuid AND c.surface=sqlc.arg(surface)::text AND c.id<>sqlc.arg(current)::uuid AND c.parent_id IS NULL
   AND r.status='done' AND r.created_at>now()-make_interval(hours => sqlc.arg(hours)::integer)
   AND NOT EXISTS(SELECT 1 FROM pilot_session_projects s WHERE s.session_id=c.id
-   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=s.project_id),false)))
+   AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read',false) FROM projects p WHERE p.id=s.project_id),false)))
 SELECT a.id,a.created_at,
  coalesce((SELECT string_agg(m.text,E'\n' ORDER BY m.id) FROM pilot_messages m WHERE m.request_id=a.id AND m.role='user' AND m.state='' AND m.text<>''),'')::text AS asked,
  coalesce((SELECT m.text FROM pilot_messages m WHERE m.request_id=a.id AND m.role='assistant' AND m.text<>'' ORDER BY m.id DESC LIMIT 1),'')::text AS said,
  coalesce((SELECT array_agg(DISTINCT p.key || '-' || w.number) FROM pilot_actions x JOIN work_items w ON w.id=x.item_id JOIN projects p ON p.id=w.project_id
-  WHERE x.request_id=a.id AND x.status='applied' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')),'{}')::text[] AS changed,
+  WHERE x.request_id=a.id AND x.status='applied' AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)),'{}')::text[] AS changed,
  EXISTS(SELECT 1 FROM pilot_messages m WHERE m.request_id=a.id AND m.role IN ('user','assistant') AND m.text<>'' AND m.audience='private')::boolean AS private,
  coalesce((SELECT array_agg(s.id::text||' · '||(CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
   WHEN (SELECT e.ending FROM pilot_messages e WHERE e.session_id=s.id AND e.role='assistant' ORDER BY e.id DESC LIMIT 1)='empty' THEN 'ended empty'
@@ -233,7 +233,7 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND c.id<>sqlc.arg(current)::uuid AND m.
  AND (sqlc.narg(surfaces)::text[] IS NULL OR c.surface=ANY(sqlc.narg(surfaces)::text[]))
  AND to_tsvector('english',m.text) @@ replace(plainto_tsquery('english',sqlc.arg(query)::text)::text,'&','|')::tsquery
  AND NOT EXISTS(SELECT 1 FROM pilot_session_projects r WHERE r.session_id=c.id
-  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read') FROM projects p WHERE p.id=r.project_id),false))
+  AND NOT coalesce((SELECT project_can(p.id,c.person_id,'project.read',false) FROM projects p WHERE p.id=r.project_id),false))
 ORDER BY (SELECT count(*) FROM unnest(tsvector_to_array(to_tsvector('english',sqlc.arg(query)::text))) AS w(word)
   WHERE to_tsvector('english',m.text) @@ quote_literal(w.word)::tsquery) DESC,
  coalesce((SELECT min(n.i) FROM unnest(sqlc.arg(near)::text[]) WITH ORDINALITY AS n(key,i)

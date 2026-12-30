@@ -56,7 +56,7 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	s.exec("UPDATE members SET role='root' WHERE person_id=$1", s.owner)
 	s.call("owner", "POST", project+"/items", "{}", 409)
 	for _, wanted := range []string{"items.write", "comments.write", "project.manage", "members.manage"} {
-		if s.number("SELECT count(*) FROM projects p,people x WHERE p.key='OLD' AND project_can(p.id,x.id,$1)", wanted) != 0 {
+		if s.number("SELECT count(*) FROM projects p,people x WHERE p.key='OLD' AND project_can(p.id,x.id,$1,false)", wanted) != 0 {
 			t.Fatal("someone can still change an archived project:", wanted)
 		}
 	}

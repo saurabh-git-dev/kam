@@ -74,7 +74,7 @@ JOIN item_comments x ON x.item_id=reply.item_id AND (x.id=reply.reply_to OR x.re
 JOIN people who ON who.id=x.author_id AND who.active AND who.kind='person' AND NOT who.machine
 JOIN work_items w ON w.id=x.item_id
 WHERE reply.id=sqlc.arg(comment_id)::bigint AND x.deleted_at IS NULL AND x.author_id<>sqlc.arg(actor)::uuid
- AND project_can(w.project_id,x.author_id,'project.read');
+ AND project_can(w.project_id,x.author_id,'project.read',false);
 
 -- name: PersonTies :one
 -- Whether the change is a comment in a thread where the person wrote, and the time zone and channel accounts the rules read.

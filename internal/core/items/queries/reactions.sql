@@ -2,7 +2,7 @@
 SELECT r.comment_id,r.emoji,r.person_id,u.name,(r.person_id=sqlc.arg(actor)::uuid)::boolean AS mine
 FROM comment_reactions r JOIN item_comments a ON a.id=r.comment_id AND a.deleted_at IS NULL JOIN work_items w ON w.id=a.item_id
 JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=r.person_id
-WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
  AND (sqlc.narg(comment_id)::bigint IS NULL OR r.comment_id=sqlc.narg(comment_id)::bigint)
 ORDER BY r.comment_id,r.created_at,r.emoji,u.name LIMIT 2000;
 
@@ -13,7 +13,7 @@ JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(comment_id)::bigint AND a.deleted_at IS NULL
  AND (sqlc.narg(key)::text IS NULL OR p.key=sqlc.narg(key)::text)
  AND (sqlc.narg(item_id)::uuid IS NULL OR w.id=sqlc.narg(item_id)::uuid)
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 FOR SHARE OF a;
 
 -- name: AddReaction :execrows
@@ -39,7 +39,7 @@ WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient_id=a.actor_id AND e.acti
 -- The author to tell of a reaction, unless they reacted themselves, are not a person, or may no longer read the item.
 SELECT a.actor_id FROM item_activities a JOIN work_items w ON w.id=a.item_id
 JOIN people u ON u.id=a.actor_id AND u.active AND u.kind='person' AND NOT u.machine
-WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor_id<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor_id,'project.read');
+WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor_id<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor_id,'project.read',false);
 
 -- name: DeleteReactionEntry :execrows
 -- A note not read yet goes when the reaction it tells of is taken back.

@@ -2,7 +2,7 @@
 -- picked takes the newest 100 entries the caller may still see before anything else is looked up, so a long inbox
 -- stays quick; allowed decides each project once.
 WITH allowed AS MATERIALIZED (
- SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ), picked AS MATERIALIZED (
  SELECT e.activity_id,e.recipient_id,e.read_at,e.first_activity_id,e.reaction,e.reacted_by,e.reacted_at FROM inbox_entries e
  WHERE e.recipient_id=sqlc.arg(actor)::uuid
@@ -51,7 +51,7 @@ WITH cleared AS (
  AND x.id BETWEEN coalesce(e.first_activity_id,e.activity_id) AND e.activity_id AND x.actor_id<>sqlc.arg(actor)::uuid
  JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[])
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ), marked AS (
  INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,held.id FROM held WHERE sqlc.arg(seen)::boolean
  ON CONFLICT DO NOTHING
@@ -59,13 +59,13 @@ WITH cleared AS (
  DELETE FROM seen_changes s USING held WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=held.id AND NOT sqlc.arg(seen)::boolean
 )
 UPDATE inbox_entries e SET read_at=CASE WHEN sqlc.arg(seen)::boolean THEN coalesce(e.read_at,now()) ELSE NULL END FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-WHERE a.id=e.activity_id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read');
+WHERE a.id=e.activity_id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.activity_id=ANY(sqlc.arg(ids)::bigint[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: ReadAllInbox :execrows
 -- Every unread entry the caller's inbox shows counts as read, as ReadInbox does for the ones it is given, older
 -- pages too. Entries about projects the caller can't read any more stay as they are.
 WITH allowed AS MATERIALIZED (
- SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+ SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ), picked AS MATERIALIZED (
  SELECT e.activity_id,coalesce(e.first_activity_id,e.activity_id) AS first_id,a.item_id FROM inbox_entries e
  JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id
@@ -85,7 +85,7 @@ SELECT p.key AS project_key,p.name AS project_name,w.id,w.number,w.title,s.name 
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id
 WHERE w.archived_at IS NULL AND p.archived_at IS NULL
  AND (EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=sqlc.arg(actor)::uuid))
-AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
+AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY (s.state_group IN ('completed','cancelled')),w.due_date NULLS LAST,p.key,w.number;
 
 -- name: ReminderEntries :many

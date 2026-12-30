@@ -3,7 +3,7 @@
 
 -- name: ImportProject :one
 SELECT p.id,p.name FROM projects p
-WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: SettleStaleImports :exec
 -- A run whose process stopped answering ends here, so that a new one may start.
@@ -13,7 +13,7 @@ WHERE project_id=sqlc.arg(project_id)::uuid AND phase IN ('fetching','mapping','
 -- name: StartImport :one
 INSERT INTO item_imports(project_id,started_by,source,label,inputs)
 SELECT p.id,sqlc.arg(actor)::uuid,sqlc.arg(source)::text,sqlc.arg(label)::text,sqlc.arg(inputs)::jsonb FROM projects p
-WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE p.id=sqlc.arg(project_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING id;
 
 -- name: ImportRuns :many
@@ -24,7 +24,7 @@ SELECT i.id,i.source,i.label,
   THEN 'kam restarted during the import. Start it again; items brought over already are updated, not doubled.' ELSE i.error END::text AS error,
  i.stop_asked,i.started_at,i.finished_at,coalesce(nullif(u.name,''),u.email)::text AS started_by,i.inputs
 FROM item_imports i JOIN projects p ON p.id=i.project_id JOIN people u ON u.id=i.started_by
-WHERE p.key=sqlc.arg(key)::text AND project_allows(p.id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true)
 ORDER BY i.started_at DESC LIMIT 5;
 
 -- name: ImportAlive :one
@@ -45,16 +45,16 @@ WHERE id=sqlc.arg(id)::uuid;
 -- name: ConfirmImport :execrows
 UPDATE item_imports i SET mapping=sqlc.arg(mapping)::jsonb,phase='importing'
 FROM projects p
-WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.alive_at>=now()-interval '2 minutes' AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.alive_at>=now()-interval '2 minutes' AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
  AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(sqlc.arg(mapping)::jsonb) m WHERE NOT EXISTS(SELECT 1 FROM project_states s WHERE s.project_id=p.id AND s.id::text=m.value));
 
 -- name: StopImport :execrows
 UPDATE item_imports i SET stop_asked=true FROM projects p
-WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase IN ('fetching','mapping','importing') AND p.key=sqlc.arg(key)::text AND project_allows(p.id,sqlc.arg(actor)::uuid,'project.manage');
+WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase IN ('fetching','mapping','importing') AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true);
 
 -- name: ImportStates :many
 SELECT s.id,s.name,s.state_group,s.aliases FROM project_states s
-WHERE s.project_id=sqlc.arg(project_id)::uuid AND project_can(s.project_id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE s.project_id=sqlc.arg(project_id)::uuid AND project_can(s.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
 ORDER BY s.position,s.name;
 
 -- name: ImportPeople :many
@@ -63,13 +63,13 @@ ORDER BY s.position,s.name;
 SELECT u.id,u.email,u.name,coalesce(g.login,'')::text AS login FROM people u
 JOIN projects p ON p.id=sqlc.arg(project_id)::uuid
 LEFT JOIN code_host_logins g ON g.person_id=u.id AND g.site=sqlc.arg(accounts)::text
-WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'project.read')
- AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
+WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'project.read',false)
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: ImportedItems :many
 SELECT i.source_key,i.item_id FROM imported_items i
 WHERE i.project_id=sqlc.arg(project_id)::uuid AND i.source=sqlc.arg(source)::text AND i.site=sqlc.arg(site)::text
- AND project_can(i.project_id,sqlc.arg(actor)::uuid,'project.manage');
+ AND project_can(i.project_id,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: MarkImportSource :exec
 -- History written in this transaction says it came from an import, and so tells nobody.
@@ -81,7 +81,7 @@ WITH found AS (
 ), made AS (
  INSERT INTO labels(project_id,name,color,icon)
  SELECT sqlc.arg(project_id)::uuid,sqlc.arg(name)::text,sqlc.arg(color)::text,'tag'
- WHERE NOT EXISTS(SELECT 1 FROM found) AND project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage')
+ WHERE NOT EXISTS(SELECT 1 FROM found) AND project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage',false)
  RETURNING id
 ) SELECT id FROM found UNION ALL SELECT id FROM made;
 
@@ -91,24 +91,24 @@ WITH found AS (
 ), made AS (
  INSERT INTO modules(project_id,name)
  SELECT sqlc.arg(project_id)::uuid,sqlc.arg(name)::text
- WHERE NOT EXISTS(SELECT 1 FROM found) AND project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage')
+ WHERE NOT EXISTS(SELECT 1 FROM found) AND project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage',false)
  RETURNING id
 ) SELECT id FROM found UNION ALL SELECT id FROM made;
 
 -- name: FindImportCycle :one
 SELECT c.id FROM cycles c WHERE c.project_id=sqlc.arg(project_id)::uuid AND lower(c.name)=lower(sqlc.arg(name)::text)
- AND project_can(c.project_id,sqlc.arg(actor)::uuid,'project.manage') LIMIT 1;
+ AND project_can(c.project_id,sqlc.arg(actor)::uuid,'project.manage',false) LIMIT 1;
 
 -- name: CreateImportCycle :one
 INSERT INTO cycles(project_id,name,starts_on,ends_on)
 SELECT sqlc.arg(project_id)::uuid,sqlc.arg(name)::text,sqlc.arg(starts_on)::date,sqlc.arg(ends_on)::date
-WHERE project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage')
+WHERE project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING id;
 
 -- name: CreateImportedItem :one
 WITH target AS (
  SELECT p.id AS project_id,s.id AS state_id,s.state_group FROM projects p JOIN project_states s ON s.project_id=p.id
- WHERE p.id=sqlc.arg(project_id)::uuid AND s.id=sqlc.arg(state_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')
+ WHERE p.id=sqlc.arg(project_id)::uuid AND s.id=sqlc.arg(state_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 ), counter AS (
  INSERT INTO project_counters SELECT project_id,1 FROM target ON CONFLICT(project_id) DO UPDATE SET last_number=project_counters.last_number+1 RETURNING *
 ), added AS (
@@ -130,7 +130,7 @@ SELECT id FROM added;
 WITH target AS (
  SELECT w.id,w.state_id AS old_state,s.id AS new_state,s.state_group FROM work_items w JOIN project_states s ON s.project_id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND w.project_id=sqlc.arg(project_id)::uuid AND s.id=sqlc.arg(state_id)::uuid
-  AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
+  AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
  FOR UPDATE OF w
 ), changed AS (
  UPDATE work_items w SET title=sqlc.arg(title)::text,description=sqlc.arg(description)::text,state_id=t.new_state,priority=sqlc.arg(priority)::text,
@@ -152,26 +152,26 @@ SELECT id FROM changed;
 -- name: AddImportedLabels :exec
 INSERT INTO item_labels(project_id,item_id,label_id)
 SELECT w.project_id,w.id,l.id FROM work_items w JOIN labels l ON l.project_id=w.project_id
-WHERE w.id=sqlc.arg(item_id)::uuid AND l.id=ANY(sqlc.arg(label_ids)::uuid[]) AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE w.id=sqlc.arg(item_id)::uuid AND l.id=ANY(sqlc.arg(label_ids)::uuid[]) AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
 ON CONFLICT DO NOTHING;
 
 -- name: AddImportedAssignees :exec
 INSERT INTO item_assignees(item_id,person_id)
 SELECT w.id,u FROM work_items w, unnest(sqlc.arg(people)::uuid[]) u
-WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage') AND project_can(w.project_id,u,'project.read')
+WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage',false) AND project_can(w.project_id,u,'project.read',false)
 ON CONFLICT DO NOTHING;
 
 -- name: AddImportedLink :exec
 INSERT INTO item_links(item_id,title,url,added_by)
 SELECT w.id,sqlc.arg(title)::text,sqlc.arg(url)::text,sqlc.arg(actor)::uuid FROM work_items w
-WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
 ON CONFLICT DO NOTHING;
 
 -- name: SetImportedParent :execrows
 -- The parent is set only when the item has none, so a parent chosen in kam stays.
 INSERT INTO item_relations(project_id,source_id,target_id,kind)
 SELECT c.project_id,c.id,p.id,'parent' FROM work_items c JOIN work_items p ON p.project_id=c.project_id
-WHERE c.id=sqlc.arg(child)::uuid AND p.id=sqlc.arg(parent)::uuid AND project_can(c.project_id,sqlc.arg(actor)::uuid,'project.manage')
+WHERE c.id=sqlc.arg(child)::uuid AND p.id=sqlc.arg(parent)::uuid AND project_can(c.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
  AND NOT EXISTS(SELECT 1 FROM item_relations r WHERE r.source_id=c.id AND r.kind='parent')
 ON CONFLICT DO NOTHING;
 
@@ -181,7 +181,7 @@ SELECT c.source_id,c.comment_id,x.body FROM imported_comments c JOIN item_commen
 WHERE c.item_id=sqlc.arg(item_id)::uuid;
 
 -- name: MayImportComments :one
-SELECT EXISTS(SELECT 1 FROM work_items w WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage'))::boolean;
+SELECT EXISTS(SELECT 1 FROM work_items w WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'project.manage',false))::boolean;
 
 -- name: RememberImportedComment :exec
 INSERT INTO imported_comments(item_id,source_id,comment_id) VALUES (sqlc.arg(item_id)::uuid,sqlc.arg(source_id)::text,sqlc.arg(comment_id)::bigint);

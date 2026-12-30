@@ -478,8 +478,23 @@ func TestOAuth(t *testing.T) {
 		if text("SELECT role_kind||' '||role FROM members WHERE person_id=$1", machine) != "machine "+machine {
 			t.Fatal("a machine account should have its own machine role")
 		}
-		if text("SELECT project_can(id,$1,'items.write')::text FROM projects WHERE key='MAC'", machine) != "true" {
+		if text("SELECT project_can(id,$1,'items.write',false)::text FROM projects WHERE key='MAC'", machine) != "true" {
 			t.Fatal("a machine role counts in every project")
+		}
+		// A machine role's project.manage counts in a project the machine is not in, also where an archived project is
+		// still open to it. Archiving, deleting and members stay closed to every key, whatever its role.
+		manager := owner.call(201, "POST", instance+"/machines", object{"name": "Import bot", "permissions": []string{"project.manage"}})
+		managerKey := field(t, manager, "key")
+		if res := send("GET", projects+"/MAC", managerKey, ""); res.Code != 200 || !strings.Contains(res.Body.String(), `"canArchive":true`) {
+			t.Fatal(res.Code, res.Body)
+		}
+		if res := send("GET", projects+"/MAC/imports", managerKey, ""); res.Code != 200 {
+			t.Fatal(res.Code, res.Body)
+		}
+		for _, closed := range []string{"/archived", "/delete", "/members", "/members/remove"} {
+			if res := send("POST", projects+"/MAC"+closed, managerKey, `{}`); res.Code != 403 || !strings.Contains(res.Body.String(), "Apps cannot use this part") {
+				t.Fatal(closed, res.Code, res.Body)
+			}
 		}
 		if strings.Contains(owner.call(200, "GET", instance+"/roles", nil), machine) {
 			t.Fatal("a machine role is among the roles")
