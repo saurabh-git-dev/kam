@@ -30,8 +30,21 @@ func Rebase(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 // the newer ones after.
 var fold = map[string]int{"core": 21, "github": 2, "slack": 2}
 
+// Fold lists the fold's migrations in the order they run: what a database is moved onto.
+func Fold() ([]File, error) {
+	all, err := owners()
+	if err != nil {
+		return nil, err
+	}
+	return foldFiles(all), nil
+}
+
+func foldFiles(all []Owner) []File {
+	return slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
+}
+
 func rebase(ctx context.Context, db *pgxpool.Pool, all []Owner) (bool, error) {
-	files := slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
+	files := foldFiles(all)
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return false, err
