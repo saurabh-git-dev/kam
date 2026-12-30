@@ -36,10 +36,11 @@ const (
 // while, to people who linked their Slack account and want its messages.
 var Channel = notification.Channel{Name: "Slack", Words: []string{"DM", "Slack message"}, NeedsAccount: true,
 	// Slack shows a message to one person alone in a channel, but drops it when the app reloads: no OnlyMeKept.
-	Can:      []notification.Capability{notification.Notes, notification.Place, notification.Thread, notification.Mention, notification.OnlyMe, notification.Actions, notification.Update, notification.RichText},
-	Timing:   notification.Timing{Gather: 30 * time.Second, Bundle: notification.Item, Digests: []string{notification.EveryDay, notification.EveryWeek}},
-	Defaults: []notification.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply"}}},
-	Ready:    connected,
+	Can:              []notification.Capability{notification.Notes, notification.Place, notification.Thread, notification.Mention, notification.OnlyMe, notification.Actions, notification.Update, notification.RichText},
+	Timing:           notification.Timing{Gather: 30 * time.Second, Bundle: notification.Item, Digests: []string{notification.EveryDay, notification.EveryWeek}},
+	DefaultReminders: true,
+	Defaults:         []notification.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply"}}},
+	Ready:            connected,
 	Send: func(p *provider.Plug) func(context.Context, notification.Batch) notification.Outcome {
 		return NewService(p).SendNotifications
 	},

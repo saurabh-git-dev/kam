@@ -33,6 +33,9 @@ type Channel struct {
 	Timing        Timing
 	// Defaults are the rules of everyone who has not set their own, which a new channel starts with.
 	Defaults []Rule
+	// DefaultReminders: everyone who has not chosen otherwise gets their reminders through it, which a new channel
+	// starts with.
+	DefaultReminders bool
 	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.
 	Ready func(p *provider.Plug) func(ctx context.Context) (bool, error)
 	// Reaches, when set, says why the channel can't reach the person now, in words for them with what to do about it,

@@ -355,7 +355,7 @@ func (s Service) SyncChannels(ctx context.Context) error {
 			return err
 		}
 		if !known[kind] {
-			if err := addDefaults(ctx, q, kind, channel.Defaults); err != nil {
+			if err := addDefaults(ctx, q, kind, channel); err != nil {
 				return err
 			}
 		}
@@ -366,9 +366,9 @@ func (s Service) SyncChannels(ctx context.Context) error {
 	return tx.Commit(ctx)
 }
 
-func addDefaults(ctx context.Context, q *queries.Queries, kind string, rules []notification.Rule) error {
-	place, err := q.AddDefaultPlace(ctx, kind)
-	for i, r := range rules {
+func addDefaults(ctx context.Context, q *queries.Queries, kind string, channel notification.Channel) error {
+	place, err := q.AddDefaultPlace(ctx, queries.AddDefaultPlaceParams{Provider: kind, Reminders: channel.DefaultReminders})
+	for i, r := range channel.Defaults {
 		if err != nil {
 			break
 		}

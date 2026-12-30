@@ -335,7 +335,7 @@ WITH hidden AS (
 DELETE FROM notification_deliveries n USING hidden h WHERE n.provider=h.provider;
 
 -- name: AddDefaultPlace :one
-INSERT INTO notification_channel_settings(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;
+INSERT INTO notification_channel_settings(person_id,provider,reminders) VALUES(NULL,sqlc.arg(provider)::text,sqlc.arg(reminders)::boolean) RETURNING id;
 
 -- name: CancelUndoneMessages :exec
 -- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.

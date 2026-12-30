@@ -28,7 +28,7 @@ type Mail interface {
 // attempts is how often an email is tried before it is dropped.
 const attempts = 5
 
-var Channel = notification.Channel{Name: "Email", Words: []string{"mail"},
+var Channel = notification.Channel{Name: "Email", Words: []string{"mail"}, DefaultReminders: true,
 	Can: []notification.Capability{notification.Notes},
 	Timing: notification.Timing{LeastMinutes: 15, Bundle: notification.All, Expire: 24 * time.Hour,
 		Digests: []string{notification.EveryDay, notification.EveryWeek, notification.EveryMonth}},
