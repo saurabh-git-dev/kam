@@ -48,7 +48,7 @@ type hostCore struct {
 // bind gives the host services bound to person.
 func (c hostCore) bind(person uuid.UUID) host.Acting {
 	a := actingCore{c, person}
-	return host.Acting{Items: a, Edits: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
+	return host.Acting{People: a, Items: a, Edits: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
 }
 
 // actingCore answers the host services bound to one person for the provider of kind.
@@ -65,6 +65,10 @@ func (c actingCore) acting() (uuid.UUID, error) {
 	return c.person, nil
 }
 
-func (c hostCore) Can(ctx context.Context, person uuid.UUID, permission string) (bool, error) {
+func (c actingCore) Can(ctx context.Context, permission string) (bool, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return false, nobody
+	}
 	return c.s.Shared().Can(ctx, shared.CanParams{PersonID: person, Permission: permission})
 }

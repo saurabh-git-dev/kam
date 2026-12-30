@@ -294,7 +294,11 @@ func (c actingCore) Choices(ctx context.Context, tx pgx.Tx, key, field, search s
 	return choices, err
 }
 
-func (c hostCore) Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) error {
+func (c actingCore) Assignable(ctx context.Context, tx pgx.Tx, key string, assignee uuid.UUID) error {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nobody
+	}
 	_, err := c.queries(tx).CreateAssignable(ctx, queries.CreateAssignableParams{ProjectKey: key, Actor: person, Assignee: assignee})
 	return err
 }

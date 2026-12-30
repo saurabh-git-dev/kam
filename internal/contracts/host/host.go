@@ -36,6 +36,7 @@ func (s Services) As(person uuid.UUID) Acting {
 
 // Acting are the host services bound to one person, whose rights apply to each call.
 type Acting struct {
+	People    ActingPeople
 	Items     ActingItems
 	Edits     ActingEdits
 	Reminders ActingReminders
@@ -46,10 +47,8 @@ type Acting struct {
 // ErrNoActor is any call of services bound to no person.
 var ErrNoActor = errors.New("no person to act as")
 
-// People is who the people of kam are and what they may do.
+// People is who the people of kam are. Every call is about the people it names, with no one's rights applied to it.
 type People interface {
-	// Can says whether a person has a right of the workspace, such as integrations.manage.
-	Can(ctx context.Context, person uuid.UUID, permission string) (bool, error)
 	// Sender is a person, whose account in the service the provider knows, while they are active in kam, with
 	// whether their role includes Pilot AI. It is pgx.ErrNoRows for anyone else. In tx, the person stays as they are
 	// until it ends; tx may be nil.
@@ -60,8 +59,14 @@ type People interface {
 	// Mentions are the Markdown that mentions each of these people in a text of the project, and tells them. Whoever may
 	// not open the project has none, and must stay plain text.
 	Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error)
+}
+
+// ActingPeople is what the acting person may do.
+type ActingPeople interface {
+	// Can says whether the person has a right of the workspace, such as integrations.manage.
+	Can(ctx context.Context, permission string) (bool, error)
 	// Assignable says whether the person may give assignee work in the project, as pgx.ErrNoRows when not.
-	Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, assignee uuid.UUID) error
+	Assignable(ctx context.Context, tx pgx.Tx, key string, assignee uuid.UUID) error
 }
 
 type Sender struct {

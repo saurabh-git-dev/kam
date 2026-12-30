@@ -121,7 +121,7 @@ func (h Hub) slackAssignable(ctx context.Context, tx pgx.Tx, key string, actor u
 	if !assignee.Valid {
 		return nil
 	}
-	err := h.people.Assignable(ctx, tx, actor, key, assignee.Bytes)
+	err := h.as(actor).People.Assignable(ctx, tx, key, assignee.Bytes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ItemFieldError{"assignee_" + key, "This person is no longer assignable in the project."}
 	}
