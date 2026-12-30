@@ -553,6 +553,36 @@ Content-Type: application/json
                   "description": "The person's message already says how it will be done, or that it was decided: it starts in the first to-do status instead of the backlog",
                   "type": "boolean"
                 },
+                "relations": {
+                  "description": "Relations to other work items, also of other projects. For the Nth new work item of this list give \"item N\" as the key, on the later one of the two",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "start_date": {
                   "description": "YYYY-MM-DD",
                   "type": "string"
@@ -617,6 +647,37 @@ Content-Type: application/json
                   },
                   "type": "array"
                 },
+                "add_relations": {
+                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate",
+                          "duplicate_of"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "add_to_description": {
                   "description": "Markdown to add below the current description. Prefer this to a new description",
                   "type": "string"
@@ -671,6 +732,8 @@ Content-Type: application/json
                       "cycle",
                       "start_date",
                       "due_date",
+                      "add_relations",
+                      "remove_relations",
                       "files"
                     ],
                     "type": "string"
@@ -699,6 +762,37 @@ Content-Type: application/json
                   "description": "Names of current labels",
                   "items": {
                     "type": "string"
+                  },
+                  "type": "array"
+                },
+                "remove_relations": {
+                  "description": "Relations to remove, as get_item shows them. duplicate also removes a link to a duplicate of this one",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate",
+                          "duplicate_of"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
                   },
                   "type": "array"
                 },
@@ -2148,6 +2242,36 @@ Content-Type: application/json
                   "description": "The person's message already says how it will be done, or that it was decided: it starts in the first to-do status instead of the backlog",
                   "type": "boolean"
                 },
+                "relations": {
+                  "description": "Relations to other work items, also of other projects. For the Nth new work item of this list give \"item N\" as the key, on the later one of the two",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "start_date": {
                   "description": "YYYY-MM-DD",
                   "type": "string"
@@ -2212,6 +2336,37 @@ Content-Type: application/json
                   },
                   "type": "array"
                 },
+                "add_relations": {
+                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate",
+                          "duplicate_of"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
                 "add_to_description": {
                   "description": "Markdown to add below the current description. Prefer this to a new description",
                   "type": "string"
@@ -2266,6 +2421,8 @@ Content-Type: application/json
                       "cycle",
                       "start_date",
                       "due_date",
+                      "add_relations",
+                      "remove_relations",
                       "files"
                     ],
                     "type": "string"
@@ -2294,6 +2451,37 @@ Content-Type: application/json
                   "description": "Names of current labels",
                   "items": {
                     "type": "string"
+                  },
+                  "type": "array"
+                },
+                "remove_relations": {
+                  "description": "Relations to remove, as get_item shows them. duplicate also removes a link to a duplicate of this one",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "description": "Key of the other work item, such as ATL-43",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "How this work item relates to the other one",
+                        "enum": [
+                          "blocks",
+                          "blocked_by",
+                          "implements",
+                          "implemented_by",
+                          "related",
+                          "duplicate",
+                          "duplicate_of"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "key"
+                    ],
+                    "type": "object"
                   },
                   "type": "array"
                 },
