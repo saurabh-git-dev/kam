@@ -89,6 +89,15 @@ func (chat Bot) itemsAs(person uuid.UUID) host.ActingItems {
 	return chat.inWork(person).Items
 }
 
+// directory is the people of kam as the message reads them: in its unit of work, for a bot made by NewBot, and
+// otherwise on their own.
+func (chat Bot) directory() host.People {
+	if chat.work == nil {
+		return chat.Hub.people
+	}
+	return chat.work.People()
+}
+
 // inWork gives the host services bound to person in the message's unit of work, which only a bot made by NewBot has.
 func (chat Bot) inWork(person uuid.UUID) host.ActingInWork {
 	return chat.work.As(person)
@@ -103,11 +112,11 @@ func (chat Bot) q() *queries.Queries {
 
 // Reply handles the account first, because nothing can be shown or saved for someone kam does not know.
 func (chat Bot) Reply(ctx context.Context, message string, direct bool) (botReply, error) {
-	text, blocks, err := chat.AccountPrompt(ctx, chat.tx, chat.Account, direct && strings.EqualFold(message, "connect"))
+	text, blocks, err := chat.AccountPrompt(ctx, chat.Account, direct && strings.EqualFold(message, "connect"))
 	if err != nil || text != "" {
 		return botReply{Text: text, Blocks: blocks}, err
 	}
-	if chat.actor, err = chat.sender(ctx, chat.tx, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
+	if chat.actor, err = chat.senderInWork(ctx, chat.work, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
 		return botReply{}, err
 	}
 	if !chat.actor.MayAsk {
@@ -359,7 +368,7 @@ func (chat Bot) linkedPeople(ctx context.Context, members []string) ([]linkedPer
 	for i, account := range accounts {
 		ids[i] = account.PersonID
 	}
-	active, err := chat.people.ActivePeople(ctx, chat.tx, ids)
+	active, err := chat.directory().ActivePeople(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

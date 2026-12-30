@@ -82,7 +82,7 @@ func (h handlers) moveToTodo(c *gin.Context, ctx context.Context, actor slackAcc
 		reply(expiredButtons(payload))
 		return
 	}
-	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 	var todo string
 	if err == nil {
 		todo, err = h.toTodo(ctx, actor, person, key, number, payload.Actions[0].Timestamp)

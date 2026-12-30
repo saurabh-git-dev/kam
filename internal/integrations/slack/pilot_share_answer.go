@@ -66,7 +66,7 @@ func (h handlers) shareAnswer(c *gin.Context, ctx context.Context, actor slackAc
 	// An answer that holds private context asks first, in its place, and Cancel draws it as it was.
 	if press := payload.Actions[0].ID; press == shareCancel || value.Private && !value.Sure {
 		c.Status(http.StatusOK)
-		person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+		person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 		var whole support.H
 		if err == nil {
 			whole = h.redrawn(ctx, person, payload.Actions[0].BlockID, func(v *answerView) { v.ConfirmShare = press != shareCancel })
@@ -96,7 +96,7 @@ func (h handlers) shareAnswer(c *gin.Context, ctx context.Context, actor slackAc
 }
 
 func (h handlers) postShared(ctx context.Context, actor slackAccount, value shareValue) error {
-	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil {
 		return err
 	}

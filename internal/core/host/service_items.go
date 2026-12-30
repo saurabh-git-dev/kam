@@ -34,13 +34,23 @@ func (c hostCore) queries(tx pgx.Tx) *queries.Queries {
 
 func (c hostCore) StoresFiles() bool { return c.s.Attachments != nil }
 
-func (c hostCore) Sender(ctx context.Context, tx pgx.Tx, sender uuid.UUID) (host.Sender, error) {
-	actor, err := c.queries(tx).Sender(ctx, sender)
+// people answers host.People for the provider of kind, in tx when it is a unit of work's.
+type people struct {
+	hostCore
+	tx pgx.Tx
+}
+
+func (c people) Sender(ctx context.Context, sender uuid.UUID) (host.Sender, error) {
+	if c.tx == nil {
+		actor, err := c.s.Queries.Sender(ctx, sender)
+		return host.Sender{ID: actor.ID, MayAsk: actor.MayAsk}, err
+	}
+	actor, err := c.s.Queries.WithTx(c.tx).LockSender(ctx, sender)
 	return host.Sender{ID: actor.ID, MayAsk: actor.MayAsk}, err
 }
 
-func (c hostCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]host.PersonName, error) {
-	rows, err := c.queries(tx).ActivePeople(ctx, people)
+func (c people) ActivePeople(ctx context.Context, people []uuid.UUID) ([]host.PersonName, error) {
+	rows, err := c.queries(c.tx).ActivePeople(ctx, people)
 	names := make([]host.PersonName, len(rows))
 	for i, row := range rows {
 		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
@@ -48,8 +58,8 @@ func (c hostCore) ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUI
 	return names, err
 }
 
-func (c hostCore) Mentions(ctx context.Context, tx pgx.Tx, key string, people []uuid.UUID) (map[uuid.UUID]string, error) {
-	rows, err := c.queries(tx).Mentionable(ctx, queries.MentionableParams{ProjectKey: key, Ids: people})
+func (c people) Mentions(ctx context.Context, key string, people []uuid.UUID) (map[uuid.UUID]string, error) {
+	rows, err := c.queries(c.tx).Mentionable(ctx, queries.MentionableParams{ProjectKey: key, Ids: people})
 	mentions := make(map[uuid.UUID]string, len(rows))
 	for _, row := range rows {
 		mentions[row.ID] = items.Mention(row.Name, row.ID)
@@ -65,8 +75,8 @@ func (c actingCore) Refer(ctx context.Context, text string) (string, error) {
 	return items.Refer(ctx, c.db(c.tx), person, text)
 }
 
-func (c hostCore) Names(ctx context.Context, people []uuid.UUID) ([]host.PersonName, error) {
-	rows, err := c.s.Queries.PeopleNames(ctx, people)
+func (c people) Names(ctx context.Context, people []uuid.UUID) ([]host.PersonName, error) {
+	rows, err := c.queries(c.tx).PeopleNames(ctx, people)
 	names := make([]host.PersonName, len(rows))
 	for i, row := range rows {
 		names[i] = host.PersonName{ID: row.ID, Name: row.Name}
@@ -294,12 +304,12 @@ func (c actingCore) Choices(ctx context.Context, key, field, search string, limi
 	return choices, err
 }
 
-func (c actingCore) Assignable(ctx context.Context, tx pgx.Tx, key string, assignee uuid.UUID) error {
+func (c actingCore) Assignable(ctx context.Context, key string, assignee uuid.UUID) error {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return nobody
 	}
-	_, err := c.queries(tx).CreateAssignable(ctx, queries.CreateAssignableParams{ProjectKey: key, Actor: person, Assignee: assignee})
+	_, err := c.queries(c.tx).CreateAssignable(ctx, queries.CreateAssignableParams{ProjectKey: key, Actor: person, Assignee: assignee})
 	return err
 }
 

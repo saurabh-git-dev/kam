@@ -28,7 +28,6 @@ func slackItemChoice(payload InteractionPayload, field string) (pgtype.UUID, err
 }
 
 func (h Hub) createSlackWorkItem(ctx context.Context, work host.Work, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
-	tx := work.Tx()
 	var item uuid.UUID
 	var number int64
 	var metadata CreateMetadata
@@ -73,7 +72,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, work host.Work, key string
 	if err != nil {
 		return item, number, err
 	}
-	if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
+	if err := slackAssignable(ctx, work.As(actor).People, key, assignee); err != nil {
 		return item, number, err
 	}
 	module, err := slackItemChoice(payload, "module_"+key)
@@ -118,11 +117,12 @@ func (h Hub) createSlackWorkItem(ctx context.Context, work host.Work, key string
 	return item, number, nil
 }
 
-func (h Hub) slackAssignable(ctx context.Context, tx pgx.Tx, key string, actor uuid.UUID, assignee pgtype.UUID) error {
+// slackAssignable says whether people, bound to the actor, may give assignee work in the project.
+func slackAssignable(ctx context.Context, people host.ActingPeople, key string, assignee pgtype.UUID) error {
 	if !assignee.Valid {
 		return nil
 	}
-	err := h.as(actor).People.Assignable(ctx, tx, key, assignee.Bytes)
+	err := people.Assignable(ctx, key, assignee.Bytes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ItemFieldError{"assignee_" + key, "This person is no longer assignable in the project."}
 	}

@@ -227,7 +227,7 @@ func (h handlers) pressPlan(c *gin.Context, ctx context.Context, actor slackAcco
 		slices.SortStableFunc(picked, func(a, b uuid.UUID) int { return cmp.Compare(btoi(a != value.Step), btoi(b != value.Step)) })
 		steps = picked
 	}
-	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 	var decided pilot.Decided
 	last := value.Step
 	if err == nil {

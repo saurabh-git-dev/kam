@@ -155,7 +155,13 @@ WHERE u.id=ANY(sqlc.arg(ids)::uuid[]) AND u.active AND NOT u.machine AND project
 
 -- name: Sender :one
 -- A person while they are active, with whether their role includes Pilot AI. The provider knows whose account in the
--- service it is. In a transaction, the person stays as they are until it ends.
+-- service it is.
+SELECT actor.id,can(actor.id,'pilot.use')::boolean AS may_ask
+FROM people actor JOIN members wm ON wm.person_id=actor.id
+WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active;
+
+-- name: LockSender :one
+-- Sender, with the person kept as they are until the transaction ends.
 SELECT actor.id,can(actor.id,'pilot.use')::boolean AS may_ask
 FROM people actor JOIN members wm ON wm.person_id=actor.id
 WHERE actor.id=sqlc.arg(person_id)::uuid AND actor.active

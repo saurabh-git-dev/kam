@@ -67,7 +67,7 @@ func (chat Bot) mentionMarks(ctx context.Context, key string, members []string) 
 	for i, person := range linked {
 		people[i] = person.ID
 	}
-	mentions, err := chat.people.Mentions(ctx, chat.tx, key, people)
+	mentions, err := chat.directory().Mentions(ctx, key, people)
 	for _, person := range linked {
 		if mention := mentions[person.ID]; mention != "" {
 			marks[person.SlackUserID] = mention
@@ -135,7 +135,7 @@ func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field s
 	}
 	chat := Bot{Hub: h, Account: account}
 	var err error
-	if chat.actor.ID, err = h.actor(ctx, nil, account.TeamID, account.SlackUserID); err != nil {
+	if chat.actor.ID, err = h.actor(ctx, account.TeamID, account.SlackUserID); err != nil {
 		return "", err
 	}
 	text, err := chat.richText(ctx, key, *written)

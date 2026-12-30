@@ -222,7 +222,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		began = true
 		tx := work.Tx()
 		var err error
-		actor, err = h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		actor, err = h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			slackFormError(c, field, ErrLinkedActor.Error())
 			return errAnswered

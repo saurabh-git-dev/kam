@@ -190,7 +190,7 @@ type changedReminder struct {
 // changeReminder does what the button says, and gives what changed, the reminder as it is now and, for a button
 // under Pilot's answer, the card that takes the answer's place.
 func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action string, value reminderValue) (string, []support.H, changedReminder, error) {
-	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 	changed := changedReminder{person: person}
 	if err != nil {
 		return "", nil, changed, err

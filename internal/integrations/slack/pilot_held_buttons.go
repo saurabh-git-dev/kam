@@ -51,7 +51,7 @@ func (h handlers) heldAnswer(c *gin.Context, ctx context.Context, actor slackAcc
 		reply(expiredButtons(payload))
 		return
 	}
-	person, err := h.actor(ctx, nil, actor.TeamID, actor.SlackUserID)
+	person, err := h.actor(ctx, actor.TeamID, actor.SlackUserID)
 	var run func(context.Context)
 	if err == nil && again {
 		run, err = h.pilot.Service().RunAgain(ctx, person, value.Session)

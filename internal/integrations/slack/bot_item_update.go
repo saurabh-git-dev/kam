@@ -14,7 +14,6 @@ const updateLastField = "due"
 
 // SaveWorkItemUpdate saves what the edit form changes. A nil description keeps it.
 func (h Hub) SaveWorkItemUpdate(ctx context.Context, work host.Work, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
-	tx := work.Tx()
 	key := metadata.Project
 	stateField, assigneeField, moduleField, cycleField := "status_"+key, "assignee_"+key, "module_"+key, "cycle_"+key
 	priority := payload.Input("priority")
@@ -60,7 +59,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, work host.Work, actor uuid.
 		if err != nil {
 			return err
 		}
-		if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
+		if err := slackAssignable(ctx, work.As(actor).People, key, assignee); err != nil {
 			return err
 		}
 		count, err := work.As(actor).Edits.BulkEdit(ctx, key, id, priority, setAssignee, assignee, due)

@@ -230,7 +230,7 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 				return nil, pgx.ErrNoRows
 			}
 			assignee = pgtype.UUID{Bytes: person, Valid: true}
-			if err := chat.slackAssignable(ctx, chat.tx, key, actor.ID, assignee); err != nil {
+			if err := slackAssignable(ctx, chat.inWork(actor.ID).People, key, assignee); err != nil {
 				return nil, err
 			}
 		}
@@ -656,7 +656,7 @@ func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, 
 	err := h.slackChange(ctx, func(work host.Work) error {
 		chat := h.NewBot(work, account)
 		var err error
-		chat.actor, err = h.sender(ctx, work.Tx(), account.TeamID, account.SlackUserID)
+		chat.actor, err = h.senderInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			reply = botReply{Text: ErrLinkedActor.Error()}
 			return errAnswered
@@ -698,7 +698,7 @@ func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSe
 	}
 	values := map[string]string{"project": choice.Project, "priority": choice.Priority, "due": choice.Due, "description": support.Cut(choice.Details, 3000)}
 	if keyName := classificationKey(choice.Type); choice.Project != "" && keyName != "" {
-		actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+		actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 		if err != nil {
 			return err
 		}
@@ -721,7 +721,7 @@ func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSe
 	if choice.Project != "" && choice.Status != "" {
 		values["status_"+choice.Project] = choice.Status
 	} else if choice.Project != "" && choice.Group != "" {
-		actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+		actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLinkedActor
 		}

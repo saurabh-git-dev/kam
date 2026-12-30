@@ -138,6 +138,30 @@ func TestHostWork(t *testing.T) {
 		t.Fatalf("a part that succeeded is undone when the unit fails: %v, %s", err, title())
 	}
 
+	err = services.Do(ctx, func(work host.Work) error {
+		if _, err := work.People().Sender(ctx, owner); err != nil {
+			return err
+		}
+		other, err := db.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer other.Rollback(ctx)
+		if _, err := other.Exec(ctx, "SET LOCAL lock_timeout='100ms'"); err != nil {
+			return err
+		}
+		if _, err := other.Exec(ctx, "UPDATE people SET active=false WHERE id=$1", owner); err == nil {
+			t.Error("the sender in a unit is kept as they are until it ends")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sender, err := services.People.Sender(ctx, owner); err != nil || sender.ID != owner {
+		t.Fatalf("the sender outside a unit is a lookup: %v, %v", err, sender)
+	}
+
 	later := time.Now().UTC().Add(48 * time.Hour).Format("2006-01-02T15:04")
 	reminder, err := core.Reminders.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Title: "Water the plants", Body: "Water them.",
 		Schedule: reminders.Schedule{Kind: "once", Every: 1, At: later}, TimeZone: "UTC"})

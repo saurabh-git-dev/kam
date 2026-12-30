@@ -22,7 +22,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		return
 	}
 	if payload.View.CallbackID == chooseUpdateAction {
-		actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+		actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 		if err != nil {
 			slackFormError(c, "item", ErrItemNotAvailable.Error())
 			return
@@ -58,7 +58,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 	err = h.slackChange(ctx, func(work host.Work) error {
 		began = true
 		tx := work.Tx()
-		actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		actor, err := h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if err != nil {
 			slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
 			return errAnswered

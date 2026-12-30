@@ -22,7 +22,7 @@ func (h handlers) suggestSlackCardStatuses(c *gin.Context, ctx context.Context, 
 		return
 	}
 	options := []support.H{}
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.JSON(http.StatusOK, support.H{"options": options})
 		return

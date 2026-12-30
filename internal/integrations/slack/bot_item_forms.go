@@ -180,7 +180,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	if trigger == "" || len(trigger) > 255 {
 		return errors.New("invalid Slack trigger")
 	}
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrLinkedActor
 	}

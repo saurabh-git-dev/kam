@@ -15,7 +15,7 @@ func (h handlers) slackNotificationsCommand(c *gin.Context, ctx context.Context,
 		slackEphemeral(c, "Use `"+command+" notifications on` or `"+command+" notifications off`.")
 		return
 	}
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if err == nil {
 		_, err = h.setNotifications(ctx, actor, setting == "on")
 	}

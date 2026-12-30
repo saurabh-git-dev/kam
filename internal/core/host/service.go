@@ -36,7 +36,7 @@ func NewService(a *app.App) Service {
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: c, Items: c, Edits: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
+	return host.Services{People: people{c, nil}, Items: c, Edits: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
 		Bind: c.bind, Run: c.run}
 }
 
@@ -63,6 +63,10 @@ func (u unit) As(person uuid.UUID) host.ActingInWork {
 	a := actingCore{u.hostCore, person, u.tx}
 	return host.ActingInWork{People: a, Items: a, Edits: a, Files: a, Reminders: a,
 		ExternalConversations: u.s.ExternalConversation.ActingFor(u.kind, person)}
+}
+
+func (u unit) People() host.People {
+	return people{u.hostCore, u.tx}
 }
 
 // Do runs fn in a savepoint of the unit.

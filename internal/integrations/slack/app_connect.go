@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (h Hub) AccountPrompt(ctx context.Context, tx pgx.Tx, account slackAccount, requested bool) (string, []support.H, error) {
-	_, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+func (h Hub) AccountPrompt(ctx context.Context, account slackAccount, requested bool) (string, []support.H, error) {
+	_, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return h.slackConnectMessage(account)
 	}

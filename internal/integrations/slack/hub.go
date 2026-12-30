@@ -49,21 +49,32 @@ func (h Hub) as(person uuid.UUID) host.Acting {
 
 // actor is the person whose Slack account in the connected workspace is this member, while they are active in kam.
 // It is pgx.ErrNoRows for anyone else. In tx, the account and the person stay as they are until it ends; tx may be nil.
-func (h Hub) actor(ctx context.Context, tx pgx.Tx, team, member string) (uuid.UUID, error) {
-	sender, err := h.sender(ctx, tx, team, member)
+func (h Hub) actor(ctx context.Context, team, member string) (uuid.UUID, error) {
+	sender, err := h.sender(ctx, team, member)
 	return sender.ID, err
 }
 
-func (h Hub) sender(ctx context.Context, tx pgx.Tx, team, member string) (host.Sender, error) {
-	q := h.store
-	if tx != nil {
-		q = q.WithTx(tx)
-	}
-	person, err := q.LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
+func (h Hub) sender(ctx context.Context, team, member string) (host.Sender, error) {
+	person, err := h.store.LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
 		return host.Sender{}, err
 	}
-	return h.people.Sender(ctx, tx, person)
+	return h.people.Sender(ctx, person)
+}
+
+// actorInWork is actor, with the member's link and the person kept as they are until the unit of work ends.
+func (h Hub) actorInWork(ctx context.Context, work host.Work, team, member string) (uuid.UUID, error) {
+	sender, err := h.senderInWork(ctx, work, team, member)
+	return sender.ID, err
+}
+
+// senderInWork is sender, with the member's link and the person kept as they are until the unit of work ends.
+func (h Hub) senderInWork(ctx context.Context, work host.Work, team, member string) (host.Sender, error) {
+	person, err := h.store.WithTx(work.Tx()).LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
+	if err != nil {
+		return host.Sender{}, err
+	}
+	return work.People().Sender(ctx, person)
 }
 
 // asker is the person whose Slack account this member is, to ask Pilot AI as. It is pgx.ErrNoRows for anyone who is

@@ -26,7 +26,7 @@ func (h handlers) updateSlackCreateView(c *gin.Context, ctx context.Context, set
 		return
 	}
 	metadata.Project = payload.Actions[0].Selected.Value
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if err != nil {
 		h.web.Problem(c, http.StatusForbidden, "")
 		return
@@ -56,7 +56,7 @@ func (h handlers) updateSlackCreateView(c *gin.Context, ctx context.Context, set
 
 func (h handlers) suggestSlackCreateChoices(c *gin.Context, ctx context.Context, account slackAccount, payload InteractionPayload) {
 	options := []support.H{}
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.JSON(http.StatusOK, support.H{"options": options})
 		return

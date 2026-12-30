@@ -56,7 +56,7 @@ func (h handlers) openCommentEdit(c *gin.Context, ctx context.Context, settings 
 const notOwnComment = "This comment was deleted, or you can no longer edit it."
 
 func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger string, ref commentRef) error {
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrLinkedActor
 	}
@@ -124,7 +124,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 		began = true
 		tx := work.Tx()
 		var err error
-		actor, err = h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		actor, err = h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			slackFormError(c, "comment", ErrLinkedActor.Error())
 			return errAnswered

@@ -60,7 +60,7 @@ func (h handlers) Command(c *gin.Context) {
 		return
 	}
 	actor := slackAccount{TeamID: settings.TeamID, SlackUserID: member}
-	text, blocks, err := h.AccountPrompt(ctx, nil, actor, search == "connect")
+	text, blocks, err := h.AccountPrompt(ctx, actor, search == "connect")
 	if err != nil {
 		slackEphemeral(c, product.Name+" is unavailable. Try again shortly.")
 		return

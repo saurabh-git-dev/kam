@@ -26,7 +26,7 @@ func slackStatusSelect(key string, states []host.State) support.H {
 func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key string, number int64, state uuid.UUID, timestamp string, anyway bool) error {
 	err := h.slackChange(ctx, func(work host.Work) error {
 		tx := work.Tx()
-		actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		actor, err := h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if err != nil {
 			return err
 		}

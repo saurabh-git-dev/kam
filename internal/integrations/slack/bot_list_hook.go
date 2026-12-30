@@ -15,7 +15,7 @@ import (
 )
 
 func (h Hub) ListCommand(ctx context.Context, account slackAccount, input string) (string, []support.H) {
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if err != nil {
 		return product.Name + " could not look up your access. Try again shortly.", nil
 	}
@@ -40,7 +40,7 @@ func (h handlers) changeSlackListPage(c *gin.Context, ctx context.Context, setti
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
-	actor, err := h.actor(ctx, nil, account.TeamID, account.SlackUserID)
+	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if err != nil {
 		h.web.Problem(c, http.StatusForbidden, "")
 		return

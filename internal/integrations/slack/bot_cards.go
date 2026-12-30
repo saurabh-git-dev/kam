@@ -22,7 +22,7 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 	blocks := make([]support.H, 0, len(items)*6)
 	var states []host.State
 	if len(items) == 1 && items[0].CanEdit && strings.HasPrefix(h.interactionURL(), "https://") {
-		actor, err := h.actor(ctx, nil, team, member)
+		actor, err := h.actor(ctx, team, member)
 		if err != nil {
 			return "", nil, err
 		}
