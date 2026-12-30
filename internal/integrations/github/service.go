@@ -81,7 +81,7 @@ func (h Service) Linked(ctx context.Context, person uuid.UUID) (bool, error) {
 	return err == nil, nil
 }
 
-func (h Service) As(ctx context.Context, person uuid.UUID) (codehost.Personal, error) {
+func (h Service) As(ctx context.Context, person uuid.UUID) (codehost.PersonAccess, error) {
 	ctx, cancel := userContext(ctx)
 	defer cancel()
 	token, err := h.UserToken(ctx, person)

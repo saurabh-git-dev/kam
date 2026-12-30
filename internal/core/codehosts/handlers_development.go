@@ -27,9 +27,9 @@ func (s Handlers) BoardDevelopment(c *gin.Context) {
 		c.JSON(http.StatusOK, result)
 		return
 	}
-	wanted := map[uuid.UUID][]CodeThing{}
+	wanted := map[uuid.UUID][]CodeRef{}
 	for _, one := range rows {
-		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
+		wanted[one.HostID] = append(wanted[one.HostID], CodeRef{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
 	}
 	views, err := s.viewCodeHosts(c, wanted, false)
 	if err != nil {
@@ -119,7 +119,7 @@ func (s Handlers) LinkItemDevelopment(c *gin.Context) {
 	}
 	ctx, cancel := CodeHostContext(c.Request.Context())
 	defer cancel()
-	account, err := app.Reach.As(ctx, base.Me(c).ID)
+	account, err := app.Access.As(ctx, base.Me(c).ID)
 	if err != nil {
 		base.Problem(c, base.Conflict, "")
 		return

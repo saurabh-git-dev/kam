@@ -139,18 +139,18 @@ type CodeHostView struct {
 	account    Account
 	names      map[int64]string
 	// read has what the account can read, because the repository alone does not tell.
-	read map[CodeThing]codehost.Subject
+	read map[CodeRef]codehost.Subject
 }
 
-// CodeThing is something that a link points to. Branches and commits are one thing, without a number.
-type CodeThing struct {
+// CodeRef is something that a link points to. Branches and commits are one thing, without a number.
+type CodeRef struct {
 	RepositoryID, Number int64
 	Kind                 string
 }
 
-func CodeOf(repositoryID int64) CodeThing { return CodeThing{repositoryID, 0, codehost.Branch} }
+func CodeOf(repositoryID int64) CodeRef { return CodeRef{repositoryID, 0, codehost.Branch} }
 
-func (view *CodeHostView) Look(ctx context.Context, wanted []CodeThing) {
+func (view *CodeHostView) Look(ctx context.Context, wanted []CodeRef) {
 	var mu sync.Mutex
 	ended := false
 	note := func(err error) {
@@ -169,7 +169,7 @@ func (view *CodeHostView) Look(ctx context.Context, wanted []CodeThing) {
 		note(err)
 		return repo.Path, err == nil || errors.Is(err, codehost.ErrHidden)
 	})
-	read, all := map[CodeThing]codehost.Subject{}, true
+	read, all := map[CodeRef]codehost.Subject{}, true
 	if !ended {
 		read, all = readable(ctx, view.account, names, wanted, note)
 	}
@@ -181,16 +181,16 @@ func (view *CodeHostView) Look(ctx context.Context, wanted []CodeThing) {
 }
 
 // readable asks about each kind of thing in each repository, a few at a time. all is false when a question had no answer.
-func readable(ctx context.Context, host Account, names map[int64]string, wanted []CodeThing, note func(error)) (read map[CodeThing]codehost.Subject, all bool) {
-	groups, asked := map[CodeThing][]int64{}, map[CodeThing]bool{}
+func readable(ctx context.Context, host Account, names map[int64]string, wanted []CodeRef, note func(error)) (read map[CodeRef]codehost.Subject, all bool) {
+	groups, asked := map[CodeRef][]int64{}, map[CodeRef]bool{}
 	for _, one := range wanted {
 		if names[one.RepositoryID] != "" && !asked[one] {
 			asked[one] = true
-			group := CodeThing{RepositoryID: one.RepositoryID, Kind: one.Kind}
+			group := CodeRef{RepositoryID: one.RepositoryID, Kind: one.Kind}
 			groups[group] = append(groups[group], one.Number)
 		}
 	}
-	read, all = map[CodeThing]codehost.Subject{}, true
+	read, all = map[CodeRef]codehost.Subject{}, true
 	var mu sync.Mutex
 	var wait sync.WaitGroup
 	slots := make(chan struct{}, 4)
@@ -214,7 +214,7 @@ func readable(ctx context.Context, host Account, names map[int64]string, wanted 
 			defer mu.Unlock()
 			all = all && err == nil
 			for _, one := range found {
-				read[CodeThing{group.RepositoryID, one.Number, group.Kind}] = one
+				read[CodeRef{group.RepositoryID, one.Number, group.Kind}] = one
 			}
 		})
 	}
@@ -222,7 +222,7 @@ func readable(ctx context.Context, host Account, names map[int64]string, wanted 
 	return read, all
 }
 
-func (view *CodeHostView) Path(thing CodeThing) string {
+func (view *CodeHostView) Path(thing CodeRef) string {
 	if _, ok := view.read[thing]; !ok {
 		return ""
 	}
@@ -230,7 +230,7 @@ func (view *CodeHostView) Path(thing CodeThing) string {
 }
 
 func (view *CodeHostView) Link(repositoryID, number int64, kind, title, state string) (DevelopmentLink, bool) {
-	thing := CodeThing{repositoryID, number, kind}
+	thing := CodeRef{repositoryID, number, kind}
 	path := view.Path(thing)
 	if path == "" {
 		return DevelopmentLink{}, false

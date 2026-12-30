@@ -17,9 +17,9 @@ import (
 // with every other host's, under the host's ID.
 
 type AppHost struct {
-	Row   queries.CodeHost
-	Reach codehost.Reach
-	Pages codehost.Host
+	Row    queries.CodeHost
+	Access codehost.AppAccess
+	Pages  codehost.Host
 }
 
 func (h AppHost) Key() string { return h.Row.ID.String() }
@@ -39,14 +39,14 @@ func (s Service) AppHost(ctx context.Context) (host AppHost, ok bool, err error)
 
 func (s Service) appHost(row queries.CodeHost) (AppHost, bool) {
 	driver, ok := codehost.Lookup(row.Kind)
-	if !ok || driver.Reach == nil {
+	if !ok || driver.AppAccess == nil {
 		return AppHost{}, false
 	}
 	pages, err := codehost.Open(row.Kind, row.Address, "")
 	if err != nil {
 		return AppHost{}, false
 	}
-	return AppHost{Row: row, Reach: driver.Reach(s.Plug(row.Kind)), Pages: pages}, true
+	return AppHost{Row: row, Access: driver.AppAccess(s.Plug(row.Kind)), Pages: pages}, true
 }
 
 // Plug is what this kam hands the code-host provider of kind, with codehost.Core.

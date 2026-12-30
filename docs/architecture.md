@@ -111,12 +111,12 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   (0067). GitHub for sign-in and GitHub for code are separate providers: a kind is unique per point.
 - GitHub's code host, with its App, webhooks, accounts and job, is the integration `internal/integrations/github`. It
   is a code host like the others, at github.com or a GitHub Enterprise server, with `Open`, `Detect` and a row in
-  `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Driver.Reach`).
+  `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Driver.AppAccess`).
   The integration tells core the App's installation and the host's address with `codehost.Core.SetSite`, which keeps
   them in `code_host_sites` that core's trigger turns into the host's row (0022), and its people's logins with
   `SetPersonLogin` and `RemovePersonLogin`, kept in `code_host_people`, each in the transaction of its own write. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
-  reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
+  reaches it only as a `codehost.AppAccess` and answers it as `codehost.Core`.
 - **External conversation** (`externalconversation.Drivers`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),

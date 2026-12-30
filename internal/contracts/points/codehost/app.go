@@ -14,17 +14,17 @@ var (
 	ErrUnlinked     = errors.New("no account of this person is linked")
 )
 
-// Reach is a host as one kam reaches it through an app: people read with their own accounts what the app's
+// AppAccess is a host as one kam reaches it through an app: people read with their own accounts what the app's
 // installation reaches.
-type Reach interface {
+type AppAccess interface {
 	Installation(ctx context.Context) (int64, error)
 	Linked(ctx context.Context, person uuid.UUID) (bool, error)
 	// As opens the host with the person's own account: ErrUnlinked when they linked none, another error when it no
 	// longer works.
-	As(ctx context.Context, person uuid.UUID) (Personal, error)
+	As(ctx context.Context, person uuid.UUID) (PersonAccess, error)
 }
 
-type Personal interface {
+type PersonAccess interface {
 	Reader
 	// Installed lists the repositories of the installation that the account can open. ErrSignIn when the host no
 	// longer takes the account.

@@ -135,7 +135,7 @@ func (s Service) appRemote(ctx context.Context, row queries.CodeHost) (Remote, e
 	if !ok {
 		return nil, pgx.ErrNoRows
 	}
-	installation, err := host.Reach.Installation(ctx)
+	installation, err := host.Access.Installation(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -162,13 +162,13 @@ func (p appRemote) ReadLink(typed string) (codehost.Link, bool) {
 }
 
 func (p appRemote) Linked(ctx context.Context, person app.Person) (bool, error) {
-	return p.host.Reach.Linked(ctx, person.ID)
+	return p.host.Access.Linked(ctx, person.ID)
 }
 
 func (p appRemote) Repositories(ctx context.Context, person app.Person, _ bool) ([]RepositoryChoice, error) {
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
-	account, err := p.host.Reach.As(ctx, person.ID)
+	account, err := p.host.Access.As(ctx, person.ID)
 	if errors.Is(err, codehost.ErrUnlinked) {
 		return nil, ErrNoAccount
 	}
@@ -192,7 +192,7 @@ func (p appRemote) Repositories(ctx context.Context, person app.Person, _ bool) 
 func (p appRemote) Reader(ctx context.Context, person app.Person) (codehost.Code, error) {
 	ctx, cancel := CodeHostContext(ctx)
 	defer cancel()
-	account, err := p.host.Reach.As(ctx, person.ID)
+	account, err := p.host.Access.As(ctx, person.ID)
 	if err != nil {
 		// Not linked, or the host ended it.
 		return nil, nil
@@ -204,7 +204,7 @@ func (p appRemote) As(ctx context.Context, person app.Person) (Account, error) {
 	if p.uninstalled {
 		return nil, ErrNotInstalled
 	}
-	account, err := p.host.Reach.As(ctx, person.ID)
+	account, err := p.host.Access.As(ctx, person.ID)
 	if errors.Is(err, codehost.ErrUnlinked) {
 		return nil, ErrNoAccount
 	}
@@ -287,7 +287,7 @@ func (c connectedRemote) dropped(ctx context.Context, id int64) (bool, error) {
 // appAccount reads through an app: a person who can open a repository there may read everything linked in it, as the
 // app's installation reaches it.
 type appAccount struct {
-	codehost.Personal
+	codehost.PersonAccess
 	pages codehost.Host
 }
 

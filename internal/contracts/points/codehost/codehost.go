@@ -1,6 +1,6 @@
 // Package codehost gives every place that keeps code the same shape. The rest of kam does not need to know which host
 // it talks to. A host reached through an app, such as GitHub through its App, has its provider answer for it through
-// Reach.
+// AppAccess.
 package codehost
 
 import (

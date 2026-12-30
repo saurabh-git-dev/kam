@@ -21,10 +21,10 @@ type Driver struct {
 	Detect func(ctx context.Context, address, token string) (bool, error)
 	// FilePath reads the path of the web address of a file at a commit: the repository, the commit and the file.
 	FilePath func(rest string) (path, commit, file string, ok bool)
-	// Reach is set for a driver whose hosts kam reaches through an app that its provider keeps, such as GitHub's
+	// AppAccess is set for a driver whose hosts kam reaches through an app that its provider keeps, such as GitHub's
 	// App: the app is the host's way in, so no admin connects such a host with an account, and its row in the hosts
 	// has no token. It gives the app as one kam reaches it, with what the Plug of that kam hands the provider.
-	Reach func(p *provider.Plug) Reach
+	AppAccess func(p *provider.Plug) AppAccess
 	// Reference says how people write a link to an issue or pull request of this kind, from the kind of the subject and
 	// the number as kam keeps them: a word and a reference. Nil gives "PR" or "issue", and "#12".
 	Reference func(kind string, number int64) (word, ref string)
@@ -52,7 +52,7 @@ func drivers() []Driver {
 func Connected() []Driver {
 	var all []Driver
 	for _, d := range drivers() {
-		if d.Reach == nil {
+		if d.AppAccess == nil {
 			all = append(all, d)
 		}
 	}

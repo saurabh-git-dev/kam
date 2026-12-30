@@ -411,7 +411,7 @@ func TestDrivers(t *testing.T) {
 	}
 	// GitHub is reached through its App: no admin connects it, so it is no kind to connect, and its hosts read their own
 	// addresses.
-	if f, ok := codehost.Lookup(gitHub); !ok || f.Reach == nil || codehost.Name(gitHub) != "GitHub" || codehost.Name("nothing") != "" {
+	if f, ok := codehost.Lookup(gitHub); !ok || f.AppAccess == nil || codehost.Name(gitHub) != "GitHub" || codehost.Name("nothing") != "" {
 		t.Error("GitHub is reached through its App", ok)
 	}
 	if host, err := codehost.Open(gitHub, "https://github.com", ""); err != nil || host.SubjectURL("team/shop", codehost.Issue, 3) != "https://github.com/team/shop/issues/3" {

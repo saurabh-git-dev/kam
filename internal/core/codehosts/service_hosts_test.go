@@ -26,8 +26,8 @@ func TestCodeHostRights(t *testing.T) {
 			t.Fatal(err)
 		}
 		view = &CodeHostView{Status: "ready", account: host}
-		view.Look(t.Context(), []CodeThing{{id, 7, codehost.Issue}, {id, request, codehost.PullRequest}, CodeOf(id), CodeOf(id)})
-		for name, thing := range map[string]CodeThing{"issue": {id, 7, codehost.Issue}, "pull": {id, request, codehost.PullRequest}, "code": CodeOf(id)} {
+		view.Look(t.Context(), []CodeRef{{id, 7, codehost.Issue}, {id, request, codehost.PullRequest}, CodeOf(id), CodeOf(id)})
+		for name, thing := range map[string]CodeRef{"issue": {id, 7, codehost.Issue}, "pull": {id, request, codehost.PullRequest}, "code": CodeOf(id)} {
 			if view.Path(thing) != "" {
 				seen += name + " "
 			}

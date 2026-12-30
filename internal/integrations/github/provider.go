@@ -68,12 +68,12 @@ func (Provider) Jobs(p *provider.Plug) []provider.Job {
 }
 
 var Driver = codehost.Driver{
-	ID:       Kind,
-	Name:     "GitHub",
-	Open:     open,
-	Detect:   detect,
-	FilePath: filePath,
-	Reach:    func(p *provider.Plug) codehost.Reach { return NewService(p) },
+	ID:        Kind,
+	Name:      "GitHub",
+	Open:      open,
+	Detect:    detect,
+	FilePath:  filePath,
+	AppAccess: func(p *provider.Plug) codehost.AppAccess { return NewService(p) },
 }
 
 var filePattern = regexp.MustCompile(`^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/blob/([0-9a-f]{7,64})/(.+)$`)

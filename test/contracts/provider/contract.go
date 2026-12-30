@@ -180,7 +180,7 @@ func codeHost(t *testing.T, kind string) {
 	if _, _, _, ok := driver.FilePath("/"); ok {
 		t.Errorf("%s: reads a file from an address without one", kind)
 	}
-	if driver.Reach != nil {
+	if driver.AppAccess != nil {
 		app(t, kind)
 	}
 	// An address that is no host is not taken for one, and hears no token.

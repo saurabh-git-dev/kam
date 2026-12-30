@@ -124,7 +124,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 // viewCodeHosts asks each host which of the repositories the account of this person can open. What a host does not
 // confirm stays hidden. With every, it also opens the hosts that nothing is wanted from, to tell the person's status
 // there.
-func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing, every bool) ([]*CodeHostView, error) {
+func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeRef, every bool) ([]*CodeHostView, error) {
 	ctx, person := c.Request.Context(), base.Me(c)
 	remotes, err := s.Service.AllRemotes(ctx)
 	if err != nil || len(remotes) == 0 {
@@ -178,9 +178,9 @@ func (s Handlers) answerDevelopment(c *gin.Context, scope items.ItemDetailsParam
 		base.ItemError(c, err)
 		return
 	}
-	wanted := map[uuid.UUID][]CodeThing{}
+	wanted := map[uuid.UUID][]CodeRef{}
 	for _, one := range rows {
-		wanted[one.HostID] = append(wanted[one.HostID], CodeThing{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
+		wanted[one.HostID] = append(wanted[one.HostID], CodeRef{RepositoryID: one.RepositoryID, Number: one.Number, Kind: one.Kind})
 	}
 	for _, one := range events {
 		wanted[one.HostID] = append(wanted[one.HostID], eventThing(one))
@@ -263,11 +263,11 @@ func (view *CodeHostView) collect(rows []queries.ItemCodeLinksRow, events []quer
 }
 
 // eventThing is what to check on the host: a branch or commit is checked through its repository.
-func eventThing(row queries.ItemCodeActivityRow) CodeThing {
+func eventThing(row queries.ItemCodeActivityRow) CodeRef {
 	if row.Ref != "" {
 		return CodeOf(row.RepositoryID)
 	}
-	return CodeThing{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind}
+	return CodeRef{RepositoryID: row.RepositoryID, Number: row.Number, Kind: row.Kind}
 }
 
 func why(status string, unverified bool) string {
