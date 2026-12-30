@@ -19,16 +19,16 @@ import (
 )
 
 func (s Handlers) ListActions(c *gin.Context) {
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if chat.Locked {
+	if session.Locked {
 		base.List(c, []ShownAction{}, "")
 		return
 	}
-	actions, err := s.Service.SessionActions(c.Request.Context(), chat.ID)
+	actions, err := s.Service.SessionActions(c.Request.Context(), session.ID)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -37,16 +37,16 @@ func (s Handlers) ListActions(c *gin.Context) {
 }
 
 func (s Handlers) openSession(c *gin.Context) (queries.SessionRow, bool) {
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
-		return chat, false
+		return session, false
 	}
-	if chat.Locked {
+	if session.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read."})
-		return chat, false
+		return session, false
 	}
-	return chat, true
+	return session, true
 }
 
 // DecideActions applies, dismisses or undoes Pilot's actions, or shows them with current values. Each one succeeds
@@ -63,7 +63,7 @@ func (s Handlers) DecideActions(c *gin.Context) {
 	if base.Refuse(c, wrong...) {
 		return
 	}
-	chat, ok := s.openSession(c)
+	session, ok := s.openSession(c)
 	if !ok {
 		return
 	}
@@ -74,7 +74,7 @@ func (s Handlers) DecideActions(c *gin.Context) {
 		d.Take, d.Chosen = input.Take[id]
 		err := s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
 			d.Q, d.Tx = s.Queries.WithTx(tx), tx
-			return d.Decide(c.Request.Context(), chat.ID, id, input.Action)
+			return d.Decide(c.Request.Context(), session.ID, id, input.Action)
 		})
 		if err == nil {
 			continue
@@ -117,7 +117,7 @@ func (s Handlers) EditAction(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, ok := s.openSession(c)
+	session, ok := s.openSession(c)
 	if !ok {
 		return
 	}
@@ -126,7 +126,7 @@ func (s Handlers) EditAction(c *gin.Context) {
 	err = s.Tx(c.Request.Context(), func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		d := Deciding{Q: q, Tx: tx}
-		row, fields, err := d.Lock(c.Request.Context(), chat.ID, id)
+		row, fields, err := d.Lock(c.Request.Context(), session.ID, id)
 		if err != nil {
 			return err
 		}

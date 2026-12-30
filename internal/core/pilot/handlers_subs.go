@@ -81,14 +81,14 @@ func placeOf(surface string, origin []byte) (name, link string) {
 
 // ListSubSessions lists the sub sessions of one of the person's sessions, oldest first, with how each stands.
 func (s Handlers) ListSubSessions(c *gin.Context) {
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	listed := []SessionFacts{}
-	if !chat.Locked {
-		rows, err := s.Queries.SessionFacts(c.Request.Context(), queries.SessionFactsParams{Actor: base.Me(c).ID, Ids: []uuid.UUID{}, Parent: pgtype.UUID{Bytes: chat.ID, Valid: true}})
+	if !session.Locked {
+		rows, err := s.Queries.SessionFacts(c.Request.Context(), queries.SessionFactsParams{Actor: base.Me(c).ID, Ids: []uuid.UUID{}, Parent: pgtype.UUID{Bytes: session.ID, Valid: true}})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -103,7 +103,7 @@ func (s Handlers) ListSubSessions(c *gin.Context) {
 // RunSubAgain gives a sub session that failed, ended without an answer, ran out of time or was interrupted its task
 // once more. A collector has none: the answer that sent it is over.
 func (s Handlers) RunSubAgain(c *gin.Context) {
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -112,13 +112,13 @@ func (s Handlers) RunSubAgain(c *gin.Context) {
 	person := base.Me(c).ID
 	refuse := func(message string) { aiError(c, Refusal{Status: 409, Message: message}) }
 	switch {
-	case !chat.ParentID.Valid:
+	case !session.ParentID.Valid:
 		refuse("Only a sub session can be run again here.")
 		return
-	case chat.Locked:
+	case session.Locked:
 		refuse("This session is locked, because you no longer have access to a project it has read.")
 		return
-	case chat.Working:
+	case session.Working:
 		refuse("It is still working. Stop it first.")
 		return
 	}
@@ -136,13 +136,13 @@ func (s Handlers) RunSubAgain(c *gin.Context) {
 		refuse("As many sub sessions as may work at once are working for you. Wait for one to end, or stop one.")
 		return
 	}
-	run, err := s.Service.RunAgain(ctx, person, chat.ID)
+	run, err := s.Service.RunAgain(ctx, person, session.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var reopened int64
-		if reopened, err = s.Queries.ReopenInterrupted(ctx, queries.ReopenInterruptedParams{ID: chat.ID, Actor: person}); err == nil && reopened == 0 {
+		if reopened, err = s.Queries.ReopenInterrupted(ctx, queries.ReopenInterruptedParams{ID: session.ID, Actor: person}); err == nil && reopened == 0 {
 			err = pgx.ErrNoRows
 		}
-		run = func(ctx context.Context) { s.Service.answerSession(ctx, chat.ID, "again") }
+		run = func(ctx context.Context) { s.Service.answerSession(ctx, session.ID, "again") }
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		refuse("There is nothing to run again here. Ask Pilot to start it again with a narrower task.")

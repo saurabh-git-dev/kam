@@ -84,20 +84,20 @@ func (s Handlers) RateAnswer(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	ctx, me := c.Request.Context(), base.Me(c).ID
 	if input.Good == nil {
-		err = s.Queries.UnrateAnswer(ctx, queries.UnrateAnswerParams{Message: message, Chat: chat.ID, Actor: me})
+		err = s.Queries.UnrateAnswer(ctx, queries.UnrateAnswerParams{Message: message, Chat: session.ID, Actor: me})
 	} else {
 		if *input.Good {
 			input.Reason = ""
 		}
 		var count int64
-		count, err = s.Queries.RateAnswer(ctx, queries.RateAnswerParams{Message: message, Chat: chat.ID, Actor: me, Good: *input.Good, Reason: input.Reason, Note: input.Note})
+		count, err = s.Queries.RateAnswer(ctx, queries.RateAnswerParams{Message: message, Chat: session.ID, Actor: me, Good: *input.Good, Reason: input.Reason, Note: input.Note})
 		if err == nil && count == 0 {
 			base.Problem(c, base.NotFound, "")
 			return

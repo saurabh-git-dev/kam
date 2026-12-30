@@ -29,24 +29,24 @@ func (s Handlers) WaitSession(c *gin.Context) {
 		base.Refuse(c, base.FieldError{Pointer: "#/text", Detail: "Write a question."})
 		return
 	}
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if chat.Locked {
+	if session.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
 		return
 	}
 	ctx := c.Request.Context()
-	if off, err := s.Service.PlaceTurnedOff(ctx, chat.Surface); err != nil || off {
+	if off, err := s.Service.PlaceTurnedOff(ctx, session.Surface); err != nil || off {
 		if err == nil {
 			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
 		}
 		aiError(c, err)
 		return
 	}
-	_, err = s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: chat.ID, Content: engine.Said(text).Content, Text: text})
+	_, err = s.Queries.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session.ID, Content: engine.Said(text).Content, Text: text})
 	if errors.Is(err, pgx.ErrNoRows) {
 		aiError(c, Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."})
 		return
@@ -55,6 +55,6 @@ func (s Handlers) WaitSession(c *gin.Context) {
 		base.ItemError(c, err)
 		return
 	}
-	go s.Service.answerSession(context.WithoutCancel(ctx), chat.ID, "message")
+	go s.Service.answerSession(context.WithoutCancel(ctx), session.ID, "message")
 	c.Status(204)
 }

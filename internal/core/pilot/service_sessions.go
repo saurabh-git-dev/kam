@@ -19,7 +19,7 @@ import (
 	"kam/internal/core/pilot/queries"
 )
 
-// The lines of an answer as it is written (application/x-ndjson): SessionQuiet, ChatThinking, ChatThought, SessionText, SessionStep and last ChatEnd.
+// The lines of an answer as it is written (application/x-ndjson): SessionQuiet, SessionThinking, SessionThought, SessionText, SessionStep and last SessionEnd.
 type (
 	SessionQuiet struct{}
 	// SessionThinking says that the model starts to think, or stops.
@@ -276,7 +276,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		sends := who.Subs != nil
 		// A collector gathers facts; judging them is for the answer that sent it.
 		if !a.Collector {
-			who.Advise = advisor{s: a.Service, who: a.Who, chat: a.Chat, request: a.Asking.Request()}
+			who.Advise = advisor{s: a.Service, who: a.Who, session: a.Chat, request: a.Asking.Request()}
 		}
 		who.Seen = func(project string) { seen[project] = true }
 		who.Kind = func(kind string) {
@@ -628,7 +628,7 @@ func SessionTitle(question string) string {
 
 // RenewAnswerLease says that an answer is still being written, and calls stop when the person ended it. The returned function
 // ends that.
-func (s Service) RenewAnswerLease(ctx context.Context, chat uuid.UUID, usage int64, stop func()) func() {
+func (s Service) RenewAnswerLease(ctx context.Context, session uuid.UUID, usage int64, stop func()) func() {
 	over := make(chan struct{})
 	gone := make(chan struct{})
 	go func() {
@@ -642,7 +642,7 @@ func (s Service) RenewAnswerLease(ctx context.Context, chat uuid.UUID, usage int
 			case <-ticker.C:
 			}
 			look, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			count, err := s.Queries.RenewAnswerLease(look, queries.RenewAnswerLeaseParams{ID: chat, Usage: usage})
+			count, err := s.Queries.RenewAnswerLease(look, queries.RenewAnswerLeaseParams{ID: session, Usage: usage})
 			cancel()
 			// When the database does not answer for a moment, the next look decides.
 			if err == nil && count == 0 {
@@ -656,7 +656,7 @@ func (s Service) RenewAnswerLease(ctx context.Context, chat uuid.UUID, usage int
 		<-gone
 		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		if err := s.Queries.EndWorking(end, queries.EndWorkingParams{ID: chat, Usage: usage}); err != nil {
+		if err := s.Queries.EndWorking(end, queries.EndWorkingParams{ID: session, Usage: usage}); err != nil {
 			log.Printf("An answer could not be ended: %v", err)
 		}
 	}

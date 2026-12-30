@@ -113,8 +113,8 @@ type Asking struct {
 	person uuid.UUID
 	// Number names the request.
 	Number int64
-	// chat is the chat whose answers this request writes, which keeps how much of its model's window it fills.
-	chat uuid.UUID
+	// session is the session whose answers this request writes, which keeps how much of its model's window it fills.
+	session uuid.UUID
 }
 
 // Begin lets a request start when AI is on, the person is not being answered already and their allowance is not
@@ -122,7 +122,7 @@ type Asking struct {
 func (s Service) Begin(ctx context.Context, providers *engine.Providers, who engine.Caller, asked Request) (*Asking, error) {
 	a := &Asking{s: s, person: who.Person}
 	if asked.Kind == KindAnswer {
-		a.chat = asked.Chat
+		a.session = asked.Chat
 	}
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
@@ -162,7 +162,7 @@ func (s Service) Begin(ctx context.Context, providers *engine.Providers, who eng
 	if err != nil {
 		return nil, err
 	}
-	providers.Used = a.recorder(a.chat)
+	providers.Used = a.recorder(a.session)
 	return a, nil
 }
 
@@ -170,9 +170,9 @@ func (s Service) Begin(ctx context.Context, providers *engine.Providers, who eng
 // answered. Their calls say nothing of how full the chat is.
 func (a *Asking) Track(providers *engine.Providers) { providers.Used = a.recorder(uuid.Nil) }
 
-func (a *Asking) recorder(chat uuid.UUID) func(context.Context, engine.Provider, string, engine.Usage, time.Duration, error) {
+func (a *Asking) recorder(session uuid.UUID) func(context.Context, engine.Provider, string, engine.Usage, time.Duration, error) {
 	return func(ctx context.Context, one engine.Provider, model string, used engine.Usage, took time.Duration, failure error) {
-		a.called(ctx, chat, one, model, used, took, failure)
+		a.called(ctx, session, one, model, used, took, failure)
 	}
 }
 
@@ -220,7 +220,7 @@ func (a *Asking) Within(ctx context.Context) error {
 
 // called writes a call down and names it as one of this request's, at once. It goes on when the request was
 // cancelled, because the call was made either way.
-func (a *Asking) called(ctx context.Context, chat uuid.UUID, one engine.Provider, model string, used engine.Usage, took time.Duration, failure error) {
+func (a *Asking) called(ctx context.Context, session uuid.UUID, one engine.Provider, model string, used engine.Usage, took time.Duration, failure error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	call := ai.Called{Account: one.Account, Provider: one.Kind, Model: one.ModelID, Answered: cmp.Or(model, one.Model), Effort: one.Effort,
@@ -240,9 +240,9 @@ func (a *Asking) called(ctx context.Context, chat uuid.UUID, one engine.Provider
 			return err
 		}
 		q := a.s.Queries.WithTx(tx)
-		if chat != uuid.Nil && failure == nil && used.Input > 0 {
+		if session != uuid.Nil && failure == nil && used.Input > 0 {
 			// The next call reads this prompt and this answer again.
-			if err := q.SetSessionContext(ctx, queries.SetSessionContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: chat}); err != nil {
+			if err := q.SetSessionContext(ctx, queries.SetSessionContextParams{Tokens: int32(min(used.Input+used.Output, math.MaxInt32)), ID: session}); err != nil {
 				return err
 			}
 		}

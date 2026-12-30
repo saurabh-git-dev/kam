@@ -41,8 +41,8 @@ func (s Service) Providers(ctx context.Context, task, effort string) (engine.Pro
 	return s.providersFor(ctx, out, models, effort)
 }
 
-// ChatProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
-func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort string) (engine.Providers, error) {
+// SessionProviders asks the one model a chat uses. A chat has no fallback: a model that cannot answer now is no model.
+func (s Service) SessionProviders(ctx context.Context, model uuid.UUID, effort string) (engine.Providers, error) {
 	out := engine.Providers{HTTP: s.AIHTTP}
 	settings, err := s.Queries.Settings(ctx)
 	if err != nil {
@@ -57,8 +57,8 @@ func (s Service) ChatProviders(ctx context.Context, model uuid.UUID, effort stri
 	return s.providersFor(ctx, out, models, "")
 }
 
-// ChatModel is the model a chat asks: its own, else the one set for chats, with how hard it thinks.
-func (s Service) ChatModel(ctx context.Context, own pgtype.UUID, effort string) (Chosen, error) {
+// SessionModel is the model a chat asks: its own, else the one set for chats, with how hard it thinks.
+func (s Service) SessionModel(ctx context.Context, own pgtype.UUID, effort string) (Chosen, error) {
 	if own.Valid {
 		return Chosen{Model: own.Bytes, Effort: effort}, nil
 	}

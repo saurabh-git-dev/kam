@@ -69,7 +69,7 @@ func (s Handlers) Status(c *gin.Context) {
 			return
 		}
 		answer.Web = web.On
-		if answer.Models, answer.ChatDefault, err = s.Service.ChatChoices(c.Request.Context()); err != nil {
+		if answer.Models, answer.ChatDefault, err = s.Service.SessionChoices(c.Request.Context()); err != nil {
 			base.ItemError(c, err)
 			return
 		}

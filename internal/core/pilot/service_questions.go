@@ -591,16 +591,16 @@ func (s Service) Post(ctx context.Context, kind string, request int64, post pilo
 
 // goOnIn is what came before in one of the person's chats, to go on in it: only one they may still open, whose last
 // answer is finished.
-func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.Message, error) {
+func (s Service) goOnIn(ctx context.Context, session, person uuid.UUID) ([]engine.Message, error) {
 	gone := Refusal{Status: 404, Message: "That chat is no longer there. Ask again."}
-	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: chat, Actor: person})
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: person})
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && about.Locked {
 		return nil, gone
 	}
 	if err != nil {
 		return nil, err
 	}
-	history, last, _, err := s.SessionHistory(ctx, chat, person, false, false)
+	history, last, _, err := s.SessionHistory(ctx, session, person, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -611,15 +611,15 @@ func (s Service) goOnIn(ctx context.Context, chat, person uuid.UUID) ([]engine.M
 }
 
 // LastAnswer is the text of Pilot's last answer in one of the person's chats, as they read it in kam.
-func (s Service) LastAnswer(ctx context.Context, person, chat uuid.UUID) (string, error) {
-	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: chat, Actor: person})
+func (s Service) LastAnswer(ctx context.Context, person, session uuid.UUID) (string, error) {
+	about, err := s.Queries.Session(ctx, queries.SessionParams{ID: session, Actor: person})
 	if err != nil {
 		return "", err
 	}
 	if about.Locked {
 		return "", pgx.ErrNoRows
 	}
-	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: person})
+	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: session, Actor: person})
 	if err != nil {
 		return "", err
 	}

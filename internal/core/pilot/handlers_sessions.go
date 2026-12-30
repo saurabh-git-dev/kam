@@ -110,8 +110,8 @@ func (s Handlers) SessionStatus(c *gin.Context) {
 	c.JSON(200, SessionStatusAnswer{Working: status.Working, Unread: status.Unread})
 }
 
-// chatScope turns project keys into a scope. No keys means every project the person can read, also later ones.
-func (s Handlers) chatScope(c *gin.Context, keys []string) ([]uuid.UUID, error) {
+// sessionScope turns project keys into a scope. No keys means every project the person can read, also later ones.
+func (s Handlers) sessionScope(c *gin.Context, keys []string) ([]uuid.UUID, error) {
 	if len(keys) == 0 {
 		return nil, nil
 	}
@@ -156,7 +156,7 @@ func (s Handlers) NewSession(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	person := base.Me(c)
-	scope, err := s.chatScope(c, input.Projects)
+	scope, err := s.sessionScope(c, input.Projects)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -187,11 +187,11 @@ func (s Handlers) NewSession(c *gin.Context) {
 	base.Created(c, "/api/v1/pilot/sessions/"+id.String(), NewSessionAnswer{ID: id})
 }
 
-func chatPage(chat queries.SessionRow) *SessionPage {
-	if !chat.PageID.Valid {
+func sessionPage(session queries.SessionRow) *SessionPage {
+	if !session.PageID.Valid {
 		return nil
 	}
-	return &SessionPage{ID: uuid.UUID(chat.PageID.Bytes), Title: chat.PageTitle}
+	return &SessionPage{ID: uuid.UUID(session.PageID.Bytes), Title: session.PageTitle}
 }
 
 func (s Handlers) ownSession(c *gin.Context) (queries.SessionRow, error) {
@@ -206,20 +206,20 @@ func (s Handlers) ownSession(c *gin.Context) (queries.SessionRow, error) {
 func (s Handlers) ShowSession(c *gin.Context) {
 	ctx := c.Request.Context()
 	person := base.Me(c)
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if err := s.Queries.OpenedSession(ctx, queries.OpenedSessionParams{ID: chat.ID, Actor: person.ID}); err != nil {
+	if err := s.Queries.OpenedSession(ctx, queries.OpenedSessionParams{ID: session.ID, Actor: person.ID}); err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	entries := []engine.Entry{}
 	var filled int32
 	estimated := true
-	if !chat.Locked {
-		rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat.ID, Actor: person.ID})
+	if !session.Locked {
+		rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: session.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -243,7 +243,7 @@ func (s Handlers) ShowSession(c *gin.Context) {
 			base.ItemError(c, err)
 			return
 		}
-		used, err := s.Queries.SessionRequestUsage(ctx, chat.ID)
+		used, err := s.Queries.SessionRequestUsage(ctx, session.ID)
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -265,7 +265,7 @@ func (s Handlers) ShowSession(c *gin.Context) {
 				entries[i].Used = &engine.Used{Tokens: used[at].Tokens, Cost: used[at].Cost, Model: used[at].Model, DurationMs: used[at].DurationMs}
 			}
 		}
-		filled, estimated = ContextOf(chat.ContextTokens, rows)
+		filled, estimated = ContextOf(session.ContextTokens, rows)
 		for _, row := range waiting {
 			text := engine.TextOf(engine.Message{Role: row.Role, Content: row.Content})
 			entries = append(entries, engine.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []engine.Piece{{Text: text}}})
@@ -278,35 +278,35 @@ func (s Handlers) ShowSession(c *gin.Context) {
 	}
 	scope := []string{}
 	for _, p := range projects {
-		if slices.Contains(chat.Scope, p.ID) {
+		if slices.Contains(session.Scope, p.ID) {
 			scope = append(scope, p.Key)
 		}
 	}
-	answer := ShowSessionAnswer{ID: chat.ID, Title: chat.Title, Place: placeLabel(chat.Surface), Item: chat.Item, Page: chatPage(chat), Locked: chat.Locked, Everything: chat.Scope == nil, ReadOnly: chat.ReadOnly, Projects: scope, Messages: entries, Research: chat.Research, Web: chat.Web, Working: chat.Working, SubWorking: chat.SubWorking,
-		Category: chat.Surface, Archived: chat.Archived, Model: modelOf(chat.ModelID), Effort: chat.Effort, ContextTokens: filled,
+	answer := ShowSessionAnswer{ID: session.ID, Title: session.Title, Place: placeLabel(session.Surface), Item: session.Item, Page: sessionPage(session), Locked: session.Locked, Everything: session.Scope == nil, ReadOnly: session.ReadOnly, Projects: scope, Messages: entries, Research: session.Research, Web: session.Web, Working: session.Working, SubWorking: session.SubWorking,
+		Category: session.Surface, Archived: session.Archived, Model: modelOf(session.ModelID), Effort: session.Effort, ContextTokens: filled,
 		ContextEstimated: estimated, Notes: []string{}}
-	facts, err := s.Queries.SessionFacts(ctx, queries.SessionFactsParams{Actor: person.ID, Ids: []uuid.UUID{chat.ID}})
+	facts, err := s.Queries.SessionFacts(ctx, queries.SessionFactsParams{Actor: person.ID, Ids: []uuid.UUID{session.ID}})
 	if err != nil || len(facts) != 1 {
 		base.ItemError(c, cmp.Or(err, pgx.ErrNoRows))
 		return
 	}
-	answer.About = factsOf(facts[0], chat.ParentID.Valid)
+	answer.About = factsOf(facts[0], session.ParentID.Valid)
 	// A locked chat shows nothing of what it read.
-	if chat.Locked {
+	if session.Locked {
 		answer.About.ResultStart, answer.About.LastStep, answer.About.Failure = "", "", ""
 	}
-	answer.PlaceName, answer.PlaceLink = placeOf(chat.Surface, facts[0].Origin)
-	if surface, ok := pilotpoint.Lookup(chat.Surface); ok {
+	answer.PlaceName, answer.PlaceLink = placeOf(session.Surface, facts[0].Origin)
+	if surface, ok := pilotpoint.Lookup(session.Surface); ok {
 		answer.Elsewhere = surface.Post != nil
 	}
-	if chat.ParentID.Valid {
-		answer.Parent = &SessionParent{ID: chat.ParentID.Bytes, Title: chat.ParentTitle}
-		if !chat.Locked {
+	if session.ParentID.Valid {
+		answer.Parent = &SessionParent{ID: session.ParentID.Bytes, Title: session.ParentTitle}
+		if !session.Locked {
 			answer.Task = facts[0].Task
 		}
 	}
-	if !chat.Locked && facts[0].Notes > 0 {
-		if answer.Notes, err = s.Queries.SessionNotes(ctx, chat.ID); err != nil {
+	if !session.Locked && facts[0].Notes > 0 {
+		if answer.Notes, err = s.Queries.SessionNotes(ctx, session.ID); err != nil {
 			base.ItemError(c, err)
 			return
 		}
@@ -324,20 +324,20 @@ func modelOf(id pgtype.UUID) *uuid.UUID {
 
 // CompactSession summarises the chat so far, so that the model reads the summary in place of the messages before it.
 func (s Handlers) CompactSession(c *gin.Context) {
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	if chat.Working {
+	if session.Working {
 		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
 		return
 	}
-	if chat.Locked {
+	if session.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
 		return
 	}
-	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), chat.Surface); err != nil || off {
+	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), session.Surface); err != nil || off {
 		if err == nil {
 			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
 		}
@@ -355,7 +355,7 @@ func (s Handlers) CompactSession(c *gin.Context) {
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(aiTimeout + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(aiTimeout + 15*time.Second))
-	if err := s.Service.CompactSession(ctx, who, chat.ID); err != nil {
+	if err := s.Service.CompactSession(ctx, who, session.ID); err != nil {
 		aiError(c, err)
 		return
 	}
@@ -387,7 +387,7 @@ func (s Handlers) ChangeSession(c *gin.Context) {
 	}
 	if input.Projects != nil {
 		change.SetScope = true
-		if change.Scope, err = s.chatScope(c, *input.Projects); err != nil {
+		if change.Scope, err = s.sessionScope(c, *input.Projects); err != nil {
 			base.ItemError(c, err)
 			return
 		}
@@ -456,17 +456,17 @@ func (s Handlers) Ask(c *gin.Context) {
 	if base.Refuse(c, problems...) {
 		return
 	}
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	place := engine.FromItem(chat.Item)
+	place := engine.FromItem(session.Item)
 	if input.Writing != nil {
 		place = page
-		chat.ReadOnly = true
+		session.ReadOnly = true
 	}
-	research, web := chat.Research, chat.Web
+	research, web := session.Research, session.Web
 	if input.Research != nil {
 		research = *input.Research
 	}
@@ -475,18 +475,18 @@ func (s Handlers) Ask(c *gin.Context) {
 	}
 	// A search for a cause or a plan is about the chat's item, and its first question says which.
 	start := ""
-	if chat.Surface == "cause" || chat.Surface == "plan" {
-		start = chat.Surface
+	if session.Surface == "cause" || session.Surface == "plan" {
+		start = session.Surface
 	}
-	if chat.Working {
+	if session.Working {
 		aiError(c, Refusal{Status: 409, Message: "Pilot is still working on this. Wait until it finishes, or stop it."})
 		return
 	}
-	if chat.Locked {
+	if session.Locked {
 		aiError(c, Refusal{Status: 409, Message: "This chat is locked, because you no longer have access to a project it has read. Start a new chat."})
 		return
 	}
-	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), chat.Surface); err != nil || off {
+	if off, err := s.Service.PlaceTurnedOff(c.Request.Context(), session.Surface); err != nil || off {
 		if err == nil {
 			err = Refusal{Status: 409, Message: "An admin turned Pilot off here."}
 		}
@@ -500,7 +500,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	}
 	// Only the person reads a private chat, so it may read whatever repositories their own accounts open.
 	who.Wider = true
-	for _, key := range chat.ReadProjects {
+	for _, key := range session.ReadProjects {
 		if !slices.Contains(who.Projects, key) {
 			aiError(c, Refusal{Status: 409, Message: "AI is now turned off in " + key + ", which this chat has read. Start a new chat."})
 			return
@@ -511,40 +511,40 @@ func (s Handlers) Ask(c *gin.Context) {
 	var names []string
 	who.Projects = slices.DeleteFunc(who.Projects, func(key string) bool {
 		i := slices.IndexFunc(projects, func(p queries.ProjectSettingsRow) bool { return p.Key == key })
-		if chat.Scope != nil && !slices.Contains(chat.Scope, projects[i].ID) {
+		if session.Scope != nil && !slices.Contains(session.Scope, projects[i].ID) {
 			return true
 		}
 		if !projects[i].Archived {
 			names = append(names, projects[i].Name+" ("+key+")")
 		}
-		if !chat.ReadOnly {
+		if !session.ReadOnly {
 			AllowChanges(&who, projects[i])
 		}
 		return false
 	})
-	who.Reach = reachOf(chat.Surface, "")
+	who.Reach = reachOf(session.Surface, "")
 	who.Private = &engine.Privately{Asked: input.Text}
-	a := Answer{Service: s.Service, Who: who, Chat: chat.ID, Research: research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
+	a := Answer{Service: s.Service, Who: who, Chat: session.ID, Research: research, Thoughts: input.Writing == nil, NoLookups: input.Writing != nil && !input.Writing.Look, Sources: &Sources{Service: s.Service, Person: person}}
 	if a.Web, err = s.Service.Web(ctx); err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	a.Web.On = a.Web.On && web
-	if a.Outside, err = s.Service.OutsideFor(ctx, who, false, chat.ReadProjects); err != nil {
+	if a.Outside, err = s.Service.OutsideFor(ctx, who, false, session.ReadProjects); err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	defer a.Outside.Close()
-	own, effort := chat.ModelID, chat.Effort
+	own, effort := session.ModelID, session.Effort
 	if input.Model != nil {
 		own, effort = pgtype.UUID{Bytes: *input.Model, Valid: true}, input.Effort
 	}
-	choice, err := s.Service.ChatModel(ctx, own, effort)
+	choice, err := s.Service.SessionModel(ctx, own, effort)
 	if err != nil {
 		aiError(c, err)
 		return
 	}
-	models, _, err := s.Service.ChatChoices(ctx)
+	models, _, err := s.Service.SessionChoices(ctx)
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -562,15 +562,15 @@ func (s Handlers) Ask(c *gin.Context) {
 		a.Web.Tools = models[at].Web
 	}
 	// A chat that fills most of its model's window is summarised before the next question.
-	if !again && Full(chat.ContextTokens, a.CompactAt) {
-		if err := s.Service.CompactSession(ctx, who, chat.ID); err != nil {
+	if !again && Full(session.ContextTokens, a.CompactAt) {
+		if err := s.Service.CompactSession(ctx, who, session.ID); err != nil {
 			aiError(c, err)
 			return
 		}
 	}
 	var last string
 	var drop int64
-	if a.History, last, drop, err = s.Service.SessionHistory(ctx, chat.ID, person.ID, input.Retry, input.Continue); err != nil {
+	if a.History, last, drop, err = s.Service.SessionHistory(ctx, session.ID, person.ID, input.Retry, input.Continue); err != nil {
 		aiError(c, err)
 		return
 	}
@@ -585,10 +585,10 @@ func (s Handlers) Ask(c *gin.Context) {
 			a.History = append(a.History, engine.GoOn())
 		}
 	default:
-		if len(a.History) == 0 && start != "" && chat.Item != "" {
-			place += engine.Researching(start, chat.Item, input.Repositories)
+		if len(a.History) == 0 && start != "" && session.Item != "" {
+			place += engine.Researching(start, session.Item, input.Repositories)
 		}
-		earlier, err := s.Service.EarlierActions(ctx, chat.ID)
+		earlier, err := s.Service.EarlierActions(ctx, session.ID)
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -601,7 +601,7 @@ func (s Handlers) Ask(c *gin.Context) {
 			}
 			place += channels
 		}
-		added, err := s.Queries.SessionFiles(ctx, queries.SessionFilesParams{Ids: input.Files, SessionID: chat.ID, Actor: person.ID})
+		added, err := s.Queries.SessionFiles(ctx, queries.SessionFilesParams{Ids: input.Files, SessionID: session.ID, Actor: person.ID})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -614,7 +614,7 @@ func (s Handlers) Ask(c *gin.Context) {
 		for _, file := range added {
 			files = append(files, engine.SessionFile{ID: file.ID, Name: file.FileName, MediaType: file.MediaType, Size: file.SizeBytes})
 		}
-		memory, err := s.Service.remember(ctx, &a.Who, engine.RememberedAt{Surface: chat.Surface})
+		memory, err := s.Service.remember(ctx, &a.Who, engine.RememberedAt{Surface: session.Surface})
 		if err != nil {
 			base.ItemError(c, err)
 			return
@@ -627,47 +627,47 @@ func (s Handlers) Ask(c *gin.Context) {
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(longest + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(longest + 15*time.Second))
-	if a.Providers, err = s.Service.ChatProviders(ctx, choice.Model, choice.Effort); err == nil {
-		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Kind: KindAnswer, Research: research, Chat: chat.ID})
+	if a.Providers, err = s.Service.SessionProviders(ctx, choice.Model, choice.Effort); err == nil {
+		a.Asking, err = s.Service.Begin(ctx, &a.Providers, who, Request{Kind: KindAnswer, Research: research, Chat: session.ID})
 	}
 	if err != nil {
 		aiError(c, err)
 		return
 	}
 	title := SessionTitle(input.Text)
-	if start != "" && chat.Item != "" {
-		title = engine.ResearchTitle(start, chat.Item)
+	if start != "" && session.Item != "" {
+		title = engine.ResearchTitle(start, session.Item)
 	}
 	settle := func(status string) { a.Asking.End(ctx, status) }
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if input.Retry || drop != 0 {
-			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: chat.ID, First: drop}); err != nil {
+			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: session.ID, First: drop}); err != nil {
 				return err
 			}
-		} else if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: chat.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
+		} else if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: session.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
 			return err
 		}
 		if input.Model != nil {
-			if err := q.SetSessionModel(ctx, queries.SetSessionModelParams{ModelID: *input.Model, Effort: input.Effort, ID: chat.ID}); err != nil {
+			if err := q.SetSessionModel(ctx, queries.SetSessionModelParams{ModelID: *input.Model, Effort: input.Effort, ID: session.ID}); err != nil {
 				return err
 			}
 		}
-		if research != chat.Research {
-			if err := q.SetSessionResearch(ctx, queries.SetSessionResearchParams{Research: research, ID: chat.ID}); err != nil {
+		if research != session.Research {
+			if err := q.SetSessionResearch(ctx, queries.SetSessionResearchParams{Research: research, ID: session.ID}); err != nil {
 				return err
 			}
 		}
-		if web != chat.Web {
-			if err := q.SetSessionWeb(ctx, queries.SetSessionWebParams{Web: web, ID: chat.ID}); err != nil {
+		if web != session.Web {
+			if err := q.SetSessionWeb(ctx, queries.SetSessionWebParams{Web: web, ID: session.ID}); err != nil {
 				return err
 			}
 		}
-		if err := q.StartWorking(ctx, queries.StartWorkingParams{Usage: a.Asking.Number, ID: chat.ID}); err != nil {
+		if err := q.StartWorking(ctx, queries.StartWorkingParams{Usage: a.Asking.Number, ID: session.ID}); err != nil {
 			return err
 		}
 		// Writing restores an archived chat, but a reminder's stays archived until the person restores it.
-		return q.TouchSession(ctx, queries.TouchSessionParams{ID: chat.ID, Title: title, Restore: chat.Surface != ReminderSurface})
+		return q.TouchSession(ctx, queries.TouchSessionParams{ID: session.ID, Title: title, Restore: session.Surface != ReminderSurface})
 	})
 	if err != nil {
 		settle("failed")
@@ -695,7 +695,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	defer stop(nil)
 	run, cancel := context.WithTimeout(work, longest)
 	defer cancel()
-	ended := s.Service.RenewAnswerLease(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
+	ended := s.Service.RenewAnswerLease(work, session.ID, a.Asking.Number, func() { stop(ErrStopped) })
 	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
 	a.Emit(SessionQuiet{})
 	quiet := make(chan struct{})
@@ -719,7 +719,7 @@ func (s Handlers) Ask(c *gin.Context) {
 		// Before the last line, because the next question may follow it at once.
 		ended()
 		// What the person wrote meanwhile waits in the chat, and is answered next.
-		go s.Service.answerSession(context.WithoutCancel(ctx), chat.ID, "message")
+		go s.Service.answerSession(context.WithoutCancel(ctx), session.ID, "message")
 		// An answer that was cut off, declined or limited was still answered.
 		switch ending {
 		case "stopped", "failed":
@@ -762,7 +762,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer done()
 	// The chat may have been deleted meanwhile.
-	if err := s.Queries.AddMessage(save, queries.AddMessageParams{SessionID: chat.ID, Role: "assistant", Content: engine.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
+	if err := s.Queries.AddMessage(save, queries.AddMessageParams{SessionID: session.ID, Role: "assistant", Content: engine.PartialAnswer(partial).Content, Ending: ending, RequestID: a.Asking.Request()}); err != nil {
 		log.Print("A chat answer could not be saved")
 	}
 }

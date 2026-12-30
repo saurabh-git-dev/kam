@@ -27,29 +27,29 @@ func (s Handlers) AddSessionFile(c *gin.Context) {
 		base.Problem(c, base.TooLarge, "")
 		return
 	}
-	chat, err := s.ownSession(c)
+	session, err := s.ownSession(c)
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
 	person := base.Me(c)
 	location := func(id uuid.UUID) string {
-		return "/api/v1/pilot/sessions/" + chat.ID.String() + "/files/" + id.String()
+		return "/api/v1/pilot/sessions/" + session.ID.String() + "/files/" + id.String()
 	}
 	s.StoreUpload(c, location, func(ctx context.Context, id uuid.UUID, file files.ReceivedFile, _ int64) error {
-		_, err := s.Queries.AddSessionFile(ctx, queries.AddSessionFileParams{ID: id, SessionID: chat.ID, Actor: person.ID, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest})
+		_, err := s.Queries.AddSessionFile(ctx, queries.AddSessionFileParams{ID: id, SessionID: session.ID, Actor: person.ID, FileName: name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest})
 		return err
 	})
 }
 
 func (s Handlers) SessionFile(c *gin.Context) {
-	chat, err := uuid.Parse(c.Param("session"))
+	session, err := uuid.Parse(c.Param("session"))
 	id, bad := uuid.Parse(c.Param("file"))
 	if err != nil || bad != nil {
 		base.ItemError(c, pgx.ErrNoRows)
 		return
 	}
-	file, err := s.Queries.SessionFile(c.Request.Context(), queries.SessionFileParams{ID: id, SessionID: chat, Actor: base.Me(c).ID})
+	file, err := s.Queries.SessionFile(c.Request.Context(), queries.SessionFileParams{ID: id, SessionID: session, Actor: base.Me(c).ID})
 	if err != nil {
 		base.ItemError(c, err)
 		return

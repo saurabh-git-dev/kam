@@ -15,9 +15,9 @@ const adviceTokens = 16000
 // advisor asks the advisor list, once and without tools, for an answer of a person's session. The team limits how
 // many of a person's answers wait for it at once.
 type advisor struct {
-	s    Service
-	who  engine.Caller
-	chat uuid.UUID
+	s       Service
+	who     engine.Caller
+	session uuid.UUID
 	// request is the answer's request, whose helpers share a ceiling of tokens.
 	request *int64
 }
@@ -44,7 +44,7 @@ func (x advisor) Advise(ctx context.Context, question, findings string) (string,
 	if err != nil {
 		return "", err
 	}
-	asking, err := x.s.Begin(ctx, &providers, x.who, Request{Kind: KindAdvice, Chat: x.chat, ModelList: TaskAdvisor})
+	asking, err := x.s.Begin(ctx, &providers, x.who, Request{Kind: KindAdvice, Chat: x.session, ModelList: TaskAdvisor})
 	if err != nil {
 		return "", err
 	}

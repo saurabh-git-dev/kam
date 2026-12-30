@@ -58,7 +58,7 @@ func (x subSessions) Open(ctx context.Context, task, name string) (uuid.UUID, er
 	var model pgtype.UUID
 	var effort string
 	if parent.Surface == ChatSurface {
-		chosen, err := x.s.ChatModel(ctx, parent.ModelID, parent.Effort)
+		chosen, err := x.s.SessionModel(ctx, parent.ModelID, parent.Effort)
 		if err != nil {
 			return uuid.Nil, err
 		}

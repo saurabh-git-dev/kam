@@ -98,12 +98,12 @@ func (s Handlers) summarizeItem(c *gin.Context, write bool) {
 		base.ItemError(c, err)
 		return
 	}
-	chat, created, err := s.saveSummary(c, of, string(body), note.Markdown())
+	session, created, err := s.saveSummary(c, of, string(body), note.Markdown())
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: chat})
+	c.JSON(200, ItemSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: session})
 }
 
 // ProjectSummary shows the person's last summary of the project, and whether the project changed since.
@@ -158,12 +158,12 @@ func (s Handlers) summarizeProject(c *gin.Context, write bool) {
 		aiError(c, errUnreadable)
 		return
 	}
-	chat, created, err := s.saveSummary(c, of, body, note.Markdown())
+	session, created, err := s.saveSummary(c, of, body, note.Markdown())
 	if err != nil {
 		base.ItemError(c, err)
 		return
 	}
-	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: chat})
+	c.JSON(200, ProjectSummaryAnswer{Note: note, CreatedAt: created, Changed: false, Session: session})
 }
 
 // lastSummary reads the person's summary chat and its last summary. A summary in an older format counts as missing,
@@ -186,7 +186,7 @@ func lastSummary[Note any](s Handlers, c *gin.Context, of summaryOf, parse func(
 }
 
 // saveSummary starts a chat with the question and the new summary.
-func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (chat uuid.UUID, created pgtype.Timestamptz, err error) {
+func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (session uuid.UUID, created pgtype.Timestamptz, err error) {
 	person := base.Me(c)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), 5*time.Second)
 	defer cancel()
@@ -196,20 +196,20 @@ func (s Handlers) saveSummary(c *gin.Context, of summaryOf, body, text string) (
 		if !of.Item.Valid {
 			start.Scope = []uuid.UUID{of.Project.Bytes}
 		}
-		if chat, err = q.CreateSession(ctx, start); err != nil {
+		if session, err = q.CreateSession(ctx, start); err != nil {
 			return err
 		}
-		if err = q.TouchSession(ctx, queries.TouchSessionParams{ID: chat, Title: SessionTitle(of.Title)}); err != nil {
+		if err = q.TouchSession(ctx, queries.TouchSessionParams{ID: session, Title: SessionTitle(of.Title)}); err != nil {
 			return err
 		}
 		asked := engine.Question(of.Asked, s.Service.Today(ctx, person.ID), person.Name, []string{of.Key}, nil, nil, engine.FromItem(of.ItemKey), nil)
-		if err = q.AddMessage(ctx, queries.AddMessageParams{SessionID: chat, Role: "user", Content: asked.Content}); err != nil {
+		if err = q.AddMessage(ctx, queries.AddMessageParams{SessionID: session, Role: "user", Content: asked.Content}); err != nil {
 			return err
 		}
-		created, err = q.AddSummaryAnswer(ctx, queries.AddSummaryAnswerParams{SessionID: chat, Content: engine.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
+		created, err = q.AddSummaryAnswer(ctx, queries.AddSummaryAnswerParams{SessionID: session, Content: engine.PartialAnswer(text).Content, Summary: json.RawMessage(body), SourceHash: of.Mark})
 		return err
 	})
-	return chat, created, err
+	return session, created, err
 }
 
 type SummarizeInput struct {

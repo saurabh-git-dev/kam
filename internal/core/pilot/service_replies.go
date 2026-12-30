@@ -220,11 +220,11 @@ func (r commentReply) answer(ctx context.Context) (public, private string, reque
 			}
 		}
 	}
-	chat, err := q.Session(ctx, queries.SessionParams{ID: r.chat, Actor: r.person.ID})
+	session, err := q.Session(ctx, queries.SessionParams{ID: r.chat, Actor: r.person.ID})
 	if err != nil {
 		return "", "", nil, err
 	}
-	item := chat.Item
+	item := session.Item
 	if item == "" || !slices.Contains(who.Projects, r.scope.Key) {
 		return "", "", nil, Refusal{409, "AI is turned off in this project."}
 	}
@@ -283,7 +283,7 @@ func (a *Answer) Once(ctx context.Context, surface string, then ...func() error)
 		task = TaskChat
 	}
 	if a.Model != nil && !a.Collector {
-		a.Providers, err = a.Service.ChatProviders(ctx, a.Model.Model, a.Model.Effort)
+		a.Providers, err = a.Service.SessionProviders(ctx, a.Model.Model, a.Model.Effort)
 	} else {
 		a.Providers, err = a.Service.Providers(ctx, task, "")
 	}
