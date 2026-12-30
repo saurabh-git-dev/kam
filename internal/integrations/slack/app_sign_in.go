@@ -196,7 +196,7 @@ type slackConnectGrant struct {
 }
 
 // ConnectMember opens a connect link: the Slack member it is for, when it is whole, current and of this workspace.
-func (s Hub) ConnectMember(token, team string) (string, error) {
+func (s Service) ConnectMember(token, team string) (string, error) {
 	if len(token) == 0 || len(token) > 1024 {
 		return "", errSlackConnectGrant
 	}

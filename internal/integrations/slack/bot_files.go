@@ -32,7 +32,7 @@ type slackFileProblem struct {
 
 func (p slackFileProblem) Error() string { return p.message }
 
-func (h Hub) FetchFile(ctx context.Context) (bool, error) {
+func (h Service) FetchFile(ctx context.Context) (bool, error) {
 	job, err := h.store.LeaseSlackFile(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -82,7 +82,7 @@ func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	return true, kit.SendDM(ctx, kit.Client, string(token), gone.SlackUserID, support.H{"text": slackEscape(text), "unfurl_links": false, "unfurl_media": false})
 }
 
-func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseSlackFileRow) error {
+func (h Service) saveSlackFile(ctx context.Context, token string, job queries.LeaseSlackFileRow) error {
 	var info struct {
 		File struct {
 			Name     string `json:"name"`
@@ -154,7 +154,7 @@ func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseS
 }
 
 // attach stops the file waiting and adds it to its item, together: without access it is only dropped.
-func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool, error) {
+func (h Service) attach(ctx context.Context, job int64, file host.Attachment) (bool, error) {
 	var attached bool
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		taken, err := h.store.WithTx(work.Tx()).TakeSlackFile(ctx, job)
@@ -174,7 +174,7 @@ func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool,
 	return attached, err
 }
 
-func (h Hub) slackFileName(name string) string {
+func (h Service) slackFileName(name string) string {
 	name = strings.Map(func(r rune) rune {
 		if r == '/' || r == '\\' || unicode.IsControl(r) {
 			return '-'
@@ -192,7 +192,7 @@ func slackFileHost(address *url.URL) bool {
 }
 
 // DownloadFile sends the bot token, so it only ever talks to Slack.
-func (h Hub) DownloadFile(ctx context.Context, token, address, mimeType string) (host.ReceivedFile, error) {
+func (h Service) DownloadFile(ctx context.Context, token, address, mimeType string) (host.ReceivedFile, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || !slackFileHost(parsed) {
 		return host.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
@@ -226,7 +226,7 @@ func (h Hub) DownloadFile(ctx context.Context, token, address, mimeType string) 
 }
 
 // holdsSecret reads the text in overlapping parts, so a secret across two parts is still found.
-func (h Hub) holdsSecret(text io.Reader) (bool, error) {
+func (h Service) holdsSecret(text io.Reader) (bool, error) {
 	const part, overlap = 1 << 20, 4 << 10
 	buffer, kept := make([]byte, part+overlap), 0
 	for {

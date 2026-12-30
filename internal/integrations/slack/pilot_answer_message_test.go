@@ -16,7 +16,7 @@ import (
 // An answer is one message: its words, what it changes in kam and its reminders, in that order with a divider
 // between them, each reminder once with one row of buttons.
 func TestAnswerIsOneMessage(t *testing.T) {
-	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
+	h := Service{plug: &provider.Plug{Origin: "https://kam.test"}}
 	session, reminder := uuid.New(), uuid.New()
 	answer := pilot.Answer{Session: session, Number: 7, Text: "**[PCK-2](PCK-2)** is In Progress.",
 		Plan: []pilot.Step{{ID: uuid.New(), Line: "PCK-3 · Basket", Details: "Priority: None → High", State: "open", OnlySuggests: "Pilot check"}},
@@ -60,7 +60,7 @@ func TestAnswerIsOneMessage(t *testing.T) {
 
 // Work items the answer names are shown as themselves: one as its card, more as a row each and a link to the rest.
 func TestAnswerShowsItems(t *testing.T) {
-	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
+	h := Service{plug: &provider.Plug{Origin: "https://kam.test"}}
 	session := uuid.New()
 	card := func(n int64, title string) host.Card {
 		return host.Card{ID: uuid.New(), ProjectKey: "PCK", Number: n, Title: title, State: "Todo", Priority: "urgent", CanEdit: true}
@@ -95,7 +95,7 @@ func TestAnswerShowsItems(t *testing.T) {
 
 // New work Pilot filed in the backlog can move on to Todo from under the plan.
 func TestMoveToTodo(t *testing.T) {
-	h := Hub{plug: &provider.Plug{Origin: "https://kam.test"}}
+	h := Service{plug: &provider.Plug{Origin: "https://kam.test"}}
 	view := answerView{Answer: pilot.Answer{Session: uuid.New(), Number: 4, Plan: []pilot.Step{{ID: uuid.New(), Line: "New item PCK-17 · Plan look",
 		Details: "State: Backlog", State: "applied", Direct: true, Item: "PCK-17", Made: true}}}, Backlog: []string{"PCK-17"}}
 	_, blocks := h.answerMessage(view, true, time.Now())

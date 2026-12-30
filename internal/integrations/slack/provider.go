@@ -42,14 +42,14 @@ func (Provider) Register(*provider.Plug) error {
 var Family = externalconversation.Family{Kind: externalconversation.Kind{ID: Kind, Name: serviceName}, Post: post}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
-	h := handlers{Bind(p), web}
+	h := handlers{NewService(p), web}
 	hooks.POST(strings.TrimPrefix(CommandPath, hooksPath), h.Command).Says("A slash command, sent by Slack").ReadsRaw("application/x-www-form-urlencoded").Raw(200, "application/json").Problems(400, 401, 403, 500)
 	hooks.POST(strings.TrimPrefix(InteractionPath, hooksPath), h.Interaction).Says("A button, menu or form in Slack, sent by Slack").ReadsRaw("application/x-www-form-urlencoded").Raw(200, "application/json").Problems(400, 401, 403, 409, 500, 502, 503)
 	hooks.POST(strings.TrimPrefix(EventsPath, hooksPath), h.Events).Says("An event, sent by Slack").ReadsRaw("application/json").Raw(200, "application/json").Problems(400, 401, 403, 500, 503)
 }
 
 func (Provider) ItemRoutes(p *provider.Plug, item provider.Routes, web provider.Web) {
-	h := handlers{Bind(p), web}
+	h := handlers{NewService(p), web}
 	item.GET("/slack-threads", h.ListItemThreads).Returns(200, Page[ItemThread]{})
 	item.GET("/slack-messages", h.ListCommentMessages).Returns(200, Page[CommentMessage]{})
 	item.POST("/slack-threads/:thread", h.SetThreadUpdates).Reads(SetThreadUpdatesInput{}).Returns(204, nil).Problems(400, 404, 409, 502)
@@ -60,7 +60,7 @@ func (Provider) ItemRoutes(p *provider.Plug, item provider.Routes, web provider.
 const hooksPath = "/api/webhooks"
 
 func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
-	h := handlers{Bind(p), at.Web}
+	h := handlers{NewService(p), at.Web}
 	own := at.Personal
 	own.GET("", h.AccountStatus).Returns(200, AccountStatusAnswer{})
 	own.POST("/challenge", h.StartAccountLink).Reads(StartAccountLinkInput{}).Returns(204, nil).Problems(400, 422, 424, 429, 500, 502)

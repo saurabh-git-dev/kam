@@ -35,7 +35,7 @@ func (h handlers) botAction(c *gin.Context, ctx context.Context, settings querie
 				c.Status(http.StatusOK)
 				return
 			}
-			reply := Bot{Hub: h.Hub, Account: account}.PlainReply(problem, BotButton("form", "Review and create", choice))
+			reply := Bot{Service: h.Service, Account: account}.PlainReply(problem, BotButton("form", "Review and create", choice))
 			h.deliverSlackPrivateReply(c, ctx, settings, account, payload, reply.Text, reply.Blocks)
 			return
 		}

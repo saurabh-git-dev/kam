@@ -21,7 +21,8 @@ const (
 	settingsPage = "/settings/integrations/slack"
 )
 
-type Hub struct {
+// Service is the Slack provider bound to the Plug of this kam.
+type Service struct {
 	plug   *provider.Plug
 	store  *queries.Queries
 	pilot  pilot.Core
@@ -33,13 +34,13 @@ type Hub struct {
 	threads host.ExternalConversations
 }
 
-func Bind(p *provider.Plug) Hub {
-	return Hub{plug: p, store: queries.New(p.DB), pilot: provider.CoreOf[pilot.Core](p), people: p.Host.People, items: p.Host.Items,
+func NewService(p *provider.Plug) Service {
+	return Service{plug: p, store: queries.New(p.DB), pilot: provider.CoreOf[pilot.Core](p), people: p.Host.People, items: p.Host.Items,
 		files: p.Host.Files, brand: p.Host.Brand, threads: p.Host.ExternalConversations}
 }
 
 // as gives the host services bound to person, the person of kam whose rights apply to every call of them.
-func (h Hub) as(person uuid.UUID) host.PersonServices {
+func (h Service) as(person uuid.UUID) host.PersonServices {
 	return h.plug.Host.As(person)
 }
 
@@ -48,12 +49,12 @@ func (h Hub) as(person uuid.UUID) host.PersonServices {
 
 // actor is the person whose Slack account in the connected workspace is this member, while they are active in kam.
 // It is pgx.ErrNoRows for anyone else. In tx, the account and the person stay as they are until it ends; tx may be nil.
-func (h Hub) actor(ctx context.Context, team, member string) (uuid.UUID, error) {
+func (h Service) actor(ctx context.Context, team, member string) (uuid.UUID, error) {
 	sender, err := h.sender(ctx, team, member)
 	return sender.ID, err
 }
 
-func (h Hub) sender(ctx context.Context, team, member string) (host.Sender, error) {
+func (h Service) sender(ctx context.Context, team, member string) (host.Sender, error) {
 	person, err := h.store.LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
 		return host.Sender{}, err
@@ -62,13 +63,13 @@ func (h Hub) sender(ctx context.Context, team, member string) (host.Sender, erro
 }
 
 // actorInTx is actor, with the member's link and the person kept as they are until the unit of work ends.
-func (h Hub) actorInTx(ctx context.Context, work host.Tx, team, member string) (uuid.UUID, error) {
+func (h Service) actorInTx(ctx context.Context, work host.Tx, team, member string) (uuid.UUID, error) {
 	sender, err := h.senderInTx(ctx, work, team, member)
 	return sender.ID, err
 }
 
 // senderInTx is sender, with the member's link and the person kept as they are until the unit of work ends.
-func (h Hub) senderInTx(ctx context.Context, work host.Tx, team, member string) (host.Sender, error) {
+func (h Service) senderInTx(ctx context.Context, work host.Tx, team, member string) (host.Sender, error) {
 	person, err := h.store.WithTx(work.Tx()).LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
 		return host.Sender{}, err
@@ -78,7 +79,7 @@ func (h Hub) senderInTx(ctx context.Context, work host.Tx, team, member string) 
 
 // asker is the person whose Slack account this member is, to ask Pilot AI as. It is pgx.ErrNoRows for anyone who is
 // not active in kam.
-func (h Hub) asker(ctx context.Context, team, member string) (pilot.Asker, error) {
+func (h Service) asker(ctx context.Context, team, member string) (pilot.Asker, error) {
 	person, err := h.store.SlackPerson(ctx, queries.SlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
 		return pilot.Asker{}, err
@@ -88,7 +89,7 @@ func (h Hub) asker(ctx context.Context, team, member string) (pilot.Asker, error
 
 // searchItems are the cards of up to five items that a member finds by key or title: none for someone kam does not
 // know.
-func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]host.Card, error) {
+func (h Service) searchItems(ctx context.Context, team, member, search string) ([]host.Card, error) {
 	person, err := h.store.SlackPerson(ctx, queries.SlackPersonParams{TeamID: team, SlackUserID: member})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -100,7 +101,7 @@ func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]ho
 }
 
 type handlers struct {
-	Hub
+	Service
 	web provider.Web
 }
 
@@ -119,15 +120,15 @@ func AppAccessScope(seal string) []byte { return []byte("slack-app-access:" + se
 
 func AppRefreshScope(seal string) []byte { return []byte("slack-app-refresh:" + seal) }
 
-func (h Hub) seal(plain string, scope func(string) []byte) []byte {
+func (h Service) seal(plain string, scope func(string) []byte) []byte {
 	return h.plug.Secrets.Seal([]byte(plain), scope(h.plug.SealScope))
 }
 
-func (h Hub) open(sealed []byte, scope func(string) []byte) ([]byte, error) {
+func (h Service) open(sealed []byte, scope func(string) []byte) ([]byte, error) {
 	return h.plug.Secrets.Open(sealed, scope(h.plug.SealScope))
 }
 
-func (h Hub) SignInRedirect() string {
+func (h Service) SignInRedirect() string {
 	return h.addresses().callback + callbackPath
 }
 
@@ -159,7 +160,7 @@ func (Provider) Sealed(ctx context.Context, p *provider.Plug) ([]provider.Sealed
 		"sign-in":     {"The client secret of the Slack app", SignInScope},
 		"app-refresh": {"The configuration token of the Slack app", AppRefreshScope},
 	}
-	rows, err := Bind(p).store.SealedSecrets(ctx)
+	rows, err := NewService(p).store.SealedSecrets(ctx)
 	sealed := make([]provider.Sealed, len(rows))
 	for i, row := range rows {
 		one := about[row.Scope]

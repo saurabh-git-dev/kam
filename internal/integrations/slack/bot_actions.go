@@ -650,7 +650,7 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 	return botReply{Text: key + " has no completed status. Choose one with Edit."}, nil
 }
 
-func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
+func (h Service) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
 	var reply botReply
 	var taken, clicked bool
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
@@ -688,7 +688,7 @@ func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, 
 	return reply, false, err
 }
 
-func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice BotChoice) error {
+func (h Service) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice BotChoice) error {
 	if action == "comment" {
 		return h.OpenItemModalWith(ctx, settings, account, trigger, "comment", choice.Item, ThreadSource{}, FormStart{values: map[string]string{"comment": support.Cut(choice.Text, 2000)}, Files: choice.Files, origin: choice.origin()})
 	}

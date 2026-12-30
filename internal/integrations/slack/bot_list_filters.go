@@ -94,7 +94,7 @@ func slackListCandidates(words []string) ([][]slackFilterCandidate, []string) {
 	return byStart, names
 }
 
-func (h Hub) ResolveListFilters(ctx context.Context, input string, actor uuid.UUID) (slackListFilters, error) {
+func (h Service) ResolveListFilters(ctx context.Context, input string, actor uuid.UUID) (slackListFilters, error) {
 	words, err := slackListWords(input)
 	if err != nil || len(words) == 0 {
 		return slackListFilters{}, err

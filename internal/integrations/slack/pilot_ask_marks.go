@@ -26,8 +26,8 @@ func markAsked(p *provider.Plug) func(ctx context.Context, origin json.RawMessag
 		if from.Channel == "" || !MessageTS.MatchString(from.Message) {
 			return nil
 		}
-		h := Bind(p)
-		token, err := Bot{Hub: h}.botToken(ctx)
+		h := NewService(p)
+		token, err := Bot{Service: h}.botToken(ctx)
 		if err != nil {
 			return err
 		}
@@ -48,7 +48,7 @@ func markAsked(p *provider.Plug) func(ctx context.Context, origin json.RawMessag
 }
 
 // answeredTogether marks the other messages an answer took as answered, as the one it replies under is.
-func (h Hub) answeredTogether(ctx context.Context, token string, taken []json.RawMessage, failed bool) {
+func (h Service) answeredTogether(ctx context.Context, token string, taken []json.RawMessage, failed bool) {
 	mark := "white_check_mark"
 	if failed {
 		mark = "warning"
@@ -67,7 +67,7 @@ func (h Hub) answeredTogether(ctx context.Context, token string, taken []json.Ra
 }
 
 // deleteWorkingMessage takes away the bot's message that said Pilot was looking into a message, in a direct message.
-func (h Hub) deleteWorkingMessage(ctx context.Context, token string, from askOrigin) {
+func (h Service) deleteWorkingMessage(ctx context.Context, token string, from askOrigin) {
 	if !MessageTS.MatchString(from.Working) {
 		return
 	}

@@ -85,7 +85,7 @@ func fillSlackForm(blocks []support.H, values map[string]string) {
 	}
 }
 
-func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMetadata, initialTitle string) (support.H, error) {
+func (h Service) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMetadata, initialTitle string) (support.H, error) {
 	projects, err := h.as(actor).Items.WritableProjects(ctx, "")
 	if err != nil {
 		return nil, err

@@ -131,7 +131,7 @@ func testGitHubReinstall(t *testing.T, s app.App, people map[string]uuid.UUID, s
 
 	// A link left under the old installation while GitHub can't be asked stays unreadable, then follows.
 	add(32, 12)
-	follow := github.Bind(codehosts.NewService(&s).Plug(github.New().Kind()))
+	follow := github.NewService(codehosts.NewService(&s).Plug(github.New().Kind()))
 	githubDown = true
 	if err := follow.FollowInstallations(ctx); err == nil {
 		t.Fatal("following without GitHub should fail")

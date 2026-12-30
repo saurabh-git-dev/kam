@@ -25,7 +25,7 @@ const (
 // replyInThread tells of mentions, new comments and reactions to the person's comments under the item's message, which
 // only names them. The reply names the person: Slack is silent about replies in a thread that someone does not follow,
 // and nobody follows the thread of a message from the app until they are named in it.
-func (h Hub) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notification.Notice) error {
+func (h Service) replyInThread(ctx context.Context, token, member, channel, ts string, changes []notification.Notice) error {
 	told := slices.DeleteFunc(slices.Clone(changes), func(c notification.Notice) bool {
 		return c.Field != "comment" && c.Field != "reaction" && !c.Mentioned
 	})
@@ -72,7 +72,7 @@ func replyText(member string, changes []notification.Notice) string {
 	return strings.Join(lines, "\n")
 }
 
-func (h Hub) replyBlocks(member string, changes []notification.Notice, table bool) []support.H {
+func (h Service) replyBlocks(member string, changes []notification.Notice, table bool) []support.H {
 	comments := 0
 	for _, change := range changes {
 		if change.Field == "comment" {

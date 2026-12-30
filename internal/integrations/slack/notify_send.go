@@ -41,16 +41,16 @@ var Channel = notification.Channel{Name: "Slack", Words: []string{"DM", "Slack m
 	Defaults: []notification.Rule{{Events: []string{"assignment", "comment", "mention unwatched", "mention watched", "due_reminder", "overdue_reminder", "state", "unblocked", "reply"}}},
 	Ready:    connected,
 	Send: func(p *provider.Plug) func(context.Context, notification.Batch) notification.Outcome {
-		return Bind(p).SendNotifications
+		return NewService(p).SendNotifications
 	},
 	SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notification.Note) notification.Outcome {
-		return Bind(p).SendNote
+		return NewService(p).SendNote
 	},
 	PlaceName: placeName,
 }
 
 // SendNotifications sends one batch of core's: the changes of one item. Retries are Slack's to decide.
-func (h Hub) SendNotifications(ctx context.Context, batch notification.Batch) notification.Outcome {
+func (h Service) SendNotifications(ctx context.Context, batch notification.Batch) notification.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	deliver := h.deliverSlackNotifications
@@ -78,7 +78,7 @@ func (h Hub) SendNotifications(ctx context.Context, batch notification.Batch) no
 // deliverSlackNotifications tells someone of changes to one item. Each item has one message in their direct messages:
 // later changes edit it, and mentions and new comments also get a short reply in its thread, so Slack still notifies.
 // A message that is gone, can no longer be edited or is older than a week is followed by a new one.
-func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
+func (h Service) deliverSlackNotifications(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
 	// Access, the seen check and the recipient's setting are checked now, not when the change was made.
 	member, err := h.store.SlackRecipient(ctx, person)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -137,7 +137,7 @@ func (h Hub) deliverSlackNotifications(ctx context.Context, person uuid.UUID, ch
 	return h.replyInThread(ctx, token, member, channel, ts, changes)
 }
 
-func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
+func (h Service) sendItemMessage(ctx context.Context, token, member string, edit *queries.SlackItemMessageRow,
 	changes []notification.Notice) (channel, ts string, err error) {
 	text, blocks := h.slackItemNotification(changes)
 	message := support.H{"text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
@@ -148,7 +148,7 @@ func (h Hub) sendItemMessage(ctx context.Context, token, member string, edit *qu
 	return kit.PostDM(ctx, kit.Client, token, member, message)
 }
 
-func (h Hub) slackItemNotification(changes []notification.Notice) (string, []support.H) {
+func (h Service) slackItemNotification(changes []notification.Notice) (string, []support.H) {
 	item := changes[len(changes)-1]
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon, Priority: item.Priority,
@@ -206,7 +206,7 @@ func slackNotificationText(change notification.Notice) string {
 const bundleLines = 10
 
 // deliverBundle tells someone of the changes a rule of theirs gathered, of any number of items, in one message.
-func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
+func (h Service) deliverBundle(ctx context.Context, person uuid.UUID, changes []notification.Notice) error {
 	member, err := h.store.SlackRecipient(ctx, person)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -228,7 +228,7 @@ func (h Hub) deliverBundle(ctx context.Context, person uuid.UUID, changes []noti
 	return err
 }
 
-func (h Hub) slackBundle(changes []notification.Notice) (string, []support.H) {
+func (h Service) slackBundle(changes []notification.Notice) (string, []support.H) {
 	summary := fmt.Sprintf("%d updates in %s", len(changes), product.Name)
 	if len(changes) == 1 {
 		summary = "1 update in " + product.Name

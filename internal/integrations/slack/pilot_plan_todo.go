@@ -29,7 +29,7 @@ type todoValue struct {
 }
 
 // inBacklog are the work items a plan made that are still in a backlog status and that the person may change.
-func (h Hub) inBacklog(ctx context.Context, person uuid.UUID, plan []pilot.Step) []string {
+func (h Service) inBacklog(ctx context.Context, person uuid.UUID, plan []pilot.Step) []string {
 	var keys []string
 	for _, step := range plan {
 		if !step.Made || step.Item == "" || step.State != "applied" {

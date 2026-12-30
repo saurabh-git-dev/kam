@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, []support.H, error) {
+func (h Service) Lookup(ctx context.Context, team, member, search string) (string, []support.H, error) {
 	items, err := h.searchItems(ctx, team, member, search)
 	if err != nil {
 		return "", nil, err
@@ -47,7 +47,7 @@ func (h Hub) Lookup(ctx context.Context, team, member, search string) (string, [
 	return product.Name + " work item results", blocks, nil
 }
 
-func (h Hub) slackWorkItemCard(item host.Card, refresh bool, states []host.State) []support.H {
+func (h Service) slackWorkItemCard(item host.Card, refresh bool, states []host.State) []support.H {
 	key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 	blocks := slackItemSummary{Key: key, Title: item.Title, State: item.State, StateGroup: item.StateGroup, StateIcon: item.StateIcon,
 		Priority: item.Priority, Labels: item.Labels, Module: item.Module, Cycle: item.Cycle, Assignee: item.Assignee, Due: item.DueDate, Archived: item.Archived}.blocks()

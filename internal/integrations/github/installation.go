@@ -129,7 +129,7 @@ func (h handlers) GitHubInstallationRepositories(c *gin.Context) {
 // unreachable, so they are not read and Settings shows them so; once the installation reaches one again, it is connected
 // again. Nothing happens without an active installation, or when GitHub can't be asked; the repositories then stay as
 // they are, and one under an earlier installation is not read.
-func (h Hub) FollowInstallation(ctx context.Context) (moved, noted int64, err error) {
+func (h Service) FollowInstallation(ctx context.Context) (moved, noted int64, err error) {
 	app, err := h.store.GetRegisteredGitHubApp(ctx)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && app.ActiveInstallationID == nil) {
 		return 0, 0, nil
@@ -171,7 +171,7 @@ func (h Hub) FollowInstallation(ctx context.Context) (moved, noted int64, err er
 
 // FollowInstallations does FollowInstallation when GitHub repositories are under an installation that is no longer the
 // active one, noted as unreachable, or without a name yet.
-func (h Hub) FollowInstallations(ctx context.Context) error {
+func (h Service) FollowInstallations(ctx context.Context) error {
 	installation, err := h.Installation(ctx)
 	if errors.Is(err, codehost.ErrNotInstalled) {
 		return nil

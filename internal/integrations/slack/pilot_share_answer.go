@@ -104,7 +104,7 @@ func (h handlers) postShared(ctx context.Context, actor slackAccount, value shar
 	if err != nil {
 		return err
 	}
-	token, err := Bot{Hub: h.Hub}.botToken(ctx)
+	token, err := Bot{Service: h.Service}.botToken(ctx)
 	if err != nil {
 		return err
 	}

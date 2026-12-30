@@ -23,7 +23,7 @@ func slackStatusSelect(key string, states []host.State) support.H {
 	return element
 }
 
-func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key string, number int64, state uuid.UUID, timestamp string, anyway bool) error {
+func (h Service) SaveCardStatus(ctx context.Context, account slackAccount, key string, number int64, state uuid.UUID, timestamp string, anyway bool) error {
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		tx := work.Tx()
 		actor, err := h.actorInTx(ctx, work, account.TeamID, account.SlackUserID)

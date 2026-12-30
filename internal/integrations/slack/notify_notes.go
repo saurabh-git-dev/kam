@@ -23,7 +23,7 @@ import (
 
 // SendNote sends a person's own note, such as a reminder they set: as a direct message with a link back to kam, or in
 // the thread it was asked in, for everyone there or for them alone.
-func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notification.Note) notification.Outcome {
+func (h Service) SendNote(ctx context.Context, person uuid.UUID, note notification.Note) notification.Outcome {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	moved, err := h.deliverNote(ctx, person, note)
@@ -54,7 +54,7 @@ var placeGone = []kit.APIError{"not_in_channel", "channel_not_found", "is_archiv
 
 // deliverNote posts the note in its thread, or else sends it to the person. moved says it was meant for a thread the
 // bot can't post in any more.
-func (h Hub) deliverNote(ctx context.Context, person uuid.UUID, note notification.Note) (moved bool, err error) {
+func (h Service) deliverNote(ctx context.Context, person uuid.UUID, note notification.Note) (moved bool, err error) {
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
 	if err != nil {
 		return false, err

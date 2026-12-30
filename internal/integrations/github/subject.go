@@ -56,7 +56,7 @@ func (s subject) subject(kind string) codehost.Subject {
 	return codehost.Subject{Kind: kind, Number: s.Number, Title: s.Title, Body: s.Body, State: s.status(), Branch: s.Head.Ref, UpdatedAt: s.UpdatedAt}
 }
 
-func (h Hub) record(ctx context.Context, tx pgx.Tx, repositoryID int64, event, action string, item subject) ([]string, error) {
+func (h Service) record(ctx context.Context, tx pgx.Tx, repositoryID int64, event, action string, item subject) ([]string, error) {
 	kind := codehost.Issue
 	if event == "pull_request" {
 		kind = codehost.PullRequest

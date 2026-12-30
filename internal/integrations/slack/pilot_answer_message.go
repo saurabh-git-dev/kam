@@ -97,7 +97,7 @@ func answerOfBlock(block string) (uuid.UUID, int64, bool) {
 
 // answerMessage is the blocks of an answer's message and its text for notifications. Without buttons, where Slack
 // can't send their presses, the open steps are plain lines and nothing has buttons.
-func (h Hub) answerMessage(v answerView, buttons bool, now time.Time) (string, []support.H) {
+func (h Service) answerMessage(v answerView, buttons bool, now time.Time) (string, []support.H) {
 	base, answer := h.plug.Origin, v.Answer
 	link := base + "/pilot?chat=" + answer.Session.String()
 	var parts [][]support.H

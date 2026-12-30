@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h Hub) ListCommand(ctx context.Context, account slackAccount, input string) (string, []support.H) {
+func (h Service) ListCommand(ctx context.Context, account slackAccount, input string) (string, []support.H) {
 	actor, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if err != nil {
 		return product.Name + " could not look up your access. Try again shortly.", nil

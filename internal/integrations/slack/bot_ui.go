@@ -108,7 +108,7 @@ func slackStateChip(state, group, iconName string) []support.H {
 	return []support.H{kit.Tag(icon.Prefixed(iconName, state), slackStateColors[group])}
 }
 
-func (h Hub) slackOpenLink(key string, id [16]byte) support.H {
+func (h Service) slackOpenLink(key string, id [16]byte) support.H {
 	text := "<" + h.slackWorkItemURL(key, id) + "|Open in " + product.Name + ">"
 	return support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": text, "verbatim": true}}}
 }
@@ -156,7 +156,7 @@ func slackDateInput(placeholder string) support.H {
 		"element": support.H{"type": "datepicker", "action_id": "due", "placeholder": kit.Plain(placeholder)}}
 }
 
-func (h Hub) SavedView(ctx context.Context, actor uuid.UUID, key string, number int64, id [16]byte, title, message string) support.H {
+func (h Service) SavedView(ctx context.Context, actor uuid.UUID, key string, number int64, id [16]byte, title, message string) support.H {
 	blocks := []support.H{{"type": "section", "text": kit.Plain(message)}}
 	item, err := h.as(actor).Items.Item(ctx, key, number)
 	if err == nil {

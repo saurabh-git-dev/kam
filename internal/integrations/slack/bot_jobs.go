@@ -15,12 +15,12 @@ const workSlack = "slack"
 func (Provider) Jobs(p *provider.Plug) []provider.Job {
 	return []provider.Job{{Name: "slack files", Every: 5 * time.Second, Round: func(ctx context.Context) {
 		if p.Host.Files != nil && p.Host.Files.StoresFiles() {
-			Bind(p).fileRound(ctx)
+			NewService(p).fileRound(ctx)
 		}
 	}}}
 }
 
-func (h Hub) fileRound(ctx context.Context) {
+func (h Service) fileRound(ctx context.Context) {
 	var problem error
 	for ctx.Err() == nil {
 		found, err := h.FetchFile(ctx)

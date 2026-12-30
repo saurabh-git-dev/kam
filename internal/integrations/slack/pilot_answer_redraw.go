@@ -14,7 +14,7 @@ import (
 // redrawn is an answer's whole message after a press on one of its parts, changed by change, or nil when the pressed
 // block names no answer, as in a message sent before its parts were one, or kam can't give it: the caller then
 // redraws what it can.
-func (h Hub) redrawn(ctx context.Context, person uuid.UUID, block string, change func(*answerView)) support.H {
+func (h Service) redrawn(ctx context.Context, person uuid.UUID, block string, change func(*answerView)) support.H {
 	session, number, ok := answerOfBlock(block)
 	if !ok {
 		return nil

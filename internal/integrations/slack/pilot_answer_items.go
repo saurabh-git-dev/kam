@@ -18,7 +18,7 @@ import (
 
 // itemCards are the cards of the work items an answer named that the person may still open, in its order, and the
 // statuses of the one item when it is alone and they may change it.
-func (h Hub) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]host.Card, []host.State) {
+func (h Service) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]host.Card, []host.State) {
 	var cards []host.Card
 	for _, key := range keys {
 		found, err := h.as(person).Items.SearchItems(ctx, key)
@@ -44,7 +44,7 @@ func (h Hub) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]
 }
 
 // itemBlocks show the cards, with how many more match than are shown.
-func (h Hub) itemBlocks(cards []host.Card, states []host.State, total int, session uuid.UUID, buttons bool) []support.H {
+func (h Service) itemBlocks(cards []host.Card, states []host.State, total int, session uuid.UUID, buttons bool) []support.H {
 	if len(cards) == 1 && total <= 1 {
 		return h.slackWorkItemCard(cards[0], false, states)
 	}

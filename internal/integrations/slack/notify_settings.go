@@ -36,7 +36,7 @@ func (s handlers) SetNotifications(c *gin.Context) {
 
 // setNotifications turns a person's Slack messages on or off, and counts the accounts it changed. Core hears of it in
 // the same transaction; off, it drops what waits to be sent to them.
-func (h Hub) setNotifications(ctx context.Context, person uuid.UUID, enabled bool) (updated int64, err error) {
+func (h Service) setNotifications(ctx context.Context, person uuid.UUID, enabled bool) (updated int64, err error) {
 	err = inTx(ctx, h.plug, func(tx pgx.Tx) error {
 		updated, err = h.store.WithTx(tx).SetSlackNotifications(ctx, queries.SetSlackNotificationsParams{PersonID: person, Enabled: enabled})
 		if err != nil || updated == 0 {

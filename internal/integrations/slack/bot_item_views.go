@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (h Hub) ParseWorkKey(value string) (string, int64) {
+func (h Service) ParseWorkKey(value string) (string, int64) {
 	key, number, _ := strings.Cut(strings.ToUpper(strings.TrimSpace(value)), "-")
 	parsed, err := strconv.ParseInt(number, 10, 64)
 	if err != nil || !h.items.ValidProjectKey(key) || parsed < 1 {
@@ -27,7 +27,7 @@ func slackEscape(text string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }
 
-func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor uuid.UUID, action, selection string, card cardPlace) (support.H, error) {
+func (h Service) ExistingItemView(ctx context.Context, account slackAccount, actor uuid.UUID, action, selection string, card cardPlace) (support.H, error) {
 	key, number := h.ParseWorkKey(selection)
 	if key == "" {
 		if action == "details" {
@@ -63,7 +63,7 @@ type UpdateMetadata struct {
 	Shown       string `json:"shown,omitempty"`
 }
 
-func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item host.Item, card cardPlace) (support.H, error) {
+func (h Service) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item host.Item, card cardPlace) (support.H, error) {
 	choices, err := h.as(actor).Items.Choices(ctx, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err

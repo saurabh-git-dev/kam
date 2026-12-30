@@ -81,7 +81,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 	if err != nil {
 		return err
 	}
-	chat := Bot{Hub: h.Hub, Token: string(token), Account: account}
+	chat := Bot{Service: h.Service, Token: string(token), Account: account}
 	blocks := append(slackContextSummary(key, number, item).blocks(), support.H{"type": "divider"},
 		slackRichInput("comment", "Comment visible in "+product.Name, "Write a comment.", key))
 	if err := chat.fillText(ctx, blocks, "comment", body); err != nil {

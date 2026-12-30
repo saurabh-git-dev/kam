@@ -34,7 +34,7 @@ func (h handlers) respondWithSlackCard(c *gin.Context, ctx context.Context, sett
 }
 
 // freshCard is the card as it is now, with when and why it was drawn again.
-func (h Hub) freshCard(ctx context.Context, actor slackAccount, search, activity string) (string, []support.H, error) {
+func (h Service) freshCard(ctx context.Context, actor slackAccount, search, activity string) (string, []support.H, error) {
 	text, blocks, err := h.Lookup(ctx, actor.TeamID, actor.SlackUserID, search)
 	if err != nil || len(blocks) == 0 {
 		return text, []support.H{}, err

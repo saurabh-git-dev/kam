@@ -96,7 +96,7 @@ func threadKey(channel, thread string) string { return channel + "/" + thread }
 func topKey(channel, member string) string { return channel + "/top-" + member }
 
 // ask hands a message to Pilot.
-func (h Hub) ask(ctx context.Context, person pilot.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
+func (h Service) ask(ctx context.Context, person pilot.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
 	here := at.Here
 	message := pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
 		Shared: !from.Direct, OnlyAsker: from.Private, Private: at.Private}
@@ -114,7 +114,7 @@ func (h Hub) ask(ctx context.Context, person pilot.Asker, text string, from askO
 
 // answering says whether Pilot answers an earlier message at the place now, so this one will wait. As it only
 // chooses the first mark, a failure reads as not.
-func (h Hub) answering(ctx context.Context, person pilot.Asker, text string, at askedAt) bool {
+func (h Service) answering(ctx context.Context, person pilot.Asker, text string, at askedAt) bool {
 	busy, err := h.pilot.Service().Answering(ctx, pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing})
 	if err != nil {
 		log.Printf("The Slack bot could not tell whether Pilot answers there: %v", err)
@@ -134,10 +134,10 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post pilot.Post) (js
 				return nil, err
 			}
 		}
-		h := Bind(p)
+		h := NewService(p)
 		kept, err := h.sendAnswer(ctx, post.Person, from, here, post.Answer)
 		if err == nil && len(post.Taken) > 0 && !post.Answer.After && !post.Answer.Progress {
-			if token, err := (Bot{Hub: h}).botToken(ctx); err == nil {
+			if token, err := (Bot{Service: h}).botToken(ctx); err == nil {
 				h.answeredTogether(ctx, token, post.Taken, post.Answer.Failed)
 			}
 		}
@@ -149,7 +149,7 @@ func postAnswer(p *provider.Plug) func(ctx context.Context, post pilot.Post) (js
 }
 
 // sendAnswer shows an answer where it was asked, as one message, and gives what kam keeps of it to draw it again.
-func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, here *threadPlace, answer pilot.Answer) (*answerKept, error) {
+func (h Service) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, here *threadPlace, answer pilot.Answer) (*answerKept, error) {
 	buttons := strings.HasPrefix(h.interactionURL(), "https://")
 	message := support.H{"response_type": "ephemeral", "unfurl_links": false, "unfurl_media": false}
 	var kept *answerKept
@@ -191,7 +191,7 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 		}
 		return kept, ReplaceCard(ctx, kit.Client, back, message)
 	}
-	token, err := Bot{Hub: h}.botToken(ctx)
+	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +207,7 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 }
 
 // reminders are the reminders an answer made, as they are now. One that can't be read is left out of the message.
-func (h Hub) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]host.Reminder {
+func (h Service) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]host.Reminder {
 	shown := map[uuid.UUID]host.Reminder{}
 	for _, one := range kept.Reminders {
 		r, err := h.as(person).Reminders.Reminder(ctx, one.ID)

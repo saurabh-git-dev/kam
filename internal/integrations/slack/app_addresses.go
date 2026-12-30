@@ -44,6 +44,6 @@ func httpsOrigin(value string) bool {
 		u.Fragment == "" && u.User == nil
 }
 
-func (h Hub) addresses() addresses {
+func (h Service) addresses() addresses {
 	return addressesOf(h.plug.Origin, h.plug.Setting)
 }

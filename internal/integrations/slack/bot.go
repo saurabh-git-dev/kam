@@ -36,7 +36,7 @@ func botHelp(command string) string {
 // Bot answers one message. It works inside the transaction that also records the Slack event, so a retry
 // cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
 type Bot struct {
-	Hub
+	Service
 	// work is the unit of work of the message, and tx its transaction, which every read and change goes through.
 	work    host.Tx
 	tx      pgx.Tx
@@ -76,15 +76,15 @@ func (chat Bot) RulesOnly() Bot {
 }
 
 // NewBot sends every read through the unit of work too, so one message never needs a second connection.
-func (h Hub) NewBot(work host.Tx, account slackAccount) Bot {
-	return Bot{Hub: h, work: work, tx: work.Tx(), Account: account}
+func (h Service) NewBot(work host.Tx, account slackAccount) Bot {
+	return Bot{Service: h, work: work, tx: work.Tx(), Account: account}
 }
 
 // itemsAs are the work items as person may read them: in the message's unit of work, for a bot made by NewBot, so a
 // read sees what the message saved, and otherwise on their own.
 func (chat Bot) itemsAs(person uuid.UUID) host.ActingItems {
 	if chat.work == nil {
-		return chat.Hub.as(person).Items
+		return chat.Service.as(person).Items
 	}
 	return chat.inTx(person).Items
 }
@@ -93,7 +93,7 @@ func (chat Bot) itemsAs(person uuid.UUID) host.ActingItems {
 // otherwise on their own.
 func (chat Bot) directory() host.People {
 	if chat.work == nil {
-		return chat.Hub.people
+		return chat.Service.people
 	}
 	return chat.work.People()
 }
@@ -297,7 +297,7 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 }
 
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
-	conversations := chat.Hub.as(chat.actor.ID).ExternalConversations
+	conversations := chat.Service.as(chat.actor.ID).ExternalConversations
 	if chat.work != nil {
 		conversations = chat.inTx(chat.actor.ID).ExternalConversations
 	}

@@ -26,14 +26,15 @@ const (
 	relaySetting = "KAM_DEV_GITHUB_RELAY_URL"
 )
 
-type Hub struct {
+// Service is the GitHub provider bound to the Plug of this kam.
+type Service struct {
 	plug  *provider.Plug
 	store *queries.Queries
 	core  codehost.Core
 }
 
-func Bind(p *provider.Plug) Hub {
-	return Hub{plug: p, store: queries.New(p.DB), core: provider.CoreOf[codehost.Core](p)}
+func NewService(p *provider.Plug) Service {
+	return Service{plug: p, store: queries.New(p.DB), core: provider.CoreOf[codehost.Core](p)}
 }
 
 // The scopes of what GitHub keeps secret. Each has the seal scope of kam in it, and must stay these bytes, or what is
@@ -55,7 +56,7 @@ func SecretScope(seal string, installation int64) []byte {
 	return []byte("github:" + seal + ":" + strconv.FormatInt(installation, 10))
 }
 
-func (h Hub) credentials(sealed []byte) (AppCredentials, error) {
+func (h Service) credentials(sealed []byte) (AppCredentials, error) {
 	decoded, err := h.plug.Secrets.Open(sealed, AppScope(h.plug.SealScope))
 	var credentials AppCredentials
 	if err == nil {
@@ -64,7 +65,7 @@ func (h Hub) credentials(sealed []byte) (AppCredentials, error) {
 	return credentials, err
 }
 
-func (h Hub) Installation(ctx context.Context) (int64, error) {
+func (h Service) Installation(ctx context.Context) (int64, error) {
 	app, err := h.store.GetRegisteredGitHubApp(ctx)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && app.ActiveInstallationID == nil) {
 		return 0, codehost.ErrNotInstalled
@@ -75,12 +76,12 @@ func (h Hub) Installation(ctx context.Context) (int64, error) {
 	return *app.ActiveInstallationID, nil
 }
 
-func (h Hub) Linked(ctx context.Context, person uuid.UUID) (bool, error) {
+func (h Service) Linked(ctx context.Context, person uuid.UUID) (bool, error) {
 	_, err := h.store.GetGitHubAccount(ctx, person)
 	return err == nil, nil
 }
 
-func (h Hub) As(ctx context.Context, person uuid.UUID) (codehost.Personal, error) {
+func (h Service) As(ctx context.Context, person uuid.UUID) (codehost.Personal, error) {
 	ctx, cancel := userContext(ctx)
 	defer cancel()
 	token, err := h.UserToken(ctx, person)
@@ -168,7 +169,7 @@ func (p personal) Fetch(ctx context.Context, path, kind string, number int64) (i
 
 // handlers answer the addresses of GitHub's own. Their names name the operations of the API.
 type handlers struct {
-	Hub
+	Service
 	web provider.Web
 }
 
@@ -186,7 +187,7 @@ func (h handlers) failed(c *gin.Context, err error) {
 
 // Sealed are the saved secrets of GitHub: the App's, and people's own accounts.
 func (Provider) Sealed(ctx context.Context, p *provider.Plug) ([]provider.Sealed, error) {
-	h := Bind(p)
+	h := NewService(p)
 	apps, err := h.store.SealedAppSecrets(ctx)
 	if err != nil {
 		return nil, err

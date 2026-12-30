@@ -88,7 +88,7 @@ func privateCard(text string, blocks []support.H) support.H {
 
 // redrawCard shows a saved change on the card whose form it came from. The change is saved already, so a card that
 // Slack no longer lets kam replace stays as it is.
-func (h Hub) redrawCard(ctx context.Context, account slackAccount, card cardPlace, search, activity string) {
+func (h Service) redrawCard(ctx context.Context, account slackAccount, card cardPlace, search, activity string) {
 	posted := kit.DMID.MatchString(card.Channel) && MessageTS.MatchString(card.TS)
 	destination := CardResponseURL(card.URL, account.TeamID)
 	if !posted && destination == nil {
@@ -115,8 +115,8 @@ func (h Hub) redrawCard(ctx context.Context, account slackAccount, card cardPlac
 	}
 }
 
-func (h Hub) updateCard(ctx context.Context, card cardPlace, message support.H) error {
-	token, err := Bot{Hub: h}.botToken(ctx)
+func (h Service) updateCard(ctx context.Context, card cardPlace, message support.H) error {
+	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}

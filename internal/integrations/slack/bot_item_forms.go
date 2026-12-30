@@ -132,20 +132,20 @@ func (p InteractionPayload) Input(field string) string {
 }
 
 // interactionURL is where Slack sends buttons, menus and forms. Cards offer them only once it is https://.
-func (h Hub) interactionURL() string {
+func (h Service) interactionURL() string {
 	return h.addresses().interaction + InteractionPath
 }
 
-func (h Hub) commandURL() string {
+func (h Service) commandURL() string {
 	return h.addresses().command + CommandPath
 }
 
 // eventsURL is where Slack sends its events. They go the way of the interactions.
-func (h Hub) eventsURL() string {
+func (h Service) eventsURL() string {
 	return h.addresses().interaction + EventsPath
 }
 
-func (h Hub) slackWorkItemURL(key string, id uuid.UUID) string {
+func (h Service) slackWorkItemURL(key string, id uuid.UUID) string {
 	return h.plug.Origin + "/projects/" + url.PathEscape(key) + "?item=" + id.String()
 }
 
@@ -165,7 +165,7 @@ func slackTextInput(id, label, value string, limit int, multiline bool) support.
 	return support.H{"type": "input", "block_id": id, "label": kit.Plain(label), "element": element}
 }
 
-func (h Hub) OpenItemModal(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource) error {
+func (h Service) OpenItemModal(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource) error {
 	return h.OpenItemModalWith(ctx, settings, account, trigger, action, initial, source, FormStart{})
 }
 
@@ -176,7 +176,7 @@ type FormStart struct {
 	card   cardPlace
 }
 
-func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {
+func (h Service) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action, initial string, source ThreadSource, start FormStart) error {
 	if trigger == "" || len(trigger) > 255 {
 		return errors.New("invalid Slack trigger")
 	}
@@ -191,7 +191,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	if err != nil {
 		return err
 	}
-	chat := Bot{Hub: h, Token: string(token), Account: account}
+	chat := Bot{Service: h, Token: string(token), Account: account}
 	if source.Valid() {
 		var profile struct {
 			Channel struct {
@@ -279,7 +279,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	}, nil)
 }
 
-func (h Hub) ShortcutError(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger string, actionErr error) {
+func (h Service) ShortcutError(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger string, actionErr error) {
 	message := product.Name + " could not open this form. Check that the " + product.Name + " app can access this Slack channel and try again."
 	if unread, ok := errors.AsType[DiscussionError](actionErr); ok {
 		message = string(unread)
@@ -290,7 +290,7 @@ func (h Hub) ShortcutError(ctx context.Context, settings queries.GetSlackCommand
 	h.formProblem(ctx, settings, trigger, message)
 }
 
-func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger, message string) {
+func (h Service) formProblem(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger, message string) {
 	token, err := h.open(settings.EncryptedToken, TokenScope)
 	if err != nil {
 		return
@@ -301,7 +301,7 @@ func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSe
 }
 
 // SaveItemAction saves a form. Its text is the comment, or the description of new work, as kam keeps it.
-func (h Hub) SaveItemAction(ctx context.Context, work host.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
+func (h Service) SaveItemAction(ctx context.Context, work host.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
 	tx := work.Tx()
 	var id uuid.UUID
 	if action == createAction {

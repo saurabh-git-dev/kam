@@ -124,7 +124,7 @@ func (chat Bot) fillText(ctx context.Context, blocks []support.H, field, text st
 }
 
 // writtenText is what a rich text box of a form holds, as a text of the project.
-func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field string, limit int, payload InteractionPayload) (string, error) {
+func (h Service) writtenText(ctx context.Context, account slackAccount, key, field string, limit int, payload InteractionPayload) (string, error) {
 	written := payload.View.State.Values[field][field].Rich
 	if written == nil {
 		return "", nil
@@ -133,7 +133,7 @@ func (h Hub) writtenText(ctx context.Context, account slackAccount, key, field s
 	if utf8.RuneCountInString(written.Markdown(func(member string) string { return "@" + member })) > limit {
 		return "", errTooLong
 	}
-	chat := Bot{Hub: h, Account: account}
+	chat := Bot{Service: h, Account: account}
 	var err error
 	if chat.actor.ID, err = h.actor(ctx, account.TeamID, account.SlackUserID); err != nil {
 		return "", err
@@ -159,7 +159,7 @@ func (chat Bot) richText(ctx context.Context, key string, written kit.RichText) 
 }
 
 // submittedText is the comment of a comment form, or the description of a form for new work.
-func (h Hub) submittedText(ctx context.Context, account slackAccount, key, action string, payload InteractionPayload) (string, error) {
+func (h Service) submittedText(ctx context.Context, account slackAccount, key, action string, payload InteractionPayload) (string, error) {
 	field, limit, problem := "comment", commentLimit, "Enter a comment of up to 2,000 characters."
 	switch action {
 	case commentAction:
@@ -179,7 +179,7 @@ func (h Hub) submittedText(ctx context.Context, account slackAccount, key, actio
 }
 
 // submittedDescription is the description of the edit form, or nil when the person left it as it was.
-func (h Hub) submittedDescription(ctx context.Context, account slackAccount, metadata UpdateMetadata, payload InteractionPayload) (*string, error) {
+func (h Service) submittedDescription(ctx context.Context, account slackAccount, metadata UpdateMetadata, payload InteractionPayload) (*string, error) {
 	if _, ok := payload.View.State.Values["description"]["description"]; !ok {
 		return nil, nil
 	}
@@ -212,7 +212,7 @@ var (
 // descriptionInput is a box with the description, and the Markdown that saving it unchanged would give. Slack's text
 // box has no headings, tables, files or code languages, so the box is nil for a description that would not come back
 // the same.
-func (h Hub) descriptionInput(ctx context.Context, account slackAccount, actor uuid.UUID, key, description string) (support.H, string, error) {
+func (h Service) descriptionInput(ctx context.Context, account slackAccount, actor uuid.UUID, key, description string) (support.H, string, error) {
 	box := slackRichInput("description", "Description", "Write a description.", key)
 	box["optional"] = true
 	if strings.TrimSpace(description) == "" {
@@ -221,7 +221,7 @@ func (h Hub) descriptionInput(ctx context.Context, account slackAccount, actor u
 	if utf8.RuneCountInString(description) > descriptionLimit {
 		return nil, "", nil
 	}
-	chat := Bot{Hub: h, Account: account}
+	chat := Bot{Service: h, Account: account}
 	chat.actor.ID = actor
 	text, err := chat.withMembers(ctx, description)
 	if err != nil {

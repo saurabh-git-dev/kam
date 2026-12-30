@@ -34,12 +34,12 @@ func (Provider) Register(*provider.Plug) error {
 }
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
-	h := handlers{Bind(p), web}
+	h := handlers{NewService(p), web}
 	hooks.POST(strings.TrimPrefix(WebhookPath, hooksPath), h.GitHubWebhook).Says("An event, sent by GitHub").ReadsRaw("application/json").Returns(202, nil).Returns(204, nil).Problems(400, 401, 413, 500)
 }
 
 func (Provider) Routes(p *provider.Plug, at provider.Addresses) {
-	h := handlers{Bind(p), at.Web}
+	h := handlers{NewService(p), at.Web}
 	own := at.Personal
 	own.GET("", h.GitHubAccountStatus).Returns(200, GitHubAccountStatusAnswer{})
 	own.POST("/authorize", h.StartGitHubAccount).Reads(provider.LinkInput{}).Returns(200, provider.AuthorizeAnswer{}).Problems(400, 409)
@@ -61,7 +61,7 @@ func (Provider) ItemRoutes(*provider.Plug, provider.Routes, provider.Web) {}
 // a reinstall, follow to it where it can reach them. It runs soon after the start, then every hour.
 func (Provider) Jobs(p *provider.Plug) []provider.Job {
 	return []provider.Job{{Name: "github installations", First: 30 * time.Second, Every: time.Hour, Round: func(ctx context.Context) {
-		if err := Bind(p).FollowInstallations(ctx); err != nil && ctx.Err() == nil {
+		if err := NewService(p).FollowInstallations(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("GitHub repositories did not follow the active installation yet: %v", err)
 		}
 	}}}
@@ -72,7 +72,7 @@ var Family = codehost.Family{
 	Open:     open,
 	Find:     find,
 	FilePath: filePath,
-	Reach:    func(p *provider.Plug) codehost.Reach { return Bind(p) },
+	Reach:    func(p *provider.Plug) codehost.Reach { return NewService(p) },
 }
 
 var filePattern = regexp.MustCompile(`^/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100})/blob/([0-9a-f]{7,64})/(.+)$`)

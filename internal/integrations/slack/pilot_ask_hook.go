@@ -58,7 +58,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 
 // commandAt is where `/pilot ask` belongs, as if the person had written to the bot there: in a direct message with
 // the bot it goes on in its session, and in a channel it starts one, as a message at the top does.
-func (h Hub) commandAt(ctx context.Context, channel string) askedAt {
+func (h Service) commandAt(ctx context.Context, channel string) askedAt {
 	if DirectID.MatchString(channel) {
 		return askedAt{Key: channel, Ongoing: true, Private: true}
 	}
@@ -67,11 +67,11 @@ func (h Hub) commandAt(ctx context.Context, channel string) askedAt {
 }
 
 // privateChannel says whether only a channel's members read it. One Slack can't tell of counts as private.
-func (h Hub) privateChannel(ctx context.Context, channel string) bool {
+func (h Service) privateChannel(ctx context.Context, channel string) bool {
 	if !ChannelID.MatchString(channel) {
 		return true
 	}
-	token, err := Bot{Hub: h}.botToken(ctx)
+	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return true
 	}
@@ -81,11 +81,11 @@ func (h Hub) privateChannel(ctx context.Context, channel string) bool {
 
 // channelPlace is the channel `/pilot ask` was used in, where a reminder asked for "here" posts: the command has no
 // thread. A conversation the bot is not in, such as a direct message between people, has none: the bot can't post there.
-func (h Hub) channelPlace(ctx context.Context, channel string) *threadPlace {
+func (h Service) channelPlace(ctx context.Context, channel string) *threadPlace {
 	if !ChannelID.MatchString(channel) {
 		return nil
 	}
-	token, err := Bot{Hub: h}.botToken(ctx)
+	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return nil
 	}
@@ -125,7 +125,7 @@ type botPlace struct {
 // waits for an earlier answer there, and ✅ or ⚠️ when it is done. A direct message also says it is looking into it,
 // and that message becomes the answer; one that waits posts nothing. When Pilot can't start, the rules answer after
 // all, under the reason; when it fails later, their buttons come with it.
-func (h Hub) askPilotAI(ctx context.Context, actor slackAccount, token string, at botPlace, fallback botReply, byRules func(context.Context) (botReply, error)) {
+func (h Service) askPilotAI(ctx context.Context, actor slackAccount, token string, at botPlace, fallback botReply, byRules func(context.Context) (botReply, error)) {
 	person, err := h.asker(ctx, actor.TeamID, actor.SlackUserID)
 	if err != nil || !person.MayAsk {
 		if fallback.Text == "" {

@@ -19,7 +19,7 @@ func ItemOption(item host.ItemChoice) support.H {
 		"description": kit.Plain(support.Cut(item.State, 75))}
 }
 
-func (h Hub) slackItemPicker(ctx context.Context, actor uuid.UUID, initial string) (support.H, error) {
+func (h Service) slackItemPicker(ctx context.Context, actor uuid.UUID, initial string) (support.H, error) {
 	items, err := h.as(actor).Items.WritableItems(ctx, initial, false, slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err

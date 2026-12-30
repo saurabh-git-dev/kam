@@ -16,7 +16,7 @@ import (
 
 const slackDetailsListLimit = 5
 
-func (h Hub) slackDetailsView(ctx context.Context, key string, number int64, actor uuid.UUID, item host.Item) (support.H, error) {
+func (h Service) slackDetailsView(ctx context.Context, key string, number int64, actor uuid.UUID, item host.Item) (support.H, error) {
 	details, err := h.as(actor).Items.Details(ctx, key, item.ID)
 	if err != nil {
 		return nil, err

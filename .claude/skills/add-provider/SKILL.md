@@ -55,7 +55,7 @@ A provider with addresses, webhooks or jobs of its own gets them through what ea
 GitHub's code host does in `internal/integrations/github` and Slack in `internal/integrations/slack`:
 
 - **Core:** `Plug.Cores` are what its points ask of core, one for each of its points that has one. Take each out
-  once, in the provider's `Bind`, with `provider.CoreOf[pilot.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
+  once, in the provider's `NewService`, with `provider.CoreOf[pilot.Core](p)` or `provider.CoreOf[codehost.Core](p)`: it is
   typed, and stops at once if the Plug hands none of that type. `core/app` builds the Plug (`App.Plug`); the point's
   area in `internal/core` (`core/pilot`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
 - **Host services:** `Plug.Host` holds the services of `internal/contracts/host` that core offers every provider,

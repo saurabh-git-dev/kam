@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (h Hub) AccountPrompt(ctx context.Context, account slackAccount, requested bool) (string, []support.H, error) {
+func (h Service) AccountPrompt(ctx context.Context, account slackAccount, requested bool) (string, []support.H, error) {
 	_, err := h.actor(ctx, account.TeamID, account.SlackUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return h.slackConnectMessage(account)
@@ -28,7 +28,7 @@ func (h Hub) AccountPrompt(ctx context.Context, account slackAccount, requested 
 	return "", nil, nil
 }
 
-func (h Hub) slackConnectMessage(account slackAccount) (string, []support.H, error) {
+func (h Service) slackConnectMessage(account slackAccount) (string, []support.H, error) {
 	grant, err := json.Marshal(slackConnectGrant{Team: account.TeamID, User: account.SlackUserID, ExpiresAt: time.Now().Add(15 * time.Minute).Unix()})
 	if err != nil {
 		return "", nil, err

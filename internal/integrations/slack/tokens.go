@@ -53,7 +53,7 @@ func PostForm(ctx context.Context, client *http.Client, method, clientID, secret
 }
 
 // RotateAppToken spends a refresh token, which works once, and saves the pair that replaces it.
-func (s Hub) RotateAppToken(ctx context.Context, q *queries.Queries, refresh string) (string, error) {
+func (s Service) RotateAppToken(ctx context.Context, q *queries.Queries, refresh string) (string, error) {
 	var pair struct {
 		Token        string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
@@ -73,7 +73,7 @@ func (s Hub) RotateAppToken(ctx context.Context, q *queries.Queries, refresh str
 }
 
 // AppToken returns a usable configuration token. The row lock stops two requests spending one refresh token.
-func (s Hub) AppToken(ctx context.Context) (string, error) {
+func (s Service) AppToken(ctx context.Context) (string, error) {
 	// A closed browser tab must not lose the replacement token after Slack has issued it.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
@@ -128,7 +128,7 @@ type slackInstallApp struct {
 	Pending               *queries.GetPendingSlackAppRow
 }
 
-func (s Hub) InstallApp(ctx context.Context) (slackInstallApp, error) {
+func (s Service) InstallApp(ctx context.Context) (slackInstallApp, error) {
 	config, err := s.store.GetSlackSignInConfig(ctx)
 	if err == nil {
 		return slackInstallApp{ConfigID: config.ConfigID, ClientID: config.ClientID, TeamID: config.TeamID, EncryptedClientSecret: config.EncryptedClientSecret}, nil
@@ -142,7 +142,7 @@ func (s Hub) InstallApp(ctx context.Context) (slackInstallApp, error) {
 
 // SaveNewApp connects the workspace a new app was installed in, with its sealed bot token. Another workspace than the
 // one kept replaces it only with replace; otherwise the install waits, and the change says what replacing removes.
-func (s Hub) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, identity kit.BotIdentity, token []byte, replace bool) (*WorkspaceChange, error) {
+func (s Service) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, identity kit.BotIdentity, token []byte, replace bool) (*WorkspaceChange, error) {
 	var held *WorkspaceChange
 	err := s.plug.Host.InTx(ctx, func(work host.Tx) error {
 		tx := work.Tx()

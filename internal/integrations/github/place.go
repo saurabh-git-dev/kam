@@ -54,7 +54,7 @@ func (p place) host() string {
 }
 
 // place is the GitHub of the registered App, or github.com before one is registered.
-func (h Hub) place(ctx context.Context) (place, error) {
+func (h Service) place(ctx context.Context) (place, error) {
 	app, err := h.store.GetRegisteredGitHubApp(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return dotCom, nil

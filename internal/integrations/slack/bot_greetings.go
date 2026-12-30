@@ -32,7 +32,7 @@ func greetingReaction(kind string) string {
 
 // greetBack answers with a reaction alone: on the person's message, without the marks of an answer, and without the
 // message that said Pilot was looking into it.
-func (h Hub) greetBack(ctx context.Context, from askOrigin, name string) error {
+func (h Service) greetBack(ctx context.Context, from askOrigin, name string) error {
 	if from.Reply != "" {
 		back := CardResponseURL(from.Reply, from.Team)
 		if back == nil {
@@ -40,7 +40,7 @@ func (h Hub) greetBack(ctx context.Context, from askOrigin, name string) error {
 		}
 		return ReplaceCard(ctx, kit.Client, back, support.H{"response_type": "ephemeral", "text": ":" + name + ":"})
 	}
-	token, err := Bot{Hub: h}.botToken(ctx)
+	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}

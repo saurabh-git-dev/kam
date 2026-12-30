@@ -186,7 +186,7 @@ func discussionRoom(note string) int {
 
 // AddDiscussion fills in the description when a draft's button is clicked. The sender could read these messages when
 // they asked, and Create refuses anything that changed since.
-func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, action string, choice *BotChoice) string {
+func (h Service) AddDiscussion(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, action string, choice *BotChoice) string {
 	const failed = "I couldn't read the discussion, so nothing was created. Try again."
 	source, thread := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}, *choice.Discussion
 	if !source.Valid() || !MessageTS.MatchString(thread.Until) {
@@ -196,7 +196,7 @@ func (h Hub) AddDiscussion(ctx context.Context, settings queries.GetSlackCommand
 	if err != nil {
 		return failed
 	}
-	chat := Bot{Hub: h, Token: string(token), Account: account}
+	chat := Bot{Service: h, Token: string(token), Account: account}
 	messages, _, err := chat.readDiscussion(ctx, source, &thread)
 	if err != nil {
 		log.Printf("The Slack bot could not read a discussion: %v", err)

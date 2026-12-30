@@ -20,7 +20,7 @@ var ErrAppIdentity = errors.New("could not identify the installed Slack app")
 
 type manifestURLs struct{ Callback, Command, Interactions, Events string }
 
-func (h Hub) ManifestURLs() manifestURLs {
+func (h Service) ManifestURLs() manifestURLs {
 	return manifestURLs{h.SignInRedirect(), h.commandURL(), h.interactionURL(), h.eventsURL()}
 }
 

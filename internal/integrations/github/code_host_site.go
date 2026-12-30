@@ -10,7 +10,7 @@ import (
 )
 
 // inTx runs work in a transaction of its own, so that what GitHub keeps and what it tells core change together.
-func (h Hub) inTx(ctx context.Context, work func(tx pgx.Tx, q *queries.Queries) error) error {
+func (h Service) inTx(ctx context.Context, work func(tx pgx.Tx, q *queries.Queries) error) error {
 	tx, err := h.plug.DB.Begin(ctx)
 	if err != nil {
 		return err
@@ -23,7 +23,7 @@ func (h Hub) inTx(ctx context.Context, work func(tx pgx.Tx, q *queries.Queries) 
 }
 
 // syncSite tells core, in tx, where the registered app's site is and which installation kam reaches it through.
-func (h Hub) syncSite(ctx context.Context, tx pgx.Tx, q *queries.Queries) error {
+func (h Service) syncSite(ctx context.Context, tx pgx.Tx, q *queries.Queries) error {
 	app, err := q.GetRegisteredGitHubApp(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

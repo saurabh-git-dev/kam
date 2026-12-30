@@ -57,7 +57,7 @@ func testGitHubTokenRefresh(t *testing.T, s app.App) {
 		return respond(`{"access_token":"new","token_type":"bearer","refresh_token":"second","expires_in":28800}`)
 	})
 
-	hub := github.Bind(codehosts.NewService(&s).Plug(github.New().Kind()))
+	hub := github.NewService(codehosts.NewService(&s).Plug(github.New().Kind()))
 	tokens, failures := make([]string, 2), make([]error, 2)
 	var wait sync.WaitGroup
 	for i := range tokens {

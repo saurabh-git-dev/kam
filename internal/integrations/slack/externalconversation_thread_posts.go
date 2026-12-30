@@ -22,10 +22,10 @@ import (
 
 // post delivers the changes of a work item that core hands it into a linked thread.
 func post(p *provider.Plug) func(context.Context, host.ConversationPlace, []externalconversation.Change) (externalconversation.Delivery, error) {
-	return Bind(p).postSlackThread
+	return NewService(p).postSlackThread
 }
 
-func (h Hub) postSlackThread(ctx context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
+func (h Service) postSlackThread(ctx context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return externalconversation.Gone, nil
@@ -89,7 +89,7 @@ func slackThreadGone(err error) bool {
 }
 
 // slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it.
-func (h Hub) slackThreadMessage(changes []externalconversation.Change, table bool) (string, []support.H) {
+func (h Service) slackThreadMessage(changes []externalconversation.Change, table bool) (string, []support.H) {
 	item := changes[0]
 	label := support.Cut(fmt.Sprintf("%s-%d · %s", item.ProjectKey, item.Number, kit.Title(item.Title)), 150)
 	// Quick back-and-forth changes end up as one line, from where they started to the result.

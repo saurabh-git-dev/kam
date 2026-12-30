@@ -21,7 +21,7 @@ type ListPage struct {
 	Offset  int32            `json:"offset,omitempty"`
 }
 
-func (h Hub) ListPage(ctx context.Context, actor uuid.UUID, page ListPage) (string, []support.H, error) {
+func (h Service) ListPage(ctx context.Context, actor uuid.UUID, page ListPage) (string, []support.H, error) {
 	filters := page.Filters
 	hints := make([]string, 0, len(filters.Hints))
 	for _, hint := range filters.Hints {

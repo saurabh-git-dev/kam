@@ -32,7 +32,7 @@ func (Provider) Reacted(ctx context.Context, p *provider.Plug, reaction external
 	if !ok || !reaction.Added && reaction.MadeHere > 0 {
 		return nil
 	}
-	h := Bind(p)
+	h := NewService(p)
 	messages, err := h.store.SlackMessagesOfComment(ctx, reaction.Comment)
 	if err != nil || len(messages) == 0 {
 		return err

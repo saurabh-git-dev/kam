@@ -38,7 +38,7 @@ type oauthConfig struct {
 	at    place
 }
 
-func (h Hub) oauth(ctx context.Context) (oauthConfig, error) {
+func (h Service) oauth(ctx context.Context) (oauthConfig, error) {
 	app, err := h.store.GetRegisteredGitHubApp(ctx)
 	if err != nil {
 		return oauthConfig{}, err
@@ -84,7 +84,7 @@ func readUserAPI(ctx context.Context, at place, token, path string, output any) 
 
 // UserToken is the person's user token, refreshed when it has expired. pgx.ErrNoRows when they have not linked their
 // account.
-func (h Hub) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token, error) {
+func (h Service) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token, error) {
 	if _, ok := ctx.Value(oauth2.HTTPClient).(*http.Client); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = userContext(ctx)
@@ -146,7 +146,7 @@ func (h Hub) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token, er
 	return refreshed, tx.Commit(locked)
 }
 
-func (h Hub) openToken(sealed []byte, scope []byte) (*oauth2.Token, error) {
+func (h Service) openToken(sealed []byte, scope []byte) (*oauth2.Token, error) {
 	decoded, err := h.plug.Secrets.Open(sealed, scope)
 	var current oauth2.Token
 	if err != nil || json.Unmarshal(decoded, &current) != nil {

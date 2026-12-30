@@ -27,7 +27,7 @@ func slackItemChoice(payload InteractionPayload, field string) (pgtype.UUID, err
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
 
-func (h Hub) createSlackWorkItem(ctx context.Context, work host.Tx, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
+func (h Service) createSlackWorkItem(ctx context.Context, work host.Tx, key string, actor uuid.UUID, payload InteractionPayload, description string) (uuid.UUID, int64, error) {
 	var item uuid.UUID
 	var number int64
 	var metadata CreateMetadata
