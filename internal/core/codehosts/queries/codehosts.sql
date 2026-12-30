@@ -23,7 +23,7 @@ UPDATE code_hosts SET name=$2 WHERE id=$1 AND NOT app;
 -- name: RemoveCodeHost :one
 DELETE FROM code_hosts WHERE id=$1 AND NOT app RETURNING name;
 
--- name: RejectCodeHostEvent :exec
+-- name: SetCodeHostRejectedAt :exec
 UPDATE code_hosts SET last_rejected_at=now() WHERE id=$1 AND (last_rejected_at IS NULL OR last_rejected_at<now()-interval '10 seconds');
 
 -- name: CodeHostRepositories :many
@@ -236,7 +236,7 @@ SELECT (SELECT count(*) FROM removed)::bigint AS removed,
  (SELECT count(*) FROM project_repositories r WHERE r.host=sqlc.arg(host)::text AND r.repository_id=sqlc.arg(repository_id)::bigint
   AND r.project_id<>sqlc.arg(project_id)::uuid)::bigint AS elsewhere;
 
--- name: RepositoriesToFollow :one
+-- name: NeedsRepositorySync :one
 -- Whether some repositories of projects at a host reached through an app are listed under another installation of
 -- the app than the active one, are noted as unreachable and may be reachable again, or have no name yet.
 SELECT EXISTS(SELECT 1 FROM project_repositories r JOIN projects p ON p.id=r.project_id WHERE r.host=sqlc.arg(host)::text

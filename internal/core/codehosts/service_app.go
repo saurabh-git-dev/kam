@@ -117,7 +117,7 @@ func (c appCore) ToFollow(ctx context.Context, kind string, installation int64) 
 	if err != nil {
 		return false, err
 	}
-	return c.s.Queries.RepositoriesToFollow(ctx, queries.RepositoriesToFollowParams{Host: id.String(), InstallationID: installation})
+	return c.s.Queries.NeedsRepositorySync(ctx, queries.NeedsRepositorySyncParams{Host: id.String(), InstallationID: installation})
 }
 
 func (c appCore) Follow(ctx context.Context, tx pgx.Tx, kind string, installation int64, reachable []codehost.Repository) (moved, noted int64, err error) {

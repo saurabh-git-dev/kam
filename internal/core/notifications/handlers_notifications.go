@@ -93,7 +93,7 @@ func (s Handlers) quietChange(c *gin.Context, save func(*queries.Queries) (int64
 	q := s.Queries.WithTx(tx)
 	n, err := save(q)
 	if err == nil && n == 1 {
-		err = Hold(ctx, tx, actor.ID)
+		err = RescheduleForQuietHours(ctx, tx, actor.ID)
 	}
 	if err == nil && n == 1 {
 		err = tx.Commit(ctx)

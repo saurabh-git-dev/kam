@@ -46,7 +46,7 @@ func (s Hub) makeRoom(ctx context.Context, work host.Work, bot kit.BotIdentity, 
 		return nil, err
 	}
 	if replace {
-		if err := q.DropSlackWorkspace(ctx); err != nil {
+		if err := q.DeleteSlackConnection(ctx); err != nil {
 			return nil, err
 		}
 		if err := notificationCore(s.plug).RemoveAllAccounts(ctx, tx); err != nil {
@@ -105,7 +105,7 @@ func (s handlers) RemoveWorkspace(c *gin.Context) {
 	ctx := c.Request.Context()
 	err := s.plug.Host.Do(ctx, func(work host.Work) error {
 		tx := work.Tx()
-		err := s.store.WithTx(tx).DeleteSlackWorkspaceConnection(ctx)
+		err := s.store.WithTx(tx).DeleteSlackConnectionAndApp(ctx)
 		if err == nil {
 			err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
 		}

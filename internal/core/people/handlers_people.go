@@ -238,7 +238,7 @@ func (s Handlers) SetPersonRole(c *gin.Context) {
 			return "", support.Kept("This account was deleted.")
 		}
 		if input.Role == "" {
-			_, err = q.TakeRole(ctx, person.ID)
+			_, err = q.DeletePersonRole(ctx, person.ID)
 		} else {
 			role, e := s.Shared().WithTx(tx).RolePermissions(ctx, shared.RolePermissionsParams{Kind: "instance", ID: input.Role})
 			if e != nil {

@@ -236,9 +236,9 @@ func sameTiming(p queries.PendingDeliveriesRow, r decide.Rule) bool {
 		at.Valid == p.At.Valid && at.Microseconds == p.At.Microseconds
 }
 
-// Hold moves what waits to go out right away or in a bundle after the person's quiet hours or snooze changed: it goes
+// RescheduleForQuietHours moves what waits to go out right away or in a bundle after the person's quiet hours or snooze changed: it goes
 // when its rule says, held to the end of the quiet hours that now cover it. A digest keeps its time.
-func Hold(ctx context.Context, db queries.DBTX, person uuid.UUID) error {
+func RescheduleForQuietHours(ctx context.Context, db queries.DBTX, person uuid.UUID) error {
 	q := queries.New(db)
 	now, err := q.Now(ctx)
 	if err != nil {

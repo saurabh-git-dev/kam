@@ -218,7 +218,7 @@ func (s Handlers) ViewItem(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := s.Queries.ViewItem(c.Request.Context(), queries.ViewItemParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
+	if err := s.Queries.MarkItemSeen(c.Request.Context(), queries.MarkItemSeenParams{ItemID: scope.ItemID, Key: scope.Key, Actor: scope.Actor}); err != nil {
 		base.ItemError(c, err)
 		return
 	}

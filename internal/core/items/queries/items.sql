@@ -202,9 +202,9 @@ WITH prior AS (
 )
 SELECT count(*)::int FROM changed;
 
--- name: ViewItem :exec
+-- name: MarkItemSeen :exec
 -- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox or another notification channel.
--- Comments are the exception: each counts once it was read in the open item (ReadChanges), unless it is deleted.
+-- Comments are the exception: each counts once it was read in the open item (MarkChangesRead), unless it is deleted.
 WITH changes AS (
  SELECT a.id,a.actor,a.at FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text

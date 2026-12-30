@@ -254,7 +254,7 @@ func TestNotificationRules(t *testing.T) {
 			states = append(states, id)
 		}
 	}
-	if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: worker, Ids: states}); err != nil {
+	if err := q.MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "TST", Actor: worker, Ids: states}); err != nil {
 		t.Fatal(err)
 	}
 	if got := text("SELECT count(*)::text FROM inbox_queue WHERE recipient=$1", worker); got != "0" {
@@ -280,7 +280,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := waiting(); got != "email:comment@60 email:description@60 web:comment@0 web:description@0" {
 		t.Fatal("seen before it arrived:", got)
 	}
-	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: mine, Key: "TST", Actor: worker}); err != nil {
+	if err := q.MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: mine, Key: "TST", Actor: worker}); err != nil {
 		t.Fatal(err)
 	}
 	// Opening the item reads all but its comments, which count once each is read.
@@ -376,7 +376,7 @@ func TestNotificationRules(t *testing.T) {
 	}
 	hold := func() {
 		t.Helper()
-		if err := notifications.Hold(ctx, db, worker); err != nil {
+		if err := notifications.RescheduleForQuietHours(ctx, db, worker); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -74,5 +74,5 @@ VALUES (sqlc.arg(name)::text,sqlc.arg(command)::text,nullif(sqlc.arg(default_com
 ON CONFLICT(one) DO UPDATE SET name=excluded.name,command=excluded.command,
  applied_command=nullif(coalesce(slack_app_names.applied_command,slack_app_names.command,sqlc.arg(default_command)::text),excluded.command);
 
--- name: SlackCommandApplied :exec
+-- name: ClearAppliedSlackCommand :exec
 UPDATE slack_app_names SET applied_command=NULL WHERE command=sqlc.arg(command)::text;

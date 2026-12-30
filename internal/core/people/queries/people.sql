@@ -31,7 +31,7 @@ SELECT p.id,p.name,p.email,p.active,p.machine,(p.deleted_at IS NOT NULL)::boolea
  coalesce((SELECT array_agg(r.permission) FROM role_permissions r WHERE r.kind=m.role_kind AND r.role=m.role),'{}')::text[] AS permissions
 FROM people p LEFT JOIN members m ON m.person_id=p.id WHERE p.id=sqlc.arg(id)::uuid;
 
--- name: TakeRole :execrows
+-- name: DeletePersonRole :execrows
 DELETE FROM members WHERE person_id=sqlc.arg(person_id)::uuid;
 
 -- name: SetActive :execrows

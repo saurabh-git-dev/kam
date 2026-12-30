@@ -71,7 +71,7 @@ func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 		return result, false
 	}
 	// The app in Slack has the chosen command now, so the one it had before is no longer answered.
-	if err := s.store.SlackCommandApplied(ctx, slash); err != nil {
+	if err := s.store.ClearAppliedSlackCommand(ctx, slash); err != nil {
 		s.itemError(c, err)
 		return result, false
 	}

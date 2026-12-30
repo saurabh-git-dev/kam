@@ -64,7 +64,7 @@ func (s Handlers) SeeChanges(c *gin.Context) {
 		return
 	}
 	p := base.Me(c)
-	err := s.Queries.ReadChanges(c.Request.Context(), queries.ReadChangesParams{
+	err := s.Queries.MarkChangesRead(c.Request.Context(), queries.MarkChangesReadParams{
 		Key: c.Param("key"), Actor: p.ID, Ids: input.IDs,
 	})
 	if err != nil {

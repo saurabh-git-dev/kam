@@ -204,7 +204,7 @@ func (s Service) RunAgain(ctx context.Context, person, session uuid.UUID) (func(
 	return func(ctx context.Context) { s.answerSession(ctx, session, "again") }, nil
 }
 
-func (s Service) Remove(ctx context.Context, person, session uuid.UUID) error {
+func (s Service) RemoveHeldMessages(ctx context.Context, person, session uuid.UUID) error {
 	n, err := s.Queries.RemoveHeld(ctx, queries.RemoveHeldParams{ID: session, Actor: person})
 	if err == nil && n == 0 {
 		err = pgx.ErrNoRows

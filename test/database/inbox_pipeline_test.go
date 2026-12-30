@@ -146,7 +146,7 @@ func TestInboxPipeline(t *testing.T) {
 	fill()
 	change("comment", "", "Seen")
 	change("due date", "", "2030-01-01")
-	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+	if err := q.MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
 		t.Fatal(err)
 	}
 	pass("121 seconds")
@@ -280,7 +280,7 @@ func TestInboxPipeline(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", why, got, want)
 		}
 	}
-	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+	if err := q.MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
 		t.Fatal(err)
 	}
 	if got := unread(worker); got != "comment by Casey" {
@@ -288,7 +288,7 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	read := func(who uuid.UUID, ids ...int64) {
 		t.Helper()
-		if err := q.ReadChanges(ctx, projectsq.ReadChangesParams{Key: "TST", Actor: who, Ids: ids}); err != nil {
+		if err := q.MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "TST", Actor: who, Ids: ids}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -327,7 +327,7 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	// The entry of a comment that is deleted can't be read, so opening the item clears it.
 	exec("UPDATE item_comments SET deleted_at=now(),deleted_by=author WHERE id=(SELECT comment_id FROM item_activities WHERE id=$1)", commentID)
-	if err := q.ViewItem(ctx, itemsq.ViewItemParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
+	if err := q.MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
 		t.Fatal(err)
 	}
 	if got := unread(worker); got != "" {

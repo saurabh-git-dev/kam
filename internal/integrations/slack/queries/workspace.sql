@@ -41,11 +41,11 @@ sign_in AS (DELETE FROM slack_sign_in_configs)
 UPDATE slack_workspace_connections SET encrypted_token=NULL,encrypted_signing_secret=NULL,disconnected_at=now()
 WHERE disconnected_at IS NULL;
 
--- name: DropSlackWorkspace :exec
+-- name: DeleteSlackConnection :exec
 -- Another workspace replaces this one: it goes with what people linked to it. The new app's settings stay.
 DELETE FROM slack_workspace_connections;
 
--- name: DeleteSlackWorkspaceConnection :exec
+-- name: DeleteSlackConnectionAndApp :exec
 -- The workspace with everything of it.
 WITH token AS (DELETE FROM slack_app_configurations),
 installs AS (DELETE FROM slack_install_states),

@@ -154,7 +154,7 @@ func testPilotWaiting(t *testing.T, s suggestionTest, script func(...string)) {
 	script("not a stream")
 	ask("fourth")(ctx)
 	posted()
-	if err := pilot.Remove(ctx, s.member, session); err != nil || held() != 0 {
+	if err := pilot.RemoveHeldMessages(ctx, s.member, session); err != nil || held() != 0 {
 		t.Fatalf("held messages were not removed: %v", err)
 	}
 

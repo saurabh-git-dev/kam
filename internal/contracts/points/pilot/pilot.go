@@ -33,10 +33,10 @@ type Service interface {
 	// Talking says whether the person has a session at the message's place that their next message there goes on in,
 	// so that a few words there, such as a yes, are read as a reply to Pilot. tx may be nil.
 	Talking(ctx context.Context, tx pgx.Tx, message Message) (bool, error)
-	// RunAgain answers the messages that were held in one of the person's sessions, as Ask does. Remove takes them
+	// RunAgain answers the messages that were held in one of the person's sessions, as Ask does. RemoveHeldMessages takes them
 	// away. Both are pgx.ErrNoRows when none are held there.
 	RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error)
-	Remove(ctx context.Context, person, session uuid.UUID) error
+	RemoveHeldMessages(ctx context.Context, person, session uuid.UUID) error
 	// Decide carries out a press on a step of an answer's plan, checked first by core's rules, and gives back the plan as
 	// it is now. A press that can't be done is no error: Decided says why, and what the person can do instead.
 	Decide(ctx context.Context, person uuid.UUID, pressed Pressed) (Decided, error)

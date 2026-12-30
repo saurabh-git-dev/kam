@@ -64,7 +64,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		return
 	}
 	reject := func() {
-		if err := s.Queries.RejectCodeHostEvent(ctx, row.ID); err != nil {
+		if err := s.Queries.SetCodeHostRejectedAt(ctx, row.ID); err != nil {
 			log.Printf("Could not record a rejected code host event: %v", err)
 		}
 		base.Problem(c, base.Unauthorized, "")

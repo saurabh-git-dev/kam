@@ -57,7 +57,7 @@ func (h handlers) heldAnswer(c *gin.Context, ctx context.Context, actor slackAcc
 	if err == nil && again {
 		run, err = h.pilot.Service().RunAgain(ctx, person, value.Session)
 	} else if err == nil {
-		err = h.pilot.Service().Remove(ctx, person, value.Session)
+		err = h.pilot.Service().RemoveHeldMessages(ctx, person, value.Session)
 	}
 	refusal, refused := errors.AsType[pilot.Refusal](err)
 	switch {

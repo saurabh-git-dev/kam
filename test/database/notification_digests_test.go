@@ -155,7 +155,7 @@ func TestNotificationDigests(t *testing.T) {
 	rule("every_day", nil, "08:00")
 	comment("Quiet")
 	want := expect("UTC", "every_day", 0, "08:00")
-	if err := notifications.Hold(ctx, db, worker); err != nil {
+	if err := notifications.RescheduleForQuietHours(ctx, db, worker); err != nil {
 		t.Fatal(err)
 	}
 	if !due().Equal(want) {

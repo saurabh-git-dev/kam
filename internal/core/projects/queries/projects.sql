@@ -189,7 +189,7 @@ WHERE a.id>sqlc.arg(after)::bigint AND p.key=sqlc.arg(key)::text AND project_can
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
 ORDER BY a.id DESC LIMIT 200;
 
--- name: ReadChanges :exec
+-- name: MarkChangesRead :exec
 -- Changes the caller opened or read one by one: they leave the inbox, and no other place sends them.
 -- A note of a reaction goes the same way, though the comment it is about is the caller's own.
 WITH changes AS (
