@@ -56,13 +56,8 @@ func TestMigrations(t *testing.T) {
 		t.Fatal(err)
 	}
 	same(t, first, describe(t, db))
-	// A backup of the release before: each owner's newest migration runs after its rows are loaded. An integration's
-	// chain never starts over on a newer core: one dropped comes back as a fresh start, on the core of that day.
-	newest := map[string]string{}
-	for _, id := range all {
-		newest[id[:strings.LastIndex(id, "/")]] = id
-	}
-	earlier := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return newest[id[:strings.LastIndex(id, "/")]] == id })
+	// A backup made with only core's tables: its rows are loaded, then the integrations' chains run on the newest core.
+	core := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return !strings.HasPrefix(id, "core/") })
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +67,7 @@ func TestMigrations(t *testing.T) {
 		_, err := tx.Exec(ctx, "INSERT INTO integration_errors(integration,doing,message) VALUES('slack','posting','kept')")
 		return err
 	}
-	if err := migration.Rebuild(ctx, tx, earlier, load); err != nil {
+	if err := migration.Rebuild(ctx, tx, core, load); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {
