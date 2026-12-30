@@ -3,6 +3,7 @@ package database
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -168,4 +169,46 @@ func testRelations(t *testing.T, x relationTest) {
 	x.decide("undo", all[len(all)-1].ID, nothingWrong)
 	x.want("undone", x.links("LNK-1"), "")
 	x.call("owner", "POST", "/projects/LNK/pilot", `{"mode":"propose"}`, 204)
+}
+
+// testNewRelations links new work to existing work and to other new work of the same list.
+func testNewRelations(t *testing.T, x relationTest) {
+	x.exec("DELETE FROM item_relations")
+	key := func(one uuid.UUID) string {
+		t.Helper()
+		all := x.actions()
+		return all[slices.IndexFunc(all, func(a pilot.ShownAction) bool { return a.ID == one })].Item
+	}
+	list := `{"project":"LNK","items":[{"title":"Groundwork"},{"title":"Walls","relations":[{"kind":"blocked_by","key":"item 1"},{"kind":"related","key":"FAR-1"}]},
+		{"title":"Roof","parent":"item 1","relations":[{"kind":"blocked_by","key":"item 2"},{"kind":"implements","key":"LNK-5"}]}]}`
+	made := x.suggest("suggest_new_items", list)
+	first, second, third := made[0], made[1], made[2]
+	if first.Status != "open" || second.Status != "waiting" || !slices.Equal(second.Needs, []uuid.UUID{first.ID}) || !slices.Equal(third.Needs, []uuid.UUID{first.ID, second.ID}) {
+		t.Fatalf("unexpected plan %+v", made)
+	}
+	x.decide("apply", first.ID, nothingWrong)
+	x.decide("apply", third.ID, "waits for an earlier one")
+	x.decide("apply", second.ID, nothingWrong)
+	x.want("the second", x.links(key(second.ID)), key(first.ID)+" blocks "+key(second.ID)+", "+x.ordered(key(second.ID), "FAR-1"))
+	x.decide("apply", third.ID, nothingWrong)
+	x.want("the third", x.links(key(third.ID)), key(second.ID)+" blocks "+key(third.ID)+", "+key(third.ID)+" implements LNK-5, "+key(third.ID)+" parent "+key(first.ID))
+	x.decide("undo", third.ID, nothingWrong)
+
+	// Dismissing a step cancels every step that is linked to it.
+	made = x.suggest("suggest_new_items", list)
+	x.decide("dismiss", made[0].ID, nothingWrong)
+	for _, one := range x.actions()[len(x.actions())-2:] {
+		x.want("after the dismissal", one.Status, "cancelled")
+	}
+
+	for given, says := range map[string]string{`{"kind":"blocks","key":"item 2"}`: "not an earlier work item", `{"kind":"blocks","key":"item 1"}`: "not an earlier work item",
+		`{"kind":"blocks","key":"SEE-1"}`: "cannot be suggested in SEE", `{"kind":"blocks","key":"HID-1"}`: "Not found", `{"kind":"friend","key":"LNK-1"}`: "kinds of relation"} {
+		x.refused("suggest_new_items", `{"project":"LNK","items":[{"title":"No","relations":[`+given+`]}]}`, says)
+	}
+}
+
+// ordered is how a relation without a direction is stored: the lower ID first.
+func (x relationTest) ordered(one, other string) string {
+	x.t.Helper()
+	return x.text(`SELECT string_agg(p.key||'-'||w.number,' related ' ORDER BY w.id) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key||'-'||w.number IN ($1,$2)`, one, other)
 }

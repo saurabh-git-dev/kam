@@ -164,8 +164,8 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 		for i, one := range made {
 			d.key = one.Project
 			fields := slices.Clone(one.Fields)
-			for _, n := range one.Needs {
-				fillParent(fields, created[n], keys[n])
+			for need, n := range one.Needs {
+				fillNeeded(fields, need, created[n], keys[n])
 			}
 			_, id, err := d.apply(ctx, queries.LockActionRow{Kind: one.Kind(), ItemID: one.Item}, fields)
 			if err != nil {
@@ -192,11 +192,11 @@ func (s Service) SaveFor(ctx context.Context, person uuid.UUID, app string, made
 	return keys, "", err
 }
 
-// fillParent gives a parent that an earlier step creates its work item, once there is one.
-func fillParent(fields []engine.Field, item pgtype.UUID, key string) {
+// fillNeeded gives the parent and the relations that wait for one of the needed steps the work item it created.
+func fillNeeded(fields []engine.Field, need int, item pgtype.UUID, key string) {
 	for i, field := range fields {
-		if field.Name == "parent" && field.New == "" && item.Valid {
-			fields[i].New, fields[i].NewText = uuid.UUID(item.Bytes).String(), key
+		if (field.Name == "parent" || field.Name == "relation") && field.Old+field.New == "" && field.Need == need && item.Valid {
+			fields[i].New, fields[i].NewText, fields[i].Need = uuid.UUID(item.Bytes).String(), key, 0
 		}
 	}
 }

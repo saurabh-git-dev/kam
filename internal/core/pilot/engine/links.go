@@ -67,6 +67,49 @@ func asSeen(row items.ListItemRelationsRow) string {
 	return row.Kind
 }
 
+func checkRelations(given []relation) error {
+	if len(given) > MaxSuggestions {
+		return inputError(fmt.Sprintf("Change up to %d relations of a work item at a time.", MaxSuggestions))
+	}
+	for _, one := range given {
+		if !slices.Contains(relationKinds, one.Kind) {
+			return inputError("Use one of these kinds of relation: " + strings.Join(relationKinds, ", ") + ". A parent goes in parent.")
+		}
+	}
+	return nil
+}
+
+// newRelations are the relations of the new work item at a position of a list, to existing work items and to earlier
+// ones of the list, which it then needs too.
+func (t Tools) newRelations(ctx context.Context, who Caller, given []relation, at int, needs []int) ([]Field, []int, error) {
+	if err := checkRelations(given); err != nil {
+		return nil, nil, err
+	}
+	var fields []Field
+	for _, one := range given {
+		field := Field{Name: "relation", Relation: one.Kind}
+		if earlier, ok := earlierItem(one.Key, at); ok {
+			if !slices.Contains(needs, earlier) {
+				needs = append(needs, earlier)
+			}
+			field.NewText, field.Need = fmt.Sprintf("new item %d", earlier+1), slices.Index(needs, earlier)
+		} else if itemOfList.MatchString(one.Key) {
+			return nil, nil, inputError(fmt.Sprintf("%q is not an earlier work item of this list. Give the relation to the later one of the two, with the kind as seen from there.", line(one.Key)))
+		} else {
+			other, err := t.toChange(ctx, who, one.Key)
+			if err != nil {
+				return nil, nil, about(err, line(one.Key), 2)
+			}
+			who.saw(other.ProjectKey)
+			field.New, field.NewText = other.ID.String(), fmt.Sprintf("%s-%d", other.ProjectKey, other.Number)
+		}
+		if !slices.Contains(fields, field) {
+			fields = append(fields, field)
+		}
+	}
+	return fields, needs, nil
+}
+
 func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToChangeRow, given links) ([]Field, error) {
 	if given.Parent == nil && len(given.AddRelations)+len(given.RemoveRelations) == 0 {
 		return nil, nil
@@ -94,13 +137,8 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 	if len(given.AddRelations)+len(given.RemoveRelations) == 0 {
 		return fields, nil
 	}
-	if len(given.AddRelations)+len(given.RemoveRelations) > MaxSuggestions {
-		return nil, inputError(fmt.Sprintf("Change up to %d relations of a work item at a time.", MaxSuggestions))
-	}
-	for _, one := range slices.Concat(given.AddRelations, given.RemoveRelations) {
-		if !slices.Contains(relationKinds, one.Kind) {
-			return nil, inputError("Use one of these kinds of relation: " + strings.Join(relationKinds, ", ") + ". A parent goes in parent.")
-		}
+	if err := checkRelations(slices.Concat(given.AddRelations, given.RemoveRelations)); err != nil {
+		return nil, err
 	}
 	rows, err := items.ListItemRelations(ctx, t.DB, items.ListItemRelationsParams{ItemID: item.ID, Key: item.ProjectKey, Actor: who.Person})
 	if err != nil {

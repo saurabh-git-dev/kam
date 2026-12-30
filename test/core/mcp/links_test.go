@@ -120,6 +120,22 @@ func TestLinks(t *testing.T) {
 		}
 	})
 
+	t.Run("new work items are created with their relations", func(t *testing.T) {
+		made := mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "First", "relations": []object{{"kind": "blocks", "key": third}}},
+			{"title": "Second"}, {"title": "Third", "relations": []object{{"kind": "related", "key": "item 2"}, {"kind": "blocked_by", "key": "item 1"}}}}})
+		keys := regexp.MustCompile(`(?m)^`+harness.Project+`-\d+`).FindAllString(made, -1)
+		if len(keys) != 3 {
+			t.Fatal(made)
+		}
+		if got := links(keys[0]); !strings.Contains(got, "Blocks "+third) || !strings.Contains(got, "Blocks "+keys[2]) {
+			t.Error(got)
+		}
+		if got := links(keys[2]); !strings.Contains(got, "Related to "+keys[1]) || !strings.Contains(got, "Blocked by "+keys[0]) {
+			t.Error(got)
+		}
+		refused(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "No", "relations": []object{{"kind": "blocks", "key": hidden}}}}}, "Not found")
+	})
+
 	t.Run("what is not possible saves nothing", func(t *testing.T) {
 		before := mustUse(t, agent, "get_item", object{"key": key})
 		for _, one := range []struct {

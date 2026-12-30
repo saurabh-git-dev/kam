@@ -81,7 +81,7 @@ func (d *Deciding) carryOut(ctx context.Context, row queries.LockActionRow, tick
 				Key  string      `json:"key"`
 			}
 			if one.Kind == "create_item" && json.Unmarshal(one.Result, &result) == nil {
-				fillParent(ticked, result.Item, result.Key)
+				fillNeeded(ticked, slices.Index(row.Needs, one.ID), result.Item, result.Key)
 			}
 		}
 	}

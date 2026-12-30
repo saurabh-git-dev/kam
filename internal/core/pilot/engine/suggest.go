@@ -42,6 +42,8 @@ type Field struct {
 	ReplyTo *int64 `json:"-"`
 	// Relation is how the item is linked to the one in New, or was linked to the one in Old.
 	Relation string `json:"relation,omitempty" enum:"blocks,blocked_by,implements,implemented_by,related,duplicate"`
+	// Need is which of the suggestion's Needs makes the work item that goes in New, while a parent or a relation has none.
+	Need int `json:"need,omitempty"`
 }
 
 func (f Field) Several() bool { return f.Name == "assignee" || f.Name == "label" }
@@ -55,7 +57,7 @@ type Suggestion struct {
 	Item    pgtype.UUID
 	Fields  []Field
 	// Needs are the earlier suggestions of the same list that this one takes something from, by position. A parent
-	// with no value takes the work item that the first of them creates.
+	// or a relation with no value takes the work item that one of them creates.
 	Needs []int
 	// Reason is why the person is asked, such as a similar open work item.
 	Reason string
@@ -141,6 +143,7 @@ func suggestTools() []Tool {
 					"start_date":  text("YYYY-MM-DD"),
 					"due_date":    text("YYYY-MM-DD"),
 					"parent":      text("Key of an existing work item in the same project that this is a part of, or \"item N\" for the Nth new work item of this list"),
+					"relations":   relationList("Relations to other work items, also of other projects. For the Nth new work item of this list give \"item N\" as the key, on the later one of the two"),
 					"files":       texts(filesHelp),
 				}),
 			}, Required: []string{"do", "project", "items"}, run: suggestNewItems},
@@ -451,7 +454,7 @@ func (c Caller) propose(ctx context.Context, raw json.RawMessage, made []Suggest
 		}
 		// A relation is also a change to the other work item.
 		for _, field := range one.Fields {
-			if project, _, _ := strings.Cut(field.OldText+field.NewText, "-"); field.Name == "relation" && !slices.Contains(c.Acts, project) {
+			if project, _, _ := strings.Cut(field.OldText+field.NewText, "-"); field.Name == "relation" && field.Old+field.New != "" && !slices.Contains(c.Acts, project) {
 				why = project + " does not let you act"
 			}
 		}
@@ -509,6 +512,7 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 		Items   []struct {
 			Title, Description, Parent string
 			Assignees, Labels, Files   []string
+			Relations                  []relation
 			// Ready starts it in the first to-do status, past the backlog.
 			Ready bool
 			details
@@ -575,7 +579,7 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				fields = append(fields, members...)
 			}
 			if earlier, ok := earlierItem(item.Parent, i); ok {
-				needs = []int{earlier}
+				needs = append(needs, earlier)
 				fields = append(fields, Field{Name: "parent", NewText: fmt.Sprintf("new item %d", earlier+1)})
 			} else if item.Parent != "" {
 				parent, err := t.toChange(ctx, who, item.Parent)
@@ -587,6 +591,11 @@ func newItems(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 				}
 				fields = append(fields, Field{Name: "parent", New: parent.ID.String(), NewText: fmt.Sprintf("%s-%d", key, parent.Number)})
 			}
+			var related []Field
+			if related, needs, err = t.newRelations(ctx, who, item.Relations, i, needs); err != nil {
+				return nil, err
+			}
+			fields = append(fields, related...)
 			files, err := t.attachments(ctx, who, item.Files, false)
 			return append(fields, files...), err
 		}()

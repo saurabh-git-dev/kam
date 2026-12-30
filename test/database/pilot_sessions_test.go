@@ -892,5 +892,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("%d chats are left", n)
 	}
 	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
-	t.Run("relations", func(t *testing.T) { testRelations(t, startRelations(t, suggesting)) })
+	t.Run("relations", func(t *testing.T) {
+		x := startRelations(t, suggesting)
+		testRelations(t, x)
+		testNewRelations(t, x)
+	})
 }
