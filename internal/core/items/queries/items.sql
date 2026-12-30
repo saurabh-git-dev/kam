@@ -313,6 +313,36 @@ WITH prior AS (
 )
 SELECT id FROM changed;
 
+-- name: DuplicateToMark :one
+-- What marking an item as a duplicate sets and what is there already, with what stands in its way, by the rules of
+-- ResolveDuplicate. An item that is cancelled already keeps its status. Work that the person can't open has no key.
+SELECT p.key||'-'||w.number AS item,(op.key||'-'||o.number)::text AS original,(o.project_id=w.project_id)::boolean AS same_project,
+ w.state_id,st.name AS state,closed.id AS closed_id,coalesce(closed.name,'')::text AS closed,l.id AS label_id,coalesce(l.name,'')::text AS label,
+ EXISTS(SELECT 1 FROM item_labels il WHERE il.item_id=w.id AND il.label_id=l.id)::boolean AS labelled,
+ (r.id IS NOT NULL)::boolean AS linked,(r.duplicate_item_id IS NOT DISTINCT FROM w.id AND st.state_group='cancelled')::boolean AS marked,
+ coalesce((SELECT CASE WHEN project_can(xp.id,sqlc.arg(actor)::uuid,'project.read') THEN xp.key||'-'||x.number ELSE 'another work item' END
+  FROM item_relations d JOIN work_items x ON x.id=CASE WHEN d.source_id=o.id THEN d.target_id ELSE d.source_id END JOIN projects xp ON xp.id=x.project_id
+  WHERE d.duplicate_item_id=o.id AND ost.state_group='cancelled' LIMIT 1),'')::text AS original_of,
+ coalesce((SELECT CASE WHEN project_can(xp.id,sqlc.arg(actor)::uuid,'project.read') THEN xp.key||'-'||x.number ELSE 'Another work item' END
+  FROM item_relations d JOIN work_items x ON x.id=d.duplicate_item_id JOIN project_states xs ON xs.id=x.state_id JOIN projects xp ON xp.id=x.project_id
+  WHERE w.id IN (d.source_id,d.target_id) AND x.id<>w.id AND xs.state_group='cancelled' LIMIT 1),'')::text AS has_duplicate,
+ coalesce((SELECT CASE WHEN project_can(xp.id,sqlc.arg(actor)::uuid,'project.read') THEN xp.key||'-'||x.number ELSE 'another work item' END
+  FROM item_relations d JOIN work_items x ON x.id=CASE WHEN d.source_id=w.id THEN d.target_id ELSE d.source_id END JOIN projects xp ON xp.id=x.project_id
+  WHERE d.duplicate_item_id=w.id AND x.id<>o.id LIMIT 1),'')::text AS already_of
+FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states st ON st.id=w.state_id
+JOIN work_items o ON o.id=sqlc.arg(original_id)::uuid AND o.id<>w.id AND o.archived_at IS NULL JOIN projects op ON op.id=o.project_id JOIN project_states ost ON ost.id=o.state_id
+LEFT JOIN labels l ON l.project_id=p.id AND l.default_key='duplicate'
+LEFT JOIN item_relations r ON r.kind='duplicate' AND r.source_id=least(w.id,o.id) AND r.target_id=greatest(w.id,o.id)
+LEFT JOIN project_states closed ON closed.id=(SELECT s.id FROM project_states s WHERE s.project_id=p.id AND s.state_group='cancelled' ORDER BY s.id<>w.state_id,s.position,s.id LIMIT 1)
+WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write') AND project_can(op.id,sqlc.arg(actor)::uuid,'items.write');
+
+-- name: UnlockDuplicate :exec
+UPDATE item_relations r SET duplicate_item_id=NULL FROM projects p
+WHERE p.key=sqlc.arg(key)::text AND r.duplicate_item_id=sqlc.arg(item_id)::uuid AND sqlc.arg(original_id)::uuid IN (r.source_id,r.target_id)
+ AND EXISTS(SELECT 1 FROM work_items w WHERE w.id=r.duplicate_item_id AND w.project_id=p.id)
+ AND project_can(r.project_id,sqlc.arg(actor)::uuid,'items.write') AND project_can(r.target_project_id,sqlc.arg(actor)::uuid,'items.write');
+
 -- name: ResolveDuplicate :one
 WITH target AS (
  SELECT w.id,w.project_id,w.state_id,original.id AS original_id,closed.id AS closed_id,l.id AS label_id
@@ -344,7 +374,7 @@ WITH target AS (
  FROM target t WHERE w.id=t.id RETURNING w.id
 ), logged AS (
  INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
- SELECT t.id,sqlc.arg(actor)::uuid,'state',t.state_id::text,t.closed_id::text FROM target t JOIN resolved USING(id)
+ SELECT t.id,sqlc.arg(actor)::uuid,'state',t.state_id::text,t.closed_id::text FROM target t JOIN resolved USING(id) WHERE t.state_id<>t.closed_id
 )
 SELECT id FROM resolved;
 

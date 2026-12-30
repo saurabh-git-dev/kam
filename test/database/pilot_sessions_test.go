@@ -896,5 +896,6 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		x := startRelations(t, suggesting)
 		testRelations(t, x)
 		testNewRelations(t, x)
+		testDuplicateOf(t, x)
 	})
 }

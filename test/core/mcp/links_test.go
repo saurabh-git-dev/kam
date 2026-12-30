@@ -136,6 +136,31 @@ func TestLinks(t *testing.T) {
 		refused(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "No", "relations": []object{{"kind": "blocks", "key": hidden}}}}}, "Not found")
 	})
 
+	t.Run("a duplicate is closed with its link and label", func(t *testing.T) {
+		made := mustUse(t, agent, "create_items", object{"project": harness.Project, "items": []object{{"title": "Again"}, {"title": "Original"}}})
+		keys := regexp.MustCompile(`(?m)^`+harness.Project+`-\d+`).FindAllString(made, -1)
+		of := func(key, original string) object {
+			return object{"changes": []object{{"key": key, "add_relations": []object{{"kind": "duplicate_of", "key": original}}}}}
+		}
+		mustUse(t, agent, "update_items", of(keys[0], keys[1]))
+		if got := mustUse(t, agent, "get_item", object{"key": keys[0]}); !strings.Contains(got, "Duplicate of "+keys[1]) || !strings.Contains(got, "Labels: Duplicate") || !strings.Contains(got, "Cancelled") {
+			t.Error(got)
+		}
+		if got := links(keys[1]); !strings.HasPrefix(got, "Has duplicate "+keys[0]) {
+			t.Error(got)
+		}
+		refused(t, agent, "update_items", of(keys[0], keys[1]), "Nothing would change")
+		refused(t, agent, "update_items", of(other, keys[0]), "itself closed as a duplicate of "+keys[1])
+		refused(t, agent, "update_items", of(other, hidden), "Not found")
+		refused(t, agent, "update_items", object{"changes": []object{{"key": keys[0], "remove_relations": []object{{"kind": "duplicate_of", "key": keys[1]}}}}}, "stays while")
+		// Reopened, the link can go, and either side names it.
+		mustUse(t, agent, "update_items", object{"changes": []object{{"key": keys[0], "status": "Backlog"}}})
+		mustUse(t, agent, "update_items", object{"changes": []object{{"key": keys[0], "remove_relations": []object{{"kind": "duplicate_of", "key": keys[1]}}}}})
+		if got := links(keys[0]); got != "" {
+			t.Error(got)
+		}
+	})
+
 	t.Run("what is not possible saves nothing", func(t *testing.T) {
 		before := mustUse(t, agent, "get_item", object{"key": key})
 		for _, one := range []struct {

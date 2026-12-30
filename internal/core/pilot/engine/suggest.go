@@ -41,7 +41,7 @@ type Field struct {
 	// ReplyTo is the comment that a new comment answers. Only agents give it, and theirs are saved at once.
 	ReplyTo *int64 `json:"-"`
 	// Relation is how the item is linked to the one in New, or was linked to the one in Old.
-	Relation string `json:"relation,omitempty" enum:"blocks,blocked_by,implements,implemented_by,related,duplicate"`
+	Relation string `json:"relation,omitempty" enum:"blocks,blocked_by,implements,implemented_by,related,duplicate,duplicate_of"`
 	// Need is which of the suggestion's Needs makes the work item that goes in New, while a parent or a relation has none.
 	Need int `json:"need,omitempty"`
 }
@@ -143,7 +143,7 @@ func suggestTools() []Tool {
 					"start_date":  text("YYYY-MM-DD"),
 					"due_date":    text("YYYY-MM-DD"),
 					"parent":      text("Key of an existing work item in the same project that this is a part of, or \"item N\" for the Nth new work item of this list"),
-					"relations":   relationList("Relations to other work items, also of other projects. For the Nth new work item of this list give \"item N\" as the key, on the later one of the two"),
+					"relations":   relationList("Relations to other work items, also of other projects. For the Nth new work item of this list give \"item N\" as the key, on the later one of the two", relationKinds),
 					"files":       texts(filesHelp),
 				}),
 			}, Required: []string{"do", "project", "items"}, run: suggestNewItems},
@@ -166,8 +166,8 @@ func suggestTools() []Tool {
 					"cycle":              text("Name of a cycle, or empty to clear it"),
 					"start_date":         text("YYYY-MM-DD, or empty to clear it"),
 					"due_date":           text("YYYY-MM-DD, or empty to clear it"),
-					"add_relations":      relationList("Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment"),
-					"remove_relations":   relationList("Relations to remove, as get_item shows them"),
+					"add_relations":      relationList("Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment"+duplicateHelp, changedKinds),
+					"remove_relations":   relationList("Relations to remove, as get_item shows them. duplicate also removes a link to a duplicate of this one", changedKinds),
 					"files":              texts(filesHelp + ". With a comment they go on the comment"),
 					"optional": map[string]any{"type": "array", "items": choice("", optionalFields...),
 						"description": "Which of these fields the person did not ask for, but may want too. They start unticked on the card"},
@@ -739,6 +739,9 @@ func changes(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (pro
 			linked, err := t.linkFields(ctx, who, item, change.links)
 			if err != nil {
 				return nil, err
+			}
+			if change.Status != nil && slices.ContainsFunc(linked, func(f Field) bool { return f.Relation == duplicateOf }) {
+				return nil, inputError("duplicate_of sets the status itself. Leave status out.")
 			}
 			fields = append(fields, linked...)
 			comment, err := t.linked(ctx, who, n, change.Comment, "")

@@ -212,3 +212,64 @@ func (x relationTest) ordered(one, other string) string {
 	x.t.Helper()
 	return x.text(`SELECT string_agg(p.key||'-'||w.number,' related ' ORDER BY w.id) FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key||'-'||w.number IN ($1,$2)`, one, other)
 }
+
+// testDuplicateOf closes work as a duplicate: the link, the label and the status change together, and so does the undo.
+func testDuplicateOf(t *testing.T, x relationTest) {
+	x.exec("DELETE FROM item_relations")
+	seen := func(number int) string {
+		t.Helper()
+		return x.text(`SELECT s.state_group||' '||coalesce((SELECT string_agg(l.name,',') FROM item_labels i JOIN labels l ON l.id=i.label_id WHERE i.item_id=w.id),'none')||' '||
+			coalesce((SELECT string_agg(r.kind||CASE WHEN r.duplicate_item_id=w.id THEN ' of' WHEN r.duplicate_item_id IS NOT NULL THEN ' has' ELSE '' END,',') FROM item_relations r WHERE w.id IN (r.source_id,r.target_id)),'alone')
+			FROM work_items w JOIN project_states s ON s.id=w.state_id JOIN projects p ON p.id=w.project_id WHERE p.key='LNK' AND w.number=$1`, number)
+	}
+	of := func(key, original string) string {
+		return `{"changes":[{"key":"` + key + `","add_relations":[{"kind":"duplicate_of","key":"` + original + `"}]}]}`
+	}
+	x.exec("UPDATE work_items SET state_id=(SELECT id FROM project_states s WHERE s.project_id=work_items.project_id AND state_group='started' ORDER BY position LIMIT 1) WHERE title='LNK work 2'")
+	x.want("before", seen(2), "started none alone")
+	one := x.suggest("suggest_changes", of("LNK-2", "LNK-1"))[0]
+	x.want("before Apply", seen(2), "started none alone")
+	x.decide("apply", one.ID, nothingWrong)
+	x.want("the duplicate", seen(2), "cancelled Duplicate duplicate of")
+	x.want("the original", seen(1), "unstarted none duplicate has")
+	if all := x.actions(); len(all[len(all)-1].Fields) != 3 {
+		t.Fatalf("the card does not show all that changed: %+v", all[len(all)-1].Fields)
+	}
+
+	// The refusals say what stands in the way.
+	for given, says := range map[string]string{of("LNK-3", "LNK-2"): "LNK-2 is itself closed as a duplicate of LNK-1", of("LNK-1", "LNK-3"): "LNK-2 is closed as a duplicate of LNK-1, so LNK-1",
+		of("LNK-2", "LNK-3"): "LNK-2 is already a duplicate of LNK-1", of("LNK-2", "LNK-1"): "Nothing would change", of("LNK-3", "FAR-1"): "different projects",
+		of("LNK-3", "HID-1"): "Not found", of("LNK-3", "LNK-3"): "itself",
+		`{"changes":[{"key":"LNK-3","status":"Backlog","add_relations":[{"kind":"duplicate_of","key":"LNK-1"}]}]}`:                 "Leave status out",
+		`{"changes":[{"key":"LNK-3","add_relations":[{"kind":"duplicate_of","key":"LNK-1"},{"kind":"duplicate","key":"LNK-1"}]}]}`: "duplicate_of alone",
+		`{"changes":[{"key":"LNK-2","remove_relations":[{"kind":"duplicate_of","key":"LNK-1"}]}]}`:                                 "stays while"} {
+		x.refused("suggest_changes", given, says)
+	}
+	x.refused("suggest_new_items", `{"project":"LNK","items":[{"title":"No","relations":[{"kind":"duplicate_of","key":"LNK-1"}]}]}`, "kinds of relation")
+
+	x.decide("undo", one.ID, nothingWrong)
+	x.want("undone", seen(2), "started none alone")
+	x.want("the original, undone", seen(1), "unstarted none alone")
+
+	// What was there before stays: the label, a plain link and a cancelled status.
+	x.exec("INSERT INTO item_labels(project_id,item_id,label_id) SELECT w.project_id,w.id,l.id FROM work_items w JOIN labels l ON l.project_id=w.project_id AND l.default_key='duplicate' WHERE w.title='LNK work 2'")
+	x.exec("INSERT INTO item_relations(project_id,source_id,target_id,kind) SELECT a.project_id,a.id,b.id,'duplicate' FROM work_items a JOIN work_items b ON b.project_id=a.project_id AND b.number=2 WHERE a.title='LNK work 1'")
+	for _, group := range []string{"started", "cancelled"} {
+		x.exec("UPDATE work_items SET state_id=(SELECT id FROM project_states s WHERE s.project_id=work_items.project_id AND state_group=$1 ORDER BY position LIMIT 1) WHERE title='LNK work 2'", group)
+		one = x.suggest("suggest_changes", of("LNK-2", "LNK-1"))[0]
+		x.decide("apply", one.ID, nothingWrong)
+		x.want("marked", seen(2), "cancelled Duplicate duplicate of")
+		x.decide("undo", one.ID, nothingWrong)
+		x.want("what it had", seen(2), group+" Duplicate duplicate")
+	}
+
+	// Someone who reopened it since is asked about before the undo, and nothing is half undone.
+	x.exec("DELETE FROM item_relations")
+	one = x.suggest("suggest_changes", of("LNK-4", "LNK-1"))[0]
+	x.decide("apply", one.ID, nothingWrong)
+	x.exec("UPDATE work_items SET state_id=(SELECT id FROM project_states s WHERE s.project_id=work_items.project_id AND state_group='completed' ORDER BY position LIMIT 1) WHERE title='LNK work 4'")
+	x.decide("undo", one.ID, "has been changed since")
+	x.want("not undone", seen(4), "completed Duplicate duplicate of")
+	x.decide("undo_anyway", one.ID, nothingWrong)
+	x.want("undone anyway", seen(4), "unstarted none alone")
+}

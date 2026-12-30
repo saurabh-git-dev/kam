@@ -123,6 +123,7 @@ describe("Pilot's suggestions", () => {
                     relation("blocked_by", "", "ATL-12"),
                     relation("related", "", "OPS-3"),
                     relation("blocks", "ATL-9", ""),
+                    relation("duplicate_of", "", "ATL-3"),
                 ],
             }),
         ])
@@ -134,6 +135,7 @@ describe("Pilot's suggestions", () => {
             "Blocked by ATL-12",
             "Related to OPS-3",
             "Remove link: Blocks ATL-9",
+            "Duplicate of ATL-3 (closes it with the Duplicate label)",
         ])
     })
 

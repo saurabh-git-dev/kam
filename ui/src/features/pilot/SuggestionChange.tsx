@@ -34,6 +34,7 @@ const relationWords: Record<NonNullable<Field["relation"]>, string> = {
     implemented_by: "Implemented by",
     related: "Related to",
     duplicate: "Duplicate link with",
+    duplicate_of: "Duplicate of",
 }
 
 const added = cn("font-[550] no-underline")
@@ -56,6 +57,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
             <>
                 {relationWords[field.relation]}{" "}
                 <ItemKeyLink label={field.newText || field.oldText!} />
+                {field.relation === "duplicate_of" && " (closes it with the Duplicate label)"}
             </>
         )
         return field.new ? (

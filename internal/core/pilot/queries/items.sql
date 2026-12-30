@@ -19,7 +19,7 @@ WHERE (p.key=sqlc.arg(key)::text AND w.id=sqlc.narg(item_id)::uuid OR w.id=item_
 
 -- name: ItemRelations :many
 -- Only parent and blocking links to a hidden project are listed, by key alone, as on the board.
-SELECT r.kind,(r.source_id=anchor.id)::boolean AS outgoing,other.key AS project_key,w.number,seen.readable::boolean AS readable,
+SELECT r.kind,(coalesce(r.duplicate_item_id,r.source_id)=anchor.id)::boolean AS outgoing,(r.duplicate_item_id IS NOT NULL)::boolean AS directed,other.key AS project_key,w.number,seen.readable::boolean AS readable,
  (other.id=home.id)::boolean AS same_project,
  (CASE WHEN seen.readable THEN w.title ELSE '' END)::text AS title,(CASE WHEN seen.readable THEN st.name ELSE '' END)::text AS state
 FROM work_items anchor JOIN projects home ON home.id=anchor.project_id

@@ -32,7 +32,7 @@ var Changes = func() []Change {
 	delete(fields, "comment")
 	delete(fields, "optional")
 	fields["parent"] = text("Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent")
-	fields["add_relations"] = relationList("Relations to add. For a part of a larger work item use parent instead")
+	fields["add_relations"] = relationList("Relations to add. For a part of a larger work item use parent instead"+duplicateHelp, changedKinds)
 	for _, one := range []struct {
 		in   map[string]any
 		name string

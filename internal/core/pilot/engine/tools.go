@@ -510,7 +510,7 @@ func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find q
 		if shared && !r.SameProject {
 			continue
 		}
-		label := relationLabel(r.Kind, r.Outgoing) + " " + fmt.Sprintf("%s-%d", r.ProjectKey, r.Number)
+		label := relationLabel(r) + " " + fmt.Sprintf("%s-%d", r.ProjectKey, r.Number)
 		if r.Readable && who.allows(r.ProjectKey) {
 			who.saw(r.ProjectKey)
 			label += " (" + line(r.Title) + ", " + r.State + ")"
@@ -530,17 +530,16 @@ func (t Tools) aboutItem(ctx context.Context, who Caller, project string, find q
 	return item, out.String(), nil
 }
 
-func relationLabel(kind string, outgoing bool) string {
-	labels := map[string][2]string{"parent": {"Parent", "Sub-item"}, "blocks": {"Blocks", "Blocked by"},
-		"implements": {"Implements", "Implemented by"}, "duplicate": {"Duplicate link with", "Duplicate link with"}}
-	pair, ok := labels[kind]
+func relationLabel(r queries.ItemRelationsRow) string {
 	switch {
-	case !ok:
-		return "Related to"
-	case outgoing:
-		return pair[0]
+	case r.Kind == "parent" && r.Outgoing:
+		return "Parent"
+	case r.Kind == "parent":
+		return "Sub-item"
+	case r.Directed && !r.Outgoing:
+		return "Has duplicate"
 	}
-	return pair[1]
+	return relationWords[asSeen(r.Kind, r.Outgoing, r.Directed)]
 }
 
 func (t Tools) list(ctx context.Context, who Caller, p queries.ListItemsParams) (string, int64, error) {

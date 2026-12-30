@@ -379,9 +379,7 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 			if err != nil {
 				return nil, err
 			}
-			if changed {
-				saved = append(saved, field)
-			}
+			saved = append(saved, changed...)
 			continue
 		}
 		if field.Name == "comment" {
@@ -479,17 +477,53 @@ func (d *Deciding) write(ctx context.Context, item queries.ItemToChangeRow, fiel
 	return append(saved, attached...), err
 }
 
-// relate adds or removes a relation, and says whether that changed anything.
-func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field engine.Field) (bool, error) {
+// relate adds or removes a relation, and returns what that changed.
+func (d *Deciding) relate(ctx context.Context, item queries.ItemToChangeRow, field engine.Field) ([]engine.Field, error) {
 	id, err := uuid.Parse(field.Old + field.New)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	changed, err := items.SetRelation(ctx, d.Tx, items.RelateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OtherID: id, Kind: field.Relation}, field.New != "")
+	changed := []engine.Field{field}
+	done := true
+	duplicate := items.DuplicateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OriginalID: id}
+	switch {
+	case field.Relation != "duplicate_of":
+		done, err = items.SetRelation(ctx, d.Tx, items.RelateParams{Key: d.key, Actor: d.Actor, ItemID: item.ID, OtherID: id, Kind: field.Relation}, field.New != "")
+	case field.New == "":
+		done, err = items.UnlinkDuplicate(ctx, d.Tx, duplicate)
+	default:
+		var before items.Duplicate
+		before, err = items.MarkDuplicate(ctx, d.Tx, duplicate)
+		changed, done = duplicateFields(field, before), !before.Marked
+	}
+	if refused, ok := errors.AsType[items.DuplicateRefused](err); ok {
+		return nil, RefusedAction(refused)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, RefusedAction(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
+		return nil, RefusedAction(fmt.Sprintf("The relation of %s-%d with %s can't be changed. You can't change work there, or it is gone.", d.key, item.Number, field.OldText+field.NewText))
 	}
-	return changed, err
+	if err != nil || !done {
+		return nil, err
+	}
+	return changed, nil
+}
+
+// duplicateFields are all that closing an item as a duplicate changed, so that the card shows it and an undo puts each
+// back: the status, the label unless it had it, and the link, with a plain one that it took the place of.
+func duplicateFields(link engine.Field, before items.Duplicate) []engine.Field {
+	var fields []engine.Field
+	closed, label := uuid.UUID(before.ClosedID.Bytes), uuid.UUID(before.LabelID.Bytes)
+	if before.StateID != closed {
+		fields = append(fields, engine.Field{Name: "state", Old: before.StateID.String(), New: closed.String(), OldText: before.State, NewText: before.Closed})
+	}
+	if !before.Labelled {
+		fields = append(fields, engine.Field{Name: "label", New: label.String(), NewText: before.Label})
+	}
+	fields = append(fields, link)
+	if before.Linked {
+		fields = append(fields, engine.Field{Name: "relation", Old: link.New, OldText: link.NewText, Relation: "duplicate"})
+	}
+	return fields
 }
 
 func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields []engine.Field) error {
