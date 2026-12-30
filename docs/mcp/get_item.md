@@ -31,7 +31,7 @@ Read one work item: fields, description, links to other items, the newest commen
 
 The item's key and title, then each field that has a value, its link, its description of up to 10,000 characters, and these sections when they have entries:
 
-- **Linked work**: parent, sub-items, blocks, blocked by, implements, related and duplicates, with title and status where the person can open the other item. Up to 25.
+- **Linked work**: parent, sub-items, blocks, blocked by, implements, implemented by, related and duplicates, with title and status where the person can open the other item. "Duplicate link with" is the kind `duplicate`; "Duplicate of" is `duplicate_of`, and the other item shows it as "Has duplicate". Up to 25.
 - **Files**: name, size, ID, and whether `read_file` reads it, shows it, gives an address to save it, or the file can be attached but not read. Up to 25.
 - **Linked issues and pull requests**, for `read_linked`, where the project lets AI read code. A line also says when the person has no account on a host, or a host did not answer.
 - **Comments**: the newest 10, oldest first, each with its ID and the comment it answers. Each is cut at 2,000 characters.

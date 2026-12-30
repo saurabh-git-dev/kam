@@ -443,7 +443,9 @@ In a comment or description, a tool mentions a project member by the ID that its
 one member has that name. Any other `@name`, such as a first name, a handle or a typo, would notify nobody, so nothing is
 saved: the tool is told which members the name may mean and what to write instead, or to write the name without the @. `#ATL-42` links to a work item, as in the editor. A tool that
 may work on items can also set or remove an item's parent, which is in the same project, and add or remove relations such as "blocks", also
-to items of other projects.
+to items of other projects. New items can come with their relations. Marking an item as a duplicate of another one of its project links the
+two, adds the Duplicate label and sets a cancelled status in one step. Pilot can suggest relations and duplicates too, but not a new
+parent for an existing item.
 
 A tool that may comment can also answer a comment in its thread. Changes are saved at once. History names the person and the app,
 such as "Robin with Claude Code". Agents cannot delete anything, and access that was approved for MCP does not open the rest of the

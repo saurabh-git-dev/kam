@@ -22,6 +22,9 @@ Create work items in a project. They are saved at once, in the name of the conne
 | `items[].module` | string |  | Name of a module |
 | `items[].parent` | string |  | Key of an existing work item in the same project that this is a part of |
 | `items[].priority` | `none` \| `low` \| `medium` \| `high` \| `urgent` |  | Defaults to none |
+| `items[].relations` | object[] |  | Relations to other work items, also of other projects. For the Nth new work item of this list give "item N" as the key, on the later one of the two |
+| `items[].relations[].key` | string | yes | Key of the other work item, such as ATL-43 |
+| `items[].relations[].kind` | `blocks` \| `blocked_by` \| `implements` \| `implemented_by` \| `related` \| `duplicate` | yes | How this work item relates to the other one |
 | `items[].start_date` | string |  | YYYY-MM-DD |
 | `items[].status` | string |  | Name of a status. Leave out for the project's first one |
 | `project` | string | yes | Project key, such as ATL |
@@ -47,6 +50,15 @@ Create work items in a project. They are saved at once, in the name of the conne
             "bug"
           ],
           "due_date": "2026-12-30"
+        },
+        {
+          "title": "Test the login on Safari",
+          "relations": [
+            {
+              "kind": "blocked_by",
+              "key": "item 1"
+            }
+          ]
         }
       ]
     }
@@ -63,6 +75,7 @@ Statuses, labels, modules and cycles are named as `get_item` lists them, case as
 ```text
 Saved.
 ATL-43 · https://kam.example.com/projects/ATL?item=ATL-43
+ATL-44 · https://kam.example.com/projects/ATL?item=ATL-44
 ```
 
 ## Errors
@@ -80,6 +93,8 @@ The result has `isError: true` and one of these texts, besides the ones that [ev
 | `No status in ATL is called "Doing". Use one of these or leave it out: …` | A name that the project does not have, for a status, label, module, cycle or member |
 | `More than one member of ATL is called "Sam Lee". …` | A name that fits several members; give the ID |
 | `The parent must be in the same project.` |  |
+| `Use one of these kinds of relation: …` |  |
+| `"item 3" is not an earlier work item of this list. …` | A relation to a later item, or to the item itself |
 | `Attach at most 10 files to one work item at a time.` |  |
 | `… mentions no one: it isn't a member's full name. …` | An `@name` in the description that is no member's full name |
 | `Item 2: …` | With several items, any of these names the item it is about |
