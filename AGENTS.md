@@ -57,6 +57,7 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 - **No `switch` or `if` on a provider kind outside its own folder.** Ask the registry of its extension point.
 - **UI:** a file holds at most 300 lines; data comes only through the hooks in `shared/api/hooks`, and changes go
   through `useAction`; no swallowed errors ([add-component](.claude/skills/add-component/SKILL.md)).
+- **Names say what a thing is or does,** in the words above ([naming](.claude/skills/naming/SKILL.md)).
 - **Format before committing:** `gofmt` for Go, `pnpm format` in `ui/` (oxfmt). Run
   [review-clutter](.claude/skills/review-clutter/SKILL.md) over the change.
 - **Commit messages are Conventional Commits,** such as `feat(people): email a password link`, because versions and release
