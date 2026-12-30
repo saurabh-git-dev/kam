@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -101,20 +102,17 @@ func (s handlers) DisconnectWorkspace(c *gin.Context) {
 // RemoveWorkspace removes the workspace with everything of it, and forgets the threads linked to work items.
 func (s handlers) RemoveWorkspace(c *gin.Context) {
 	ctx := c.Request.Context()
-	tx, err := s.plug.DB.Begin(ctx)
-	if err == nil {
-		defer tx.Rollback(context.WithoutCancel(ctx))
-		err = s.store.WithTx(tx).DeleteSlackWorkspaceConnection(ctx)
-	}
-	if err == nil {
-		err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
-	}
-	if err == nil {
-		err = s.threads.Clear(ctx, tx)
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+	err := s.plug.Host.Do(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		err := s.store.WithTx(tx).DeleteSlackWorkspaceConnection(ctx)
+		if err == nil {
+			err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
+		}
+		if err == nil {
+			err = s.threads.Clear(ctx, tx)
+		}
+		return err
+	})
 	if err != nil {
 		s.itemError(c, err)
 		return

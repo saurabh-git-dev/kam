@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 
@@ -142,36 +143,34 @@ func (s Hub) InstallApp(ctx context.Context) (slackInstallApp, error) {
 // SaveNewApp connects the workspace a new app was installed in, with its sealed bot token. Another workspace than the
 // one kept replaces it only with replace; otherwise the install waits, and the change says what replacing removes.
 func (s Hub) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, identity kit.BotIdentity, token []byte, replace bool) (*WorkspaceChange, error) {
-	tx, err := s.plug.DB.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	q := s.store.WithTx(tx)
-	change, err := s.makeRoom(ctx, tx, identity, replace)
-	if err != nil {
-		return nil, err
-	}
-	if change != nil {
-		if _, err := q.HoldSlackInstall(ctx, queries.HoldSlackInstallParams{TeamID: identity.TeamID, TeamName: identity.TeamName,
-			BotID: identity.BotID, EncryptedToken: token, ConfigID: app.ConfigID}); err != nil {
-			return nil, err
+	var held *WorkspaceChange
+	err := s.plug.Host.Do(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		q := s.store.WithTx(tx)
+		change, err := s.makeRoom(ctx, tx, identity, replace)
+		if err != nil {
+			return err
 		}
-		return change, tx.Commit(ctx)
-	}
-	if err := q.SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
-		TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID, EncryptedToken: token,
-	}); err != nil {
-		return nil, err
-	}
-	if _, err := q.ConfigureSlackCommands(ctx, app.EncryptedSigningSecret); err != nil {
-		return nil, err
-	}
-	if _, err := q.SaveSlackSignInConfig(ctx, queries.SaveSlackSignInConfigParams{ClientID: app.ClientID, EncryptedClientSecret: app.EncryptedClientSecret}); err != nil {
-		return nil, err
-	}
-	if err := q.DeletePendingSlackApp(ctx); err != nil {
-		return nil, err
-	}
-	return nil, tx.Commit(ctx)
+		if change != nil {
+			if _, err := q.HoldSlackInstall(ctx, queries.HoldSlackInstallParams{TeamID: identity.TeamID, TeamName: identity.TeamName,
+				BotID: identity.BotID, EncryptedToken: token, ConfigID: app.ConfigID}); err != nil {
+				return err
+			}
+			held = change
+			return nil
+		}
+		if err := q.SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
+			TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID, EncryptedToken: token,
+		}); err != nil {
+			return err
+		}
+		if _, err := q.ConfigureSlackCommands(ctx, app.EncryptedSigningSecret); err != nil {
+			return err
+		}
+		if _, err := q.SaveSlackSignInConfig(ctx, queries.SaveSlackSignInConfigParams{ClientID: app.ClientID, EncryptedClientSecret: app.EncryptedClientSecret}); err != nil {
+			return err
+		}
+		return q.DeletePendingSlackApp(ctx)
+	})
+	return held, err
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kam/deploy/slack"
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
@@ -109,25 +110,23 @@ func (s handlers) ConnectWorkspace(c *gin.Context) {
 		s.slackVerificationError(c, err)
 		return
 	}
-	tx, err := s.plug.DB.Begin(ctx)
-	if err != nil {
-		s.itemError(c, err)
+	err = s.plug.Host.Do(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		change, err := s.makeRoom(ctx, tx, identity, input.Replace)
+		if change != nil {
+			s.refuseChange(c, change)
+			return errAnswered
+		}
+		if err == nil {
+			err = s.store.WithTx(tx).SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
+				TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID,
+				EncryptedToken: s.seal(token, TokenScope),
+			})
+		}
+		return err
+	})
+	if errors.Is(err, errAnswered) {
 		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	change, err := s.makeRoom(ctx, tx, identity, input.Replace)
-	if change != nil {
-		s.refuseChange(c, change)
-		return
-	}
-	if err == nil {
-		err = s.store.WithTx(tx).SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
-			TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID,
-			EncryptedToken: s.seal(token, TokenScope),
-		})
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
 	}
 	if err != nil {
 		s.itemError(c, err)

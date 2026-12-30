@@ -155,24 +155,24 @@ func (h Hub) saveSlackFile(ctx context.Context, token string, job queries.LeaseS
 
 // attach stops the file waiting and adds it to its item, together: without access it is only dropped.
 func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool, error) {
-	tx, err := h.plug.DB.Begin(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	taken, err := h.store.WithTx(tx).TakeSlackFile(ctx, job)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var attached bool
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		taken, err := h.store.WithTx(tx).TakeSlackFile(ctx, job)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errAnswered
+		}
+		if err != nil {
+			return err
+		}
+		file.Item, file.Comment = taken.ItemID, taken.CommentID
+		attached, err = h.as(taken.Actor).Files.Attach(ctx, tx, file)
+		return err
+	})
+	if errors.Is(err, errAnswered) {
 		return false, nil
 	}
-	if err != nil {
-		return false, err
-	}
-	file.Item, file.Comment = taken.ItemID, taken.CommentID
-	attached, err := h.as(taken.Actor).Files.Attach(ctx, tx, file)
-	if err != nil {
-		return false, err
-	}
-	return attached, tx.Commit(ctx)
+	return attached, err
 }
 
 func (h Hub) slackFileName(name string) string {
