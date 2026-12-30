@@ -251,6 +251,22 @@ UPDATE notification_providers SET ready=sqlc.arg(ready)::boolean WHERE provider=
 -- name: DropChannel :exec
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
 
+-- name: AddChannelAccount :exec
+-- The channel can reach the person.
+INSERT INTO notification_accounts(person_id,provider) VALUES (sqlc.arg(person_id)::uuid,sqlc.arg(provider)::text) ON CONFLICT DO NOTHING;
+
+-- name: DeleteChannelAccount :exec
+-- The channel can no longer reach the person, so what waits for them in it goes.
+WITH waiting AS (
+ DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid
+)
+DELETE FROM notification_accounts WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
+
+-- name: DeleteChannelAccounts :exec
+-- The channel reaches nobody, so nothing waits in it.
+WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
+DELETE FROM notification_accounts WHERE provider=sqlc.arg(provider)::text;
+
 -- name: ExpireChannel :exec
 DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text
  AND due_at<now()-make_interval(secs=>sqlc.arg(expire)::int);

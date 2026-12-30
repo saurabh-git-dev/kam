@@ -214,6 +214,18 @@ func (c channelCore) Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) erro
 	return c.s.Queries.WithTx(tx).DropChannel(ctx, queries.DropChannelParams{Provider: c.kind, PersonID: person})
 }
 
+func (c channelCore) SetAccount(ctx context.Context, tx pgx.Tx, person uuid.UUID, reachable bool) error {
+	q := c.s.Queries.WithTx(tx)
+	if reachable {
+		return q.AddChannelAccount(ctx, queries.AddChannelAccountParams{PersonID: person, Provider: c.kind})
+	}
+	return q.DeleteChannelAccount(ctx, queries.DeleteChannelAccountParams{PersonID: person, Provider: c.kind})
+}
+
+func (c channelCore) RemoveAllAccounts(ctx context.Context, tx pgx.Tx) error {
+	return c.s.Queries.WithTx(tx).DeleteChannelAccounts(ctx, c.kind)
+}
+
 // notices are the changes as the person may read them now. With a channel, only those still waiting for it and unseen.
 func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, activities []int64) ([]notification.Notice, error) {
 	rows, err := s.Queries.ChannelNotices(ctx, queries.ChannelNoticesParams{Provider: channel, PersonID: person, ActivityIds: activities})

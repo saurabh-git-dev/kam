@@ -188,6 +188,11 @@ type Core interface {
 	Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]Notice, error)
 	// Drop drops, in tx, everything waiting for the person in the channel: they turned its messages off.
 	Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
+	// SetAccount says, in tx, whether the channel can reach the person: they have an account in it that takes
+	// messages. Without one, what waits for them in the channel goes too.
+	SetAccount(ctx context.Context, tx pgx.Tx, person uuid.UUID, reachable bool) error
+	// RemoveAllAccounts removes, in tx, every account of the channel and all that waits in it.
+	RemoveAllAccounts(ctx context.Context, tx pgx.Tx) error
 }
 
 // Notice is one change of a work item, as the person may see it now, with the item as it is.
