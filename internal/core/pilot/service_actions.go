@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"kam/internal/core/items"
-	"kam/internal/core/notifications"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
 
@@ -528,11 +527,7 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 			}
 		}
 	}
-	reverted, err := d.Q.ActivityJustAdded(ctx, queries.ActivityJustAddedParams{ItemID: item.ID, Actor: d.Actor})
-	if err != nil {
-		return err
-	}
-	return notifications.CancelUndone(ctx, d.Tx, row.Activity, reverted)
+	return items.CancelUndone(ctx, d.Tx, item.ID, d.Actor, row.Activity)
 }
 
 // act carries out what Pilot does itself where the project lets it act. Each change is kept as an applied action of
