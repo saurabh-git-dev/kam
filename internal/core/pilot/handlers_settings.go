@@ -275,7 +275,7 @@ type SaveSettingsInput struct {
 	// Without these, what was saved stays.
 	WebMode  *string  `json:"webMode,omitempty" enum:"off,list,any"`
 	WebSites []string `json:"webSites,omitempty" check:"max=1400" doc:"Up to 50 websites once repeats are left out."`
-	// ArchivedDays is how long an archived chat with a category stays after it was last opened.
+	// ArchivedDays is how long an archived session of a surface other than the web chat stays after it was last opened.
 	ArchivedDays *int32 `json:"archivedDays,omitempty" check:"min=1,max=3650"`
 }
 

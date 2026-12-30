@@ -10,8 +10,8 @@ import (
 func testPilotRules(t *testing.T, s suggestionTest) {
 	var rules struct {
 		Places []struct {
-			Kind, Label string
-			Off         bool
+			Surface, Place string
+			Off            bool
 		}
 		SubSessions, AdvisorAtOnce, MemoryLimit int
 		HighestMode                             string
@@ -28,9 +28,9 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 	}
 	labels := map[string]int{}
 	for _, one := range rules.Places {
-		labels[one.Label]++
-		if one.Kind == "sub" || one.Kind == "summary" {
-			t.Fatalf("%s is not a place of its own", one.Kind)
+		labels[one.Place]++
+		if one.Surface == "sub" || one.Surface == "summary" {
+			t.Fatalf("%s is not a place of its own", one.Surface)
 		}
 	}
 	if labels["Pilot Chat"] != 1 || labels["Comments"] != 1 {
@@ -55,7 +55,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 	s.check(s.call("member", "POST", "/pilot/sessions/"+made.ID+"/messages", `{"text":"Hello"}`, 409), true, "turned Pilot off here")
 	read()
 	for _, one := range rules.Places {
-		if one.Off != (one.Label == "Pilot Chat") {
+		if one.Off != (one.Place == "Pilot Chat") {
 			t.Fatalf("the places: %+v", rules.Places)
 		}
 	}

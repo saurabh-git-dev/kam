@@ -223,7 +223,7 @@ func TestPilotSummaries(t *testing.T) {
 	if err := json.Unmarshal([]byte(call("member", "GET", summary, "", 200)), &summarized); err != nil || summarized.Chat == "" {
 		t.Fatalf("a summary names its chat: %v", err)
 	}
-	has(call("member", "GET", "/pilot/sessions/"+summarized.Chat, "", 200), `"category":"summary"`, `"archived":true`, "in progress", "Summarize TST-")
+	has(call("member", "GET", "/pilot/sessions/"+summarized.Chat, "", 200), `"surface":"summary"`, `"archived":true`, "in progress", "Summarize TST-")
 	call("viewer", "GET", "/pilot/sessions/"+summarized.Chat, "", 404)
 	hasNot(call("member", "GET", "/pilot/sessions", "", 200), summarized.Chat)
 	has(call("member", "GET", "/pilot/sessions?sessions=true", "", 200), summarized.Chat, `"unread":false`)

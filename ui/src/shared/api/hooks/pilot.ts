@@ -59,8 +59,8 @@ export const sessionStatusOptions = (workspace: string) =>
 export type SessionFilter = {
     archived?: boolean
     sessions?: boolean
-    /** Only the sessions of one place, by its kind. */
-    place?: string
+    /** Only the sessions of one surface. */
+    surface?: string
     /** Only what ended badly, or has a sub session that did. */
     attention?: boolean
 }

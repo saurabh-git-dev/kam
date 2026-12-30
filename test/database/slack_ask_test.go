@@ -93,7 +93,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	s.check(s.call("member", "GET", "/pilot/sessions?archived=true", "", 200), false, "what is open")
 	s.check(s.call("member", "GET", "/pilot/sessions?sessions=true", "", 200), true, "what is open", `"place":"Slack"`)
 	if s.number("SELECT count(*) FROM pilot_sessions WHERE surface='slack' AND archived_at IS NOT NULL") != 1 {
-		t.Fatal("the Slack chat has no category")
+		t.Fatal("the Slack chat is not archived")
 	}
 
 	// A failure is told too, and the question is held in its session, to run again or remove.

@@ -65,7 +65,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
                 ],
                 research: false,
                 working: false,
-                category: "summary",
+                surface: "summary",
                 archived: true,
                 about: {
                     id: chat,

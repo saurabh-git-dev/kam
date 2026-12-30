@@ -44,7 +44,7 @@ func (s Handlers) ListSessions(c *gin.Context) {
 		return
 	}
 	rows, err := s.Queries.Sessions(c.Request.Context(), queries.SessionsParams{Actor: person.ID, Search: search, PageID: page, UsedBefore: usedBefore, AfterID: after,
-		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats, Place: c.Query("place"), Attention: c.Query("attention") == "true"})
+		Archived: c.Query("archived") == "true", Sessions: c.Query("sessions") == "true", Web: WebChats, Surface: c.Query("surface"), Attention: c.Query("attention") == "true"})
 	if err != nil {
 		base.ItemError(c, err)
 		return
@@ -95,7 +95,7 @@ func (s Handlers) SessionFilters(c *gin.Context) {
 	}
 	answer := SessionFiltersAnswer{Archived: filters.Archived, Sessions: filters.Sessions, Places: []SessionPlace{}}
 	for _, kind := range filters.Places {
-		answer.Places = append(answer.Places, SessionPlace{Kind: kind, Label: placeLabel(kind)})
+		answer.Places = append(answer.Places, SessionPlace{Surface: kind, Place: placeLabel(kind)})
 	}
 	c.JSON(200, answer)
 }
@@ -283,7 +283,7 @@ func (s Handlers) ShowSession(c *gin.Context) {
 		}
 	}
 	answer := ShowSessionAnswer{ID: session.ID, Title: session.Title, Place: placeLabel(session.Surface), Item: session.Item, Page: sessionPage(session), Locked: session.Locked, Everything: session.Scope == nil, ReadOnly: session.ReadOnly, Projects: scope, Messages: entries, Research: session.Research, Web: session.Web, Working: session.Working, SubWorking: session.SubWorking,
-		Category: session.Surface, Archived: session.Archived, Model: modelOf(session.ModelID), Effort: session.Effort, ContextTokens: filled,
+		Surface: session.Surface, Archived: session.Archived, Model: modelOf(session.ModelID), Effort: session.Effort, ContextTokens: filled,
 		ContextEstimated: estimated, Notes: []string{}}
 	facts, err := s.Queries.SessionFacts(ctx, queries.SessionFactsParams{Actor: person.ID, Ids: []uuid.UUID{session.ID}})
 	if err != nil || len(facts) != 1 {
@@ -822,8 +822,8 @@ type ListSessionsQuery struct {
 	Archived bool `json:"archived,omitempty"`
 	// Sessions lists the sessions of every other place instead of the web chats, archived or not.
 	Sessions bool `json:"sessions,omitempty"`
-	// Place narrows the list to the sessions of one surface, by its kind.
-	Place string `json:"place,omitempty"`
+	// Surface narrows the list to the sessions of one surface.
+	Surface string `json:"surface,omitempty"`
 	// Attention lists only what ended badly, or has a sub session that did: failed, without an answer, out of time or
 	// interrupted.
 	Attention bool `json:"attention,omitempty"`
@@ -837,9 +837,10 @@ type SessionFiltersAnswer struct {
 	Places []SessionPlace `json:"places"`
 }
 
+// SessionPlace is a surface that sessions are in, with the place people know it as, such as Slack.
 type SessionPlace struct {
-	Kind  string `json:"kind"`
-	Label string `json:"label"`
+	Surface string `json:"surface"`
+	Place   string `json:"place"`
 }
 
 // SessionParent is the session that opened a sub session.
@@ -940,9 +941,9 @@ type ShowSessionAnswer struct {
 	ReadOnly   bool           `json:"readOnly"`
 	Projects   []string       `json:"projects"`
 	Messages   []engine.Entry `json:"messages"`
-	// Category is how the chat started, and Place names where it is, such as Pilot Chat or Slack.
-	Category string `json:"category" doc:"Such as chat, summary, cause, plan or comment."`
-	Place    string `json:"place"`
+	// Surface is how the chat started, and Place names where it is, such as Pilot Chat or Slack.
+	Surface string `json:"surface" doc:"Such as chat, summary, cause, plan or comment."`
+	Place   string `json:"place"`
 	// Research is the chat's last choice of research mode, which its next message starts with.
 	Research bool `json:"research"`
 	// Web is whether the chat may read the web, where the workspace allows it.

@@ -47,7 +47,7 @@ ORDER BY c.used_at DESC,c.id LIMIT 1;
 -- A sub session is listed with the session that opened it, whichever list that is in.
 -- Unread is an answer since the chat was last opened. One that was stopped or failed is none, and an archived chat,
 -- such as a summary, was read where it was asked for.
--- State is how each stands, as SessionFacts says it. Place narrows the list to the sessions of one surface, and
+-- State is how each stands, as SessionFacts says it. Surface narrows the list to the sessions of one surface, and
 -- attention to those that ended badly, or have a sub session that did, with their sub sessions.
 WITH st AS NOT MATERIALIZED (SELECT s.id,s.parent_id,
  (CASE WHEN coalesce(s.working_until>now(),false) OR EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=s.id AND w.state='waiting') THEN 'working'
@@ -70,7 +70,7 @@ WHERE c.person_id=sqlc.arg(actor)::uuid AND (c.title<>'' OR EXISTS(SELECT 1 FROM
  AND (CASE WHEN sqlc.arg(sessions)::boolean THEN NOT (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL)
   ELSE (root.surface=ANY(sqlc.arg(web)::text[]) OR root.surface='summary' AND root.archived_at IS NULL) AND (root.archived_at IS NOT NULL)=sqlc.arg(archived)::boolean END)
  AND (sqlc.arg(search)::text='' OR strpos(lower(c.title),lower(sqlc.arg(search)::text))>0)
- AND (sqlc.arg(place)::text='' OR root.surface=sqlc.arg(place)::text)
+ AND (sqlc.arg(surface)::text='' OR root.surface=sqlc.arg(surface)::text)
  AND (NOT sqlc.arg(attention)::boolean OR EXISTS(SELECT 1 FROM st x WHERE (x.id=root.id OR x.parent_id=root.id)
   AND x.state IN ('failed','empty','interrupted','timed_out')))
  AND (sqlc.narg(page_id)::uuid IS NULL OR c.page_id=sqlc.narg(page_id)::uuid)

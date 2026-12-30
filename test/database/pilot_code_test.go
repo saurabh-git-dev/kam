@@ -155,7 +155,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 		t.Fatalf("research had the effort %q", effort)
 	}
 	view := s.call("owner", "GET", chat, "", 200)
-	s.check(view, true, `"category":"cause"`, `"research":true`, `"working":false`, "It starts at 1.", `"text":"Find the cause of TST-1"`)
+	s.check(view, true, `"surface":"cause"`, `"research":true`, `"working":false`, "It starts at 1.", `"text":"Find the cause of TST-1"`)
 	s.check(view, false, "## Cause")
 	if s.number("SELECT count(*) FROM pilot_requests WHERE surface='cause' AND kind='answer' AND research") != 1 {
 		t.Fatal("the research answer was not counted as research")
@@ -192,7 +192,7 @@ func testPilotCode(t *testing.T, s suggestionTest, script func(...string), sent 
 	plain := newChat("owner", `{}`)
 	s.call("owner", "POST", plain+"/messages", `{"text":"Hi"}`, 200)
 	s.call("owner", "POST", plain+"/messages", `{"text":"Look deeper","research":true}`, 409)
-	s.check(s.call("owner", "GET", plain, "", 200), true, `"category":"chat"`, `"research":false`)
+	s.check(s.call("owner", "GET", plain, "", 200), true, `"surface":"chat"`, `"research":false`)
 	s.call("member", "POST", chat+"/stop", "", 404)
 	s.call("owner", "POST", chat+"/stop", "", 204)
 	select {

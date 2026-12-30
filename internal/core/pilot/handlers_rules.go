@@ -15,12 +15,12 @@ import (
 // The team's rules for Pilot, the parts of Pilot settings besides models, web reading and instructions: the places
 // where Pilot answers, the highest mode a project can have, the limits, memory and the small numbers.
 
-// Place is where people talk with Pilot, as the Places part lists it. One label can stand for several surfaces, such
-// as the ways a web chat starts; turning the place off turns them all off.
+// Place is where people talk with Pilot, as the Places part lists it, by the first of its surfaces. One place can stand
+// for several surfaces, such as the ways a web chat starts; turning the place off turns them all off.
 type Place struct {
-	Kind  string `json:"kind"`
-	Label string `json:"label"`
-	Off   bool   `json:"off"`
+	Surface string `json:"surface"`
+	Place   string `json:"place"`
+	Off     bool   `json:"off"`
 }
 
 type Rules struct {
@@ -52,7 +52,7 @@ type Rules struct {
 
 // RulesInput saves the rules it gives; one left out keeps what was saved.
 type RulesInput struct {
-	PlacesOff            []string `json:"placesOff,omitempty" check:"max=50" doc:"The kinds of the places to turn off, from places; every other place is on."`
+	PlacesOff            []string `json:"placesOff,omitempty" check:"max=50" doc:"The surfaces of the places to turn off, from places; every other place is on."`
 	HighestMode          *string  `json:"highestMode,omitempty" enum:"read,propose,act"`
 	Memory               *bool    `json:"memory,omitempty"`
 	MemoryLimit          *int32   `json:"memoryLimit,omitempty" check:"min=1,max=2000"`
@@ -85,12 +85,12 @@ type RulesInput struct {
 func places(off []string) []Place {
 	var out []Place
 	for _, one := range pilotpoint.Surfaces.All() {
-		if one.Kind == SubSurface || one.Kind == "summary" || slices.ContainsFunc(out, func(p Place) bool { return p.Label == one.Impl.Label }) {
+		if one.Kind == SubSurface || one.Kind == "summary" || slices.ContainsFunc(out, func(p Place) bool { return p.Place == one.Impl.Label }) {
 			continue
 		}
-		out = append(out, Place{Kind: one.Kind, Label: one.Impl.Label, Off: placeOff(off, one.Kind)})
+		out = append(out, Place{Surface: one.Kind, Place: one.Impl.Label, Off: placeOff(off, one.Kind)})
 	}
-	slices.SortFunc(out, func(a, b Place) int { return strings.Compare(a.Label, b.Label) })
+	slices.SortFunc(out, func(a, b Place) int { return strings.Compare(a.Place, b.Place) })
 	return out
 }
 

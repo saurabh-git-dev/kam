@@ -8,9 +8,9 @@ import { PilotRules } from "."
 
 const rules: Rules = {
     places: [
-        { kind: "comment", label: "Comments", off: false },
-        { kind: "chat", label: "Pilot Chat", off: false },
-        { kind: "slack", label: "Slack", off: true },
+        { surface: "comment", place: "Comments", off: false },
+        { surface: "chat", place: "Pilot Chat", off: false },
+        { surface: "slack", place: "Slack", off: true },
     ],
     highestMode: "act",
     memory: true,

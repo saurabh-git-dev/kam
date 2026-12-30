@@ -98,7 +98,7 @@ export function ChatChips({
 }) {
     const filters = useQuery(sessionFiltersOptions(workspace))
     const places = filters.data?.places ?? []
-    const byPlace = !!filter.sessions && (places.length > 1 || !!filter.place)
+    const byPlace = !!filter.sessions && (places.length > 1 || !!filter.surface)
     const byAttention = attention || !!filter.attention
     if (!byPlace && !byAttention) return null
     return (
@@ -109,26 +109,26 @@ export function ChatChips({
                         render={
                             <Button
                                 size="xs"
-                                variant={filter.place ? "secondary" : "outline"}
+                                variant={filter.surface ? "secondary" : "outline"}
                                 aria-label="Place"
                             />
                         }
                     >
-                        {places.find((place) => place.kind === filter.place)?.label ??
+                        {places.find((one) => one.surface === filter.surface)?.place ??
                             "Every place"}
                         <ChevronDown />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-auto min-w-40">
                         <DropdownMenuRadioGroup
-                            value={filter.place ?? ""}
-                            onValueChange={(place) =>
-                                setFilter({ ...filter, place: place || undefined })
+                            value={filter.surface ?? ""}
+                            onValueChange={(surface) =>
+                                setFilter({ ...filter, surface: surface || undefined })
                             }
                         >
                             <DropdownMenuRadioItem value="">Every place</DropdownMenuRadioItem>
-                            {places.map((place) => (
-                                <DropdownMenuRadioItem key={place.kind} value={place.kind}>
-                                    {place.label}
+                            {places.map((one) => (
+                                <DropdownMenuRadioItem key={one.surface} value={one.surface}>
+                                    {one.place}
                                 </DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>

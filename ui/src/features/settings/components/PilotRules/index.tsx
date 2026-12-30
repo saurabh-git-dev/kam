@@ -25,8 +25,8 @@ export function PilotRules() {
                         <div className="overflow-hidden rounded-xl border border-line bg-panel">
                             {d.places.map((place) => (
                                 <SwitchRow
-                                    key={place.kind}
-                                    name={place.label}
+                                    key={place.surface}
+                                    name={place.place}
                                     about={
                                         place.off
                                             ? "Pilot does not answer here."
@@ -39,9 +39,9 @@ export function PilotRules() {
                                             setPlaces: true,
                                             placesOff: d.places
                                                 .filter((one) =>
-                                                    one.kind === place.kind ? !on : one.off,
+                                                    one.surface === place.surface ? !on : one.off,
                                                 )
-                                                .map((one) => one.kind),
+                                                .map((one) => one.surface),
                                         })
                                     }
                                 />
