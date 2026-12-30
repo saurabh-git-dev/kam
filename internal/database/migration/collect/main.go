@@ -163,6 +163,7 @@ func copyOwner(owner, from, out, schema string, providers []string, core []File)
 	}
 	folder := owner
 	after := 0
+	var ups []string
 	for _, name := range names {
 		body, err := os.ReadFile(filepath.Join(from, name))
 		if err != nil {
@@ -181,6 +182,7 @@ func copyOwner(owner, from, out, schema string, providers []string, core []File)
 		if err != nil {
 			return o, err
 		}
+		ups = append(ups, up)
 		file := File{Name: name, Checksum: rules.Checksum(text)}
 		if owner != rules.Core {
 			if after, err = needs(owner, name, text, core, after); err != nil {
@@ -193,6 +195,11 @@ func copyOwner(owner, from, out, schema string, providers []string, core []File)
 			return o, err
 		}
 		if err := write(filepath.Join(schema, folder, name), strings.TrimSpace(up)+"\n"); err != nil {
+			return o, err
+		}
+	}
+	if owner != rules.Core {
+		if err := rules.CheckFunctions(owner, ups); err != nil {
 			return o, err
 		}
 	}

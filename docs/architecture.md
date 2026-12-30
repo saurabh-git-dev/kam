@@ -112,8 +112,9 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - GitHub's code host, with its App, webhooks, accounts and job, is the integration `internal/integrations/github`. It
   is a code host like the others, at github.com or a GitHub Enterprise server, with `Open`, `Find` and a row in
   `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Family.Reach`).
-  The integration keeps the App's installation and the host's address in `code_host_sites`, which core's trigger
-  turns into the host's row (0022), and its people's logins in `code_host_people` for core to read. Its routes,
+  The integration tells core the App's installation and the host's address with `codehost.Core.SetSite`, which keeps
+  them in `code_host_sites` that core's trigger turns into the host's row (0022), and its people's logins with
+  `SetPersonLogin` and `RemovePersonLogin`, kept in `code_host_people`, each in the transaction of its own write. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
 - **External conversation** (`externalconversation.Families`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
@@ -145,7 +146,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
     integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of
-    core's rows, core does and asks the provider for.
+    core's rows, core does and asks the provider for; what must follow a change of a provider's rows, the provider
+    tells core through its point's core in the same transaction (`rules.CheckFunctions`).
   - **Item routes**: `provider.Addressed.ItemRoutes` adds addresses below `/api/v1/projects/:key/items/:item`, with the
     middleware of every project route. Slack's `slack-threads` and `slack-messages` are there; they read the item's
     links and activity through the host services, which check what the person may do with the item.

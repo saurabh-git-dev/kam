@@ -76,7 +76,10 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   the person in core's transaction, with its Plug; it never uses a trigger on core's `people` for this.
   `provider.Connector` says whether its service is connected, for the first steps of setup. A migration of the
   provider makes no trigger on a table that is not its own (`TestProviderTriggersOnlyOwnTables`): what must follow a
-  change of core's rows, core does and asks the provider for, as here.
+  change of core's rows, core does and asks the provider for, as here. The other way round, when a write of the
+  provider's own rows must change core's, the provider calls its point's core in the same transaction (such as
+  `notification.Core.SetAccount` or `codehost.Core.SetSite`); no function of its migrations writes core's tables
+  (`rules.CheckFunctions`).
 - **Tables:** its own queries in `queries/*.sql`; `go generate ./...` writes their Go beside them (`*.gen.go`, gitignored), on
   `Plug.DB`. They touch only its own tables, never core's nor a view over them
   (`TestProviderQueriesUseOwnTables`). What it links to items it asks the point's core for, through `Plug.Cores`. Where it writes its own rows and
@@ -119,7 +122,8 @@ inbox, email and web push are channels of core in `internal/core/notifications/c
   else of the channel is in core's code.
 - **Its rows:** a channel of an integration makes its row, default place and default rules in its own migration, with
   `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification
-  tables are in `rules.Shared`. A channel whose provider is no longer registered is hidden at start-up; registered
+  tables are in `rules.Shared`. Whom the channel can reach it tells core with `notification.Core.SetAccount` and
+  `RemoveAllAccounts`, in the transaction that changes its own accounts. A channel whose provider is no longer registered is hidden at start-up; registered
   again, it starts afresh from its defaults and people's own rules of it go.
 - **Sending:** `Send` gets a `notification.Batch` (the person, the notices they may still read, the attempts so far, and
   whether it is a bundle) and words the notices itself; it answers `notification.Sent()`, `notification.Later(after, err)` or

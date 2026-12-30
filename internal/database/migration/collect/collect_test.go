@@ -94,6 +94,21 @@ func TestRules(t *testing.T) {
 			t.Errorf("%s %q: %v", c.owner, c.sql, err)
 		}
 	}
+	writer := "CREATE FUNCTION slack_f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO notification_accounts VALUES (1); RETURN NULL; END $$;"
+	for _, c := range []struct {
+		ups []string
+		ok  bool
+	}{
+		{[]string{writer}, false},
+		{[]string{writer, "DROP TRIGGER slack_t ON slack_x;\nDROP FUNCTION slack_g(),\n slack_f();"}, true},
+		{[]string{writer, "DROP FUNCTION slack_f();", writer}, false},
+		{[]string{"CREATE OR REPLACE FUNCTION slack_f() RETURNS trigger LANGUAGE plpgsql AS $body$ BEGIN DELETE FROM slack_x; INSERT INTO slack_y VALUES (1) ON CONFLICT (id) DO UPDATE SET v=1; RETURN NULL; END $body$;"}, true},
+		{[]string{"INSERT INTO notification_places(provider) VALUES ('slack');"}, true},
+	} {
+		if err := rules.CheckFunctions("slack", c.ups); (err == nil) != c.ok {
+			t.Errorf("%q: %v", c.ups, err)
+		}
+	}
 	if err := rules.CheckCore("0001_x.sql", "CREATE TABLE github_x (id int);", []string{"github"}); err == nil {
 		t.Error("core made a table with a point's prefix")
 	}
@@ -139,5 +154,32 @@ func TestChecksumLeavesOutNeeds(t *testing.T) {
 	with := strings.Replace(text, "-- migrate: up", "-- needs: core/0001_core_tables\r\n-- migrate: up", 1)
 	if rules.Checksum(text) != rules.Checksum(with) {
 		t.Error("the checksum changed with -- needs:")
+	}
+}
+
+// Shared is no wider than the integrations' migrations need: each of its tables is written by a plain statement of one.
+func TestSharedIsNeeded(t *testing.T) {
+	root, err := repository()
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(root, "internal", "integrations", "*", "migrations", "*.sql"))
+	if err != nil || len(files) == 0 {
+		t.Fatal("no migrations of integrations", err)
+	}
+	written := map[string]bool{}
+	for _, file := range files {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, table := range rules.Writes(string(text)) {
+			written[table] = true
+		}
+	}
+	for _, table := range rules.Shared {
+		if !written[table] {
+			t.Errorf("no integration's migration writes %s: take it off rules.Shared", table)
+		}
 	}
 }

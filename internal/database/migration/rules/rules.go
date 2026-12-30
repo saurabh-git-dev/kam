@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"kam/internal/platform/product"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -113,12 +114,24 @@ func Names(sql string) []string {
 	return out
 }
 
-// Shared are the tables of core that integrations fill, each with rows of its own: who can be reached through a chat
-// service, a notification channel with its default rules, the sites reached through an app and who people are there,
-// and the conversations of a chat service linked to work items with their posts, which a migration may move.
-var Shared = []string{"notification_accounts", "notification_providers", "notification_places", "notification_rules",
-	"notification_deliveries", "code_host_sites", "code_host_people", "external_conversation_objects", "item_external_conversation_links",
-	"external_conversation_posts"}
+// Shared are the tables of core that an integration's migration may write in a plain statement, for rows of its own:
+// a notification channel with its places and default rules, which its way down removes with what waits in it, and the
+// conversations of a conversation service linked to work items with their posts, which a migration moved from the
+// integration's own tables. Everything else an integration changes in core's tables goes through core's contracts.
+var Shared = []string{"notification_providers", "notification_places", "notification_rules", "notification_deliveries",
+	"external_conversation_objects", "item_external_conversation_links", "external_conversation_posts"}
+
+// Writes lists the tables that the SQL writes outside of function bodies.
+func Writes(sql string) []string {
+	var out []string
+	for _, m := range written.FindAllStringSubmatch(plain(sql), -1) {
+		if strings.HasPrefix(strings.ToLower(m[0]), "update") && !strings.HasSuffix(strings.ToLower(m[0]), "set") {
+			continue // AFTER UPDATE ON a table: a trigger, not a write
+		}
+		out = append(out, strings.ToLower(m[1]))
+	}
+	return out
+}
 
 // CheckProvider checks the SQL of an integration's migration: everything it makes, changes, removes or writes carries
 // its prefix. A trigger may be on a table of core's, as long as the trigger carries the prefix.
@@ -130,13 +143,65 @@ func CheckProvider(owner, name, sql string) error {
 			return fmt.Errorf("%s/%s: %s does not start with %s, the prefix of %s", owner, name, n, prefix, owner)
 		}
 	}
-	for _, m := range written.FindAllStringSubmatch(text, -1) {
-		if strings.HasPrefix(strings.ToLower(m[0]), "update") && !strings.HasSuffix(strings.ToLower(m[0]), "set") {
-			continue // AFTER UPDATE ON a table: a trigger, not a write
-		}
-		if t := strings.ToLower(m[1]); !strings.HasPrefix(t, prefix) && !slices.Contains(Shared, t) {
+	for _, t := range Writes(text) {
+		if !strings.HasPrefix(t, prefix) && !slices.Contains(Shared, t) {
 			return fmt.Errorf("%s/%s: writes to %s, which is not its own (%s…)", owner, name, t, prefix)
 		}
+	}
+	return nil
+}
+
+var (
+	// madeFunction finds a function that SQL makes, with its body.
+	madeFunction = regexp.MustCompile(`(?is)\bcreate(?:\s+or\s+replace)?\s+function\s+"?([a-z0-9_]+)"?.*?\$([a-z_]*)\$(.*?)\$([a-z_]*)\$`)
+	// droppedFunctions finds the list of functions that a DROP FUNCTION removes, and calledName each name in it.
+	droppedFunctions = regexp.MustCompile(`(?is)\bdrop\s+function\s+(?:if\s+exists\s+)?([^;]*)`)
+	calledName       = regexp.MustCompile(`(?i)"?([a-z0-9_]+)"?\s*\(`)
+)
+
+// CheckFunctions checks the ways up of an integration's migrations, in their order: no function that they leave in
+// place writes a table without the integration's prefix. The integration asks core through its contracts instead, in
+// the same transaction. A function that a later migration drops passes, so earlier migrations stay as they were applied.
+func CheckFunctions(owner string, ups []string) error {
+	prefix := Prefix(owner)
+	live := map[string][]string{}
+	for _, up := range ups {
+		type change struct {
+			at      int
+			name    string
+			made    bool
+			written []string
+		}
+		var changes []change
+		text := comments.ReplaceAllString(up, "")
+		for _, m := range madeFunction.FindAllStringSubmatchIndex(text, -1) {
+			name, body := strings.ToLower(text[m[2]:m[3]]), text[m[6]:m[7]]
+			var core []string
+			for _, w := range written.FindAllStringSubmatch(body, -1) {
+				if t := strings.ToLower(w[1]); !strings.HasPrefix(t, prefix) && t != "set" {
+					core = append(core, t)
+				}
+			}
+			changes = append(changes, change{at: m[0], name: name, made: true, written: core})
+		}
+		for _, m := range droppedFunctions.FindAllStringSubmatchIndex(plain(text), -1) {
+			for _, n := range calledName.FindAllStringSubmatch(plain(text)[m[2]:m[3]], -1) {
+				changes = append(changes, change{at: m[0], name: strings.ToLower(n[1])})
+			}
+		}
+		slices.SortStableFunc(changes, func(a, b change) int { return a.at - b.at })
+		for _, c := range changes {
+			if c.made && len(c.written) > 0 {
+				live[c.name] = c.written
+			} else {
+				delete(live, c.name)
+			}
+		}
+	}
+	names := slices.Sorted(maps.Keys(live))
+	if len(names) > 0 {
+		return fmt.Errorf("%s: function %s writes %s, a table of core's: ask core through its contract in the same transaction instead",
+			owner, names[0], strings.Join(live[names[0]], ", "))
 	}
 	return nil
 }

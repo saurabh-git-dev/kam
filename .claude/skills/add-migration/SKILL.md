@@ -16,9 +16,9 @@ Every change to the database is a migration, and every migration has an owner:
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
-  `slack_`, and it writes only its own tables and those in `rules.Shared` (rows that core reads from every
-  integration, such as `notification_accounts`, `code_host_sites`, and the channel rows, places and rules of a
-  notification channel it brings). Its queries in `queries/` use only its tables.
+  `slack_`, and it writes only its own tables and, in a plain statement, those in `rules.Shared` (the channel rows,
+  places and rules of a notification channel it brings, and rows a migration moves into core's external
+  conversations). Its queries in `queries/` use only its tables.
   Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
   `-- needs: core/0021_webhooks_functions`. Write the newest of core's when you write it.
 
@@ -56,8 +56,11 @@ the order the migrations ran on that database, newest first.
 6. **What integrations may do to core:** only foreign keys from their own tables into core's, each named with their
    prefix. They make no trigger on a table that is not their own (`TestProviderTriggersOnlyOwnTables`): what must
    follow a change of core's rows, core does and asks the provider for. They never change a table of core's, and write
-   core's rows in a migration only in `rules.Shared` (their triggers on their own tables keep those rows; a migration
-   may move an integration's own rows there, as Slack's linked threads moved to `item_external_conversation_links`).
+   core's rows in a migration only in `rules.Shared` (a migration may move an integration's own rows there, as Slack's
+   linked threads moved to `item_external_conversation_links`). No function of theirs that stays in place writes a
+   table of core's (`rules.CheckFunctions`, run by `go generate`): when a write of their own rows must change core's,
+   the Go code that writes them calls core's contract in the same transaction, as Slack does with
+   `notification.Core.SetAccount` and GitHub with `codehost.Core.SetPersonLogin` and `SetSite`.
 7. **Core and what an integration uses:**
    - **Renaming is fine.** The migration that renames writes again every function that names the old name, and rewrites
      the stored text that names it: `schema_history.down` and `schema_detached`, other owners' rows included, since
