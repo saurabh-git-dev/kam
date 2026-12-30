@@ -128,7 +128,7 @@ type RequestsBy struct {
 }
 
 type PilotCount struct {
-	Topic string `json:"topic" doc:"request, suggestion, or chat: and the kind of a chat service for how its bot understood messages."`
+	Topic string `json:"topic" doc:"request, suggestion, or conversation: and the kind of a conversation service for how its bot understood messages."`
 	Name  string `json:"name"`
 	Count int64  `json:"count"`
 }

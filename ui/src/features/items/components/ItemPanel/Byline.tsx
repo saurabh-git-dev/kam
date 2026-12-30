@@ -5,7 +5,7 @@ import { safeLink } from "../../../../shared/lib/safeLink"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { mergeComment } from "../../mergedEntries"
-import { chatSource } from "../../../../providers/registry"
+import { conversationSource } from "../../../../providers/registry"
 import { usePanel, type Entry } from "./context"
 
 export function Byline({ entry: h }: { entry: Entry }) {
@@ -94,7 +94,7 @@ export function Answers({ one, all, always }: { one: Entry; all: Entry[]; always
 }
 
 function ChatSource({ via, ...at }: { via: string; itemURL: string; commentId: number }) {
-    const chat = chatSource(via)
+    const chat = conversationSource(via)
     if (!chat) return null
     if (chat.Source) return <chat.Source {...at} />
     return <span className="text-muted"> via {chat.name ?? chat.kind}</span>

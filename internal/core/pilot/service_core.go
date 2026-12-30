@@ -30,7 +30,7 @@ func (c surfaceCore) Asker(ctx context.Context, id uuid.UUID) (pilotpoint.Asker,
 func (c surfaceCore) Service() pilotpoint.Service { return c.s }
 
 func (c surfaceCore) CountUse(ctx context.Context, tx pgx.Tx, outcome, action string) error {
-	topics, names := []string{"chat:" + c.kind}, []string{outcome}
+	topics, names := []string{"conversation:" + c.kind}, []string{outcome}
 	if action != "" {
 		topics, names = append(topics, "request"), append(names, action)
 	}

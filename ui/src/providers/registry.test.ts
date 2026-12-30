@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    chatSource,
+    conversationSource,
     codeHost,
     codeHostFamilies,
     familyOf,
@@ -40,9 +40,9 @@ describe("the provider registry", () => {
     })
 
     it("names the chat service of a change or count by its source", () => {
-        expect(chatSource("chat:slack")?.name).toBe("Slack")
-        expect(chatSource("chat:matrix")).toEqual({ kind: "matrix" })
-        expect(chatSource("app:Zapier")).toBeUndefined()
-        expect(chatSource("pilot")).toBeUndefined()
+        expect(conversationSource("conversation:slack")?.name).toBe("Slack")
+        expect(conversationSource("conversation:matrix")).toEqual({ kind: "matrix" })
+        expect(conversationSource("app:Zapier")).toBeUndefined()
+        expect(conversationSource("pilot")).toBeUndefined()
     })
 })

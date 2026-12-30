@@ -144,7 +144,7 @@ func TestHostWork(t *testing.T) {
 			if err := part.Tx().QueryRow(ctx, "SELECT current_setting('app.via',true)").Scan(&via); err != nil {
 				return err
 			}
-			if via != "chat:chatkind" {
+			if via != "conversation:chatkind" {
 				t.Errorf("what a unit changes shows as made in the provider's service, also in a part: %q", via)
 			}
 			return nil

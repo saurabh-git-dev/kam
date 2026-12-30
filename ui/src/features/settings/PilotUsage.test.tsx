@@ -67,8 +67,8 @@ const numbers = {
         { topic: "action", name: "direct", count: 5 },
     ],
     counts: [
-        { topic: "chat:slack", name: "understood", count: 3 },
-        { topic: "chat:slack", name: "unsure", count: 1 },
+        { topic: "conversation:slack", name: "understood", count: 3 },
+        { topic: "conversation:slack", name: "unsure", count: 1 },
         { topic: "request", name: "comment", count: 2 },
     ],
     daily: [

@@ -107,10 +107,10 @@ export const conversationServices = loaded(
 export const conversationService = (kind?: string) =>
     conversationServices.find((one) => one.kind === kind)
 
-/** The conversation service that a source such as chat:slack names, as changes and counts carry it. */
-export const chatSource = (source: string) =>
-    source.startsWith("chat:")
-        ? { kind: source.slice(5), ...conversationService(source.slice(5)) }
+/** The conversation service that a source such as conversation:slack names, as changes and counts carry it. */
+export const conversationSource = (source: string) =>
+    source.startsWith("conversation:")
+        ? { kind: source.slice(13), ...conversationService(source.slice(13)) }
         : undefined
 
 export const codeHost = (kind?: string) => codeHosts.find((one) => one.kind === kind)

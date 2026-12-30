@@ -18,7 +18,7 @@ import {
 } from "./components/PilotUsage/Tables"
 import { SessionCounts } from "./components/PilotUsage/SessionCounts"
 import { productName } from "../../shared/lib/product"
-import { conversationServices, chatSource } from "../../providers/registry"
+import { conversationServices, conversationSource } from "../../providers/registry"
 import { Filter, periods } from "./components/PilotSettings/Filter"
 import { Picker } from "./components/PilotSettings/Picker"
 
@@ -108,7 +108,7 @@ function Parts({ data, filter }: { data: PilotUsageAnswer; filter: PilotUsageReq
     // Each chat service counts its own; the page adds them up.
     const chat = (name: string) =>
         data.counts
-            .filter((one) => one.name === name && chatSource(one.topic))
+            .filter((one) => one.name === name && conversationSource(one.topic))
             .reduce((all, one) => all + one.count, 0)
     const understood = chat("understood")
     const messages = understood + chat("unsure")

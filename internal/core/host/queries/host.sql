@@ -100,7 +100,7 @@ ORDER BY CASE
 LIMIT sqlc.arg(max_items)::int;
 
 -- name: MarkProviderSource :exec
-SELECT set_config('app.via','chat:'||sqlc.arg(kind)::text,true);
+SELECT set_config('app.via','conversation:'||sqlc.arg(kind)::text,true);
 
 -- name: ItemsByNumber :many
 SELECT p.key AS project_key,w.number,w.id,w.title,s.name AS state,s.icon AS state_icon
