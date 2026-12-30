@@ -13,10 +13,9 @@ import (
 var pageReads = map[string][]string{
 	"brand.manage":        nil,
 	"signin.manage":       {"/api/settings/providers", "/api/settings/rules", "/api/settings/sign-in-paused"},
-	"apps.manage":         {"/api/settings/external-apps"},
 	"backups.manage":      {"/api/settings/backups"},
 	"jobs.manage":         {"/api/settings/background-work"},
-	"integrations.manage": {"/api/settings/machines"},
+	"integrations.manage": {"/api/settings/machines", "/api/settings/external-apps"},
 }
 
 // rootReads stay with Root.

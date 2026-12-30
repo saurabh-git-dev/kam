@@ -43,7 +43,7 @@ func (s Handlers) SaveMachine(c *gin.Context) {
 	}
 	permissions := []string{}
 	for i, one := range input.Permissions {
-		if !slices.Contains(access.InstancePermissions, one) && !slices.Contains(access.ProjectPermissions, one) {
+		if !slices.Contains(access.InstancePermissions, one) && !slices.Contains(access.ProjectPermissions, one) && !slices.Contains(access.RetiredPermissions, one) {
 			problems = append(problems, base.FieldError{Pointer: "#/permissions/" + strconv.Itoa(i), Detail: "A machine account can't have this permission."})
 			continue
 		}

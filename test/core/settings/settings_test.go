@@ -17,6 +17,7 @@ type role struct {
 	Kind        string   `json:"kind"`
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
+	About       string   `json:"about"`
 	Permissions []string `json:"permissions"`
 }
 
@@ -99,6 +100,29 @@ func TestSettings(t *testing.T) {
 		if !strings.Contains(string(mustJSON(problem["errors"])), "#/permissions/0") {
 			t.Errorf("the problem doesn't point at the permission: %v", problem["errors"])
 		}
+	})
+
+	t.Run("the Admin role as seeded saves under a new name, with the retired apps.manage it still holds", func(t *testing.T) {
+		admin := func() role {
+			i := slices.IndexFunc(roles(t, people.Owner), func(r role) bool { return r.Kind == "instance" && r.ID == "admin" })
+			if i < 0 {
+				t.Fatal("the Admin role is not listed")
+			}
+			return roles(t, people.Owner)[i]
+		}
+		seeded := admin()
+		if !slices.Contains(seeded.Permissions, "apps.manage") {
+			t.Fatalf("the seeded Admin role doesn't hold apps.manage: %v", seeded.Permissions)
+		}
+		// What the web app's role editor sends: the role's own permissions, also those it doesn't show.
+		save := func(name string) {
+			people.Owner.Post(t, "/api/settings/roles", map[string]any{"kind": "instance", "id": "admin", "name": name, "about": seeded.About, "permissions": seeded.Permissions}).Want(200)
+		}
+		save("Administrators")
+		if saved := admin(); saved.Name != "Administrators" || !slices.Equal(slices.Sorted(slices.Values(saved.Permissions)), slices.Sorted(slices.Values(seeded.Permissions))) {
+			t.Errorf("the Admin role was saved as %q with %v", saved.Name, saved.Permissions)
+		}
+		save(seeded.Name)
 	})
 
 	t.Run("members, viewers and outsiders can't add roles", func(t *testing.T) {

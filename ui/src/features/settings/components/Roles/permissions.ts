@@ -16,11 +16,6 @@ export const kamPermissions: Permission[] = [
     },
     { id: "roles.manage", name: "Manage roles", about: "Adds, changes and removes roles." },
     {
-        id: "apps.manage",
-        name: "Manage external apps",
-        about: "Whether people may connect MCP tools, add OAuth apps and make calendar links.",
-    },
-    {
         id: "mcp.use",
         name: "Use MCP",
         about: "Connects AI tools such as Claude Code, which then act as them.",
@@ -33,7 +28,7 @@ export const kamPermissions: Permission[] = [
     {
         id: "integrations.manage",
         name: "Manage integrations",
-        about: "GitHub, Slack, web push and email, bots, and machine accounts for scripts and other systems.",
+        about: "GitHub, Slack, web push and email, bots, machine accounts for scripts and other systems, and whether people may connect MCP tools, add OAuth apps and make calendar links.",
     },
     {
         id: "brand.manage",

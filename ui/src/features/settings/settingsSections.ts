@@ -26,7 +26,7 @@ export const settingsSections = [
     ["ai-usage", "AI usage", "ai.manage", "Pilot and AI"],
     ["integrations", "Integrations", "integrations.manage|ai.manage", "Connections"],
     ["webhooks", "Webhooks", "integrations.manage", "Connections"],
-    ["apps", "External apps", "apps.manage", "Connections"],
+    ["apps", "External apps", "integrations.manage", "Connections"],
     ["machines", "Machine accounts", "integrations.manage", "Connections"],
     ["bots", "Bots", "integrations.manage", "Connections"],
     ["channels", "Channels", "integrations.manage", "Delivery"],

@@ -26,7 +26,7 @@ func (s Handlers) Routes(api *spec.Group) {
 	signIn.POST("/providers/:provider/remove", s.RemoveProvider).Returns(204, nil).Problems(404, 409)
 	signIn.GET("/rules", s.ShowRules).Returns(200, ShowRulesAnswer{})
 	signIn.POST("/rules", s.SaveRules).Reads(SaveRulesInput{}).Returns(204, nil).Problems(400, 409)
-	apps := api.Group("/external-apps", middleware.Need("apps.manage"))
+	apps := api.Group("/external-apps", middleware.Need("integrations.manage"))
 	apps.GET("", s.ShowExternalApps).Returns(200, ExternalApps{})
 	apps.POST("", s.SaveExternalApps).Reads(SaveExternalAppsInput{}).Returns(204, nil).Problems(400, 409)
 	brand := api.Group("", middleware.Need("brand.manage"))

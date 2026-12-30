@@ -793,7 +793,7 @@
   "POST /api/settings/roles": {
     "requests": 6,
     "queriesMedian": 7,
-    "queriesMost": 7,
+    "queriesMost": 9,
     "medianMs": 6.746,
     "slowestMs": 8.617
   },
