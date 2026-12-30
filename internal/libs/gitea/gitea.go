@@ -1,4 +1,4 @@
-// Package gitea talks to Gitea and Forgejo, which kept the same API: their code-host family, webhooks and API.
+// Package gitea talks to Gitea and Forgejo, which kept the same API: detecting them, their webhooks and API.
 package gitea
 
 import (
@@ -20,53 +20,54 @@ import (
 	"kam/internal/platform/outside"
 )
 
-// The kinds of host that speak this API.
+// The kinds of host that speak this API. Each has a code-host driver of its own.
 const (
 	Gitea   = "gitea"
 	Forgejo = "forgejo"
 )
 
-func Family(kind codehost.Kind) codehost.Family {
-	return codehost.Family{
-		Kinds: []codehost.Kind{kind},
-		Open: func(_, address, token string) (codehost.Host, error) {
-			g, err := openGitea(address, token)
-			if err != nil {
-				return nil, err
-			}
-			return g, nil
-		},
-		Find: func(ctx context.Context, address, token string) (string, error) {
-			version, signIn, err := gitea{outside.Service{URL: address}}.here(ctx)
-			if err != nil {
-				return "", err
-			}
-			if signIn {
-				one, err := openGitea(address, token)
-				if err != nil {
-					return "", err
-				}
-				if version, err = one.version(ctx); err != nil {
-					return "", err
-				}
-			}
-			switch {
-			case version == "":
-				return "", nil
-			// Forgejo names the Gitea version that its API is equal to, such as 11.0.1+gitea-1.22.0.
-			case strings.Contains(version, "+gitea-") || strings.Contains(strings.ToLower(version), "forgejo"):
-				return Forgejo, nil
-			}
-			return Gitea, nil
-		},
-		FilePath: func(rest string) (path, commit, file string, ok bool) {
-			match := giteaFilePath.FindStringSubmatch(rest)
-			if match == nil {
-				return "", "", "", false
-			}
-			return match[1] + "/" + match[2], match[3], match[4], true
-		},
+// Open gives the adapter of a host at address. The token may be empty for what needs no account.
+func Open(address, token string) (codehost.Host, error) {
+	g, err := openGitea(address, token)
+	if err != nil {
+		return nil, err
 	}
+	return g, nil
+}
+
+// Detect says which of Gitea and Forgejo answers at an address, or "" when neither does. The token is only sent after
+// the address answered like one of them.
+func Detect(ctx context.Context, address, token string) (string, error) {
+	version, signIn, err := gitea{outside.Service{URL: address}}.here(ctx)
+	if err != nil {
+		return "", err
+	}
+	if signIn {
+		one, err := openGitea(address, token)
+		if err != nil {
+			return "", err
+		}
+		if version, err = one.version(ctx); err != nil {
+			return "", err
+		}
+	}
+	switch {
+	case version == "":
+		return "", nil
+	// Forgejo names the Gitea version that its API is equal to, such as 11.0.1+gitea-1.22.0.
+	case strings.Contains(version, "+gitea-") || strings.Contains(strings.ToLower(version), "forgejo"):
+		return Forgejo, nil
+	}
+	return Gitea, nil
+}
+
+// FilePath reads the path of the web address of a file at a commit: the repository, the commit and the file.
+func FilePath(rest string) (path, commit, file string, ok bool) {
+	match := giteaFilePath.FindStringSubmatch(rest)
+	if match == nil {
+		return "", "", "", false
+	}
+	return match[1] + "/" + match[2], match[3], match[4], true
 }
 
 var giteaFilePath = regexp.MustCompile(`^/([A-Za-z0-9._-]{1,100})/([A-Za-z0-9._-]{1,100})/src/commit/([0-9a-f]{7,64})/(.+)$`)

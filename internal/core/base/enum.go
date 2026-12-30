@@ -34,13 +34,13 @@ var lists = map[string]func() []string{
 		}
 		return kinds
 	},
-	// The families of those hosts, which is what the pages of Integrations show.
-	"codehost-family": func() []string {
-		var names []string
-		for _, f := range codehost.Connected() {
-			names = append(names, f.Name())
+	// The kinds of host that an admin connects with an account, each with its page under Integrations.
+	"codehost-connected": func() []string {
+		var kinds []string
+		for _, d := range codehost.Connected() {
+			kinds = append(kinds, d.ID)
 		}
-		return names
+		return kinds
 	},
 }
 

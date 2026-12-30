@@ -29,11 +29,11 @@ var (
 
 func (posting) Kind() string { return postingKind }
 func (posting) About() provider.About {
-	return provider.About{Name: "Posting", Points: []string{externalconversation.Families.Name}}
+	return provider.About{Name: "Posting", Points: []string{externalconversation.Drivers.Name}}
 }
 
 func (posting) Register(*provider.Plug) error {
-	externalconversation.Families.Implement(postingKind, externalconversation.Family{Kind: externalconversation.Kind{ID: postingKind, Name: "Posting"},
+	externalconversation.Implement(externalconversation.Driver{ID: postingKind, Name: "Posting",
 		Post: func(*provider.Plug) func(context.Context, host.ConversationPlace, []externalconversation.Change) (externalconversation.Delivery, error) {
 			return func(_ context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
 				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)

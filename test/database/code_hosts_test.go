@@ -68,8 +68,8 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	exec("UPDATE members SET role='admin' WHERE person_id=$1", people["owner"])
 	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"bad-token"}`)
 	call(422, "owner", "POST", hosts, `{"address":"`+machine.URL+`?x=1","token":"admin-token"}`)
-	if got := string(call(422, "owner", "POST", hosts, `{"address":"nowhere","name":"`+strings.Repeat("x", 41)+`","family":"github"}`)); !strings.Contains(got, `"pointer":"#/address"`) ||
-		!strings.Contains(got, `"pointer":"#/name"`) || !strings.Contains(got, `"pointer":"#/token"`) || !strings.Contains(got, `"pointer":"#/family"`) {
+	if got := string(call(422, "owner", "POST", hosts, `{"address":"nowhere","name":"`+strings.Repeat("x", 41)+`","kind":"github"}`)); !strings.Contains(got, `"pointer":"#/address"`) ||
+		!strings.Contains(got, `"pointer":"#/name"`) || !strings.Contains(got, `"pointer":"#/token"`) || !strings.Contains(got, `"pointer":"#/kind"`) {
 		t.Errorf("not every wrong field: %s", got)
 	}
 	call(400, "owner", "POST", hosts, `{"address":"http://169.254.169.254","token":"admin-token"}`)
@@ -77,8 +77,8 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 		t.Fatalf("%d hosts saved", n)
 	}
 	var made struct{ ID string }
-	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"admin-token","family":"gitlab"}`)
-	_ = json.Unmarshal(call(201, "owner", "POST", hosts, `{"family":"forgejo","name":"Our Forgejo","address":"`+address+`/","token":"admin-token"}`), &made)
+	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"admin-token","kind":"gitlab"}`)
+	_ = json.Unmarshal(call(201, "owner", "POST", hosts, `{"kind":"forgejo","name":"Our Forgejo","address":"`+address+`/","token":"admin-token"}`), &made)
 	call(409, "owner", "POST", hosts, `{"address":"`+address+`","token":"admin-token"}`)
 	host := hosts + "/" + made.ID
 	if got := string(call(200, "owner", "GET", hosts, "")); !strings.Contains(got, `"kind":"forgejo"`) || !strings.Contains(got, `"login":"admin"`) {

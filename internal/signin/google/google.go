@@ -19,20 +19,22 @@ type Provider struct{}
 
 func New() Provider { return Provider{} }
 
-func (Provider) Kind() string { return "google" }
+func (Provider) Kind() string { return Driver.ID }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Google", Points: []string{auth.Families.Name}}
+	return provider.About{Name: Driver.Name, Points: []string{auth.Drivers.Name}}
 }
 
-func (p Provider) Register(*provider.Plug) error {
-	auth.Families.Implement(p.Kind(), Family)
+func (Provider) Register(*provider.Plug) error {
+	auth.Implement(Driver)
 	return nil
 }
 
 var domainName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$`)
 
-var Family = auth.Family{
+var Driver = auth.Driver{
+	ID:   "google",
+	Name: "Google",
 	Word: "Google",
 	Open: func(ctx context.Context, config auth.Config) (auth.Method, error) {
 		only := strings.Fields(config.OnlyFrom)

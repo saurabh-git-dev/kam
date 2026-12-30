@@ -143,7 +143,7 @@ func commentMerged(ctx context.Context, tx pgx.Tx, one queries.LinkCodeMentionsP
 	return nil
 }
 
-// mergedText is the comment on a merge, as the family of the host writes it: "PR merged: [#12](address)" by default.
+// mergedText is the comment on a merge, as the driver of the host writes it: "PR merged: [#12](address)" by default.
 // Without an address the number has no link.
 func mergedText(hostKind string, number int64, address string) string {
 	word, ref := codehost.Reference(hostKind, codehost.PullRequest, number)

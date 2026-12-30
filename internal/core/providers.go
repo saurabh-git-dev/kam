@@ -21,7 +21,7 @@ import (
 
 // areas are the areas of the routes of a point's providers, for the points that have controllers in core.
 var areas = map[string]string{
-	codehost.Families.Name: path.Base(reflect.TypeFor[codehosts.Handlers]().PkgPath()),
+	codehost.Drivers.Name: path.Base(reflect.TypeFor[codehosts.Handlers]().PkgPath()),
 }
 
 func area(p provider.Provider) string {

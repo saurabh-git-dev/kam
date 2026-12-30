@@ -40,13 +40,13 @@ func found[T any](lookup func(string) (T, bool)) func(string) bool {
 }
 
 var points = map[string]point{
-	codehost.Families.Name:             {found(codehost.Lookup), codeHost},
-	ai.Models.Name:                     {found(ai.Lookup), model},
-	auth.Families.Name:                 {found(auth.Lookup), signIn},
-	externalconversation.Families.Name: {found(externalconversation.Lookup), chatService},
-	notification.Channels.Name:         {found(notification.Lookup), channel},
-	importer.Importers.Name:            {found(importer.Lookup), importerCheck},
-	pilot.Surfaces.Name:                {found(pilot.Lookup), surface},
+	codehost.Drivers.Name:             {found(codehost.Lookup), codeHost},
+	ai.Models.Name:                    {found(ai.Lookup), model},
+	auth.Drivers.Name:                 {found(auth.Lookup), signIn},
+	externalconversation.Drivers.Name: {found(externalconversation.Lookup), chatService},
+	notification.Channels.Name:        {found(notification.Lookup), channel},
+	importer.Importers.Name:           {found(importer.Lookup), importerCheck},
+	pilot.Surfaces.Name:               {found(pilot.Lookup), surface},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -159,33 +159,28 @@ func (r *route) Raw(int, string) provider.Route  { r.answers = true; return r }
 
 func codeHost(t *testing.T, kind string) {
 	t.Helper()
-	var family codehost.Family
-	for _, one := range codehost.Families.All() {
+	var driver codehost.Driver
+	for _, one := range codehost.Drivers.All() {
 		if one.Kind == kind {
-			family = one.Impl
+			driver = one.Impl
 		}
 	}
 	switch {
-	case len(family.Kinds) == 0 || family.Name() != kind:
-		t.Fatalf("%s: the family's own kind comes first", kind)
-	case family.Open == nil || family.Find == nil || family.FilePath == nil:
-		t.Fatalf("%s: the family needs Open, Find and FilePath", kind)
+	case driver.ID != kind || driver.Name == "":
+		t.Fatalf("%s: the driver needs its own kind as its ID, and a name", kind)
+	case driver.Open == nil || driver.Detect == nil || driver.FilePath == nil:
+		t.Fatalf("%s: the driver needs Open, Detect and FilePath", kind)
 	}
-	for _, k := range family.Kinds {
-		if k.ID == "" || k.Name == "" {
-			t.Errorf("%s: kind %+v needs its ID and name", kind, k)
-		}
-		if found, ok := codehost.Lookup(k.ID); !ok || found.Name() != kind {
-			t.Errorf("%s: Lookup(%s) does not give this family", kind, k.ID)
-		}
-		if host, err := codehost.Open(k.ID, "https://code.example.test", ""); err != nil || host == nil {
-			t.Errorf("%s: opens without a token for what needs no account: %v", k.ID, err)
-		}
+	if found, ok := codehost.Lookup(kind); !ok || found.ID != kind {
+		t.Errorf("%s: Lookup does not give this driver", kind)
 	}
-	if _, _, _, ok := family.FilePath("/"); ok {
+	if host, err := codehost.Open(kind, "https://code.example.test", ""); err != nil || host == nil {
+		t.Errorf("%s: opens without a token for what needs no account: %v", kind, err)
+	}
+	if _, _, _, ok := driver.FilePath("/"); ok {
 		t.Errorf("%s: reads a file from an address without one", kind)
 	}
-	if family.Reach != nil {
+	if driver.Reach != nil {
 		app(t, kind)
 	}
 	// An address that is no host is not taken for one, and hears no token.
@@ -202,9 +197,9 @@ func codeHost(t *testing.T, kind string) {
 		http.NotFound(w, r)
 	}))
 	defer nothing.Close()
-	found, err := family.Find(t.Context(), nothing.URL, "secret-token")
-	if found != "" {
-		t.Errorf("%s: took an address that is no host for %q (%v)", kind, found, err)
+	found, err := driver.Detect(t.Context(), nothing.URL, "secret-token")
+	if found {
+		t.Errorf("%s: took an address that is no host for one (%v)", kind, err)
 	}
 	if len(heard) > 0 {
 		t.Errorf("%s: sent %v to an address that did not answer like a host", kind, heard)
@@ -290,16 +285,16 @@ func defaults(t *testing.T, kind string, list []ai.ModelInfo) {
 	}
 }
 
-// signIn checks a family of sign-in providers: it settles what it decides itself, refuses places it cannot read, and
+// signIn checks a sign-in driver: it settles what it decides itself, refuses places it cannot read, and
 // sends people and its own calls only over https.
 func signIn(t *testing.T, kind string) {
 	t.Helper()
-	family, _ := auth.Lookup(kind)
-	if family.Word == "" || family.Open == nil || family.Settle == nil {
-		t.Fatalf("%s: a family needs its word, Open and Settle", kind)
+	driver, _ := auth.Lookup(kind)
+	if driver.ID != kind || driver.Name == "" || driver.Word == "" || driver.Open == nil || driver.Settle == nil {
+		t.Fatalf("%s: a driver needs its kind as its ID, a name, its word, Open and Settle", kind)
 	}
 	settings := auth.Settings{Issuer: "https://id.example.test", Scopes: "profile", OnlyFrom: "not a place!"}
-	problem := family.Settle(&settings)
+	problem := driver.Settle(&settings)
 	switch {
 	case settings.Scopes == "":
 		t.Errorf("%s: settled no scopes", kind)
@@ -312,7 +307,7 @@ func signIn(t *testing.T, kind string) {
 	auth.Transport = sent
 	defer func() { auth.Transport = nil }()
 	config := auth.Config{Kind: kind, Issuer: settings.Issuer, ClientID: "kam", ClientSecret: "secret", RedirectURL: "https://kam.example.test/back", Scopes: settings.Scopes}
-	method, err := family.Open(context.Background(), config)
+	method, err := driver.Open(context.Background(), config)
 	if err == nil {
 		if begin := method.Begin("state", "nonce", "verifier-verifier-verifier-verifier-verifier"); !strings.HasPrefix(begin, "https://") {
 			t.Errorf("%s: sends people to %q", kind, begin)
@@ -325,12 +320,12 @@ func signIn(t *testing.T, kind string) {
 	}
 }
 
-// app checks a family whose hosts kam reaches through an app: no admin connects one, and a host reads its own
+// app checks a driver whose hosts kam reaches through an app: no admin connects one, and a host reads its own
 // addresses and no other host's.
 func app(t *testing.T, kind string) {
 	t.Helper()
-	if slices.ContainsFunc(codehost.Connected(), func(f codehost.Family) bool { return f.Name() == kind }) {
-		t.Errorf("%s: a family reached through an app is no kind to connect", kind)
+	if slices.ContainsFunc(codehost.Connected(), func(d codehost.Driver) bool { return d.ID == kind }) {
+		t.Errorf("%s: a driver reached through an app is no kind to connect", kind)
 	}
 	address := "https://code.example.test"
 	if _, ok := codehost.ReadLink(kind, address, "https://other.example.test/team/shop/issues/3"); ok {
@@ -350,21 +345,21 @@ func app(t *testing.T, kind string) {
 
 func chatService(t *testing.T, kind string) {
 	t.Helper()
-	family, _ := externalconversation.Lookup(kind)
-	if family.Kind.ID != kind || family.Kind.Name == "" {
-		t.Fatalf("%s: the family names its own kind and what people call it: %+v", kind, family.Kind)
+	driver, _ := externalconversation.Lookup(kind)
+	if driver.ID != kind || driver.Name == "" {
+		t.Fatalf("%s: the driver names its own kind and what people call it: %q %q", kind, driver.ID, driver.Name)
 	}
 	seen := 0
-	for _, one := range externalconversation.Families.All() {
-		if one.Impl.Kind.ID == kind {
+	for _, one := range externalconversation.Drivers.All() {
+		if one.Impl.ID == kind {
 			seen++
 		}
-		if one.Kind != one.Impl.Kind.ID {
-			t.Errorf("%s: implemented the point as %q", one.Impl.Kind.ID, one.Kind)
+		if one.Kind != one.Impl.ID {
+			t.Errorf("%s: implemented the point as %q", one.Impl.ID, one.Kind)
 		}
 	}
 	if seen != 1 {
-		t.Errorf("%s: %d families of this kind", kind, seen)
+		t.Errorf("%s: %d drivers of this kind", kind, seen)
 	}
 }
 

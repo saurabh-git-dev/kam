@@ -94,30 +94,30 @@ outside its folder checks its kind: `internal/layout_test.go` enforces both. `co
 is the conformance test every provider runs, and `GET /api/v1/integrations` lists what registered
 ([add-provider](../.claude/skills/add-provider/SKILL.md)).
 
-- **Code hosts** (`codehost.Families`): GitLab, Gitea and Forgejo, which share the API client in `internal/libs/gitea`. Each gives a
-  `codehost.Family`: its kinds and their names, how to open a host, how to find out which kind answers at an address,
-  and how to read the address of a file. `Open`, `Find`, `ReadLink`, the Pilot settings and the API's enums
-  (`enum:"@codehost"`, `enum:"@codehost-family"`, read by `base.EnumValues`) ask it. The database keeps the kind as
+- **Code hosts** (`codehost.Drivers`): GitLab, Gitea and Forgejo; Gitea and Forgejo share the API client in `internal/libs/gitea`. Each gives a
+  `codehost.Driver`: its kind and name, how to open a host, whether a host of its kind (and of no other) answers at an
+  address, and how to read the address of a file. `Open`, `Detect`, `ReadLink`, the Pilot settings and the API's enums
+  (`enum:"@codehost"`, `enum:"@codehost-connected"`, read by `base.EnumValues`) ask it. The database keeps the kind as
   text (0065).
 - **AI models** (`ai.Models`): Claude and OpenAI, each an integration;
   `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/engine`) builds a turn and
   asks the providers in the admin's order; it imports the `ai` contract only, and a provider sees only what Pilot sends.
   Golden files in `test/contracts/inference/testdata/golden` pin every request they send. The database keeps the kind as
   text (0066).
-- **Sign-in** (`auth.Families`): OpenID Connect, Google and GitHub, in `internal/signin`; `openid` is the
-  OpenID Connect adapter the first two share. A family opens a provider, settles what it decides itself (issuer,
+- **Sign-in** (`auth.Drivers`): OpenID Connect, Google and GitHub, in `internal/signin`; `openid` is the
+  OpenID Connect adapter the first two share. An `auth.Driver` opens a provider, settles what it decides itself (issuer,
   scopes, the domains or organizations people come from), and says whether an admin sets it up as OpenID Connect,
   which can sign people in again, follow their session and sign them out there. The database keeps the kind as text
   (0067). GitHub for sign-in and GitHub for code are separate providers: a kind is unique per point.
 - GitHub's code host, with its App, webhooks, accounts and job, is the integration `internal/integrations/github`. It
-  is a code host like the others, at github.com or a GitHub Enterprise server, with `Open`, `Find` and a row in
-  `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Family.Reach`).
+  is a code host like the others, at github.com or a GitHub Enterprise server, with `Open`, `Detect` and a row in
+  `code_hosts`; that row is marked `app`, because its way in is the App and not an admin's account (`Driver.Reach`).
   The integration tells core the App's installation and the host's address with `codehost.Core.SetSite`, which keeps
   them in `code_host_sites` that core's trigger turns into the host's row (0022), and its people's logins with
   `SetPersonLogin` and `RemovePersonLogin`, kept in `code_host_people`, each in the transaction of its own write. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.Reach` and answers it as `codehost.Core`.
-- **External conversation** (`externalconversation.Families`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
+- **External conversation** (`externalconversation.Drivers`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
@@ -152,9 +152,9 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     its outside service before or after a unit, never inside it.
   - **Linked conversations** are core's (`core/externalconversations`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
-    the provider's `externalconversation.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
+    the provider's `externalconversation.Driver.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
     turns updates off for a conversation that is gone, and drops waiting posts on an undo.
-  - **Hooks**: an `externalconversation.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
+  - **Hooks**: an `externalconversation.Driver` gives core `Post`, for the changes it delivers. The provider itself says whether it is
     connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalconversation.Reactor`)
     and removes a deleted person (`provider.PersonRemover`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No

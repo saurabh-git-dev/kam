@@ -29,17 +29,17 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Slack", Points: []string{externalconversation.Families.Name, notification.Channels.Name, pilot.Surfaces.Name}}
+	return provider.About{Name: "Slack", Points: []string{externalconversation.Drivers.Name, notification.Channels.Name, pilot.Surfaces.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	externalconversation.Families.Implement(Kind, Family)
+	externalconversation.Implement(Driver)
 	notification.Channels.Implement(Kind, Channel)
 	pilot.Surfaces.Implement(Kind, Surface)
 	return nil
 }
 
-var Family = externalconversation.Family{Kind: externalconversation.Kind{ID: Kind, Name: serviceName}, Post: post}
+var Driver = externalconversation.Driver{ID: Kind, Name: serviceName, Post: post}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{NewService(p), web}

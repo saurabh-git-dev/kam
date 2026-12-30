@@ -63,8 +63,8 @@ func testGitLab(t *testing.T, db *pgxpool.Pool, handler http.Handler, people map
 		t.Fatalf("asked %q", fake.Asked)
 	}
 	var made struct{ ID string }
-	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"admin-token","family":"gitea"}`)
-	_ = json.Unmarshal([]byte(call(201, "owner", "POST", hosts, `{"family":"gitlab","name":"Our GitLab","address":"`+address+`/","token":"admin-token"}`)), &made)
+	call(400, "owner", "POST", hosts, `{"address":"`+address+`","token":"admin-token","kind":"gitea"}`)
+	_ = json.Unmarshal([]byte(call(201, "owner", "POST", hosts, `{"kind":"gitlab","name":"Our GitLab","address":"`+address+`/","token":"admin-token"}`)), &made)
 	host := hosts + "/" + made.ID
 	if got := call(200, "owner", "GET", hosts, ""); !strings.Contains(got, `"kind":"gitlab"`) || !strings.Contains(got, `"login":"admin"`) {
 		t.Fatalf("host: %s", got)

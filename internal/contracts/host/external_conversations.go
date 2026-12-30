@@ -24,7 +24,7 @@ type ExternalConversationsInTx interface {
 
 // ActingExternalConversations keeps which conversations of the provider's service are linked to work items, as the
 // acting person may, and core posts the changes of an item into those with updates on, through the provider's
-// externalconversation.Family.Post. Each call is about the provider it was handed to, and checks the person's right on
+// externalconversation.Driver.Post. Each call is about the provider it was handed to, and checks the person's right on
 // the item itself. These read; ActingExternalConversationsInTx changes, in a unit of work.
 type ActingExternalConversations interface {
 	// LinkedItems are the items linked to a conversation that the person may read.

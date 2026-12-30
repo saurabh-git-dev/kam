@@ -1,4 +1,4 @@
-// Package openid signs people in with OpenID Connect. It is no provider itself: the families oidc and google use it.
+// Package openid signs people in with OpenID Connect. It is no provider itself: the drivers oidc and google use it.
 package openid
 
 import (

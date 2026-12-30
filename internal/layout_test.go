@@ -935,7 +935,7 @@ var vendorsInCore = []string{
 }
 
 // TestCoreNamesNoCodeHost keeps the vendors of code hosts out of core: no string or name there says the kind of a
-// registered code host. Core asks the registry of codehost.Families instead.
+// registered code host. Core asks the registry of codehost.Drivers instead.
 func TestCoreNamesNoCodeHost(t *testing.T) {
 	all.MustRegister()
 	kinds := codehost.Kinds()
@@ -975,7 +975,7 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 				text = one.Name
 			}
 			if kind := named(text); kind != "" {
-				t.Errorf("%s: %s names the code host %s; ask the registry of codehost.Families instead", name, text, kind)
+				t.Errorf("%s: %s names the code host %s; ask the registry of codehost.Drivers instead", name, text, kind)
 			}
 			return true
 		})
@@ -992,10 +992,10 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 func TestCoreNamesNoChatService(t *testing.T) {
 	all.MustRegister()
 	var kinds []string
-	for _, family := range externalconversation.Families.All() {
-		kinds = append(kinds, family.Kind)
+	for _, driver := range externalconversation.Drivers.All() {
+		kinds = append(kinds, driver.Kind)
 	}
-	coreNamesNone(t, "chat service", "externalconversation.Families", kinds, nil)
+	coreNamesNone(t, "chat service", "externalconversation.Drivers", kinds, nil)
 }
 
 // importersInCore are the places in core that name an importer's tracker for something else than its import: a vendor

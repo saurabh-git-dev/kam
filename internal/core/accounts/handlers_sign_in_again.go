@@ -27,7 +27,7 @@ func (s Handlers) signInAgainWays(ctx context.Context, who uuid.UUID, st Steps) 
 	}
 	rows, err := s.Queries.MyProviders(ctx, who)
 	for _, row := range rows {
-		if family, _ := auth.Lookup(row.Kind); row.Enabled && family.OpenID {
+		if driver, _ := auth.Lookup(row.Kind); row.Enabled && driver.OpenID {
 			ways = append(ways, SignInWay{ID: row.ID, Kind: row.Kind, Name: row.Name})
 		}
 	}

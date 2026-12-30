@@ -38,20 +38,20 @@ func (s Service) AppHost(ctx context.Context) (host AppHost, ok bool, err error)
 }
 
 func (s Service) appHost(row queries.CodeHost) (AppHost, bool) {
-	family, ok := codehost.Lookup(row.Kind)
-	if !ok || family.Reach == nil {
+	driver, ok := codehost.Lookup(row.Kind)
+	if !ok || driver.Reach == nil {
 		return AppHost{}, false
 	}
 	pages, err := codehost.Open(row.Kind, row.Address, "")
 	if err != nil {
 		return AppHost{}, false
 	}
-	return AppHost{Row: row, Reach: family.Reach(s.Plug(row.Kind)), Pages: pages}, true
+	return AppHost{Row: row, Reach: driver.Reach(s.Plug(row.Kind)), Pages: pages}, true
 }
 
 // Plug is what this kam hands the code-host provider of kind, with codehost.Core.
 func (s Service) Plug(kind string) *provider.Plug {
-	return s.PlugOn(codehost.Families.Name, kind, s.Core(kind))
+	return s.PlugOn(codehost.Drivers.Name, kind, s.Core(kind))
 }
 
 // Core is what codehost.Core answers the code-host provider of kind.
@@ -92,15 +92,11 @@ func (c appCore) RemoveAllLogins(ctx context.Context, tx pgx.Tx) error {
 	return c.s.Queries.WithTx(tx).DeleteCodeHostPeople(ctx, c.kind)
 }
 
-// SetSite names the site as the kind's family does, such as GitHub.
+// SetSite names the site as the kind's driver does, such as GitHub.
 func (c appCore) SetSite(ctx context.Context, tx pgx.Tx, installation int64, address string) error {
 	name := c.kind
-	if family, ok := codehost.Lookup(c.kind); ok {
-		for _, kind := range family.Kinds {
-			if kind.ID == c.kind {
-				name = kind.Name
-			}
-		}
+	if driver, ok := codehost.Lookup(c.kind); ok {
+		name = driver.Name
 	}
 	var installed *int64
 	if installation > 0 {

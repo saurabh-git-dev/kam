@@ -46,10 +46,8 @@ func codeHostError(c *gin.Context, err error) {
 // connectedNames lists the hosts an admin can connect, such as "GitLab, Gitea or Forgejo".
 func connectedNames() string {
 	var names []string
-	for _, f := range codehost.Connected() {
-		for _, kind := range f.Kinds {
-			names = append(names, kind.Name)
-		}
+	for _, d := range codehost.Connected() {
+		names = append(names, d.Name)
 	}
 	if len(names) < 2 {
 		return strings.Join(names, "")
@@ -95,7 +93,7 @@ func (s Handlers) ListCodeHosts(c *gin.Context) {
 }
 
 func (s Handlers) AddCodeHost(c *gin.Context) {
-	// Family is the family whose page the admin is on. A host of another family is refused.
+	// Kind is the kind of host whose page the admin is on. A host of another kind is refused.
 	var in AddCodeHostInput
 	problems, ok := base.Read(c, &in, 4096)
 	if !ok {
@@ -115,13 +113,14 @@ func (s Handlers) AddCodeHost(c *gin.Context) {
 	}
 	ctx, cancel := CodeHostContext(c.Request.Context())
 	defer cancel()
-	kind, err := codehost.Find(ctx, address, token)
+	kind, err := codehost.Detect(ctx, address, token)
 	if err != nil {
 		codeHostError(c, err)
 		return
 	}
-	if found, _ := codehost.Lookup(kind); in.Family != "" && found.Name() != in.Family {
-		base.SettingsRefusal(c, "This address is a "+found.Names("or")+". Connect it under Integrations, "+found.Names("and")+".")
+	if in.Kind != "" && kind != in.Kind {
+		name := codehost.Name(kind)
+		base.SettingsRefusal(c, "This address is a "+name+". Connect it under Integrations, "+name+".")
 		return
 	}
 	account, err := CodeHostAccount(ctx, kind, address, token)
@@ -359,7 +358,7 @@ type AddCodeHostInput struct {
 	Name    string `json:"name,omitempty" check:"max=200" doc:"Up to 40 characters once spaces are tidied; left out, the host goes by its address."`
 	Address string `json:"address,omitempty" check:"required,max=500"`
 	Token   string `json:"token,omitempty" check:"required,max=4000"`
-	Family  string `json:"family,omitempty" enum:"@codehost-family"`
+	Kind    string `json:"kind,omitempty" enum:"@codehost-connected"`
 }
 
 type RenameCodeHostInput struct {

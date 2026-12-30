@@ -198,7 +198,7 @@ func TestIntegrations(t *testing.T) {
 		ID string `json:"id"`
 	}
 	t.Run("an admin connects a Gitea, which is then listed with its account and gets a bot", func(t *testing.T) {
-		people.Admin.Post(t, codeHosts, map[string]any{"address": address, "token": "e2e-token", "name": "Local Gitea", "family": "gitea"}).Want(201).JSON(&host)
+		people.Admin.Post(t, codeHosts, map[string]any{"address": address, "token": "e2e-token", "name": "Local Gitea", "kind": "gitea"}).Want(201).JSON(&host)
 		var hosts struct {
 			Items []struct {
 				ID, Kind, Login, Name, Address string
@@ -234,7 +234,7 @@ func TestIntegrations(t *testing.T) {
 
 	t.Run("the same host can't be connected twice, nor as a GitLab", func(t *testing.T) {
 		people.Admin.Post(t, codeHosts, map[string]any{"address": address, "token": "e2e-token"}).Want(409)
-		people.Admin.Post(t, codeHosts, map[string]any{"address": address, "token": "e2e-token", "family": "gitlab"}).Want(400)
+		people.Admin.Post(t, codeHosts, map[string]any{"address": address, "token": "e2e-token", "kind": "gitlab"}).Want(400)
 	})
 
 	t.Run("only an admin renames or removes a host", func(t *testing.T) {

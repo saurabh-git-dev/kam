@@ -15,10 +15,10 @@ import (
 	"github.com/google/uuid"
 )
 
-type Kind struct{ ID, Name string }
-
-type Family struct {
-	Kind Kind
+// Driver is one conversation service outside kam, such as Slack.
+type Driver struct {
+	// ID is the kind that kam stores, such as slack; Name is how people know it, such as Slack.
+	ID, Name string
 	// Post, when set, delivers changes of one work item into a conversation linked to it (host.ExternalConversations),
 	// with the Plug of this kam. Core decides what to post and when, tries again after a failure and turns the link's
 	// updates off when the conversation is gone. An error is noted in the integration's errors.
@@ -55,13 +55,18 @@ type Change struct {
 	Comment string
 }
 
-var Families = extension.Point[Family]{Name: "externalconversation"}
+var Drivers = extension.Point[Driver]{Name: "externalconversation"}
 
-func Lookup(kind string) (Family, bool) {
-	for _, one := range Families.All() {
+// Implement registers the driver of a kind.
+func Implement(d Driver) {
+	Drivers.Implement(d.ID, d)
+}
+
+func Lookup(kind string) (Driver, bool) {
+	for _, one := range Drivers.All() {
 		if one.Kind == kind {
 			return one.Impl, true
 		}
 	}
-	return Family{}, false
+	return Driver{}, false
 }

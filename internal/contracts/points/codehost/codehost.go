@@ -143,16 +143,21 @@ func FindBranch(ref string, look func(name string) (Ref, error)) (Ref, error) {
 }
 
 func Open(kind, address, token string) (Host, error) {
-	if f, ok := Lookup(kind); ok && f.Open != nil {
-		return f.Open(kind, address, token)
+	if d, ok := Lookup(kind); ok && d.Open != nil {
+		return d.Open(address, token)
 	}
 	return nil, ErrUnknown
 }
 
-func Find(ctx context.Context, address, token string) (string, error) {
-	for _, f := range Connected() {
-		if kind, err := f.Find(ctx, address, token); err != nil || kind != "" {
-			return kind, err
+// Detect says which kind of host that an admin connects answers at an address, asking each driver in order.
+func Detect(ctx context.Context, address, token string) (string, error) {
+	for _, d := range Connected() {
+		found, err := d.Detect(ctx, address, token)
+		if err != nil {
+			return "", err
+		}
+		if found {
+			return d.ID, nil
 		}
 	}
 	return "", ErrUnknown

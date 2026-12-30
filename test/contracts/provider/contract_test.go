@@ -18,17 +18,18 @@ type host struct{ codehost.Host }
 
 func (both) Kind() string { return bothKind }
 func (both) About() provider.About {
-	return provider.About{Name: "Both", Points: []string{codehost.Families.Name, externalconversation.Families.Name}}
+	return provider.About{Name: "Both", Points: []string{codehost.Drivers.Name, externalconversation.Drivers.Name}}
 }
 
 func (both) Register(*provider.Plug) error {
-	codehost.Implement(bothKind, codehost.Family{
-		Kinds:    []codehost.Kind{{ID: bothKind, Name: "Both"}},
-		Open:     func(string, string, string) (codehost.Host, error) { return host{}, nil },
-		Find:     func(context.Context, string, string) (string, error) { return "", nil },
+	codehost.Implement(codehost.Driver{
+		ID:       bothKind,
+		Name:     "Both",
+		Open:     func(string, string) (codehost.Host, error) { return host{}, nil },
+		Detect:   func(context.Context, string, string) (bool, error) { return false, nil },
 		FilePath: func(string) (string, string, string, bool) { return "", "", "", false },
 	})
-	externalconversation.Families.Implement(bothKind, externalconversation.Family{Kind: externalconversation.Kind{ID: bothKind, Name: "Both"}})
+	externalconversation.Implement(externalconversation.Driver{ID: bothKind, Name: "Both"})
 	return nil
 }
 
@@ -40,7 +41,7 @@ func TestSeveralPoints(t *testing.T) {
 	if _, ok := externalconversation.Lookup(bothKind); !ok {
 		t.Error("the chat services do not list it")
 	}
-	for _, point := range []string{codehost.Families.Name, externalconversation.Families.Name} {
+	for _, point := range []string{codehost.Drivers.Name, externalconversation.Drivers.Name} {
 		if _, ok := provider.Lookup(point, bothKind); !ok {
 			t.Errorf("provider.Lookup(%s) does not find it", point)
 		}

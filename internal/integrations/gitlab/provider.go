@@ -13,10 +13,10 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "GitLab", Points: []string{codehost.Families.Name}}
+	return provider.About{Name: "GitLab", Points: []string{codehost.Drivers.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Implement(Kind, Family)
+	codehost.Implement(Driver)
 	return nil
 }

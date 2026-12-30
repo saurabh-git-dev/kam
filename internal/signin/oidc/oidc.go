@@ -14,18 +14,20 @@ type Provider struct{}
 
 func New() Provider { return Provider{} }
 
-func (Provider) Kind() string { return "oidc" }
+func (Provider) Kind() string { return Driver.ID }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "OpenID Connect", Points: []string{auth.Families.Name}}
+	return provider.About{Name: Driver.Name, Points: []string{auth.Drivers.Name}}
 }
 
-func (p Provider) Register(*provider.Plug) error {
-	auth.Families.Implement(p.Kind(), Family)
+func (Provider) Register(*provider.Plug) error {
+	auth.Implement(Driver)
 	return nil
 }
 
-var Family = auth.Family{
+var Driver = auth.Driver{
+	ID:   "oidc",
+	Name: "OpenID Connect",
 	Word: "OpenID",
 	Open: func(ctx context.Context, config auth.Config) (auth.Method, error) {
 		return openid.Open(ctx, config, openid.Hooks{SignInAgain: true})

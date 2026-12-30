@@ -24,21 +24,23 @@ type Provider struct{}
 
 func New() Provider { return Provider{} }
 
-func (Provider) Kind() string { return "github" }
+func (Provider) Kind() string { return Driver.ID }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "GitHub", Points: []string{auth.Families.Name}}
+	return provider.About{Name: Driver.Name, Points: []string{auth.Drivers.Name}}
 }
 
-func (p Provider) Register(*provider.Plug) error {
-	auth.Families.Implement(p.Kind(), Family)
+func (Provider) Register(*provider.Plug) error {
+	auth.Implement(Driver)
 	return nil
 }
 
 var organizationName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,38}$`)
 
-// Family signs in with GitHub, which is no OpenID Connect provider. Its organizations and teams are where people are.
-var Family = auth.Family{
+// Driver signs in with GitHub, which is no OpenID Connect provider. Its organizations and teams are where people are.
+var Driver = auth.Driver{
+	ID:   "github",
+	Name: "GitHub",
 	Word: "GitHub",
 	Open: func(_ context.Context, config auth.Config) (auth.Method, error) { return open(config), nil },
 	Settle: func(s *auth.Settings) string {

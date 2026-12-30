@@ -23,9 +23,10 @@ import (
 
 const Kind = "gitlab"
 
-var Family = codehost.Family{
-	Kinds: []codehost.Kind{{ID: Kind, Name: "GitLab"}},
-	Open: func(_, address, token string) (codehost.Host, error) {
+var Driver = codehost.Driver{
+	ID:   Kind,
+	Name: "GitLab",
+	Open: func(address, token string) (codehost.Host, error) {
 		var headers []outside.Header
 		if token != "" {
 			var err error
@@ -35,11 +36,8 @@ var Family = codehost.Family{
 		}
 		return gitlab{outside.Service{URL: address, Headers: headers}}, nil
 	},
-	Find: func(ctx context.Context, address, _ string) (string, error) {
-		if found, err := (gitlab{outside.Service{URL: address}}).here(ctx); err != nil || !found {
-			return "", err
-		}
-		return Kind, nil
+	Detect: func(ctx context.Context, address, _ string) (bool, error) {
+		return gitlab{outside.Service{URL: address}}.here(ctx)
 	},
 	FilePath: func(rest string) (path, commit, file string, ok bool) {
 		match := gitlabFilePath.FindStringSubmatch(rest)

@@ -292,12 +292,14 @@ func TestFind(t *testing.T) {
 				fmt.Fprint(w, test.open)
 			}
 		}))
-		kind, err := codehost.Find(t.Context(), server.URL, "token")
+		kind, err := codehost.Detect(t.Context(), server.URL, "token")
 		server.Close()
 		if kind != test.kind || test.kind == "" && !errors.Is(err, codehost.ErrUnknown) || test.kind != "" && err != nil {
 			t.Errorf("%s: %q %v", name, kind, err)
 		}
-		if test.told != slices.Equal(told, []string{"/api/v1/version"}) || !test.told && len(told) > 0 {
+		// Gitea's driver asks a closed Forgejo too, before Forgejo's does: the token goes there twice.
+		onlyVersion := len(told) > 0 && !slices.ContainsFunc(told, func(path string) bool { return path != "/api/v1/version" })
+		if test.told != onlyVersion || !test.told && len(told) > 0 {
 			t.Errorf("%s: the token went to %q", name, told)
 		}
 	}
@@ -392,20 +394,20 @@ notes.md added +1 -0 "@@ -0,0 +1 @@\n+Hello"
 	}
 }
 
-// The order of the families is the order Find asks them and the API lists their kinds.
-func TestFamilies(t *testing.T) {
+// The order of the drivers is the order Detect asks them and the API lists their kinds.
+func TestDrivers(t *testing.T) {
 	if got := codehost.Kinds(); !slices.Equal(got, []string{gitlab.Kind, gitea.Gitea, gitea.Forgejo, gitHub}) {
 		t.Error("kinds", got)
 	}
 	var names []string
-	for _, f := range codehost.Families.All() {
-		names = append(names, f.Kind+"="+f.Impl.Name())
+	for _, d := range codehost.Drivers.All() {
+		names = append(names, d.Kind+"="+d.Impl.ID)
 	}
 	if !slices.Equal(names, []string{"gitlab=gitlab", "gitea=gitea", "forgejo=forgejo", "github=github"}) {
-		t.Error("families", names)
+		t.Error("drivers", names)
 	}
-	if f, ok := codehost.Lookup(gitea.Forgejo); !ok || f.Name() != gitea.Forgejo || codehost.Name(gitea.Forgejo) != "Forgejo" {
-		t.Error("Forgejo is a family of its own", f.Name(), ok)
+	if d, ok := codehost.Lookup(gitea.Forgejo); !ok || d.ID != gitea.Forgejo || codehost.Name(gitea.Forgejo) != "Forgejo" {
+		t.Error("Forgejo is a driver of its own", d.ID, ok)
 	}
 	// GitHub is reached through its App: no admin connects it, so it is no kind to connect, and its hosts read their own
 	// addresses.
@@ -417,13 +419,5 @@ func TestFamilies(t *testing.T) {
 	}
 	if _, err := codehost.Open("nothing", "https://example.test", ""); err != codehost.ErrUnknown {
 		t.Error("an unknown kind opens", err)
-	}
-	giteaFamily, _ := codehost.Lookup(gitea.Gitea)
-	gitlabFamily, _ := codehost.Lookup(gitlab.Kind)
-	if got := giteaFamily.Names("or"); got != "Gitea" {
-		t.Error(got)
-	}
-	if got := gitlabFamily.Names("and"); got != "GitLab" {
-		t.Error(got)
 	}
 }

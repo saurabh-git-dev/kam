@@ -16,33 +16,34 @@ import (
 // GitHub.
 var errThroughApp = errors.New("GitHub is reached through its App")
 
-func open(_, address, token string) (codehost.Host, error) {
+func open(address, token string) (codehost.Host, error) {
 	return host{github{UserTransport, token, placeOf(address)}}, nil
 }
 
-func find(ctx context.Context, address, _ string) (string, error) {
+// detect says whether GitHub answers at an address, as its /meta does.
+func detect(ctx context.Context, address, _ string) (bool, error) {
 	web, ok := Address(address)
 	if !ok {
-		return "", nil
+		return false, nil
 	}
 	service := outside.Service{URL: placeOf(web).api}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, service.URL+"/meta", nil)
 	if err != nil {
-		return "", err
+		return false, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	res, err := service.Client(ctx).Do(req)
 	if err != nil {
-		return "", err
+		return false, err
 	}
 	defer res.Body.Close()
 	var meta struct {
 		Password *bool `json:"verifiable_password_authentication"`
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&meta) != nil || meta.Password == nil {
-		return "", nil
+		return false, nil
 	}
-	return Kind, nil
+	return true, nil
 }
 
 // host is one GitHub as a codehost.Host. People read it with their own user tokens; listing and watching repositories

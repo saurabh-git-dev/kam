@@ -13,7 +13,7 @@ import (
 )
 
 // A Method sends someone away to prove who they are, and reads the answer they come back with.
-// Each family of internal/signin opens its own.
+// Each driver of internal/signin opens its own.
 type Method interface {
 	Begin(state, nonce, verifier string) string
 	Finish(ctx context.Context, code, nonce, verifier string) (Identity, error)
@@ -82,11 +82,11 @@ func Client() *http.Client {
 }
 
 func Open(ctx context.Context, config Config) (Method, error) {
-	family, ok := Lookup(config.Kind)
+	driver, ok := Lookup(config.Kind)
 	if !ok {
 		return nil, fmt.Errorf("no sign-in provider is of the kind %q", config.Kind)
 	}
-	return family.Open(ctx, config)
+	return driver.Open(ctx, config)
 }
 
 func Again(m Method) (SignInAgain, bool) {

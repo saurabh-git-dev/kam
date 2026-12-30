@@ -33,9 +33,9 @@ func TestFlags(t *testing.T) {
 		p.ItemRoutes(&provider.Plug{Kind: p.Kind()}, item, helpers{})
 		want[base.Commenting] = append(want[base.Commenting], item.paths(true)...)
 	}
-	// The families of sign-in are known once Describe registered the providers.
+	// The drivers of sign-in are known once Describe registered the providers.
 	for _, kind := range auth.Kinds() {
-		if family, _ := auth.Lookup(kind); family.OpenID {
+		if driver, _ := auth.Lookup(kind); driver.OpenID {
 			want[base.Signed] = append(want[base.Signed], accounts.BackChannelPath(kind))
 		}
 	}

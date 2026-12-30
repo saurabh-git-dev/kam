@@ -9,11 +9,14 @@ import (
 	"kam/internal/contracts/extension"
 )
 
-type Family struct {
+// Driver is one way to sign in that kam speaks, such as Google or any OpenID Connect provider.
+type Driver struct {
+	// ID is the kind that kam stores, such as google; Name is how people know it, such as Google.
+	ID, Name string
 	// Word names it in the API's operations, such as startOpenIDSignIn.
 	Word string
 	Open func(ctx context.Context, config Config) (Method, error)
-	// Settle fills in what the family decides itself, such as the issuer and the scopes, and says what is wrong with
+	// Settle fills in what the driver decides itself, such as the issuer and the scopes, and says what is wrong with
 	// OnlyFrom, or "".
 	Settle func(*Settings) string
 	// OpenID means an OpenID Connect provider that an admin sets up: it can sign people in again, follow their session
@@ -27,21 +30,26 @@ type Settings struct {
 	Roles int
 }
 
-// The first family is the one meant when none is named.
-var Families = extension.Point[Family]{Name: "auth"}
+// The first driver is the one meant when none is named.
+var Drivers = extension.Point[Driver]{Name: "auth"}
 
-func Lookup(kind string) (Family, bool) {
-	for _, one := range Families.All() {
+// Implement registers the driver of a kind.
+func Implement(d Driver) {
+	Drivers.Implement(d.ID, d)
+}
+
+func Lookup(kind string) (Driver, bool) {
+	for _, one := range Drivers.All() {
 		if one.Kind == kind {
 			return one.Impl, true
 		}
 	}
-	return Family{}, false
+	return Driver{}, false
 }
 
 func Kinds() []string {
 	var kinds []string
-	for _, one := range Families.All() {
+	for _, one := range Drivers.All() {
 		kinds = append(kinds, one.Kind)
 	}
 	return kinds

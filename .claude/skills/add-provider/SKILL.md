@@ -14,11 +14,11 @@ Code that talks to the vendor and knows nothing of kam goes in
 1. **Pick the points.** A provider serves every point it names in `About().Points`, one or several: a vendor that is
    a code host and a chat service is one provider on both. Each point's contract, one folder of
    `internal/contracts/points`, defines what a provider implements there, and `internal/contracts/kit` holds the
-   libraries a provider may import; core only lets a provider claim several. Today: `codehost` (implement `codehost.Family`, and `codehost.Host` and `codehost.Code` for
+   libraries a provider may import; core only lets a provider claim several. Today: `codehost` (implement `codehost.Driver`, and `codehost.Host` and `codehost.Code` for
    what it opens) and `ai` (implement `ai.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
-   `auth.Family`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
-   the point `externalconversation` (implement `externalconversation.Family`, as `integrations/slack` does). Importers are the point `importer`
+   `auth.Driver`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
+   the point `externalconversation` (implement `externalconversation.Driver`, as `integrations/slack` does). Importers are the point `importer`
    (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
@@ -27,8 +27,8 @@ Code that talks to the vendor and knows nothing of kam goes in
    `pilot.Core` for Pilot as a service, and the host services of its Plug for the work items, never an area of
    `internal/core`.
 2. **Write the package.** A `Provider` with `Kind()` (lowercase letters and digits; it names its secrets, errors and
-   tables), `About()` (its name and points, such as `Points: []string{codehost.Families.Name}`) and `Register(*provider.Plug)`,
-   which gives each of its points its implementation: `codehost.Implement(kind, Family)` or
+   tables), `About()` (its name and points, such as `Points: []string{codehost.Drivers.Name}`) and `Register(*provider.Plug)`,
+   which gives each of its points its implementation: `codehost.Implement(Driver)` or
    `ai.Models.Implement(kind, p)`. A kind is unique on each point; the same kind on two points is one provider
    on both, or a provider for each where AGENTS.md keeps them apart (sign-in). Calls go out through
    `outside` or the HTTP client in the settings, never a client of its own.
@@ -106,7 +106,7 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
 
 ## An external conversation provider
 
-Implement `externalconversation.Family` and register it on `externalconversation.Families`, as `integrations/slack` does. It is all of its service
+Implement `externalconversation.Driver` and register it with `externalconversation.Implement`, as `integrations/slack` does. It is all of its service
 in kam:
 
 - **What it owns:** the connection and its settings, people's own accounts there, what the service sends (commands,
@@ -120,7 +120,7 @@ in kam:
   (`ExternalConversations`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
   kam; through `pilot.Core`, Pilot when the rules cannot read a message. Never
   an area of `internal/core` or the database.
-- **Hooks:** `Post` on its `externalconversation.Family` delivers an item's changes into a linked conversation and says delivered,
+- **Hooks:** `Post` on its `externalconversation.Driver` delivers an item's changes into a linked conversation and says delivered,
   gone or failed; core decides what and when, retries, and turns updates off when it is gone. A reaction made in kam,
   whether it is connected and forgetting a deleted person are the provider's own (`externalconversation.Reactor`,
   `provider.Connector`, `provider.PersonRemover`).

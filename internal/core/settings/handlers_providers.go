@@ -53,7 +53,7 @@ func (s Handlers) ListProviders(c *gin.Context) {
 	providers := make([]SignInProvider, len(rows))
 	for i, p := range rows {
 		providers[i] = SignInProvider{ID: p.ID, Kind: p.Kind, OnlyFrom: p.OnlyFrom, Name: p.Name, Issuer: p.Issuer, ClientID: p.ClientID, HasSecret: p.HasSecret, Scopes: p.Scopes, RolesPath: p.RolesPath, Enabled: p.Enabled, SyncRoles: p.SyncRoles, SyncName: p.SyncName, SignOutThere: p.SignOutThere, FollowSession: p.FollowSession, RequiredRoles: p.RequiredRoles, CreatePeople: p.CreatePeople, People: p.People, Roles: base.Raw[[]ProviderRole](p.Roles)}
-		if family, _ := auth.Lookup(p.Kind); family.OpenID {
+		if driver, _ := auth.Lookup(p.Kind); driver.OpenID {
 			providers[i].BackChannelURL = s.Accounts.BackChannelURL(p.Kind, p.ID)
 		}
 	}
@@ -105,16 +105,16 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 	if input.Kind == "" {
 		input.Kind = auth.Kinds()[0]
 	}
-	family, known := auth.Lookup(input.Kind)
+	driver, known := auth.Lookup(input.Kind)
 	if known {
 		settings := auth.Settings{OnlyFrom: input.OnlyFrom, Issuer: input.Issuer, Scopes: input.Scopes, RolesPath: input.RolesPath, Roles: len(input.Roles)}
-		if problem := family.Settle(&settings); problem != "" {
+		if problem := driver.Settle(&settings); problem != "" {
 			problems = append(problems, base.FieldError{Pointer: "#/onlyFrom", Detail: problem})
 		}
 		input.OnlyFrom, input.Issuer, input.Scopes, input.RolesPath = settings.OnlyFrom, settings.Issuer, settings.Scopes, settings.RolesPath
 		// Where people are at the provider is read in lower case, unless an admin set up the provider.
 		for i := range input.Roles {
-			if !family.OpenID {
+			if !driver.OpenID {
 				input.Roles[i].Value = strings.ToLower(input.Roles[i].Value)
 			}
 		}
@@ -122,7 +122,7 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 		problems = append(problems, base.FieldError{Pointer: "#/kind", Detail: "Use one of: " + strings.Join(auth.Kinds(), ", ") + "."})
 	}
 	if input.SyncRoles == nil {
-		input.SyncRoles = &family.OpenID
+		input.SyncRoles = &driver.OpenID
 	}
 	if err := auth.Issuer(input.Issuer); err != nil && known {
 		problems = append(problems, base.FieldError{Pointer: "#/issuer", Detail: "Check the address: " + err.Error() + "."})
@@ -143,8 +143,8 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 		}
 		change := accounts.ChangeProviderParams{ID: id, OnlyFrom: input.OnlyFrom, Name: input.Name, Issuer: input.Issuer, ClientID: input.ClientID, Scopes: input.Scopes, RolesPath: input.RolesPath,
 			Enabled: input.Enabled, CreatePeople: input.CreatePeople, SyncRoles: *input.SyncRoles,
-			SyncName: input.SyncName, SignOutThere: input.SignOutThere && family.OpenID,
-			FollowSession: input.FollowSession && family.OpenID, RequiredRoles: []string{}}
+			SyncName: input.SyncName, SignOutThere: input.SignOutThere && driver.OpenID,
+			FollowSession: input.FollowSession && driver.OpenID, RequiredRoles: []string{}}
 		for _, role := range input.RequiredRoles {
 			if role == access.RootRole || slices.Contains(change.RequiredRoles, role) {
 				continue

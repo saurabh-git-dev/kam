@@ -43,7 +43,7 @@ func CheckSignInRemains(ctx context.Context, tx pgx.Tx) error {
 
 func SignInPath(kind string) string { return "/api/auth/" + kind }
 
-// BackChannelPath is where a provider of an OpenID Connect family tells that someone signed out there, below the
+// BackChannelPath is where a provider of an OpenID Connect driver tells that someone signed out there, below the
 // addresses of its kind. Admins give it to their providers, so it must not move.
 func BackChannelPath(kind string) string { return SignInPath(kind) + "/logout/:provider" }
 
@@ -267,8 +267,8 @@ func (s Service) FollowProvider(ctx context.Context, grant uuid.UUID, used bool)
 var ErrNoSignOut = errors.New("the provider does not sign people out here")
 
 func openID(kind string) bool {
-	family, _ := auth.Lookup(kind)
-	return family.OpenID
+	driver, _ := auth.Lookup(kind)
+	return driver.OpenID
 }
 
 func (s Service) EndProviderSessions(ctx context.Context, id uuid.UUID, token string) (int64, error) {

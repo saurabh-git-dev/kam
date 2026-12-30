@@ -52,9 +52,9 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 		return externalconversation.Failed, err
 	}
 	kind := posts[0].Provider
-	family, found := externalconversation.Lookup(kind)
-	p, plugged := provider.Lookup(externalconversation.Families.Name, kind)
-	if !found || !plugged || family.Post == nil {
+	driver, found := externalconversation.Lookup(kind)
+	p, plugged := provider.Lookup(externalconversation.Drivers.Name, kind)
+	if !found || !plugged || driver.Post == nil {
 		return externalconversation.Failed, nil
 	}
 	activities, sharers := make([]int64, len(posts)), make([]uuid.UUID, len(posts))
@@ -73,7 +73,7 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 			SelfAssigned: row.SelfAssigned, Comment: row.Comment}
 	}
 	first := posts[0]
-	delivery, err := family.Post(s.Plug(p))(ctx, host.ConversationPlace{Channel: first.Channel, Thread: first.Thread, Message: first.Message}, changes)
+	delivery, err := driver.Post(s.Plug(p))(ctx, host.ConversationPlace{Channel: first.Channel, Thread: first.Thread, Message: first.Message}, changes)
 	s.SaveIntegrationError(ctx, kind, "Posting to a conversation", err)
 	return delivery, err
 }

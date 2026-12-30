@@ -25,11 +25,11 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "GitHub", Points: []string{codehost.Families.Name}}
+	return provider.About{Name: "GitHub", Points: []string{codehost.Drivers.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	codehost.Implement(Kind, Family)
+	codehost.Implement(Driver)
 	return nil
 }
 
@@ -67,10 +67,11 @@ func (Provider) Jobs(p *provider.Plug) []provider.Job {
 	}}}
 }
 
-var Family = codehost.Family{
-	Kinds:    []codehost.Kind{{ID: Kind, Name: "GitHub"}},
+var Driver = codehost.Driver{
+	ID:       Kind,
+	Name:     "GitHub",
 	Open:     open,
-	Find:     find,
+	Detect:   detect,
 	FilePath: filePath,
 	Reach:    func(p *provider.Plug) codehost.Reach { return NewService(p) },
 }

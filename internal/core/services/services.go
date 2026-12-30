@@ -80,7 +80,7 @@ func New(a *app.App) *Core {
 	c.Backups.Secrets = c
 	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder
-	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Families.Name: c.CodeHosts.Core,
+	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Drivers.Name: c.CodeHosts.Core,
 		notification.Channels.Name: c.Notifications.Core}
 	a.HostServices = c.Host.Services
 	return c

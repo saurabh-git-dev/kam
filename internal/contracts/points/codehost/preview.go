@@ -45,18 +45,18 @@ func ReadLink(kind, address, typed string) (Link, bool) {
 	if err != nil || u.User != nil || u.Scheme != "https" && u.Scheme != "http" {
 		return Link{}, false
 	}
-	f, ok := Lookup(kind)
-	if !ok || f.Open == nil {
+	d, ok := Lookup(kind)
+	if !ok || d.Open == nil {
 		return Link{}, false
 	}
 	rest, ok := Below(address, typed)
 	if !ok {
 		return Link{}, false
 	}
-	if link, ok := readLines(f, rest, u.Fragment); ok {
+	if link, ok := readLines(d, rest, u.Fragment); ok {
 		return link, true
 	}
-	host, err := f.Open(kind, address, "")
+	host, err := d.Open(address, "")
 	if err != nil {
 		return Link{}, false
 	}
@@ -70,12 +70,12 @@ func ReadLink(kind, address, typed string) (Link, bool) {
 	return Link{Path: path, Kind: subject, Number: number}, true
 }
 
-func readLines(f Family, rest, fragment string) (Link, bool) {
+func readLines(d Driver, rest, fragment string) (Link, bool) {
 	mark := lineMark.FindStringSubmatch(fragment)
 	if mark == nil {
 		return Link{}, false
 	}
-	path, commit, file, ok := f.FilePath(rest)
+	path, commit, file, ok := d.FilePath(rest)
 	if !ok {
 		return Link{}, false
 	}

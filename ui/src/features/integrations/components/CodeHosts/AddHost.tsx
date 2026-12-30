@@ -1,4 +1,4 @@
-import type { AddCodeHostInputFamilyEnum } from "@kam/api"
+import type { AddCodeHostInputKindEnum } from "@kam/api"
 import { Button, DialogTitle } from "@kam/ui"
 import { addCodeHostOptions } from "../../../../shared/api/hooks/codehosts"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -29,7 +29,7 @@ export function AddHost({
                     token: secret,
                 } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
                 save.mutate(
-                    { address, name, token: secret, family: family as AddCodeHostInputFamilyEnum },
+                    { address, name, token: secret, kind: family as AddCodeHostInputKindEnum },
                     { onSuccess: ({ id }) => onMade(id) },
                 )
             }}
