@@ -7,8 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
+	"kam/internal/core/externalconversations"
 	"kam/internal/core/items/queries"
+	"kam/internal/core/notifications"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -378,4 +381,80 @@ func Unrelate(ctx context.Context, tx pgx.Tx, arg RemoveItemRelationParams) erro
 		return err
 	}
 	return q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{target}})
+}
+
+// The refusals of an undo. Nothing is changed when one comes back.
+var (
+	ErrUndoneAlready = errors.New("the change was already undone")
+	ErrNotTheirs     = errors.New("the change was made by someone else")
+	ErrNotUndoable   = errors.New("this kind of change is not undone")
+	ErrUndoTooLate   = errors.New("the change is too old to undo")
+	ErrChangedSince  = errors.New("the item has changed since the change")
+	ErrStatusGone    = errors.New("the earlier status is no longer in the project")
+)
+
+// UndoParams names the changes to undo: entries of the item's log, by their ids, that the actor made with one command.
+// MadeAfter, when set, refuses changes made before it.
+type UndoParams struct {
+	Key       string
+	Item      uuid.UUID
+	Actor     uuid.UUID
+	Activity  []int64
+	MadeAfter time.Time
+}
+
+// UndoneChange is one change that an undo reverted, as it was made.
+type UndoneChange = queries.ActivityToUndoRow
+
+// undoable are the fields whose changes Undo reverts.
+var undoable = []string{"comment", "state", "priority", "label", "assignee", "due date"}
+
+// Undo reverts the actor's own changes of an item, in tx, through the same functions edits use and with the actor's
+// rights, and cancels what waits to be told of them and of their reverts. It checks first that every change is the
+// actor's, still there, the item's current value and unchanged since. It is pgx.ErrNoRows when the actor may not
+// change the item, a refusal above, a *BlockedWork when open work keeps the status from going back, or the error of
+// a revert, such as WrongDates.
+func Undo(ctx context.Context, tx pgx.Tx, p UndoParams) ([]UndoneChange, error) {
+	q := queries.New(tx)
+	if _, err := q.LockWritableItem(ctx, queries.LockWritableItemParams{Key: p.Key, ItemID: p.Item, Actor: p.Actor}); err != nil {
+		return nil, err
+	}
+	ids := slices.Compact(slices.Sorted(slices.Values(p.Activity)))
+	if len(ids) == 0 {
+		return nil, ErrNotUndoable
+	}
+	changes, err := q.ActivityToUndo(ctx, queries.ActivityToUndoParams{Key: p.Key, ItemID: p.Item, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case slices.ContainsFunc(changes, func(c UndoneChange) bool { return c.Actor != p.Actor }):
+		return nil, ErrNotTheirs
+	case len(changes) != len(ids) || slices.ContainsFunc(changes, func(c UndoneChange) bool { return !c.Present }):
+		return nil, ErrUndoneAlready
+	case slices.ContainsFunc(changes, func(c UndoneChange) bool { return !slices.Contains(undoable, c.Field) }):
+		return nil, ErrNotUndoable
+	case !p.MadeAfter.IsZero() && changes[0].At.Time.Before(p.MadeAfter):
+		return nil, ErrUndoTooLate
+	case slices.ContainsFunc(changes, func(c UndoneChange) bool { return c.ChangedSince || !c.IsCurrent }):
+		return nil, ErrChangedSince
+	}
+	if err := revert(ctx, tx, p, changes); err != nil {
+		return nil, err
+	}
+	return changes, CancelUndone(ctx, tx, p.Item, p.Actor, ids)
+}
+
+// CancelUndone drops what waits to be told of undone changes of an item, and of the changes by which the actor just
+// reverted them in this transaction for whoever was not told of the first: people's notifications, where reassigning
+// back is never announced, and the posts into linked conversations.
+func CancelUndone(ctx context.Context, db queries.DBTX, item, actor uuid.UUID, undone []int64) error {
+	reverted, err := queries.New(db).RevertingActivity(ctx, queries.RevertingActivityParams{ItemID: item, Actor: actor, Undone: undone})
+	if err != nil {
+		return err
+	}
+	if err := notifications.CancelUndone(ctx, db, undone, reverted); err != nil {
+		return err
+	}
+	return externalconversations.CancelUndone(ctx, db, undone, reverted)
 }
