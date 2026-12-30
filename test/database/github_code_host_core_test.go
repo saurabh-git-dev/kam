@@ -176,9 +176,9 @@ func TestGitHubCodeHostInCore(t *testing.T) {
 			t.Fatalf("linking %s failed: %s", who, location)
 		}
 	}
-	const site = "SELECT name||' '||coalesce(installation_id::text,'-')||' '||(address=(SELECT address FROM github_registered_apps)) FROM code_host_sites WHERE kind='github'"
+	const site = "SELECT name||' '||coalesce(installation_id::text,'-')||' '||(address=(SELECT address FROM github_registered_apps)) FROM code_host_apps WHERE kind='github'"
 	loginOf := func(person uuid.UUID) string {
-		return "SELECT login FROM code_host_people WHERE site='github' AND person_id='" + person.String() + "'"
+		return "SELECT login FROM code_host_logins WHERE site='github' AND person_id='" + person.String() + "'"
 	}
 
 	// Registering the app makes the site, with no installation yet; installing and uninstalling it follow.
@@ -213,6 +213,6 @@ func TestGitHubCodeHostInCore(t *testing.T) {
 	want(loginOf(member), "jordan")
 	register("second", true)
 	want("SELECT count(*) FROM github_accounts", "0")
-	want("SELECT count(*) FROM code_host_people WHERE site='github'", "0")
+	want("SELECT count(*) FROM code_host_logins WHERE site='github'", "0")
 	want(site, "GitHub - true")
 }

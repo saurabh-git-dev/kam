@@ -107,10 +107,10 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 
 	app := text("SELECT id FROM code_hosts WHERE app AND kind='github'")
 	before := text("SELECT host_bot($1)", app)
-	site := text("SELECT installation_id FROM code_host_sites WHERE kind='github'")
-	exec("DELETE FROM code_host_sites WHERE kind='github'")
+	site := text("SELECT installation_id FROM code_host_apps WHERE kind='github'")
+	exec("DELETE FROM code_host_apps WHERE kind='github'")
 	retired(before)
-	exec("INSERT INTO code_host_sites(kind,name,installation_id,address) VALUES ('github','GitHub',$1::bigint,'https://github.com')", site)
+	exec("INSERT INTO code_host_apps(kind,name,installation_id,address) VALUES ('github','GitHub',$1::bigint,'https://github.com')", site)
 	if after := text("SELECT host_bot($1)", app); after == before || !strings.Contains(listed(), after) {
 		t.Fatalf("GitHub came back with bot %s, before %s", after, before)
 	}

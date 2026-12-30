@@ -48,7 +48,7 @@ code that uses it. Pick it before you write the body: if no plain name fits, the
 ## SQL
 
 - **Queries** are a verb and the rows: `UpsertCodeHostSite`, `DeleteChannelAccounts`, `ListProjectRepositories`.
-- **Tables** are plural nouns with the owner's prefix (`slack_account_links`, `code_host_people`); columns are
+- **Tables** are plural nouns with the owner's prefix (`slack_account_links`, `code_host_logins`); columns are
   singular and snake_case, ids end in `_id`, times in `_at`.
 - **Migrations** say what they do: `0004_github_drop_code_host_triggers.sql`, not `0004_github_site_by_core.sql`
   ([add-migration](../add-migration/SKILL.md)).

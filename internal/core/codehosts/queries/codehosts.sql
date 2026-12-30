@@ -170,12 +170,12 @@ SELECT id FROM code_hosts WHERE app AND kind=$1;
 
 -- name: AppInstalls :many
 -- Each kind of host reached through an app, and whether its app is installed.
-SELECT kind,(installation_id IS NOT NULL)::boolean AS installed FROM code_host_sites ORDER BY kind;
+SELECT kind,(installation_id IS NOT NULL)::boolean AS installed FROM code_host_apps ORDER BY kind;
 
 -- name: AnyCodeHost :one
 -- A host reached through an app counts once the app is installed somewhere.
 SELECT EXISTS(SELECT 1 FROM code_hosts h WHERE NOT h.app
- OR EXISTS(SELECT 1 FROM code_host_sites s WHERE s.kind=h.kind AND s.installation_id IS NOT NULL))::boolean;
+ OR EXISTS(SELECT 1 FROM code_host_apps s WHERE s.kind=h.kind AND s.installation_id IS NOT NULL))::boolean;
 
 -- name: HoldCodeHost :one
 SELECT id FROM code_hosts WHERE id=$1 FOR KEY SHARE;
@@ -183,7 +183,7 @@ SELECT id FROM code_hosts WHERE id=$1 FOR KEY SHARE;
 -- name: EnsureHostBots :exec
 -- A host that was connected gets its bot; one reached through an app, while the app is registered.
 SELECT host_bot(h.id::text) FROM code_hosts h
-WHERE NOT h.app OR EXISTS(SELECT FROM code_host_sites s WHERE s.kind=h.kind);
+WHERE NOT h.app OR EXISTS(SELECT FROM code_host_apps s WHERE s.kind=h.kind);
 
 -- name: ProjectRepositoryList :many
 -- The repositories of a project, for whoever may manage them, with their host and whether they are connected. One at a
@@ -200,7 +200,7 @@ SELECT r.host,r.repository_id,r.name,r.added_at,
  r.unreachable_at,r.link_pull_requests,r.link_issues,r.link_branches,r.link_commits
 FROM projects p JOIN project_repositories r ON r.project_id=p.id
 LEFT JOIN code_hosts h ON h.id::text=r.host
-LEFT JOIN code_host_sites a ON h.app AND a.kind=h.kind
+LEFT JOIN code_host_apps a ON h.app AND a.kind=h.kind
 WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'repositories.manage')
 ORDER BY coalesce(h.app,false) DESC,lower(coalesce(h.name,'')),lower(r.name),r.repository_id;
@@ -414,17 +414,17 @@ SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 -- name: SealedCodeHostAccounts :many
 SELECT host_id,person_id,sealed_token FROM code_host_accounts;
 
--- name: UpsertCodeHostPerson :exec
-INSERT INTO code_host_people(site,person_id,login) VALUES (sqlc.arg(site)::text,sqlc.arg(person_id)::uuid,sqlc.arg(login)::text)
+-- name: UpsertCodeHostLogin :exec
+INSERT INTO code_host_logins(site,person_id,login) VALUES (sqlc.arg(site)::text,sqlc.arg(person_id)::uuid,sqlc.arg(login)::text)
 ON CONFLICT (site,person_id) DO UPDATE SET login=EXCLUDED.login;
 
--- name: DeleteCodeHostPerson :exec
-DELETE FROM code_host_people WHERE site=sqlc.arg(site)::text AND person_id=sqlc.arg(person_id)::uuid;
+-- name: DeleteCodeHostLogin :exec
+DELETE FROM code_host_logins WHERE site=sqlc.arg(site)::text AND person_id=sqlc.arg(person_id)::uuid;
 
--- name: DeleteCodeHostPeople :exec
-DELETE FROM code_host_people WHERE site=sqlc.arg(site)::text;
+-- name: DeleteCodeHostLogins :exec
+DELETE FROM code_host_logins WHERE site=sqlc.arg(site)::text;
 
--- name: UpsertCodeHostSite :exec
-INSERT INTO code_host_sites(kind,name,installation_id,address)
+-- name: UpsertCodeHostApp :exec
+INSERT INTO code_host_apps(kind,name,installation_id,address)
 VALUES (sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.narg(installation_id)::bigint,sqlc.arg(address)::text)
 ON CONFLICT (kind) DO UPDATE SET installation_id=EXCLUDED.installation_id,address=EXCLUDED.address;

@@ -62,7 +62,7 @@ ORDER BY s.position,s.name;
 -- importer names (accounts, empty for none). Nobody else is assigned.
 SELECT u.id,u.email,u.name,coalesce(g.login,'')::text AS login FROM people u
 JOIN projects p ON p.id=sqlc.arg(project_id)::uuid
-LEFT JOIN code_host_people g ON g.person_id=u.id AND g.site=sqlc.arg(accounts)::text
+LEFT JOIN code_host_logins g ON g.person_id=u.id AND g.site=sqlc.arg(accounts)::text
 WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'project.read')
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage');
 

@@ -164,7 +164,7 @@ ORDER BY w.number LIMIT 1;
 -- one with the account of the person. One at a host reached through an app counts only under the app's active
 -- installation, while it can reach it.
 SELECT h.id AS host_id,r.repository_id,p.key FROM project_repositories r JOIN projects p ON p.id=r.project_id
- JOIN code_hosts h ON h.id::text=r.host LEFT JOIN code_host_sites a ON h.app AND a.kind=h.kind
+ JOIN code_hosts h ON h.id::text=r.host LEFT JOIN code_host_apps a ON h.app AND a.kind=h.kind
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND (NOT h.app OR (a.installation_id=r.installation_id AND r.unreachable_at IS NULL))
 ORDER BY h.app DESC,h.id,r.repository_id,p.key LIMIT 100;

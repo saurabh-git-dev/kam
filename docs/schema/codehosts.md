@@ -7,14 +7,14 @@ Made from the migrations of `internal/core/migrations/*_codehosts_*.sql`. Writte
 
 ```mermaid
 erDiagram
+    code_host_apps }o--|| code_host_logins : "site"
     code_host_objects }o--|| item_code_links : "object_id"
     code_host_repositories }o--|| project_repositories : "host_id, repository_id"
-    code_host_sites }o--|| code_host_people : "site"
     code_hosts }o--|| code_host_accounts : "host_id"
     code_hosts }o--|| code_host_deliveries : "host_id"
     code_hosts }o--|| code_host_repositories : "host_id"
     people }o--|| code_host_accounts : "person_id"
-    people }o--|| code_host_people : "person_id"
+    people }o--|| code_host_logins : "person_id"
     projects }o--|| project_repositories : "project_id"
     work_items }o--|| item_code_links : "item_id"
 ```
@@ -32,6 +32,18 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (host_id, person_id)
 
+## code_host_apps
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| kind | text |  |  |
+| name | text |  |  |
+| installation_id | bigint | yes |  |
+| address | text |  |  |
+
+- CHECK ((installation_id > 0))
+- PRIMARY KEY (kind)
+
 ## code_host_deliveries
 
 | Column | Type | Null | Default |
@@ -44,6 +56,18 @@ erDiagram
 - FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE
 - PRIMARY KEY (host_id, delivery)
 - CREATE INDEX code_host_deliveries_received_at ON code_host_deliveries (received_at)
+
+## code_host_logins
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| site | text |  |  |
+| person_id | uuid |  |  |
+| login | text |  |  |
+
+- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (site) REFERENCES code_host_apps(kind) ON DELETE CASCADE
+- PRIMARY KEY (site, person_id)
 
 ## code_host_objects
 
@@ -68,18 +92,6 @@ END |
 - UNIQUE (host, repository_id, kind, ref)
 - CREATE UNIQUE INDEX code_host_objects_number ON code_host_objects (host, repository_id, number) WHERE (number IS NOT NULL)
 
-## code_host_people
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| site | text |  |  |
-| person_id | uuid |  |  |
-| login | text |  |  |
-
-- FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (site) REFERENCES code_host_sites(kind) ON DELETE CASCADE
-- PRIMARY KEY (site, person_id)
-
 ## code_host_repositories
 
 | Column | Type | Null | Default |
@@ -94,18 +106,6 @@ END |
 - CHECK ((repository_id > 0))
 - FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE
 - PRIMARY KEY (host_id, repository_id)
-
-## code_host_sites
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| kind | text |  |  |
-| name | text |  |  |
-| installation_id | bigint | yes |  |
-| address | text |  |  |
-
-- CHECK ((installation_id > 0))
-- PRIMARY KEY (kind)
 
 ## code_hosts
 

@@ -81,15 +81,15 @@ func (c appCore) Record(ctx context.Context, tx pgx.Tx, kind string, repositoryI
 func (c appCore) EnsureBots(ctx context.Context) error { return c.s.Queries.EnsureHostBots(ctx) }
 
 func (c appCore) SetPersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID, login string) error {
-	return c.s.Queries.WithTx(tx).UpsertCodeHostPerson(ctx, queries.UpsertCodeHostPersonParams{Site: c.kind, PersonID: person, Login: login})
+	return c.s.Queries.WithTx(tx).UpsertCodeHostLogin(ctx, queries.UpsertCodeHostLoginParams{Site: c.kind, PersonID: person, Login: login})
 }
 
 func (c appCore) RemovePersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-	return c.s.Queries.WithTx(tx).DeleteCodeHostPerson(ctx, queries.DeleteCodeHostPersonParams{Site: c.kind, PersonID: person})
+	return c.s.Queries.WithTx(tx).DeleteCodeHostLogin(ctx, queries.DeleteCodeHostLoginParams{Site: c.kind, PersonID: person})
 }
 
 func (c appCore) RemoveAllLogins(ctx context.Context, tx pgx.Tx) error {
-	return c.s.Queries.WithTx(tx).DeleteCodeHostPeople(ctx, c.kind)
+	return c.s.Queries.WithTx(tx).DeleteCodeHostLogins(ctx, c.kind)
 }
 
 // SetSite names the site as the kind's driver does, such as GitHub.
@@ -102,7 +102,7 @@ func (c appCore) SetSite(ctx context.Context, tx pgx.Tx, installation int64, add
 	if installation > 0 {
 		installed = &installation
 	}
-	return c.s.Queries.WithTx(tx).UpsertCodeHostSite(ctx, queries.UpsertCodeHostSiteParams{Kind: c.kind, Name: name, InstallationID: installed, Address: address})
+	return c.s.Queries.WithTx(tx).UpsertCodeHostApp(ctx, queries.UpsertCodeHostAppParams{Kind: c.kind, Name: name, InstallationID: installed, Address: address})
 }
 
 func (c appCore) ToFollow(ctx context.Context, kind string, installation int64) (bool, error) {
