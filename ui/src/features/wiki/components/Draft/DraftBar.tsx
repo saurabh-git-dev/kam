@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { confirm } from "../../../../shared/lib/confirm"
 import { needsMarkdown } from "../../../../shared/editor/TextEditor"
-import { keepDraft } from "../../../../shared/lib/drafts"
+import { removeDraft } from "../../../../shared/lib/drafts"
 import type { WikiDraftState } from "../../hooks/useWikiDraft"
 import { draftBar } from "../../styles"
 import { wikiLimit } from "../../types"
@@ -37,7 +37,7 @@ export function DraftBar({
     const { publish, changed, title, body } = draft
     const onlyMarkdown = raw && needsMarkdown(body)
     const leave = () => {
-        keepDraft(draftKey)
+        removeDraft(draftKey)
         close()
     }
     return (

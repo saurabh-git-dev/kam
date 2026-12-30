@@ -12,12 +12,12 @@ import {
 } from "../../shared/api/hooks/pilotSummaries"
 import { ItemNoteView, ProjectFacts, ProjectNoteView, type Work } from "./SummaryParts"
 import { closing, PilotMenu, SummaryPopup } from "./SummaryPopup"
-import { useAI } from "./useAI"
+import { usePilotStatus } from "./usePilotStatus"
 
 export { ProjectAI } from "./ProjectAI"
 
 function useAllowed(workspace: string, projectKey: string) {
-    const { data } = useAI(workspace)
+    const { data } = usePilotStatus(workspace)
     return !!data?.enabled && data.projects.some((p) => p.key === projectKey && p.mode !== "off")
 }
 

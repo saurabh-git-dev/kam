@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { keepDraft } from "../../../../shared/lib/drafts"
+import { removeDraft, saveDraft } from "../../../../shared/lib/drafts"
 import { saveWithFiles } from "../../../../shared/editor/unavailableFiles"
 import { Conflict, saveDescription } from "./save"
 
@@ -39,7 +39,7 @@ export function useWriting({
                 if (!(await saveWithFiles(next, { item: itemURL.split("/").at(-1) }))) return
                 await saveDescription(itemURL, next, now.was)
             }
-            keepDraft(draftKey)
+            removeDraft(draftKey)
             saved(next)
             done()
         } catch (failure) {
@@ -58,7 +58,7 @@ export function useWriting({
         saving,
         save,
         discard() {
-            keepDraft(draftKey)
+            removeDraft(draftKey)
             done()
         },
         settle(keep: boolean) {
@@ -66,7 +66,7 @@ export function useWriting({
             setTheirs(undefined)
             if (keep) return void save()
             now.text = now.was
-            keepDraft(draftKey)
+            removeDraft(draftKey)
             saved(now.was)
             setChanged(false)
             setVersion({ text: now.was, key: version.key + 1 })
@@ -76,7 +76,7 @@ export function useWriting({
             now.busy = busy
             setProblem("")
             setChanged(next !== now.was)
-            keepDraft(draftKey, next === now.was ? undefined : { text: next, was: now.was })
+            saveDraft(draftKey, next === now.was ? undefined : { text: next, was: now.was })
         },
     }
 }

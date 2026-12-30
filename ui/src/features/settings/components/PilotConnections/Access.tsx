@@ -1,6 +1,6 @@
 import type { Connection, ConnectionsAnswer } from "@kam/api"
 import { X } from "@kam/ui/icons"
-import { useAI } from "../../../pilot/useAI"
+import { usePilotStatus } from "../../../pilot/usePilotStatus"
 import { currentWorkspace } from "../../../../shared/lib/batch"
 import { IconAction, SwitchRow } from "../../SettingsParts"
 import { perPerson } from "./signIns"
@@ -98,7 +98,7 @@ export function Access({
 }
 
 export function Where({ one, busy, change }: { one: Connection; busy: boolean; change: Change }) {
-    const projects = useAI(currentWorkspace()).data?.projects ?? []
+    const projects = usePilotStatus(currentWorkspace()).data?.projects ?? []
     return (
         <section className="grid gap-2" aria-label="Where">
             <h3 className="font-semibold">Where</h3>

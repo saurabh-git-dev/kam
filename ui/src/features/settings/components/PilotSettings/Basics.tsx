@@ -1,7 +1,7 @@
 import type { SettingsAnswer, SaveSettingsInput } from "@kam/api"
 import { useQuery, type UseMutationResult } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
-import { aISettingsOptions, saveAISettingsOptions } from "../../../../shared/api/hooks/pilot"
+import { pilotSettingsOptions, savePilotSettingsOptions } from "../../../../shared/api/hooks/pilot"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Advanced, Listed, SwitchRow } from "../../SettingsParts"
 import { usePilotSettingsSave } from "../../hooks/usePilotSettingsSave"
@@ -11,8 +11,8 @@ import { dollars } from "./providers"
 import { productName } from "../../../../shared/lib/product"
 
 export function Basics() {
-    const settings = useQuery(aISettingsOptions())
-    const save = usePilotSettingsSave(saveAISettingsOptions())
+    const settings = useQuery(pilotSettingsOptions())
+    const save = usePilotSettingsSave(savePilotSettingsOptions())
     return (
         <Listed list={settings}>
             {(d) => (

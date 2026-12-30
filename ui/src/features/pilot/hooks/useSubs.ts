@@ -19,8 +19,8 @@ export function useSubs(workspace: string, chat: string | undefined, answering: 
     const before = useRef(working)
     useEffect(() => {
         if (chat && working < before.current) {
-            void client.invalidateQueries({ queryKey: pilotKeys.chat(workspace, chat) })
-            void client.invalidateQueries({ queryKey: pilotKeys.chats(workspace) })
+            void client.invalidateQueries({ queryKey: pilotKeys.session(workspace, chat) })
+            void client.invalidateQueries({ queryKey: pilotKeys.sessions(workspace) })
         }
         before.current = working
     }, [client, workspace, chat, working])

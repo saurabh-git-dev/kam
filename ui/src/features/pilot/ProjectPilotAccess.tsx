@@ -2,17 +2,17 @@ import { productName } from "../../shared/lib/product"
 import type { ProjectSetting } from "@kam/api"
 import { useId } from "react"
 import { NativeSelect, NativeSelectOption } from "@kam/ui"
-import { pilotKeys, setAIProjectOptions } from "../../shared/api/hooks/pilot"
+import { pilotKeys, setProjectPilotOptions } from "../../shared/api/hooks/pilot"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { useAI } from "./useAI"
+import { usePilotStatus } from "./usePilotStatus"
 
 type Reads = "readFiles" | "readCode" | "readSource" | "inComments"
 
 export function ProjectAI({ workspace, projectKey }: { workspace: string; projectKey: string }) {
-    const ai = useAI(workspace)
+    const ai = usePilotStatus(workspace)
     const id = useId()
-    const save = useAction(setAIProjectOptions(projectKey), [pilotKeys.status(workspace)])
+    const save = useAction(setProjectPilotOptions(projectKey), [pilotKeys.status(workspace)])
     const project = ai.data?.projects.find((p) => p.key === projectKey)
     if (!project?.canManage) return null
     const shown = {

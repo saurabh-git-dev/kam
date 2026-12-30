@@ -54,7 +54,7 @@ export function useSuggestions(workspace: string, chat: string, calls: string[])
             setChanged({ ...changed, [row.id + index]: !ticked(row).includes(index) }),
         decideOn: (action: Action, ids: string[]) =>
             decide.mutate({
-                chat,
+                session: chat,
                 body: {
                     action,
                     ids,

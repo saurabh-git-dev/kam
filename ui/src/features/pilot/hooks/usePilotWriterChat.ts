@@ -1,7 +1,12 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Editor } from "@tiptap/core"
-import { newChat, pilotKeys, removeChat, showChatOptions } from "../../../shared/api/hooks/pilot"
+import {
+    newSession,
+    pilotKeys,
+    removeSession,
+    showSessionOptions,
+} from "../../../shared/api/hooks/pilot"
 import { markdown } from "../../../shared/editor/Markdown"
 import { currentWorkspace } from "../../../shared/lib/batch"
 import { placeIn, put, ready, textOf, write } from "../components/Writer/pageText"
@@ -15,7 +20,7 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
     const client = useQueryClient()
     const [place] = useState(() => placeIn(editor))
     const [chat, setChat] = useState("")
-    const saved = useQuery({ ...showChatOptions(workspace, chat), enabled: !!chat })
+    const saved = useQuery({ ...showSessionOptions(workspace, chat), enabled: !!chat })
     const [wish, setWish] = useState("")
     const pointing = usePointing(wish, setWish)
     const answer = useAnswer(chat)
@@ -40,7 +45,7 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
         }) => {
             let id = chat
             if (!id) {
-                id = (await newChat({ projects: [], readOnly: true, ...(page && { page }) })).id
+                id = (await newSession({ projects: [], readOnly: true, ...(page && { page }) })).id
                 setChat(id)
             }
             // Pilot knows its newest text. Any other one goes along.
@@ -48,7 +53,7 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
             const writing: Writing = changing
                 ? { title, again: true, look, ...(other && { selected: shown }) }
                 : { title, ...place, look }
-            const key = pilotKeys.chat(workspace, id)
+            const key = pilotKeys.session(workspace, id)
             try {
                 await ask(
                     "/api/v1/pilot/sessions/" + id,
@@ -57,13 +62,13 @@ export function usePilotWriterChat(editor: Editor, title: string, page?: string)
                     0,
                     async (interrupted) => {
                         await reloadChat(client, key, interrupted)
-                        void client.invalidateQueries({ queryKey: pilotKeys.chats(workspace) })
+                        void client.invalidateQueries({ queryKey: pilotKeys.sessions(workspace) })
                     },
                 )
             } catch (problem) {
                 // Nothing was asked, so a new chat has no use. Removing it may fail too; the question's error matters.
                 if (!chat) {
-                    await removeChat(id).catch(() => {})
+                    await removeSession(id).catch(() => {})
                     setChat("")
                 }
                 throw problem

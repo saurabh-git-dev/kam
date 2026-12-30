@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { wikiApi } from "../../../shared/api/hooks/wiki"
-import { keepDraft } from "../../../shared/lib/drafts"
+import { removeDraft, saveDraft } from "../../../shared/lib/drafts"
 import { statusOf } from "../statusOf"
 import { saveWithFiles } from "../../../shared/editor/unavailableFiles"
 import type { Draft, WikiPage } from "../types"
@@ -25,7 +25,7 @@ export function useWikiDraft({
     const [merged, setMerged] = useState(0)
     const changed = title !== (published?.title ?? "") || body !== (published?.body ?? "")
     useEffect(() => {
-        keepDraft(draftKey, changed ? { ...start, title, body, revision } : undefined)
+        saveDraft(draftKey, changed ? { ...start, title, body, revision } : undefined)
     }, [title, body, revision, changed, draftKey, start])
     const verb = start.private ? "save" : "publish"
     const publish = useMutation({
@@ -68,7 +68,7 @@ export function useWikiDraft({
         },
         onSuccess: async (saved) => {
             if (!saved) return
-            keepDraft(draftKey)
+            removeDraft(draftKey)
             await done(saved.id)
         },
     })

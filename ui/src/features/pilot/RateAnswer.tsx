@@ -30,7 +30,7 @@ export function RateAnswer({
     const [reason, setReason] = useState((rating?.reason ?? "") as RateAnswerInputReasonEnum | "")
     const save = useMutation({
         ...rateAnswerOptions(),
-        onSuccess: () => client.invalidateQueries({ queryKey: pilotKeys.everyChat() }),
+        onSuccess: () => client.invalidateQueries({ queryKey: pilotKeys.everySession() }),
     })
     // Shows the choice at once, also while it is being saved.
     const now = save.isPending ? save.variables.body.good : rating?.good
@@ -41,7 +41,7 @@ export function RateAnswer({
             setNote("")
             setReason("")
         }
-        save.mutate({ chat, message: answer, body: again ? {} : { good } })
+        save.mutate({ session: chat, message: answer, body: again ? {} : { good } })
     }
     return (
         <>
@@ -70,7 +70,7 @@ export function RateAnswer({
                             event.preventDefault()
                             save.mutate(
                                 {
-                                    chat,
+                                    session: chat,
                                     message: answer,
                                     body: { good: false, reason: reason || undefined, note },
                                 },

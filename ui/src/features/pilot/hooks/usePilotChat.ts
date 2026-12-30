@@ -3,20 +3,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import {
-    changeChat,
-    compactChat,
-    newChat,
+    changeSession,
+    compactSession,
+    newSession,
     pilotKeys,
-    removeChat,
-    showChatOptions,
+    removeSession,
+    showSessionOptions,
     stopAnswer,
-    waitChat,
+    waitSession,
 } from "../../../shared/api/hooks/pilot"
-import { addChatFile } from "../../../shared/api/hooks/pilotFiles"
+import { addSessionFile } from "../../../shared/api/hooks/pilotFiles"
 import { useAction } from "../../../shared/api/useAction"
 import { ask, reloadChat, useAnswer, useAnswering } from "../pilotAnswer"
 import { kindOf } from "../Research"
-import { useAI } from "../useAI"
+import { usePilotStatus } from "../usePilotStatus"
 import { useChatModel } from "./useChatModel"
 import { useSubs } from "./useSubs"
 import type { Source } from "../usePointing"
@@ -46,11 +46,11 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const { id, about, start, project } = place
     const router = useRouter()
     const client = useQueryClient()
-    const ai = useAI(workspace)
-    const chatKey = pilotKeys.chat(workspace, id ?? "")
-    const chats = pilotKeys.chats(workspace)
+    const ai = usePilotStatus(workspace)
+    const chatKey = pilotKeys.session(workspace, id ?? "")
+    const chats = pilotKeys.sessions(workspace)
     const chat = useQuery({
-        ...showChatOptions(workspace, id ?? ""),
+        ...showSessionOptions(workspace, id ?? ""),
         enabled: !!id,
         // A message that waits is answered without this page, so the chat is read again until its answer is there.
         refetchInterval: ({ state: { data } }) =>
@@ -60,7 +60,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
     const { isFetchedAfterMount: opened } = chat
     const busy = chat.data?.working
     useEffect(() => {
-        if (opened) void client.invalidateQueries({ queryKey: pilotKeys.chats(workspace) })
+        if (opened) void client.invalidateQueries({ queryKey: pilotKeys.sessions(workspace) })
     }, [client, workspace, opened, busy])
     const answer = useAnswer(id)
     // Its sub sessions, as they stand now: their cards, and the result each hands over, follow this list.
@@ -104,19 +104,19 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
             const to =
                 id ??
                 (
-                    await newChat({
+                    await newSession({
                         projects: fresh ?? [],
                         readOnly: freshReadOnly,
                         ...(about && { item: about }),
                         ...(start && { start }),
                     })
                 ).id
-            const key = pilotKeys.chat(workspace, to)
+            const key = pilotKeys.session(workspace, to)
             try {
                 // Files go into the chat first, so the question can name them.
                 const { files, ...rest } = "text" in asked ? asked : { ...asked, files: undefined }
                 const ids = []
-                for (const file of files ?? []) ids.push(await addChatFile(to, file))
+                for (const file of files ?? []) ids.push(await addSessionFile(to, file))
                 const model = chosen.choice && {
                     model: chosen.choice.model,
                     effort: chosen.choice.effort,
@@ -143,7 +143,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
                 )
             } catch (problem) {
                 // Nothing was asked, so the new chat has no use. The question's own problem is the one to show.
-                if (!id) await removeChat(to).catch(() => {})
+                if (!id) await removeSession(to).catch(() => {})
                 throw problem
             }
             void client.invalidateQueries({ queryKey: chats })
@@ -154,18 +154,22 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
             if (!id) router.history.push(pilotHere + "?chat=" + to)
         },
     })
-    const change = useAction({ mutationFn: (body: ChangeSessionInput) => changeChat(id!, body) }, [
-        chatKey,
-        chats,
-    ])
+    const change = useAction(
+        { mutationFn: (body: ChangeSessionInput) => changeSession(id!, body) },
+        [chatKey, chats],
+    )
     const stop = useAction({ mutationFn: () => stopAnswer(id!) }, [chatKey])
-    const wait = useAction({ mutationFn: (text: string) => waitChat(id!, text) }, [chatKey], sent)
-    const compact = useAction({ mutationFn: () => compactChat(id!) }, [chatKey])
+    const wait = useAction(
+        { mutationFn: (text: string) => waitSession(id!, text) },
+        [chatKey],
+        sent,
+    )
+    const compact = useAction({ mutationFn: () => compactSession(id!) }, [chatKey])
     const remove = useAction(
         {
             mutationFn: async () => {
                 answer?.stop()
-                await removeChat(id!)
+                await removeSession(id!)
             },
         },
         [chats],

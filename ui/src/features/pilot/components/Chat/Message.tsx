@@ -1,7 +1,7 @@
 import type { Entry, SessionFile } from "@kam/api"
 import type { ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
-import { chatFileURL } from "../../../../shared/api/hooks/pilotFiles"
+import { sessionFileURL } from "../../../../shared/api/hooks/pilotFiles"
 import { CopyText } from "../../../../shared/components/linked"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { pilotMarkdown } from "../../../../shared/editor/pilotText"
@@ -46,12 +46,12 @@ export function Question({
                             key={file.id}
                             className="max-w-60 rounded-lg border border-line p-1.5 text-[13px]"
                         >
-                            <a href={chatFileURL(chat, file.id)} download={file.name}>
+                            <a href={sessionFileURL(chat, file.id)} download={file.name}>
                                 <PilotFile
                                     name={file.name}
                                     mediaType={file.mediaType}
                                     size={file.size}
-                                    src={chatFileURL(chat, file.id)}
+                                    src={sessionFileURL(chat, file.id)}
                                 />
                             </a>
                         </li>

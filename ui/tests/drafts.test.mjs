@@ -16,14 +16,14 @@ globalThis.localStorage = new Proxy(
             })[name] ?? all[name],
     },
 )
-const { draftsOf, dropOldDrafts, keepDraft, readDraft } =
+const { draftsOf, dropOldDrafts, saveDraft, readDraft } =
     await import("../src/shared/lib/drafts.ts")
 
 test("text with a time limit is gone after it, and other drafts stay", () => {
     mock.timers.enable({ apis: ["Date"], now: 1_000_000 })
     localStorage.setItem("kam.theme", "dark")
-    keepDraft("me:item:reply:7", { text: "Half an answer" }, 5)
-    keepDraft("me:description", { text: "Stays until it is saved" })
+    saveDraft("me:item:reply:7", { text: "Half an answer" }, 5)
+    saveDraft("me:description", { text: "Stays until it is saved" })
     mock.timers.setTime(1_000_000 + 4 * 60_000)
     dropOldDrafts()
     assert.equal(readDraft("me:item:reply:7").text, "Half an answer")

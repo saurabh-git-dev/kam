@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { History } from "@kam/ui/icons"
-import { listChatsOptions } from "../../../../shared/api/hooks/pilot"
+import { listSessionsOptions } from "../../../../shared/api/hooks/pilot"
 import { currentWorkspace } from "../../../../shared/lib/batch"
 import { dateText } from "../../../../shared/lib/dates"
 import { chatTitle } from "../../chatTitle"
 
 export function Earlier({ page, open }: { page: string; open: (chat: string) => void }) {
-    const list = useQuery(listChatsOptions(currentWorkspace(), page))
+    const list = useQuery(listSessionsOptions(currentWorkspace(), page))
     if (!list.data?.length) return null
     return (
         <section aria-label="Earlier texts for this page" className="grid gap-1">

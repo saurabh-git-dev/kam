@@ -8,14 +8,14 @@ import {
     DropdownMenuTrigger,
 } from "@kam/ui"
 import { Archive, ChevronDown, Filter, Layers, MessageSquare } from "@kam/ui/icons"
-import { chatFiltersOptions, type ChatFilter } from "../../../../shared/api/hooks/pilot"
+import { sessionFiltersOptions, type SessionFilter } from "../../../../shared/api/hooks/pilot"
 
-export function filterName(filter: ChatFilter) {
+export function filterName(filter: SessionFilter) {
     if (filter.sessions) return "Other sessions"
     return filter.archived ? "Archived Chats" : ""
 }
 
-const value = (filter: ChatFilter) =>
+const value = (filter: SessionFilter) =>
     filter.sessions ? "sessions" : filter.archived ? "archived" : ""
 
 /** Switches the chat list between the chats in use, the archived ones and the sessions of other places. Hidden until
@@ -26,10 +26,10 @@ export function ChatFilterMenu({
     setFilter,
 }: {
     workspace: string
-    filter: ChatFilter
-    setFilter: (filter: ChatFilter) => void
+    filter: SessionFilter
+    setFilter: (filter: SessionFilter) => void
 }) {
-    const filters = useQuery(chatFiltersOptions(workspace))
+    const filters = useQuery(sessionFiltersOptions(workspace))
     if (!filters.data?.archived && !filters.data?.sessions && !value(filter)) return null
     return (
         <DropdownMenu>
@@ -91,12 +91,12 @@ export function ChatChips({
     attention,
 }: {
     workspace: string
-    filter: ChatFilter
-    setFilter: (filter: ChatFilter) => void
+    filter: SessionFilter
+    setFilter: (filter: SessionFilter) => void
     /** Something in the list ended badly. */
     attention: boolean
 }) {
-    const filters = useQuery(chatFiltersOptions(workspace))
+    const filters = useQuery(sessionFiltersOptions(workspace))
     const places = filters.data?.places ?? []
     const byPlace = !!filter.sessions && (places.length > 1 || !!filter.place)
     const byAttention = attention || !!filter.attention

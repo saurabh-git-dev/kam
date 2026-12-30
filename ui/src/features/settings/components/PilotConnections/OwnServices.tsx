@@ -3,14 +3,14 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
 import {
-    leaveConnectionOptions,
+    signOutConnectionOptions,
     ownConnectionsOptions,
     startConnectionOptions,
 } from "../../../../shared/api/hooks/pilot"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { currentWorkspace } from "../../../../shared/lib/batch"
-import { useAI } from "../../../pilot/useAI"
+import { usePilotStatus } from "../../../pilot/usePilotStatus"
 import { useChanges } from "../../SettingsParts"
 import { usePilotConnectionSave } from "../../hooks/usePilotConnectionSave"
 import { OwnKey } from "./OwnKey"
@@ -23,10 +23,10 @@ const actions = {
 
 export function OwnServices() {
     const [entering, setEntering] = useState("")
-    const ai = useAI(currentWorkspace())
+    const ai = usePilotStatus(currentWorkspace())
     const list = useQuery({ ...ownConnectionsOptions(), enabled: !!ai.data?.enabled })
     const signIn = usePilotConnectionSave(startConnectionOptions())
-    const signOut = usePilotConnectionSave(leaveConnectionOptions())
+    const signOut = usePilotConnectionSave(signOutConnectionOptions())
     const save = useChanges([signIn, signOut])
     if (!list.data?.length) return null
     const act = (one: OwnConnection) => {

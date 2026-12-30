@@ -5,11 +5,11 @@ import { pilotApi } from "./pilot"
 import { pilotKeys } from "./pilotKeys"
 
 /** The sub sessions and collectors of one session, oldest first. */
-export const subSessionsOptions = (workspace: string, chat: string) =>
+export const subSessionsOptions = (workspace: string, session: string) =>
     queryOptions({
-        queryKey: pilotKeys.subs(workspace, chat),
+        queryKey: pilotKeys.subs(workspace, session),
         queryFn: async ({ signal }) =>
-            (await pilotApi.listSubSessions({ session: chat }, { signal })).items,
+            (await pilotApi.listSubSessions({ session }, { signal })).items,
     })
 
 /** Gives a sub session that ended badly its task once more. */

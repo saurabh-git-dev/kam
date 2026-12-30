@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { showChatOptions, stopAnswer, waitChat } from "../../../shared/api/hooks/pilot"
+import { showSessionOptions, stopAnswer, waitSession } from "../../../shared/api/hooks/pilot"
 import { pilotKeys } from "../../../shared/api/hooks/pilotKeys"
 import { runSubAgain } from "../../../shared/api/hooks/pilotSubs"
 import { useAction } from "../../../shared/api/useAction"
@@ -7,19 +7,19 @@ import { useAction } from "../../../shared/api/useAction"
 /** One sub session as its panel and its own page show it, read again while it works, with what a person may do. */
 export function useSubPanel(workspace: string, sub: string, sent?: () => void) {
     const chat = useQuery({
-        ...showChatOptions(workspace, sub),
+        ...showSessionOptions(workspace, sub),
         refetchInterval: ({ state: { data } }) => (data?.about.state === "working" ? 3000 : false),
     })
     const parent = chat.data?.parent?.id
     // The card in the parent and the row in the list show the same state.
     const refresh = [
-        pilotKeys.chat(workspace, sub),
-        pilotKeys.chats(workspace),
+        pilotKeys.session(workspace, sub),
+        pilotKeys.sessions(workspace),
         ...(parent ? [pilotKeys.subs(workspace, parent)] : []),
     ]
     const stop = useAction({ mutationFn: () => stopAnswer(sub) }, refresh)
     const again = useAction({ mutationFn: () => runSubAgain(sub) }, refresh)
-    const tell = useAction({ mutationFn: (text: string) => waitChat(sub, text) }, refresh, sent)
+    const tell = useAction({ mutationFn: (text: string) => waitSession(sub, text) }, refresh, sent)
     const about = chat.data?.about
     const ended =
         about?.state === "failed" ||

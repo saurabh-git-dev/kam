@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from "react"
 import { can, useMe } from "../../../../shared/lib/me"
 import { ProjectAI } from "../../../pilot/Summaries"
-import { useAI } from "../../../pilot/useAI"
+import { usePilotStatus } from "../../../pilot/usePilotStatus"
 import { SectionsFrame } from "../../../settings/components/SectionsFrame"
 import { Section } from "../../../settings/SettingsParts"
 import type { Template, TemplateChange } from "../../Templates"
@@ -50,7 +50,7 @@ export function ProjectSettings({
     pending: boolean
     save: (change: TemplateChange, onSuccess?: () => void) => void
 }) {
-    const ai = useAI(workspace).data?.projects.find((one) => one.key === projectKey)
+    const ai = usePilotStatus(workspace).data?.projects.find((one) => one.key === projectKey)
     const project = useProjects(workspace).data?.find((one) => one.key === projectKey)
     const me = useMe().data
     const base = "/projects/" + encodeURIComponent(projectKey) + "?section=settings"

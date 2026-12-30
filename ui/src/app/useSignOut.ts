@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { logoutOptions } from "../shared/api/hooks/auth"
 import { confirm } from "../shared/lib/confirm"
-import { forgetDrafts } from "../shared/lib/drafts"
+import { removeDrafts } from "../shared/lib/drafts"
 import { productName } from "../shared/lib/product"
 import { client } from "./client"
 
@@ -17,7 +17,7 @@ export function useSignOut(at: string | undefined) {
         try {
             const answer = await logoutCall.mutateAsync({ provider: atProvider })
             client.clear()
-            forgetDrafts()
+            removeDrafts()
             void import("../features/pilot/pilotAnswer").then((m) => m.leaveAnswers())
             if (answer?.to) location.assign(answer.to)
             else await navigate({ to: "/login", replace: true })

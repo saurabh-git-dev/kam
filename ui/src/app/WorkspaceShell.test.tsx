@@ -37,7 +37,7 @@ async function frame(status: { working: boolean; unread: boolean }, open = true)
         </QueryClientProvider>,
     )
     await waitFor(() =>
-        expect(client.getQueryData([...pilotKeys.chats("w"), "status"])).toEqual(status),
+        expect(client.getQueryData([...pilotKeys.sessions("w"), "status"])).toEqual(status),
     )
     return { client, asked }
 }
@@ -79,7 +79,7 @@ describe("the dot after Pilot in the side bar", () => {
         )
         await act(() =>
             ask("/x", "c1", { text: "Why?" }, 0, () =>
-                client.invalidateQueries({ queryKey: pilotKeys.chats("w") }),
+                client.invalidateQueries({ queryKey: pilotKeys.sessions("w") }),
             ),
         )
         expect(label()?.getAttribute("aria-label")).toBe("Working")

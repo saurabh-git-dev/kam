@@ -16,47 +16,47 @@ export const pilotApi = /* @__PURE__ */ new PilotApi(configuration)
 
 export { pilotKeys }
 
-export const aIStatusOptions = (workspace: string) =>
+export const pilotStatusOptions = (workspace: string) =>
     queryOptions({
         queryKey: pilotKeys.status(workspace),
         queryFn: ({ signal }) => pilotApi.status(slow(signal)),
     })
 
 /** The person's chats with Pilot, or those that wrote text for one wiki page. Without a filter, the unarchived ones. */
-export const listChatsOptions = (
+export const listSessionsOptions = (
     workspace: string,
     page?: string,
-    filter: ChatFilter = {},
+    filter: SessionFilter = {},
     q?: string,
 ) =>
     queryOptions({
         queryKey: page
-            ? pilotKeys.pageChats(workspace, page)
-            : pilotKeys.chatList(workspace, filter, q),
+            ? pilotKeys.pageSessions(workspace, page)
+            : pilotKeys.sessionList(workspace, filter, q),
         queryFn: async ({ signal }) =>
             (await pilotApi.listSessions({ page, ...filter, ...(q ? { q } : {}) }, { signal }))
                 .items,
     })
 
 /** How many chats one read of the list holds at most. A list this long may have more, so its search asks kam. */
-export const chatListLimit = 200
+export const sessionListLimit = 200
 
 /** Whether the person has archived chats to show. */
-export const chatFiltersOptions = (workspace: string) =>
+export const sessionFiltersOptions = (workspace: string) =>
     queryOptions({
-        queryKey: [...pilotKeys.chats(workspace), "filters"],
+        queryKey: [...pilotKeys.sessions(workspace), "filters"],
         queryFn: ({ signal }) => pilotApi.sessionFilters({ signal }),
     })
 
 /** Whether any of the person's chats is working or has an answer they have not seen. */
 export const sessionStatusOptions = (workspace: string) =>
     queryOptions({
-        queryKey: [...pilotKeys.chats(workspace), "status"],
+        queryKey: [...pilotKeys.sessions(workspace), "status"],
         queryFn: ({ signal }) => pilotApi.sessionStatus({ signal }),
     })
 
 /** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
-export type ChatFilter = {
+export type SessionFilter = {
     archived?: boolean
     sessions?: boolean
     /** Only the sessions of one place, by its kind. */
@@ -65,66 +65,65 @@ export type ChatFilter = {
     attention?: boolean
 }
 
-export const showChatOptions = (workspace: string, chat: string) =>
+export const showSessionOptions = (workspace: string, session: string) =>
     queryOptions({
-        queryKey: pilotKeys.chat(workspace, chat),
-        queryFn: ({ signal }) => pilotApi.showSession({ session: chat }, slow(signal)),
+        queryKey: pilotKeys.session(workspace, session),
+        queryFn: ({ signal }) => pilotApi.showSession({ session }, slow(signal)),
     })
 
-export const newChat = (body: NewSessionInput) => pilotApi.newSession({ body }, slow())
+export const newSession = (body: NewSessionInput) => pilotApi.newSession({ body }, slow())
 
-export const changeChat = (chat: string, body: ChangeSessionInput) =>
-    pilotApi.changeSession({ session: chat, body }, slow())
+export const changeSession = (session: string, body: ChangeSessionInput) =>
+    pilotApi.changeSession({ session, body }, slow())
 
 /** Keeps a message written while Pilot answers in the chat. The next answer takes every message that waits. */
-export const waitChat = (chat: string, text: string) =>
-    pilotApi.waitSession({ session: chat, body: { text } }, slow())
+export const waitSession = (session: string, text: string) =>
+    pilotApi.waitSession({ session, body: { text } }, slow())
 
 /** Ends the answer the chat is writing, also one that went on after its page closed. */
-export const stopAnswer = (chat: string) => pilotApi.stopAnswer({ session: chat }, slow())
+export const stopAnswer = (session: string) => pilotApi.stopAnswer({ session }, slow())
 
 /** Summarises the chat so far into one message, which models read in place of what it covers. */
-export const compactChat = (chat: string) => pilotApi.compactSession({ session: chat }, slow())
+export const compactSession = (session: string) => pilotApi.compactSession({ session }, slow())
 
-export const removeChat = (chat: string) => pilotApi.removeSession({ session: chat }, slow())
+export const removeSession = (session: string) => pilotApi.removeSession({ session }, slow())
 
 export const rateAnswerOptions = () =>
     mutationOptions({
         mutationFn: ({
-            chat,
+            session,
             message,
             body,
         }: {
-            chat: string
+            session: string
             message: number
             body: RateAnswerInput
-        }) => pilotApi.rateAnswer({ session: chat, message: String(message), body }, slow()),
+        }) => pilotApi.rateAnswer({ session, message: String(message), body }, slow()),
     })
 
-export const listActionsOptions = (workspace: string, chat: string) =>
+export const listActionsOptions = (workspace: string, session: string) =>
     queryOptions({
-        queryKey: pilotKeys.actions(workspace, chat),
-        queryFn: async ({ signal }) =>
-            (await pilotApi.listActions({ session: chat }, { signal })).items,
+        queryKey: pilotKeys.actions(workspace, session),
+        queryFn: async ({ signal }) => (await pilotApi.listActions({ session }, { signal })).items,
     })
 
 export const decideActionsOptions = () =>
     mutationOptions({
-        mutationFn: ({ chat, body }: { chat: string; body: DecideActionsInput }) =>
-            pilotApi.decideActions({ session: chat, body }, slow()),
+        mutationFn: ({ session, body }: { session: string; body: DecideActionsInput }) =>
+            pilotApi.decideActions({ session, body }, slow()),
     })
 
 export const editActionOptions = () =>
     mutationOptions({
         mutationFn: ({
-            chat,
+            session,
             action,
             body,
         }: {
-            chat: string
+            session: string
             action: string
             body: EditActionInput
-        }) => pilotApi.editAction({ session: chat, action, body }, slow()),
+        }) => pilotApi.editAction({ session, action, body }, slow()),
     })
 
 export const repositoriesOptions = (projects: string[] | null) =>
@@ -143,14 +142,14 @@ export const peopleOptions = (workspace: string) =>
         queryFn: async ({ signal }) => (await pilotApi.people({ signal })).items,
     })
 
-export const setAIProjectOptions = (key: string) =>
+export const setProjectPilotOptions = (key: string) =>
     mutationOptions({
         mutationFn: (body: SetProjectSettingsInput) =>
             pilotApi.setProjectSettings({ key, body }, slow()),
     })
 
 // Pilot's settings: the workspace's settings, instructions, numbers, the models of its tasks and other services (the settings
-// pages). Their keys stay those that the pages invalidate: ["ai-settings", ...] and ["connections", ...].
+// pages). Their keys stay those that the pages invalidate: ["pilot-settings", ...] and ["connections", ...].
 import type {
     AllowConnectionToolInput,
     NumbersRequest,
@@ -163,7 +162,7 @@ import type {
 } from "@kam/api"
 
 export const pilotSettingsKeys = {
-    all: ["ai-settings"] as const,
+    all: ["pilot-settings"] as const,
     basics: () => [...pilotSettingsKeys.all, "basics"] as const,
     instructions: () => [...pilotSettingsKeys.all, "instructions"] as const,
     numbers: (filter: NumbersRequest) => [...pilotSettingsKeys.all, "numbers", filter] as const,
@@ -177,13 +176,13 @@ export const pilotSettingsKeys = {
     toolCalls: () => [...pilotSettingsKeys.connections, "calls"] as const,
 }
 
-export const aISettingsOptions = () =>
+export const pilotSettingsOptions = () =>
     queryOptions({
         queryKey: pilotSettingsKeys.basics(),
         queryFn: ({ signal }) => pilotApi.settings(slow(signal)),
     })
 
-export const saveAISettingsOptions = () =>
+export const savePilotSettingsOptions = () =>
     mutationOptions({
         mutationFn: (body: SaveSettingsInput) => pilotApi.saveSettings({ body }, slow()),
     })
@@ -282,7 +281,7 @@ export const startConnectionOptions = () =>
             pilotApi.startConnection({ connection, body }, slow()),
     })
 
-export const leaveConnectionOptions = () =>
+export const signOutConnectionOptions = () =>
     mutationOptions({
         mutationFn: (connection: string) => pilotApi.leaveConnection({ connection }, slow()),
     })

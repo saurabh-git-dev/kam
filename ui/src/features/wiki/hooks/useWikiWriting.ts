@@ -3,7 +3,7 @@ import { useState } from "react"
 import { authKeys } from "../../../shared/api/hooks/auth"
 import type { Spot } from "../../../shared/editor/EditorTools"
 import { needsMarkdown } from "../../../shared/editor/TextEditor"
-import { keepDraft, readDraft } from "../../../shared/lib/drafts"
+import { removeDraft, readDraft } from "../../../shared/lib/drafts"
 import { usePerPage } from "../../../shared/lib/perPage"
 import type { Draft } from "../types"
 import { base, type WikiState } from "./useWiki"
@@ -52,7 +52,7 @@ export function useWikiWriting({ id, page, index }: WikiState) {
             })
         },
         discard() {
-            keepDraft(keyFor(id))
+            removeDraft(keyFor(id))
             refresh((n) => n + 1)
         },
     }

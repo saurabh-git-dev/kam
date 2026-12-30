@@ -5,9 +5,9 @@ import { useRouter } from "@tanstack/react-router"
 import { Button, Input, SidePanel, sidePanelList } from "@kam/ui"
 import { ChevronRight, Plus, Search, X } from "@kam/ui/icons"
 import {
-    chatListLimit,
-    listChatsOptions,
-    type ChatFilter,
+    sessionListLimit,
+    listSessionsOptions,
+    type SessionFilter,
 } from "../../../../shared/api/hooks/pilot"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingChats } from "../../../../shared/components/LoadingPages"
@@ -34,15 +34,15 @@ export function ChatList({
 }) {
     const router = useRouter()
     const [words, setWords] = useState("")
-    const [filter, setFilter] = useState<ChatFilter>({})
+    const [filter, setFilter] = useState<SessionFilter>({})
     // A group a person opened or closed stays so; any other follows its sub sessions.
     const [chosen, setChosen] = useState<Record<string, boolean>>({})
-    const all = useQuery({ ...listChatsOptions(workspace, undefined, filter), refetchInterval })
+    const all = useQuery({ ...listSessionsOptions(workspace, undefined, filter), refetchInterval })
     const shown = words.trim().toLowerCase()
     // A full list may have more than was read, so its search asks kam; a shorter one is searched here.
-    const asked = useDeferredValue(all.data?.length === chatListLimit ? shown : "")
+    const asked = useDeferredValue(all.data?.length === sessionListLimit ? shown : "")
     const list = useQuery({
-        ...listChatsOptions(workspace, undefined, filter, asked),
+        ...listSessionsOptions(workspace, undefined, filter, asked),
         refetchInterval,
     })
     const groups = grouped(
@@ -156,7 +156,7 @@ function grouped(rows: Row[]) {
     return top.map((chat) => ({ chat, subs: rows.filter((sub) => sub.parentId === chat.id) }))
 }
 
-function emptyText(shown: string, filter: ChatFilter) {
+function emptyText(shown: string, filter: SessionFilter) {
     if (shown) return "No chats with that name."
     if (filter.attention) return "Nothing here needs attention."
     if (filter.sessions)

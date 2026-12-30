@@ -1,16 +1,19 @@
 // Text that has not reached kam yet, kept in this browser so a closed tab or lost connection does not lose it.
 const start = "kam.draft:"
 /**
- * Leave `value` out to forget the draft. A full or blocked store only means there is no copy.
+ * A full or blocked store only means there is no copy. Without `value` the draft goes, as with removeDraft.
  * With `minutes`, the copy is gone after that time, also when nobody asks for it again.
  */
-export function keepDraft(key: string, value?: object, minutes?: number) {
+export function saveDraft(key: string, value?: object, minutes?: number) {
     try {
         const until = minutes && Date.now() + minutes * 60_000
         if (value)
             localStorage.setItem(start + key, JSON.stringify({ ...value, at: Date.now(), until }))
         else localStorage.removeItem(start + key)
     } catch {}
+}
+export function removeDraft(key: string) {
+    saveDraft(key)
 }
 export function readDraft<T extends object>(key: string): (T & { at: number }) | null {
     try {
@@ -28,7 +31,7 @@ export function draftsOf(prefix: string) {
 }
 /** Removes the copies whose time is over. Such text can be private, so it does not wait for the next visit to its page. */
 export function dropOldDrafts() {
-    for (const key of allKeys()) if (readDraft(key) === null) keepDraft(key)
+    for (const key of allKeys()) if (readDraft(key) === null) removeDraft(key)
 }
 function allKeys() {
     try {
@@ -39,7 +42,7 @@ function allKeys() {
         return []
     }
 }
-export function forgetDrafts() {
+export function removeDrafts() {
     for (const key of Object.keys(localStorage))
         if (key.startsWith(start)) localStorage.removeItem(key)
 }

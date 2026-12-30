@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "react"
-import { maxChatFiles } from "../../../shared/api/hooks/pilotFiles"
+import { maxSessionFiles } from "../../../shared/api/hooks/pilotFiles"
 import { usePointing } from "../usePointing"
 
 // What was typed and not sent, per chat, so it is still there after opening another chat and coming back.
@@ -25,7 +25,7 @@ export function usePilotComposer(opened: string) {
         type,
         pointing,
         files,
-        add: (picked: File[]) => setFiles((now) => [...now, ...picked].slice(0, maxChatFiles)),
+        add: (picked: File[]) => setFiles((now) => [...now, ...picked].slice(0, maxSessionFiles)),
         drop: (file: File) => setFiles((now) => now.filter((one) => one !== file)),
         clear: () => {
             unsent.delete(opened)

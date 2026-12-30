@@ -2,10 +2,10 @@ import { createPortal } from "react-dom"
 import type { Editor } from "@tiptap/core"
 import { currentWorkspace } from "../../shared/lib/batch"
 import { Writer } from "./components/Writer"
-import { useAI } from "./useAI"
+import { usePilotStatus } from "./usePilotStatus"
 
 export function usePilotWriter(title: string, page?: string) {
-    const ai = useAI(currentWorkspace())
+    const ai = usePilotStatus(currentWorkspace())
     if (!ai.data?.enabled) return undefined
     // Outside the form of the page: browsers don't report that a form inside another one is sent, and load the page
     // again instead. React still passes events on to that form, which publishes, so they stop here.

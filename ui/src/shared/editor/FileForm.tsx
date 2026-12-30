@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation } from "@tanstack/react-query"
 import { Paperclip, X } from "@kam/ui/icons"
 import type { Attachment } from "../files/Attachments"
-import { keepDraft, readDraft } from "../lib/drafts"
+import { saveDraft, readDraft } from "../lib/drafts"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./TextEditor"
 import { PickedFile } from "./PickedFile"
@@ -70,12 +70,12 @@ export function FileForm({
     const unsent = useRef(back)
     const keep = (written?: string) => {
         unsent.current = written
-        if (draft) keepDraft(draft, written ? { text: written } : undefined, draftMinutes)
+        if (draft) saveDraft(draft, written ? { text: written } : undefined, draftMinutes)
     }
     useEffect(() => {
         if (!draft) return
         const leave = () =>
-            unsent.current && keepDraft(draft, { text: unsent.current }, draftMinutes)
+            unsent.current && saveDraft(draft, { text: unsent.current }, draftMinutes)
         window.addEventListener("pagehide", leave)
         return () => {
             window.removeEventListener("pagehide", leave)

@@ -210,7 +210,7 @@ describe("the list of chats", () => {
         )
         expect(await dot("a")).toBeNull()
         await waitFor(() =>
-            expect(client.getQueryData<SessionRow[]>(pilotKeys.chatList("w", {}))?.[0].unread).toBe(
+            expect(client.getQueryData<SessionRow[]>(pilotKeys.sessionList("w", {}))?.[0].unread).toBe(
                 false,
             ),
         )
@@ -220,7 +220,7 @@ describe("the list of chats", () => {
 
     it("does not load, and so mark as seen, a chat that is no longer on screen", async () => {
         const show = vi.spyOn(pilotApi, "showSession")
-        const key = pilotKeys.chat("w", "a")
+        const key = pilotKeys.session("w", "a")
         client.setQueryData(key, { messages: [] })
         await reloadChat(client, key, false)
         expect(show).not.toHaveBeenCalled()

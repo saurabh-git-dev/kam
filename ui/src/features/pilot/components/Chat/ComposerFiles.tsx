@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Paperclip, X } from "@kam/ui/icons"
-import { maxChatFiles } from "../../../../shared/api/hooks/pilotFiles"
+import { maxSessionFiles } from "../../../../shared/api/hooks/pilotFiles"
 import type { PilotComposer } from "../../hooks/usePilotComposer"
 import { PilotFile } from "../../PilotFile"
 import { TipButton } from "../../TipButton"
@@ -19,7 +19,7 @@ export function AttachButton({
             <TipButton
                 label="Add files"
                 tip="Add images, PDFs or text files"
-                disabled={disabled || composer.files.length >= maxChatFiles}
+                disabled={disabled || composer.files.length >= maxSessionFiles}
                 onClick={() => input.current?.click()}
             >
                 <Paperclip />

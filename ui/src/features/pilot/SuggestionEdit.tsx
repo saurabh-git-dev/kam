@@ -38,7 +38,7 @@ export function SuggestionEdit({
         mutationFn: ({ description = "", comment = "" }: Texts) =>
             saveWithFiles(description + "\n\n" + comment, {}),
         onSuccess: (goOn, body) => {
-            if (goOn) edit.mutate({ chat, action: suggestion.id, body })
+            if (goOn) edit.mutate({ session: chat, action: suggestion.id, body })
         },
     })
     const saving = check.isPending || edit.isPending
