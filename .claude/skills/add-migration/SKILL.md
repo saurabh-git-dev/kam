@@ -11,16 +11,14 @@ here with the person's yes.
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
-  (accounts, apps, projects, items, externalconversations, wiki, notifications, ai, pilot, codehosts, webhooks, imports,
-  backups, health), so `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
+  (accounts, apps, projects, items, externalconversations, wiki, notifications, ai, pilot, reminders, codehosts,
+  webhooks, imports, backups, health), so `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.
   Every name it makes (table, index, view, function, trigger, constraint, type) starts with `<kind>_`, such as
-  `slack_`, and it writes only its own tables and, in a plain statement, those in `rules.Shared` (the channel rows,
-  places and rules of a notification channel it brings, and rows a migration moves into core's external
-  conversations). Its queries in `queries/` use only its tables.
+  `slack_`, and it writes only its own tables. Its queries in `queries/` use only its tables.
   Each of its migrations says, before `-- migrate: up`, which migration of core it runs after, by its full name:
-  `-- needs: core/0021_webhooks_functions`. Write the newest of core's when you write it.
+  `-- needs: core/0024_webhooks_functions`. Write the newest of core's when you write it.
 
 `go generate ./internal/database/migrations` checks them and copies them into the gitignored
 `internal/database/migrations` folder with a manifest. They run in one order: each of core's, then the integrations'
@@ -55,9 +53,9 @@ the order the migrations ran on that database, newest first.
    migration of core's.
 6. **What integrations may do to core:** only foreign keys from their own tables into core's, each named with their
    prefix. They make no trigger on a table that is not their own (`TestProviderTriggersOnlyOwnTables`): what must
-   follow a change of core's rows, core does and asks the provider for. They never change a table of core's, and write
-   core's rows in a migration only in `rules.Shared` (a migration may move an integration's own rows there, as Slack's
-   linked threads moved to `item_external_conversation_links`). No function of theirs that stays in place writes a
+   follow a change of core's rows, core does and asks the provider for. They never change a table of core's, nor write
+   its rows in a migration: a notification channel's row, its settings for everyone and its default rules come from
+   what it declares in `notification.Channel`, which core writes at start-up (`SyncChannels`). No function of theirs that stays in place writes a
    table of core's (`rules.CheckFunctions`, run by `go generate`): when a write of their own rows must change core's,
    the Go code that writes them calls core's contract in the same transaction, as Slack does with
    `notification.Core.SetAccount` and GitHub with `codehost.Core.SetPersonLogin` and `SetSite`.
@@ -80,8 +78,10 @@ the order the migrations ran on that database, newest first.
       `KAM_UPDATE_SCHEMA_DOCS=1 bash scripts/test-db.sh -run TestMigrations ./test/database`.
     - `TestOrder`, `TestOrderOfToday` and `TestNeeds` (`internal/database/migration`): each integration's chain runs right after the
       migration of core it needs, and a wrong `-- needs` fails.
-    - `TestRebase`: a database made by earlier migrations and one made fresh must be the same; `kam migration rebase`
-      refuses to move one that is not.
+    - `TestFold`: a database made by the migrations before the last fold (`test/database/testdata/before-fold.sql`),
+      after `scripts/fold-prepare.sql` and `kam migration rebase`, has the same `pg_dump` schema, first rows and
+      history as a fresh install, and every row it held. The rebase refuses a database that differs. Folding, the
+      script and the test go at the v1 release.
 11. Before a real database: make a backup, try the migration on a restored copy, compare its
     `pg_dump --schema-only` with a fresh install's, and compare the rows.
 

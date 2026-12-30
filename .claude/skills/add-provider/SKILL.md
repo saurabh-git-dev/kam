@@ -138,9 +138,9 @@ inbox, email and web push are channels of core in `internal/core/notifications/c
   `Digests` it offers; `Expire`), its `Defaults` (the rules everyone starts with) and `Ready` (whether it is set up, such
   as Slack connected). Core copies the timing into the channel's row of `notification_channels` at start-up; nothing
   else of the channel is in core's code.
-- **Its rows:** a channel of an integration makes its row, default place and default rules in its own migration, with
-  `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification
-  tables are in `rules.Shared`. Whom the channel can reach it tells core with `notification.Core.SetAccount` and
+- **Its rows:** core makes them. At start-up `SyncChannels` writes the channel's row and, for a channel it has not
+  seen, the settings for everyone (with `DefaultReminders`) and the `Defaults` rules. An integration's migrations never
+  write core's tables. Whom the channel can reach it tells core with `notification.Core.SetAccount` and
   `RemoveAllAccounts`, in the transaction that changes its own accounts. A channel whose provider is no longer registered is hidden at start-up; registered
   again, it is shown again with the rules people had set. Core never deletes them.
 - **Sending:** `Send` gets a `notification.Batch` (the person, the notices they may still read, the attempts so far, and

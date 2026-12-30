@@ -75,12 +75,14 @@ Only the helpers in `internal/core/base` read or write the request's context:
 
 Every change to the database is a migration with an owner: core's are in `internal/core/migrations`
 (`NNNN_<area>_<what>.sql`, tables, functions and triggers), each integration's in its own `migrations` folder, every name
-in them starting with its prefix such as `slack_`. `go generate ./internal/database/migrations` checks them and combines
+in them starting with its prefix such as `slack_`; an integration's migrations write only its own tables. `go generate ./internal/database/migrations` checks them and combines
 them, core first, into the folder that `internal/database/migration` runs and records in `schema_history` with
 their ways down. An integration taken out of the build keeps its tables, with its triggers on core's tables off and its
 foreign keys into them kept aside in `schema_detached` until it comes back or `kam migration drop` removes it.
 `TestMigrations` runs them up, down and up again, and checks that `docs/schema` describes the tables
-([add-migration](../.claude/skills/add-migration/SKILL.md)).
+([add-migration](../.claude/skills/add-migration/SKILL.md)). The migrations were started again (folded) at core 0024,
+slack 0001 and github 0001: `kam migration rebase` moves a database the earlier migrations made onto them, after
+`scripts/fold-prepare.sql`. Folding goes at the v1 release.
 
 ## Providers
 
@@ -171,8 +173,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **Notification channels** (`notification.Channels`, `internal/contracts/points/notification`): the inbox, email and web push are
   channels of core, each in `internal/core/notifications/channels/<name>`, and Slack registers one from its integration.
   A channel declares its name, its timing (the least minutes of a bundle, how long it gathers, whether it bundles per
-  item or all together, the digests it offers), its default rules, `Ready` and how it sends. At start-up core copies the
-  timing into the channel's row of `notification_channels`, which the database functions read, hides the row of a
+  item or all together, the digests it offers), its default rules, whether everyone's reminders go through it by
+  default, `Ready` and how it sends. No migration makes a channel's rows: at start-up core copies the timing into the
+  channel's row of `notification_channels`, which the database functions read, gives a new channel its settings for
+  everyone and its default rules, hides the row of a
   channel no longer registered and drops what waited in it, and shows one that comes back again with what people had set. Core hands a channel only the
   notices the person may still read, as `notification.Notice`; the channel words them itself and answers sent, later or
   failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
