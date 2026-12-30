@@ -13,12 +13,11 @@ import (
 
 // Services are the host services, handed to every provider in provider.Plug.Host.
 type Services struct {
-	People    People
-	Items     Items
-	Edits     Edits
-	Files     Files
-	Reminders Reminders
-	Brand     Brand
+	People People
+	Items  Items
+	Edits  Edits
+	Files  Files
+	Brand  Brand
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ExternalConversations
 	// Bind gives the services bound to a person, as As does. Core sets it.
@@ -37,8 +36,9 @@ func (s Services) As(person uuid.UUID) Acting {
 
 // Acting are the host services bound to one person, whose rights apply to each call.
 type Acting struct {
-	Items ActingItems
-	Edits ActingEdits
+	Items     ActingItems
+	Edits     ActingEdits
+	Reminders ActingReminders
 }
 
 // ErrNoActor is any call of services bound to no person.

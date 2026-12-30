@@ -9,23 +9,23 @@ import (
 	"github.com/google/uuid"
 )
 
-// Reminders is what a provider does with a person's own reminders, such as from the buttons under a reminder or under
-// Pilot's answer. Each acts as the person who pressed the button, only on a reminder of theirs: anyone else's is
-// ErrNoReminder, as one that does not exist.
-type Reminders interface {
+// ActingReminders is what a provider does with the acting person's own reminders, such as from the buttons under a
+// reminder or under Pilot's answer. Each acts only on a reminder of theirs: anyone else's is ErrNoReminder, as one that
+// does not exist.
+type ActingReminders interface {
 	// Reminder is one of the person's reminders as it is now, such as to draw an answer that made it again.
-	Reminder(ctx context.Context, person, reminder uuid.UUID) (Reminder, error)
+	Reminder(ctx context.Context, reminder uuid.UUID) (Reminder, error)
 	// SnoozeRun puts a run of a reminder away until later, by one of Snoozes, and says until when.
-	SnoozeRun(ctx context.Context, person uuid.UUID, run int64, choice string) (time.Time, error)
+	SnoozeRun(ctx context.Context, run int64, choice string) (time.Time, error)
 	// MoveReminder moves a one-time reminder to later from now, by one of Snoozes.
-	MoveReminder(ctx context.Context, person, reminder uuid.UUID, choice string) (Reminder, error)
+	MoveReminder(ctx context.Context, reminder uuid.UUID, choice string) (Reminder, error)
 	// CancelReminder removes a reminder. It can be restored in kam for a while.
-	CancelReminder(ctx context.Context, person, reminder uuid.UUID) (Reminder, error)
+	CancelReminder(ctx context.Context, reminder uuid.UUID) (Reminder, error)
 	// SetReminderItem ties a reminder to another work item that the person may read, by its key.
-	SetReminderItem(ctx context.Context, person, reminder uuid.UUID, key string) (Reminder, error)
+	SetReminderItem(ctx context.Context, reminder uuid.UUID, key string) (Reminder, error)
 	// SetReminderPlace posts a reminder in a place of the provider's own, for everyone there or with onlyMe for the
 	// person alone, or with nil sends it to the person directly.
-	SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (Reminder, error)
+	SetReminderPlace(ctx context.Context, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (Reminder, error)
 }
 
 // Snoozes are the choices a reminder can be put off by: 10 minutes, an hour, 3 hours, or tomorrow morning.

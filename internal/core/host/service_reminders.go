@@ -16,29 +16,53 @@ import (
 // A person's own reminders, from the buttons of a provider. The reminders service takes the person on every call
 // and finds only their own, so a button pressed by anyone else finds nothing.
 
-func (c hostCore) SnoozeRun(ctx context.Context, person uuid.UUID, run int64, choice string) (time.Time, error) {
+func (c actingCore) SnoozeRun(ctx context.Context, run int64, choice string) (time.Time, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return time.Time{}, nobody
+	}
 	until, err := c.s.Reminders.SnoozeRun(ctx, person, run, choice)
 	return until, reminderError(err)
 }
 
-func (c hostCore) Reminder(ctx context.Context, person, reminder uuid.UUID) (host.Reminder, error) {
+func (c actingCore) Reminder(ctx context.Context, reminder uuid.UUID) (host.Reminder, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Reminder{}, nobody
+	}
 	return c.reminder(c.s.Reminders.Get(ctx, person, reminder))
 }
 
-func (c hostCore) MoveReminder(ctx context.Context, person, reminder uuid.UUID, choice string) (host.Reminder, error) {
+func (c actingCore) MoveReminder(ctx context.Context, reminder uuid.UUID, choice string) (host.Reminder, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Reminder{}, nobody
+	}
 	return c.reminder(c.s.Reminders.Move(ctx, person, reminder, choice))
 }
 
-func (c hostCore) CancelReminder(ctx context.Context, person, reminder uuid.UUID) (host.Reminder, error) {
+func (c actingCore) CancelReminder(ctx context.Context, reminder uuid.UUID) (host.Reminder, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Reminder{}, nobody
+	}
 	return c.reminder(c.s.Reminders.Remove(ctx, person, reminder))
 }
 
-func (c hostCore) SetReminderItem(ctx context.Context, person, reminder uuid.UUID, key string) (host.Reminder, error) {
+func (c actingCore) SetReminderItem(ctx context.Context, reminder uuid.UUID, key string) (host.Reminder, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Reminder{}, nobody
+	}
 	return c.reminder(c.s.Reminders.Edit(ctx, person, reminder, reminders.Change{Item: &key}))
 }
 
 // SetReminderPlace sets the place of this provider's channel only; another channel's stays as it is.
-func (c hostCore) SetReminderPlace(ctx context.Context, person, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (host.Reminder, error) {
+func (c actingCore) SetReminderPlace(ctx context.Context, reminder uuid.UUID, place json.RawMessage, onlyMe bool) (host.Reminder, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Reminder{}, nobody
+	}
 	places, err := c.s.Reminders.Places(ctx, person, reminder)
 	if err != nil {
 		return host.Reminder{}, reminderError(err)

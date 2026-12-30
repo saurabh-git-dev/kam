@@ -35,7 +35,7 @@ func NewService(a *app.App) Service {
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
+	return host.Services{People: c, Items: c, Edits: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
 		Bind: c.bind}
 }
 
@@ -48,7 +48,7 @@ type hostCore struct {
 // bind gives the host services bound to person.
 func (c hostCore) bind(person uuid.UUID) host.Acting {
 	a := actingCore{c, person}
-	return host.Acting{Items: a, Edits: a}
+	return host.Acting{Items: a, Edits: a, Reminders: a}
 }
 
 // actingCore answers the host services bound to one person for the provider of kind.

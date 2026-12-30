@@ -210,7 +210,7 @@ func (h Hub) sendAnswer(ctx context.Context, person uuid.UUID, from askOrigin, h
 func (h Hub) reminders(ctx context.Context, person uuid.UUID, kept answerKept) map[uuid.UUID]host.Reminder {
 	shown := map[uuid.UUID]host.Reminder{}
 	for _, one := range kept.Reminders {
-		r, err := h.remind.Reminder(ctx, person, one.ID)
+		r, err := h.as(person).Reminders.Reminder(ctx, one.ID)
 		if err != nil {
 			log.Printf("A reminder of Pilot's answer could not be read for Slack: %v", err)
 			continue
