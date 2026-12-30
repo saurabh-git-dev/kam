@@ -31,7 +31,7 @@ func (h handlers) suggestSlackCardStatuses(c *gin.Context, ctx context.Context, 
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	item, err := h.items.Item(ctx, nil, actor, key, number)
+	item, err := h.as(actor).Items.Item(ctx, nil, key, number)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && !item.CanEdit {
 		c.JSON(http.StatusOK, support.H{"options": options})
 		return
@@ -40,7 +40,7 @@ func (h handlers) suggestSlackCardStatuses(c *gin.Context, ctx context.Context, 
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	choices, err := h.items.Choices(ctx, nil, actor, key, "status", support.Cut(strings.TrimSpace(payload.Value), 250), 30)
+	choices, err := h.as(actor).Items.Choices(ctx, nil, key, "status", support.Cut(strings.TrimSpace(payload.Value), 250), 30)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return

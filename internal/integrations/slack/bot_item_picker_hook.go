@@ -32,7 +32,7 @@ func (h handlers) suggestSlackItems(c *gin.Context, ctx context.Context, account
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	items, err := h.items.WritableItems(ctx, actor, search, true, 30)
+	items, err := h.as(actor).Items.WritableItems(ctx, search, true, 30)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return

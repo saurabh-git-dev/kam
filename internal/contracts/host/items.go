@@ -9,44 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// What a provider reads and chooses of work items. Every call names the person whose rights apply, and core checks
-// them in SQL as it does for the web app. A tx is the provider's transaction, or nil for none.
+// Items is what a provider reads of work items with no person's rights.
 type Items interface {
-	Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (Item, error)
 	ItemKey(ctx context.Context, item uuid.UUID) (string, int64, error)
-	ItemNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID) (int64, error)
-	ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, items []uuid.UUID) ([]Found, error)
-	// ItemsByNumber are the items, not archived, with this number in the projects the person may read, the most
-	// recently changed first.
-	ItemsByNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, number int64) ([]Found, error)
-	// SimilarItems are the items, not archived, that the person may read and whose words are like the search, the best
-	// match first. With recent, the most recently changed comes first among those that match the title as well.
-	SimilarItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, search string, limit int32, recent bool) ([]Found, error)
-	// SearchItems are the cards of up to five items that the person, while active, finds by key or title.
-	SearchItems(ctx context.Context, person uuid.UUID, search string) ([]Card, error)
-	Details(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (Details, error)
-	// ItemActivities are the IDs of the activity of an item of a project, its comments among it, while the person may
-	// read the item.
-	ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error)
-	// ListItems is a page of the work the person can read, up to one more item than a page shows.
-	ListItems(ctx context.Context, person uuid.UUID, query ListQuery) ([]ListItem, error)
-	ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]Name, error)
-	// Refer makes a link of each #KEY-1 in a text to an item that the person may open.
-	Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error)
-
-	// WritableProjects are the projects where the person may create work, or the one of key when it is set.
-	WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]Project, error)
-	// WritableItem is the ID of an item that the person may edit, locked until tx ends.
-	WritableItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (uuid.UUID, error)
-	// WritableItems are the items, not archived, that the person may edit, best match first. With filter false
-	// the search only orders them.
-	WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]ItemChoice, error)
-	CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID) (bool, error)
-	BoardStates(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]State, error)
-	Labels(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]Label, error)
-	// Choices are the values of the fields of a project where the person may create work: of one field, or of all
-	// when field is "", whose names have search in them, up to limit of each.
-	Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key, field, search string, limit int32) ([]Choice, error)
 
 	ValidProjectKey(key string) bool
 	// ValidDay says whether a day such as 2026-12-31 is one; nil and "" are.
@@ -54,6 +19,45 @@ type Items interface {
 	ValidPriority(priority string) bool
 	// WrongDates says whether a change failed because the due date was before the start date.
 	WrongDates(err error) bool
+}
+
+// ActingItems is what a provider reads and chooses of work items as the acting person may: core checks their rights in
+// SQL as it does for the web app. A tx is the provider's transaction, or nil for none.
+type ActingItems interface {
+	Item(ctx context.Context, tx pgx.Tx, key string, number int64) (Item, error)
+	ItemNumber(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID) (int64, error)
+	ReadableItems(ctx context.Context, tx pgx.Tx, items []uuid.UUID) ([]Found, error)
+	// ItemsByNumber are the items, not archived, with this number in the projects the person may read, the most
+	// recently changed first.
+	ItemsByNumber(ctx context.Context, tx pgx.Tx, number int64) ([]Found, error)
+	// SimilarItems are the items, not archived, that the person may read and whose words are like the search, the best
+	// match first. With recent, the most recently changed comes first among those that match the title as well.
+	SimilarItems(ctx context.Context, tx pgx.Tx, search string, limit int32, recent bool) ([]Found, error)
+	// SearchItems are the cards of up to five items that the person, while active, finds by key or title.
+	SearchItems(ctx context.Context, search string) ([]Card, error)
+	Details(ctx context.Context, key string, item uuid.UUID) (Details, error)
+	// ItemActivities are the IDs of the activity of an item of a project, its comments among it, while the person may
+	// read the item.
+	ItemActivities(ctx context.Context, key string, item uuid.UUID) ([]int64, error)
+	// ListItems is a page of the work the person can read, up to one more item than a page shows.
+	ListItems(ctx context.Context, query ListQuery) ([]ListItem, error)
+	ListNames(ctx context.Context, candidates []string) ([]Name, error)
+	// Refer makes a link of each #KEY-1 in a text to an item that the person may open.
+	Refer(ctx context.Context, tx pgx.Tx, text string) (string, error)
+
+	// WritableProjects are the projects where the person may create work, or the one of key when it is set.
+	WritableProjects(ctx context.Context, tx pgx.Tx, key string) ([]Project, error)
+	// WritableItem is the ID of an item that the person may edit, locked until tx ends.
+	WritableItem(ctx context.Context, tx pgx.Tx, key string, number int64) (uuid.UUID, error)
+	// WritableItems are the items, not archived, that the person may edit, best match first. With filter false
+	// the search only orders them.
+	WritableItems(ctx context.Context, search string, filter bool, limit int32) ([]ItemChoice, error)
+	CanEdit(ctx context.Context, tx pgx.Tx, item uuid.UUID) (bool, error)
+	BoardStates(ctx context.Context, tx pgx.Tx, key string) ([]State, error)
+	Labels(ctx context.Context, tx pgx.Tx, key string) ([]Label, error)
+	// Choices are the values of the fields of a project where the person may create work: of one field, or of all
+	// when field is "", whose names have search in them, up to limit of each.
+	Choices(ctx context.Context, tx pgx.Tx, key, field, search string, limit int32) ([]Choice, error)
 }
 
 // TextLimit is the most characters core keeps of one text, such as a description or a question to Pilot.

@@ -29,7 +29,7 @@ func (h Hub) ListPage(ctx context.Context, actor uuid.UUID, page ListPage) (stri
 			hints = append(hints, name)
 		}
 	}
-	items, err := h.items.ListItems(ctx, actor, host.ListQuery{
+	items, err := h.as(actor).Items.ListItems(ctx, host.ListQuery{
 		Status: strings.ToLower(filters.Status),
 		Module: strings.ToLower(filters.Module), Cycle: strings.ToLower(filters.Cycle), Hints: hints, Offset: page.Offset,
 	})

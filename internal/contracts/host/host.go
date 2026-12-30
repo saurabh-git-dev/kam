@@ -37,6 +37,7 @@ func (s Services) As(person uuid.UUID) Acting {
 
 // Acting are the host services bound to one person, whose rights apply to each call.
 type Acting struct {
+	Items ActingItems
 	Edits ActingEdits
 }
 

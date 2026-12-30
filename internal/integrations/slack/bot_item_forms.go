@@ -244,7 +244,7 @@ func (h Hub) OpenItemModalWith(ctx context.Context, settings queries.GetSlackCom
 	case "comment":
 		title, submit = "Comment on work item", "Comment"
 		key, number := h.ParseWorkKey(initial)
-		item, err := h.items.Item(ctx, nil, actor, key, number)
+		item, err := h.as(actor).Items.Item(ctx, nil, key, number)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
@@ -311,7 +311,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 		id, number = created, createdNumber
 	} else {
 		var err error
-		id, err = h.items.WritableItem(ctx, tx, actor, key, number)
+		id, err = h.as(actor).Items.WritableItem(ctx, tx, key, number)
 		if err != nil {
 			return id, 0, err
 		}

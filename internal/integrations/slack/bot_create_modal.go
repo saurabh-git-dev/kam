@@ -86,7 +86,7 @@ func fillSlackForm(blocks []support.H, values map[string]string) {
 }
 
 func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMetadata, initialTitle string) (support.H, error) {
-	projects, err := h.items.WritableProjects(ctx, nil, actor, "")
+	projects, err := h.as(actor).Items.WritableProjects(ctx, nil, "")
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func (h Hub) CreateView(ctx context.Context, actor uuid.UUID, metadata CreateMet
 	priority["element"].(support.H)["initial_option"] = priorities[0]
 	blocks := []support.H{projectInput, slackTextInput("title", "Title", support.Cut(initialTitle, 250), 250, false), description, priority, slackDateInput("Choose a day")}
 	if selected.Key != "" {
-		choices, err := h.items.Choices(ctx, nil, actor, selected.Key, "", "", slackStaticOptionLimit+1)
+		choices, err := h.as(actor).Items.Choices(ctx, nil, selected.Key, "", "", slackStaticOptionLimit+1)
 		if err != nil {
 			return nil, err
 		}

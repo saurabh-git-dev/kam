@@ -104,7 +104,7 @@ func (h handlers) moveToTodo(c *gin.Context, ctx context.Context, actor slackAcc
 
 // toTodo moves a work item to its project's first to-do status, and names it.
 func (h handlers) toTodo(ctx context.Context, actor slackAccount, person uuid.UUID, key string, number int64, at string) (string, error) {
-	states, err := h.items.BoardStates(ctx, nil, person, key)
+	states, err := h.as(person).Items.BoardStates(ctx, nil, key)
 	if err != nil {
 		return "", err
 	}

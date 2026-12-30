@@ -86,7 +86,7 @@ func (chat Bot) kamText(ctx context.Context, key, text string) (string, error) {
 }
 
 func (chat Bot) linkItems(ctx context.Context, text string) (string, error) {
-	return chat.items.Refer(ctx, chat.tx, chat.actor.ID, text)
+	return chat.as(chat.actor.ID).Items.Refer(ctx, chat.tx, text)
 }
 
 func slackRichInput(id, label, prompt, project string) support.H {

@@ -34,7 +34,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 	if err := json.Unmarshal([]byte(payload.View.Metadata), &metadata); err != nil || (metadata.Project != "" && metadata.Project != key) {
 		return item, number, ItemFieldError{"project", "Wait for the project fields to load, then try again."}
 	}
-	projects, err := h.items.WritableProjects(ctx, tx, actor, key)
+	projects, err := h.as(actor).Items.WritableProjects(ctx, tx, key)
 	if err != nil {
 		return item, number, err
 	}

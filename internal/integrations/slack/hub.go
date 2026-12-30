@@ -87,7 +87,7 @@ func (h Hub) searchItems(ctx context.Context, team, member, search string) ([]ho
 	if err != nil {
 		return nil, err
 	}
-	return h.items.SearchItems(ctx, person, search)
+	return h.as(person).Items.SearchItems(ctx, search)
 }
 
 type handlers struct {

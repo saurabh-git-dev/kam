@@ -64,7 +64,7 @@ func (h Hub) queueSlackFiles(ctx context.Context, tx pgx.Tx, actor uuid.UUID, it
 	if len(files) == 0 {
 		return nil
 	}
-	if can, err := h.items.CanEdit(ctx, tx, actor, item); err != nil || !can {
+	if can, err := h.as(actor).Items.CanEdit(ctx, tx, item); err != nil || !can {
 		return err
 	}
 	var linked *int64

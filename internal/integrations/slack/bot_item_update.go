@@ -35,7 +35,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 	if priority != "" && !h.items.ValidPriority(priority) {
 		return ItemFieldError{"priority", "Choose a priority from the list."}
 	}
-	id, err := h.items.WritableItem(ctx, tx, actor, key, metadata.Number)
+	id, err := h.as(actor).Items.WritableItem(ctx, tx, key, metadata.Number)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		}
 	}
 	if description != nil {
-		current, err := h.items.Item(ctx, tx, actor, key, metadata.Number)
+		current, err := h.as(actor).Items.Item(ctx, tx, key, metadata.Number)
 		if err != nil {
 			return err
 		}
@@ -86,7 +86,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		}
 	}
 	if setModule || setCycle {
-		current, err := h.items.Item(ctx, tx, actor, key, metadata.Number)
+		current, err := h.as(actor).Items.Item(ctx, tx, key, metadata.Number)
 		if err != nil {
 			return err
 		}

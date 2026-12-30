@@ -40,7 +40,7 @@ func (h handlers) ListCommentMessages(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
 	defer cancel()
 	links := make([]CommentMessage, 0)
-	activities, err := h.items.ItemActivities(ctx, scope.Actor, scope.Key, scope.Item)
+	activities, err := h.as(scope.Actor).Items.ItemActivities(ctx, scope.Key, scope.Item)
 	if err != nil {
 		h.itemError(c, err)
 		return

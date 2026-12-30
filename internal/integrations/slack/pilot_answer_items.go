@@ -21,7 +21,7 @@ import (
 func (h Hub) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]host.Card, []host.State) {
 	var cards []host.Card
 	for _, key := range keys {
-		found, err := h.items.SearchItems(ctx, person, key)
+		found, err := h.as(person).Items.SearchItems(ctx, key)
 		if err != nil {
 			log.Printf("A work item of Pilot's answer could not be read for Slack: %v", err)
 			continue
@@ -36,7 +36,7 @@ func (h Hub) itemCards(ctx context.Context, person uuid.UUID, keys []string) ([]
 	if len(cards) != 1 || !cards[0].CanEdit {
 		return cards, nil
 	}
-	states, err := h.items.BoardStates(ctx, nil, person, cards[0].ProjectKey)
+	states, err := h.as(person).Items.BoardStates(ctx, nil, cards[0].ProjectKey)
 	if err != nil {
 		log.Printf("The statuses of a work item could not be read for Slack: %v", err)
 	}

@@ -57,7 +57,11 @@ func (c hostCore) Mentions(ctx context.Context, tx pgx.Tx, key string, people []
 	return mentions, err
 }
 
-func (c hostCore) Refer(ctx context.Context, tx pgx.Tx, person uuid.UUID, text string) (string, error) {
+func (c actingCore) Refer(ctx context.Context, tx pgx.Tx, text string) (string, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return "", nobody
+	}
 	return items.Refer(ctx, c.db(tx), person, text)
 }
 
@@ -70,19 +74,31 @@ func (c hostCore) Names(ctx context.Context, people []uuid.UUID) ([]host.PersonN
 	return names, err
 }
 
-func (c hostCore) Item(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (host.Item, error) {
+func (c actingCore) Item(ctx context.Context, tx pgx.Tx, key string, number int64) (host.Item, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Item{}, nobody
+	}
 	row, err := c.queries(tx).ItemContext(ctx, queries.ItemContextParams{ProjectKey: key, ItemNumber: number, Actor: person})
 	return host.Item{ID: row.ID, CreatedAt: row.CreatedAt.Time, Title: row.Title, Description: row.Description, Labels: row.Labels, Priority: row.Priority, StateID: row.StateID,
 		ModuleID: row.ModuleID, CycleID: row.CycleID, State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Assignee: row.Assignee, DueDate: row.DueDate,
 		Archived: row.Archived, Module: row.Module, Cycle: row.Cycle, ParentNumber: row.ParentNumber, ParentID: row.ParentID, CanEdit: row.CanEdit}, err
 }
 
-func (c hostCore) ItemNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID) (int64, error) {
+func (c actingCore) ItemNumber(ctx context.Context, tx pgx.Tx, key string, item uuid.UUID) (int64, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return 0, nobody
+	}
 	row, err := items.ItemDetails(ctx, c.db(tx), items.ItemDetailsParams{Key: key, ItemID: item, Actor: person})
 	return row.Number, err
 }
 
-func (c hostCore) ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, items []uuid.UUID) ([]host.Found, error) {
+func (c actingCore) ReadableItems(ctx context.Context, tx pgx.Tx, items []uuid.UUID) ([]host.Found, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.queries(tx).ReadableItems(ctx, queries.ReadableItemsParams{ItemIds: items, Actor: person})
 	found := make([]host.Found, len(rows))
 	for i, row := range rows {
@@ -91,7 +107,11 @@ func (c hostCore) ReadableItems(ctx context.Context, tx pgx.Tx, person uuid.UUID
 	return found, err
 }
 
-func (c hostCore) ItemsByNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID, number int64) ([]host.Found, error) {
+func (c actingCore) ItemsByNumber(ctx context.Context, tx pgx.Tx, number int64) ([]host.Found, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.queries(tx).ItemsByNumber(ctx, queries.ItemsByNumberParams{ItemNumber: number, Actor: person})
 	found := make([]host.Found, len(rows))
 	for i, row := range rows {
@@ -100,7 +120,11 @@ func (c hostCore) ItemsByNumber(ctx context.Context, tx pgx.Tx, person uuid.UUID
 	return found, err
 }
 
-func (c hostCore) SimilarItems(ctx context.Context, tx pgx.Tx, person uuid.UUID, search string, limit int32, recent bool) ([]host.Found, error) {
+func (c actingCore) SimilarItems(ctx context.Context, tx pgx.Tx, search string, limit int32, recent bool) ([]host.Found, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.queries(tx).SimilarWorkItems(ctx, queries.SimilarWorkItemsParams{Actor: person, Search: search, MaxItems: limit, Recent: recent})
 	found := make([]host.Found, len(rows))
 	for i, row := range rows {
@@ -109,11 +133,19 @@ func (c hostCore) SimilarItems(ctx context.Context, tx pgx.Tx, person uuid.UUID,
 	return found, err
 }
 
-func (c hostCore) WritableItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (uuid.UUID, error) {
+func (c actingCore) WritableItem(ctx context.Context, tx pgx.Tx, key string, number int64) (uuid.UUID, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return uuid.Nil, nobody
+	}
 	return c.queries(tx).WritableItem(ctx, queries.WritableItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
 }
 
-func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID) (bool, error) {
+func (c actingCore) CanEdit(ctx context.Context, tx pgx.Tx, item uuid.UUID) (bool, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return false, nobody
+	}
 	can, err := c.queries(tx).ItemWritable(ctx, queries.ItemWritableParams{ItemID: item, Actor: person})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -121,11 +153,19 @@ func (c hostCore) CanEdit(ctx context.Context, tx pgx.Tx, person, item uuid.UUID
 	return can, err
 }
 
-func (c hostCore) ItemActivities(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) ([]int64, error) {
+func (c actingCore) ItemActivities(ctx context.Context, key string, item uuid.UUID) ([]int64, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	return c.s.Queries.ItemActivities(ctx, queries.ItemActivitiesParams{Actor: person, ProjectKey: key, ItemID: item})
 }
 
-func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search string, filter bool, limit int32) ([]host.ItemChoice, error) {
+func (c actingCore) WritableItems(ctx context.Context, search string, filter bool, limit int32) ([]host.ItemChoice, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.s.Queries.SearchWritableItems(ctx, queries.SearchWritableItemsParams{Actor: person, Search: search, Filter: filter, MaxItems: limit})
 	found := make([]host.ItemChoice, len(rows))
 	for i, row := range rows {
@@ -134,7 +174,11 @@ func (c hostCore) WritableItems(ctx context.Context, person uuid.UUID, search st
 	return found, err
 }
 
-func (c hostCore) SearchItems(ctx context.Context, person uuid.UUID, search string) ([]host.Card, error) {
+func (c actingCore) SearchItems(ctx context.Context, search string) ([]host.Card, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.s.Queries.SearchItems(ctx, queries.SearchItemsParams{Actor: person, Search: search})
 	found := make([]host.Card, len(rows))
 	for i, row := range rows {
@@ -146,7 +190,11 @@ func (c hostCore) SearchItems(ctx context.Context, person uuid.UUID, search stri
 	return found, err
 }
 
-func (c hostCore) Details(ctx context.Context, person uuid.UUID, key string, item uuid.UUID) (host.Details, error) {
+func (c actingCore) Details(ctx context.Context, key string, item uuid.UUID) (host.Details, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return host.Details{}, nobody
+	}
 	var details host.Details
 	scope := items.ListItemLinksParams{Key: key, ItemID: item, Actor: person}
 	links, err := items.ListItemLinks(ctx, c.s.DB, items.ListItemLinksParams(scope))
@@ -194,7 +242,11 @@ func (c hostCore) Details(ctx context.Context, person uuid.UUID, key string, ite
 	return details, nil
 }
 
-func (c hostCore) BoardStates(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.State, error) {
+func (c actingCore) BoardStates(ctx context.Context, tx pgx.Tx, key string) ([]host.State, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := board.BoardStates(ctx, c.db(tx), board.BoardStatesParams{Key: key, Actor: person})
 	states := make([]host.State, len(rows))
 	for i, row := range rows {
@@ -203,7 +255,11 @@ func (c hostCore) BoardStates(ctx context.Context, tx pgx.Tx, person uuid.UUID, 
 	return states, err
 }
 
-func (c hostCore) Labels(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.Label, error) {
+func (c actingCore) Labels(ctx context.Context, tx pgx.Tx, key string) ([]host.Label, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := board.ProjectLabels(ctx, c.db(tx), board.ProjectLabelsParams{Key: key, Actor: person})
 	labels := make([]host.Label, len(rows))
 	for i, row := range rows {
@@ -212,7 +268,11 @@ func (c hostCore) Labels(ctx context.Context, tx pgx.Tx, person uuid.UUID, key s
 	return labels, err
 }
 
-func (c hostCore) WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string) ([]host.Project, error) {
+func (c actingCore) WritableProjects(ctx context.Context, tx pgx.Tx, key string) ([]host.Project, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.queries(tx).WritableProjects(ctx, queries.WritableProjectsParams{Actor: person, ProjectKey: key})
 	projects := make([]host.Project, len(rows))
 	for i, row := range rows {
@@ -221,7 +281,11 @@ func (c hostCore) WritableProjects(ctx context.Context, tx pgx.Tx, person uuid.U
 	return projects, err
 }
 
-func (c hostCore) Choices(ctx context.Context, tx pgx.Tx, person uuid.UUID, key, field, search string, limit int32) ([]host.Choice, error) {
+func (c actingCore) Choices(ctx context.Context, tx pgx.Tx, key, field, search string, limit int32) ([]host.Choice, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.queries(tx).CreateChoices(ctx, queries.CreateChoicesParams{ProjectKey: key, Actor: person, Field: field, Search: search, MaxOptions: limit})
 	choices := make([]host.Choice, len(rows))
 	for i, row := range rows {
@@ -235,7 +299,11 @@ func (c hostCore) Assignable(ctx context.Context, tx pgx.Tx, person uuid.UUID, k
 	return err
 }
 
-func (c hostCore) ListNames(ctx context.Context, person uuid.UUID, candidates []string) ([]host.Name, error) {
+func (c actingCore) ListNames(ctx context.Context, candidates []string) ([]host.Name, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.s.Queries.ListFilterNames(ctx, queries.ListFilterNamesParams{Actor: person, Candidates: candidates})
 	names := make([]host.Name, len(rows))
 	for i, row := range rows {
@@ -244,7 +312,11 @@ func (c hostCore) ListNames(ctx context.Context, person uuid.UUID, candidates []
 	return names, err
 }
 
-func (c hostCore) ListItems(ctx context.Context, person uuid.UUID, query host.ListQuery) ([]host.ListItem, error) {
+func (c actingCore) ListItems(ctx context.Context, query host.ListQuery) ([]host.ListItem, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return nil, nobody
+	}
 	rows, err := c.s.Queries.ListWorkItems(ctx, queries.ListWorkItemsParams{Actor: person, Status: query.Status,
 		Module: query.Module, Cycle: query.Cycle, Hints: query.Hints, PageOffset: query.Offset})
 	found := make([]host.ListItem, len(rows))

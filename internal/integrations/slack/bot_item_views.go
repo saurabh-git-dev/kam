@@ -40,7 +40,7 @@ func (h Hub) ExistingItemView(ctx context.Context, account slackAccount, actor u
 		return support.H{"type": "modal", "title": kit.Plain("Edit work item"), "callback_id": chooseUpdateAction,
 			"submit": kit.Plain("Continue"), "close": kit.Plain("Cancel"), "blocks": []support.H{picker}}, nil
 	}
-	item, err := h.items.Item(ctx, nil, actor, key, number)
+	item, err := h.as(actor).Items.Item(ctx, nil, key, number)
 	if err != nil {
 		return nil, errors.Join(ErrItemNotAvailable, err)
 	}
@@ -64,7 +64,7 @@ type UpdateMetadata struct {
 }
 
 func (h Hub) slackUpdateView(ctx context.Context, account slackAccount, key string, number int64, actor uuid.UUID, item host.Item, card cardPlace) (support.H, error) {
-	choices, err := h.items.Choices(ctx, nil, actor, key, "", "", slackStaticOptionLimit+1)
+	choices, err := h.as(actor).Items.Choices(ctx, nil, key, "", "", slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
 	}

@@ -20,7 +20,7 @@ func ItemOption(item host.ItemChoice) support.H {
 }
 
 func (h Hub) slackItemPicker(ctx context.Context, actor uuid.UUID, initial string) (support.H, error) {
-	items, err := h.items.WritableItems(ctx, actor, initial, false, slackStaticOptionLimit+1)
+	items, err := h.as(actor).Items.WritableItems(ctx, initial, false, slackStaticOptionLimit+1)
 	if err != nil {
 		return nil, err
 	}

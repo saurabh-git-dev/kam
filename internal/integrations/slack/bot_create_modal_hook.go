@@ -67,7 +67,7 @@ func (h handlers) suggestSlackCreateChoices(c *gin.Context, ctx context.Context,
 	}
 	search := support.Cut(strings.TrimSpace(payload.Value), 250)
 	if payload.ActionID == "project" {
-		projects, err := h.items.WritableProjects(ctx, nil, actor, "")
+		projects, err := h.as(actor).Items.WritableProjects(ctx, nil, "")
 		if err != nil {
 			h.web.Problem(c, http.StatusServiceUnavailable, "")
 			return
@@ -87,7 +87,7 @@ func (h handlers) suggestSlackCreateChoices(c *gin.Context, ctx context.Context,
 			h.web.Problem(c, http.StatusBadRequest, "")
 			return
 		}
-		choices, err := h.items.Choices(ctx, nil, actor, key, field, search, 30)
+		choices, err := h.as(actor).Items.Choices(ctx, nil, key, field, search, 30)
 		if err != nil {
 			h.web.Problem(c, http.StatusServiceUnavailable, "")
 			return
