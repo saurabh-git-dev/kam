@@ -1,11 +1,9 @@
 import { productName } from "../../../../shared/lib/product"
 
 const setupErrors: Record<string, string> = {
-    failed: "GitHub registration could not be completed. Start again from this workspace.",
-    invalid_callback:
-        "GitHub returned an incomplete registration callback. Start a fresh registration from this workspace.",
-    expired_state:
-        "This registration session expired or was already used. Start a fresh registration from this workspace.",
+    failed: `GitHub registration could not be completed. Start again from this ${productName}.`,
+    invalid_callback: `GitHub returned an incomplete registration callback. Start a fresh registration from this ${productName}.`,
+    expired_state: `This registration session expired or was already used. Start a fresh registration from this ${productName}.`,
     conversion_failed: `${productName} could not exchange the registration code with GitHub. Start a fresh registration to get a new code.`,
     owner_verification_failed: `${productName} could not verify the GitHub App owner. Make sure you approve setup as the GitHub account you entered.`,
     save_failed: `${productName} received the registration from GitHub but could not save the connection.`,

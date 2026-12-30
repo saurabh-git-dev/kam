@@ -69,7 +69,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
         "Only visible to you. Pilot read with your access here, also what not everyone on this item can open, so this part is not posted for the others."
     return (
         <li className="mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--background)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-muted-foreground">
-            <span className={faces} title="Pilot (bot)" aria-label="Pilot (bot)" role="img">
+            <span className={faces} title="Pilot" aria-label="Pilot" role="img">
                 <span className={programFace + " " + botFace}>
                     <Bot aria-hidden />
                 </span>
@@ -78,9 +78,6 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                 <div className="flex items-start gap-1">
                     <div className="min-w-0 flex-1">
                         <strong>Pilot</strong>
-                        <Badge variant="outline" className="ml-1.5 text-muted">
-                            Bot
-                        </Badge>
                         <span className="text-muted">
                             {" "}
                             asked by <Name id={reply.personId} name={reply.person} />

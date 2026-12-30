@@ -54,7 +54,7 @@ export function PilotNumbers() {
                     onChange={(mode) => set({ mode: mode as NumbersRequest["mode"] })}
                 />
                 <Filter
-                    label="Category"
+                    label="Place"
                     every="All categories"
                     value={filter.surface}
                     items={of("surface")}
@@ -135,7 +135,7 @@ function Parts({ data, filter }: { data: NumbersAnswer; filter: NumbersRequest }
                     rows={data.by.filter((one) => one.kind === "question")}
                 />
                 <Groups
-                    title="By category"
+                    title="Requests by place"
                     rows={data.by.filter((one) => one.kind === "surface")}
                 />
                 <Groups

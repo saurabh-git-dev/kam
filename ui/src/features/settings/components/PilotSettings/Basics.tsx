@@ -20,7 +20,7 @@ export function Basics() {
                     <BasicsSummary settings={d} />
                     <div className="overflow-hidden rounded-xl border border-line bg-panel">
                         <SwitchRow
-                            name={`Use AI in this ${productName}`}
+                            name={`Use Pilot in this ${productName}`}
                             about={
                                 d.hasProvider
                                     ? "Summaries, private chats, answers in comments and /pilot ask in Slack."
@@ -35,7 +35,7 @@ export function Basics() {
                     <p className="text-muted">
                         {productName} sends the work items and wiki pages that an answer needs to
                         the AI provider. Likely passwords and keys are left out first. Each project
-                        decides about itself under Project settings → AI access.
+                        decides about itself under Project settings → Pilot.
                     </p>
                 </div>
             )}

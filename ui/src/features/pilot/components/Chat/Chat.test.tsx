@@ -79,7 +79,7 @@ describe("Pilot's chat screen", () => {
 
     it("says where to turn AI on when it is off, and offers no questions", () => {
         render(<ChatStart enabled={false} busy={false} ask={vi.fn()} />)
-        expect(screen.getByText(/AI is turned off/)).toBeTruthy()
+        expect(screen.getByText(/Pilot is turned off/)).toBeTruthy()
         expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy()
         expect(screen.queryByRole("button")).toBeNull()
     })

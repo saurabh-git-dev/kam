@@ -1,3 +1,4 @@
+import { productName } from "../../../shared/lib/product"
 import { useState, type DragEvent } from "react"
 import { confirm } from "../../../shared/lib/confirm"
 import type { Entry, WikiState } from "./useWiki"
@@ -44,7 +45,7 @@ export function useWikiTree({ pages, byId, move, index }: WikiState) {
                       action: "Move",
                   }
                 : {
-                      title: "Share " + named + " with everyone in this workspace?",
+                      title: "Share " + named + ` with everyone in this ${productName}?`,
                       about: "Its files and an unpublished draft too. Earlier versions stay private.",
                       action: "Share",
                   },

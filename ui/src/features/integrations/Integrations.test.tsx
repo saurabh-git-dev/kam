@@ -84,7 +84,7 @@ describe("web push", () => {
     it("says on someone's browser when the workspace has it off, and offers nothing to press", async () => {
         vi.spyOn(inboxApi, "getDelivery").mockResolvedValue(delivery({ push: false }))
         renderPage(<PushDevice workspace="default" />)
-        expect(await screen.findByText("Not on in this workspace's settings.")).toBeTruthy()
+        expect(await screen.findByText("Not on in the settings of this kam.")).toBeTruthy()
         expect(screen.queryByRole("button")).toBeNull()
     })
 })

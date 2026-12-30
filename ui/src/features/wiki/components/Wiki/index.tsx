@@ -1,3 +1,4 @@
+import { productName } from "../../../../shared/lib/product"
 import { Button } from "@kam/ui"
 import { BookOpen, FileText, Lock, UserRound } from "@kam/ui/icons"
 import { useState } from "react"
@@ -18,7 +19,7 @@ export function Wiki({ workspace }: { workspace: string }) {
     const writing = useWikiWriting(wiki)
     const [listed, setListed] = useState(false)
     const { index, id, page } = wiki
-    if (index.isError) return <p role="alert">Could not load workspace pages.</p>
+    if (index.isError) return <p role="alert">Could not load the wiki pages.</p>
     if (!index.data) return <LoadingWiki />
     const draft = writing.writing?.start
     const current = page.data
@@ -73,7 +74,7 @@ export function Wiki({ workspace }: { workspace: string }) {
                                 {current.private ? <Lock size={14} /> : <UserRound size={14} />}
                                 {current.private
                                     ? "Only you can see this page"
-                                    : "Visible to everyone in this workspace"}
+                                    : `Visible to everyone in this ${productName}`}
                             </div>
                         )}
                         <Shown wiki={wiki} tree={tree} writing={writing} start={start} />
@@ -102,7 +103,7 @@ function Shown({
         return (
             <div className="flex flex-col items-center gap-4 p-12 text-[17px]">
                 <BookOpen />
-                <h2>Start your workspace Wiki</h2>
+                <h2>Start the wiki of this {productName}</h2>
                 {index.data?.canEdit && <Button onClick={() => start()}>Create first page</Button>}
             </div>
         )

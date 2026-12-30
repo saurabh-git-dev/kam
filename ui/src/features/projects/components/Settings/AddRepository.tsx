@@ -97,10 +97,10 @@ export function AddRepository({
             {chosen?.linked && !familyOf(chosen.kind)?.app && (
                 <More className="mt-6" title="How adding works">
                     <p className="text-sm text-muted">
-                        {productName} adds a webhook to the repository with the account that the
-                        workspace connected the host with, so that account must be an admin there.
-                        The host must be able to reach {productName}. A repository that several
-                        projects list has one webhook.
+                        {productName} adds a webhook to the repository with the account that
+                        {productName} connected the host with, so that account must be an admin
+                        there. The host must be able to reach {productName}. A repository that
+                        several projects list has one webhook.
                     </p>
                 </More>
             )}
@@ -162,7 +162,7 @@ function Choices({
                                         </Button>
                                     ) : (
                                         <small className="text-xs text-muted">
-                                            The workspace's {host.name} account is not an admin
+                                            The {host.name} account of {productName} is not an admin
                                             there
                                         </small>
                                     )}

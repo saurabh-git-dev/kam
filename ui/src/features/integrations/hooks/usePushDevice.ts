@@ -1,3 +1,4 @@
+import { productName } from "../../../shared/lib/product"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import {
     getDeliveryOptions,
@@ -47,7 +48,7 @@ export function usePushDevice(workspace: string) {
             if (status === 409 || status === 410) {
                 await query.refetch()
                 throw Error(
-                    "This connection is unavailable. Check workspace settings and reconnect this browser.",
+                    `This connection is unavailable. Check the settings of this ${productName} and reconnect this browser.`,
                 )
             }
             if (status === 429) throw Error("Please wait a moment before testing again.")

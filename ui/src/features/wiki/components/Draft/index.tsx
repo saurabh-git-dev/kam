@@ -1,3 +1,4 @@
+import { productName } from "../../../../shared/lib/product"
 import { Button } from "@kam/ui"
 import { useState } from "react"
 import type { Spot } from "../../../../shared/editor/EditorTools"
@@ -14,7 +15,7 @@ import { DraftBar } from "./DraftBar"
 function about(start: Draft, published?: WikiPage) {
     if (published) return "Edited by " + published.editor + " · " + dateText(published.updatedAt)
     if (start.private) return "Only you can see this page"
-    return "Visible to everyone in this workspace once you publish it"
+    return `Visible to everyone in this ${productName} once you publish it`
 }
 
 export function WikiDraft({

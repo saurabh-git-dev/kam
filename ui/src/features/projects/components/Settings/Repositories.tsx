@@ -54,7 +54,7 @@ export function Repositories({ projectKey }: { projectKey: string }) {
                                 <p className={emptyBox}>
                                     {data.hosts.length
                                         ? "No repository yet. Add one below."
-                                        : "No code host is connected to this workspace yet. An admin of the workspace connects one under Integrations."}
+                                        : `No code host is connected to this ${productName} yet. An admin connects one under Integrations.`}
                                 </p>
                             )
                         return (

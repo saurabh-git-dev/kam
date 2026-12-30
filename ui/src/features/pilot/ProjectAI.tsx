@@ -1,3 +1,4 @@
+import { productName } from "../../shared/lib/product"
 import type { ProjectSetting } from "@kam/api"
 import { useId } from "react"
 import { NativeSelect, NativeSelectOption } from "@kam/ui"
@@ -52,7 +53,8 @@ export function ProjectAI({ workspace, projectKey }: { workspace: string; projec
                 What Pilot may do with this project’s work items. People only ever get answers from
                 projects they can read themselves. Coding agents that people connect can only read,
                 and not at all when this is off.
-                {!ai.data?.enabled && " AI is turned off for the whole workspace right now."}
+                {!ai.data?.enabled &&
+                    ` Pilot is turned off for the whole ${productName} right now.`}
             </p>
             <label htmlFor={id}>Access</label>
             <NativeSelect

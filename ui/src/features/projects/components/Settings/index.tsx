@@ -71,7 +71,7 @@ export function ProjectSettings({
             Icon: GitBranch,
             shown: canManageRepositories,
         },
-        { group: "Tools", id: "pilot", label: "Pilot AI", Icon: Sparkles, shown: !!ai?.canManage },
+        { group: "Tools", id: "pilot", label: "Pilot", Icon: Sparkles, shown: !!ai?.canManage },
         {
             group: "Data",
             id: "import",
@@ -123,7 +123,7 @@ export function ProjectSettings({
         ),
         repositories: <Repositories projectKey={projectKey} />,
         pilot: (
-            <Section title="Pilot AI" about="What Pilot may read and change in this project.">
+            <Section title="Pilot" about="What Pilot may read and change in this project.">
                 <ProjectAI projectKey={projectKey} workspace={workspace} />
             </Section>
         ),

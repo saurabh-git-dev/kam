@@ -109,7 +109,7 @@ export function RateAnswer({
                             />
                         </div>
                         <p className="text-xs text-muted">
-                            People who manage AI can read this. They do not see your name, your
+                            People who manage Pilot can read this. They do not see your name, your
                             question or the answer.
                         </p>
                         <div className="flex justify-end gap-2">

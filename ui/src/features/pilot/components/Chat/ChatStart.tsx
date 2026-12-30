@@ -36,7 +36,7 @@ export function ChatStart({
             </h2>
             {enabled === false ? (
                 <p className="max-w-115 leading-normal text-muted">
-                    AI is turned off. Someone who manages AI can turn it on in{" "}
+                    Pilot is turned off. Someone who manages Pilot can turn it on in{" "}
                     <AppLink className="text-(--link)" href="/settings/pilot">
                         Settings
                     </AppLink>

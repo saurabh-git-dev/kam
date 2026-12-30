@@ -43,7 +43,7 @@ export function Accounts({ admin, family }: { admin: boolean; family?: string })
         >
             <Listed
                 list={list}
-                empty={!own?.length && "An admin of this workspace has not connected one yet."}
+                empty={!own?.length && `An admin of this ${productName} has not connected one yet.`}
             >
                 {() => (
                     <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">

@@ -8,7 +8,7 @@ const modes = [
     { value: "read", label: "Read only" },
 ]
 
-/** The most that any project may let Pilot do. Each project chooses its own mode under its AI access. */
+/** The most that any project may let Pilot do. Each project chooses its own mode under Pilot in its settings. */
 export function HighestMode({
     value,
     save,
@@ -20,7 +20,7 @@ export function HighestMode({
         <section className="grid gap-3">
             <h3 className="font-semibold">Projects</h3>
             <p className="text-muted">
-                Each project chooses what Pilot may do there, under Project settings → AI access. A
+                Each project chooses what Pilot may do there, under Project settings → Pilot. A
                 project's choice above this one counts as this one.
             </p>
             <Picker

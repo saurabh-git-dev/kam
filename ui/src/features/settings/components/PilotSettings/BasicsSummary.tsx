@@ -37,7 +37,7 @@ export function BasicsSummary({ settings: d }: { settings: SettingsAnswer }) {
                         Under Models: one for chats, and those for summaries and other questions.
                     </p>
                 </Step>
-                <Step number={3} title={`Turn on AI in this ${productName}`}>
+                <Step number={3} title={`Turn on Pilot in this ${productName}`}>
                     <p className="text-muted">With the switch below.</p>
                 </Step>
             </Steps>
@@ -58,7 +58,7 @@ export function BasicsSummary({ settings: d }: { settings: SettingsAnswer }) {
     )
     if (!d.enabled)
         return (
-            <Summary tone="off" title={`AI is off in this ${productName}`}>
+            <Summary tone="off" title={`Pilot is off in this ${productName}`}>
                 {facts}
             </Summary>
         )

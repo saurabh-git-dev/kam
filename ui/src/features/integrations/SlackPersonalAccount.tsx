@@ -83,7 +83,7 @@ export function SlackPersonalAccount({
             </h3>
             {!connectToken && (
                 <p className="text-sm text-muted">
-                    For working with {productName} from Slack as yourself: ask Pilot AI, make work
+                    For working with {productName} from Slack as yourself: ask Pilot, make work
                     items from messages, and get your notifications as direct messages.
                 </p>
             )}

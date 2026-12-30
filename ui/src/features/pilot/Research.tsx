@@ -80,7 +80,7 @@ export function Research({
             </div>
             {off ? (
                 <p className="text-sm">
-                    AI is turned off. Someone who manages AI can turn it on in{" "}
+                    Pilot is turned off. Someone who manages Pilot can turn it on in{" "}
                     <AppLink href="/settings/pilot">Settings</AppLink>.
                 </p>
             ) : (
@@ -128,7 +128,7 @@ export function Research({
                                     <p key={one.key} className="text-muted">
                                         Pilot may not read the code of {one.key}.{" "}
                                         {one.canManage
-                                            ? "Allow it in the settings of the project, under Pilot AI."
+                                            ? "Allow it in the settings of the project, under Pilot."
                                             : "Someone who manages the project can allow it."}
                                     </p>
                                 ))}

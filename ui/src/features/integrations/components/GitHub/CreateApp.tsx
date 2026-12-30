@@ -63,8 +63,8 @@ export function CreateApp({
                     </Advanced>
                     <Advanced className="" title="Recreate GitHub App" defaultOpen={!!failed}>
                         <p className="text-sm text-muted">
-                            After GitHub approves the new App, {productName} switches this workspace
-                            to it. Install the replacement and reconnect personal accounts.
+                            After GitHub approves the new App, {productName} switches to it. Install
+                            the replacement and reconnect personal accounts.
                         </p>
                         {form}
                     </Advanced>
