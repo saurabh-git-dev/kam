@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"kam/internal/contracts/host"
 	"kam/internal/contracts/points/externalconversation"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
@@ -69,25 +70,23 @@ func (h handlers) reaction(c *gin.Context, ctx context.Context, r slackReaction)
 		c.Status(http.StatusOK)
 		return
 	}
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
-		h.web.Problem(c, http.StatusServiceUnavailable, "")
-		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	comment, err := h.store.WithTx(tx).SlackCommentOfMessage(ctx, queries.SlackCommentOfMessageParams{TeamID: r.Team, ChannelID: r.Channel, MessageTs: r.Message})
-	if err == nil {
-		person, found := h.actor(ctx, tx, r.Team, r.Member)
-		if err = found; err == nil {
-			_, err = h.as(person).Edits.React(ctx, tx, comment, emojiFromSlack(r.Name), r.Added)
+	err := h.slackChange(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		comment, err := h.store.WithTx(tx).SlackCommentOfMessage(ctx, queries.SlackCommentOfMessageParams{TeamID: r.Team, ChannelID: r.Channel, MessageTs: r.Message})
+		if err == nil {
+			person, found := h.actor(ctx, tx, r.Team, r.Member)
+			if err = found; err == nil {
+				_, err = h.as(person).Edits.React(ctx, tx, comment, emojiFromSlack(r.Name), r.Added)
+			}
 		}
-	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		c.Status(http.StatusOK)
+		if errors.Is(err, pgx.ErrNoRows) {
+			c.Status(http.StatusOK)
+			return errAnswered
+		}
+		return err
+	})
+	if errors.Is(err, errAnswered) {
 		return
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
 	}
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")

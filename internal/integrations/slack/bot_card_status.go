@@ -66,18 +66,5 @@ func (h Hub) slackChange(ctx context.Context, fn func(work host.Work) error) err
 	})
 }
 
-// BeginChange starts a transaction whose changes show as made in Slack.
-func (h Hub) BeginChange(ctx context.Context) (pgx.Tx, error) {
-	tx, err := h.plug.DB.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.edits.MarkChange(ctx, tx); err != nil {
-		_ = tx.Rollback(context.WithoutCancel(ctx))
-		return nil, err
-	}
-	return tx, nil
-}
-
 // errAnswered rolls a unit of work back whose answer is already chosen, and is not a failure.
 var errAnswered = errors.New("answered without saving")
