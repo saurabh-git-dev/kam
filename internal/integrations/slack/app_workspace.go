@@ -112,7 +112,7 @@ func (s handlers) ConnectWorkspace(c *gin.Context) {
 	}
 	err = s.plug.Host.Do(ctx, func(work host.Work) error {
 		tx := work.Tx()
-		change, err := s.makeRoom(ctx, tx, identity, input.Replace)
+		change, err := s.makeRoom(ctx, work, identity, input.Replace)
 		if change != nil {
 			s.refuseChange(c, change)
 			return errAnswered

@@ -300,7 +300,11 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 }
 
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
-	return chat.as(chat.actor.ID).ExternalConversations.LinkedItems(ctx, chat.tx, chat.Source.place())
+	conversations := chat.Hub.as(chat.actor.ID).ExternalConversations
+	if chat.work != nil {
+		conversations = chat.inWork(chat.actor.ID).ExternalConversations
+	}
+	return conversations.LinkedItems(ctx, chat.Source.place())
 }
 
 func (chat Bot) replaceItemLinks(ctx context.Context, message string) (string, error) {

@@ -62,11 +62,15 @@ func (u unit) Tx() pgx.Tx {
 func (u unit) As(person uuid.UUID) host.ActingInWork {
 	a := actingCore{u.hostCore, person, u.tx}
 	return host.ActingInWork{People: a, Items: a, Edits: a, Files: a, Reminders: a,
-		ExternalConversations: u.s.ExternalConversation.ActingFor(u.kind, person)}
+		ExternalConversations: u.s.ExternalConversation.ActingInWork(u.kind, person, u.tx)}
 }
 
 func (u unit) People() host.People {
 	return people{u.hostCore, u.tx}
+}
+
+func (u unit) ExternalConversations() host.ExternalConversationsInWork {
+	return u.s.ExternalConversation.InWork(u.kind, u.tx)
 }
 
 // Do runs fn in a savepoint of the unit.

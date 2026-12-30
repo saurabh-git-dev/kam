@@ -44,6 +44,8 @@ type Work interface {
 	As(person uuid.UUID) ActingInWork
 	// People are the people of kam as this unit reads them.
 	People() People
+	// ExternalConversations is for the providers of the external conversation point, in this unit.
+	ExternalConversations() ExternalConversationsInWork
 	// Do runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
 	// undone and the unit goes on; what fn did is undone too when the unit itself fails.
 	Do(ctx context.Context, fn func(Work) error) error
@@ -80,7 +82,7 @@ type ActingInWork struct {
 	Files     ActingFiles
 	Reminders ActingRemindersInWork
 	// ExternalConversations is for the providers of the external conversation point.
-	ExternalConversations ActingExternalConversations
+	ExternalConversations ActingExternalConversationsInWork
 }
 
 // ErrNoActor is any call of services bound to no person.

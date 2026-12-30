@@ -33,9 +33,10 @@ type ReplaceWorkspaceInput struct {
 	Replace bool `json:"replace" doc:"True connects the waiting install in place of the workspace kept, which removes its data; false drops the install."`
 }
 
-// makeRoom readies tx for connecting the bot's workspace. The workspace kept stays when it is the same one. Another one
+// makeRoom readies the unit of work for connecting the bot's workspace. The workspace kept stays when it is the same one. Another one
 // is removed with what was linked to it only when replace is set; otherwise the answer says what that would remove.
-func (s Hub) makeRoom(ctx context.Context, tx pgx.Tx, bot kit.BotIdentity, replace bool) (*WorkspaceChange, error) {
+func (s Hub) makeRoom(ctx context.Context, work host.Work, bot kit.BotIdentity, replace bool) (*WorkspaceChange, error) {
+	tx := work.Tx()
 	q := s.store.WithTx(tx)
 	kept, err := q.LockSlackWorkspace(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -51,7 +52,7 @@ func (s Hub) makeRoom(ctx context.Context, tx pgx.Tx, bot kit.BotIdentity, repla
 		if err := notificationCore(s.plug).RemoveAllAccounts(ctx, tx); err != nil {
 			return nil, err
 		}
-		return nil, s.threads.Clear(ctx, tx)
+		return nil, work.ExternalConversations().Clear(ctx)
 	}
 	threads, err := s.threads.Count(ctx)
 	return &WorkspaceChange{KeptTeam: kept.TeamName, NewTeam: bot.TeamName, Threads: threads, Accounts: kept.Accounts}, err
@@ -109,7 +110,7 @@ func (s handlers) RemoveWorkspace(c *gin.Context) {
 			err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
 		}
 		if err == nil {
-			err = s.threads.Clear(ctx, tx)
+			err = work.ExternalConversations().Clear(ctx)
 		}
 		return err
 	})

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -80,7 +81,10 @@ func (h handlers) SetThreadUpdates(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.as(scope.Actor).ExternalConversations.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates); err != nil {
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+		return work.As(scope.Actor).ExternalConversations.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates)
+	})
+	if err != nil {
 		h.itemError(c, err)
 		return
 	}
@@ -99,11 +103,15 @@ func (h handlers) UnlinkThread(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	place, err := h.as(scope.Actor).ExternalConversations.WritableLink(ctx, scope.Key, scope.Item, id)
 	removed := false
-	if err == nil {
-		removed, err = h.as(scope.Actor).ExternalConversations.Unlink(ctx, nil, scope.Item, place)
-	}
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+		conversations := work.As(scope.Actor).ExternalConversations
+		place, err := conversations.WritableLink(ctx, scope.Key, scope.Item, id)
+		if err == nil {
+			removed, err = conversations.Unlink(ctx, scope.Item, place)
+		}
+		return err
+	})
 	if err == nil && !removed {
 		err = pgx.ErrNoRows
 	}
@@ -129,7 +137,12 @@ func (h handlers) ShareComment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	shared, err := h.as(scope.Actor).ExternalConversations.Share(ctx, scope.Key, scope.Item, thread, input.CommentID)
+	var shared bool
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+		var err error
+		shared, err = work.As(scope.Actor).ExternalConversations.Share(ctx, scope.Key, scope.Item, thread, input.CommentID)
+		return err
+	})
 	if err != nil {
 		h.itemError(c, err)
 		return

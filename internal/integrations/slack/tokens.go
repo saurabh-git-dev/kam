@@ -147,7 +147,7 @@ func (s Hub) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, 
 	err := s.plug.Host.Do(ctx, func(work host.Work) error {
 		tx := work.Tx()
 		q := s.store.WithTx(tx)
-		change, err := s.makeRoom(ctx, tx, identity, replace)
+		change, err := s.makeRoom(ctx, work, identity, replace)
 		if err != nil {
 			return err
 		}

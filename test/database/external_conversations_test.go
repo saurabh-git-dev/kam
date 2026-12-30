@@ -27,9 +27,9 @@ type externalConversationTest struct {
 	owner, viewer, stranger uuid.UUID
 	project                 uuid.UUID
 	place                   host.ConversationPlace
-	links                   host.ExternalConversations
+	links                   host.ExternalConversationsInWork
 	// as gives the links bound to a person.
-	as func(person uuid.UUID) host.ActingExternalConversations
+	as func(person uuid.UUID) host.ActingExternalConversationsInWork
 }
 
 func newExternalConversationTest(t *testing.T, database string) externalConversationTest {
@@ -60,9 +60,9 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	c.project = project.ID
 	c.exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'viewer')", c.project, c.viewer)
 	c.exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", c.item, c.project, c.owner)
-	c.links = externalconversations.NewService(c.s).For("chatkind")
-	c.as = func(person uuid.UUID) host.ActingExternalConversations {
-		return externalconversations.NewService(c.s).ActingFor("chatkind", person)
+	c.links = externalconversations.NewService(c.s).InWork("chatkind", nil)
+	c.as = func(person uuid.UUID) host.ActingExternalConversationsInWork {
+		return externalconversations.NewService(c.s).ActingInWork("chatkind", person, nil)
 	}
 	return c
 }
@@ -113,20 +113,20 @@ func TestExternalConversations(t *testing.T) {
 	links := c.links
 
 	// Only who may edit the item links it.
-	if linked, err := c.as(c.viewer).Link(ctx, nil, c.item, c.place, true); err != nil || linked {
+	if linked, err := c.as(c.viewer).Link(ctx, c.item, c.place, true); err != nil || linked {
 		t.Fatalf("a viewer may not link: %v %v", linked, err)
 	}
 	if c.count("SELECT count(*) FROM external_conversation_objects") != 0 {
 		t.Fatal("a refused link leaves no conversation behind")
 	}
-	if linked, err := c.as(c.owner).Link(ctx, nil, c.item, c.place, false); err != nil || !linked {
+	if linked, err := c.as(c.owner).Link(ctx, c.item, c.place, false); err != nil || !linked {
 		t.Fatalf("the owner links: %v %v", linked, err)
 	}
 	link := c.link()
 
 	// Who may read the item sees the link; nobody else does.
 	for person, want := range map[uuid.UUID]int{c.owner: 1, c.viewer: 1, c.stranger: 0} {
-		found, err := c.as(person).LinkedItems(ctx, nil, c.place)
+		found, err := c.as(person).LinkedItems(ctx, c.place)
 		if err != nil || len(found) != want {
 			t.Fatalf("%d linked items for %s, want %d: %v", len(found), person, want, err)
 		}
@@ -162,7 +162,7 @@ func TestExternalConversations(t *testing.T) {
 		t.Fatalf("want the state and assignee changes waiting, got %d", c.waiting())
 	}
 	// Linking again without updates keeps them on.
-	if _, err := c.as(c.owner).Link(ctx, nil, c.item, c.place, false); err != nil {
+	if _, err := c.as(c.owner).Link(ctx, c.item, c.place, false); err != nil {
 		t.Fatal(err)
 	}
 	if listed, _ := c.as(c.owner).Links(ctx, "TST", c.item); len(listed) != 1 || !listed[0].Updates {
@@ -203,10 +203,10 @@ func TestExternalConversations(t *testing.T) {
 	}
 
 	// Unlinking needs edit access, and takes the waiting posts along.
-	if removed, err := c.as(c.viewer).Unlink(ctx, nil, c.item, c.place); err != nil || removed {
+	if removed, err := c.as(c.viewer).Unlink(ctx, c.item, c.place); err != nil || removed {
 		t.Fatalf("a viewer may not unlink: %v %v", removed, err)
 	}
-	if removed, err := c.as(c.owner).Unlink(ctx, nil, c.item, c.place); err != nil || !removed {
+	if removed, err := c.as(c.owner).Unlink(ctx, c.item, c.place); err != nil || !removed {
 		t.Fatalf("the owner unlinks: %v %v", removed, err)
 	}
 	if c.count("SELECT count(*) FROM external_conversation_posts") != 0 {
@@ -214,14 +214,14 @@ func TestExternalConversations(t *testing.T) {
 	}
 
 	// Clearing a provider forgets its conversations and nobody else's.
-	if _, err := c.as(c.owner).Link(ctx, nil, c.item, c.place, true); err != nil {
+	if _, err := c.as(c.owner).Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}
-	other := externalconversations.NewService(c.s).ActingFor("otherkind", c.owner)
-	if _, err := other.Link(ctx, nil, c.item, c.place, true); err != nil {
+	other := externalconversations.NewService(c.s).ActingInWork("otherkind", c.owner, nil)
+	if _, err := other.Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := links.Clear(ctx, nil); err != nil {
+	if err := links.Clear(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if c.count("SELECT count(*) FROM external_conversation_objects WHERE provider='chatkind'") != 0 || c.count("SELECT count(*) FROM item_external_conversation_links") != 1 {
