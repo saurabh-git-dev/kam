@@ -231,7 +231,7 @@ ORDER BY hits.title DESC,CASE WHEN sqlc.arg(recent)::boolean THEN w.updated_at E
 LIMIT sqlc.arg(max_items)::int;
 
 -- name: OwnItemActivity :many
--- Without IDs this returns what the current transaction just recorded.
+-- What the current transaction just recorded.
 SELECT h.id,h.field,coalesce(h.old_value,'')::text AS old_value,h.new_value,
  coalesce(old_state.name,old_person.name,h.old_value,'')::text AS old_label,coalesce(new_state.name,new_person.name,h.new_value)::text AS new_label,
  (h.new_value=CASE h.field WHEN 'state' THEN w.state_id::text WHEN 'priority' THEN w.priority WHEN 'label' THEN
@@ -250,7 +250,7 @@ LEFT JOIN people new_person ON h.field='assignee' AND new_person.id::text=h.new_
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.actor=sqlc.arg(actor)::uuid
  AND h.field IN ('comment','state','priority','label','assignee','due date')
  AND (h.field<>'comment' OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL))
- AND CASE WHEN cardinality(sqlc.arg(ids)::bigint[])=0 THEN h.at=now() ELSE h.id=ANY(sqlc.arg(ids)::bigint[]) END
+ AND h.at=now()
 ORDER BY h.id;
 
 -- name: DeleteUntouchedItem :execrows

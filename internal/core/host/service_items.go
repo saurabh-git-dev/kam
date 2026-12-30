@@ -3,13 +3,12 @@ package host
 import (
 	"context"
 	"errors"
+	"time"
 
 	"kam/internal/contracts/host"
 	"kam/internal/core/board"
-	"kam/internal/core/externalconversations"
 	"kam/internal/core/host/queries"
 	"kam/internal/core/items"
-	"kam/internal/core/notifications"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -287,28 +286,24 @@ func (c hostCore) AddLabel(ctx context.Context, tx pgx.Tx, person uuid.UUID, key
 	return err
 }
 
-func (c hostCore) RemoveLabel(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, label uuid.UUID) error {
-	_, err := items.ToggleItemLabel(ctx, c.db(tx), items.ToggleItemLabelParams{Key: key, Actor: person, ItemID: item, LabelID: label, Selected: false})
-	return err
-}
-
-func (c hostCore) SetAssignee(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, assignee uuid.UUID, assigned bool) error {
-	_, err := items.ToggleItemAssignee(ctx, c.db(tx), items.ToggleItemAssigneeParams{Key: key, Actor: person, ItemID: item, PersonID: assignee, Selected: assigned})
-	return err
-}
-
 func (c hostCore) MoveItem(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item, state uuid.UUID, anyway bool) (int32, error) {
 	count, err := items.MoveItems(ctx, c.db(tx), items.MoveItemsParams{Key: key, Actor: person, ItemIds: []uuid.UUID{item}, StateID: state}, anyway)
-	if blocked, ok := errors.AsType[*items.BlockedWork](err); ok {
-		refused := &host.BlockedWork{Rule: blocked.Rule, Message: blocked.Error()}
-		if len(blocked.Items) > 0 {
-			for _, one := range blocked.Items[0].Blockers {
-				refused.Blockers = append(refused.Blockers, host.Blocker{Key: one.Key, Title: one.Title})
-			}
-		}
-		return count, refused
+	return count, blockedWork(err)
+}
+
+// blockedWork gives an item's *items.BlockedWork as the host's, and any other error as it is.
+func blockedWork(err error) error {
+	blocked, ok := errors.AsType[*items.BlockedWork](err)
+	if !ok {
+		return err
 	}
-	return count, err
+	refused := &host.BlockedWork{Rule: blocked.Rule, Message: blocked.Error()}
+	if len(blocked.Items) > 0 {
+		for _, one := range blocked.Items[0].Blockers {
+			refused.Blockers = append(refused.Blockers, host.Blocker{Key: one.Key, Title: one.Title})
+		}
+	}
+	return refused
 }
 
 func (c hostCore) Comment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, body string) (int64, error) {
@@ -323,8 +318,8 @@ func (hostCore) ValidPriority(priority string) bool { return items.ValidPriority
 
 func (hostCore) WrongDates(err error) bool { return items.WrongDates(err) }
 
-func (c hostCore) OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, ids []int64) ([]host.OwnChange, error) {
-	rows, err := c.queries(tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person, Ids: ids})
+func (c hostCore) OwnChanges(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID) ([]host.OwnChange, error) {
+	rows, err := c.queries(tx).OwnItemActivity(ctx, queries.OwnItemActivityParams{ProjectKey: key, ItemID: item, Actor: person})
 	changes := make([]host.OwnChange, len(rows))
 	for i, row := range rows {
 		changes[i] = host.OwnChange{ID: row.ID, Field: row.Field, OldValue: row.OldValue, NewValue: row.NewValue, OldLabel: row.OldLabel, NewLabel: row.NewLabel,
@@ -347,18 +342,27 @@ func (c hostCore) EditOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUI
 	return items.EditComment(ctx, c.db(tx), item, items.EditCommentParams{ID: comment, Body: body}, person)
 }
 
-func (c hostCore) DeleteOwnComment(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, comment int64) error {
-	_, err := items.DeleteOwnComment(ctx, c.db(tx), items.DeleteOwnCommentParams{ID: comment, ProjectKey: key, ItemID: item, Actor: person})
-	return err
-}
-
 func (c hostCore) DeleteUntouched(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, number int64) (int64, error) {
 	return c.queries(tx).DeleteUntouchedItem(ctx, queries.DeleteUntouchedItemParams{ProjectKey: key, ItemNumber: number, Actor: person})
 }
 
-func (c hostCore) CancelUndone(ctx context.Context, tx pgx.Tx, undone, reverted []int64) error {
-	if err := notifications.CancelUndone(ctx, c.db(tx), undone, reverted); err != nil {
-		return err
+// undoRefusals are the refusals of items.Undo as the host's.
+var undoRefusals = map[error]error{items.ErrUndoneAlready: host.ErrUndoneAlready, items.ErrNotTheirs: host.ErrNotTheirs,
+	items.ErrNotUndoable: host.ErrNotUndoable, items.ErrUndoTooLate: host.ErrUndoTooLate, items.ErrChangedSince: host.ErrChangedSince,
+	items.ErrStatusGone: host.ErrStatusGone}
+
+func (c hostCore) Undo(ctx context.Context, tx pgx.Tx, person uuid.UUID, key string, item uuid.UUID, activity []int64, madeAfter time.Time) ([]host.OwnChange, error) {
+	rows, err := items.Undo(ctx, tx, items.UndoParams{Key: key, Item: item, Actor: person, Activity: activity, MadeAfter: madeAfter})
+	if refusal, ok := undoRefusals[err]; ok {
+		return nil, refusal
 	}
-	return externalconversations.CancelUndone(ctx, c.db(tx), undone, reverted)
+	if err != nil {
+		return nil, blockedWork(err)
+	}
+	changes := make([]host.OwnChange, len(rows))
+	for i, row := range rows {
+		changes[i] = host.OwnChange{ID: row.ID, Field: row.Field, OldValue: row.OldValue, NewValue: row.NewValue, OldLabel: row.OldLabel, NewLabel: row.NewLabel,
+			IsCurrent: row.IsCurrent, At: row.At.Time, ChangedSince: row.ChangedSince}
+	}
+	return changes, nil
 }

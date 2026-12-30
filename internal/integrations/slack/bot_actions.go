@@ -246,11 +246,11 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 			return nil, pgx.ErrNoRows
 		}
 	}
-	return chat.recorded(ctx, key, id, []int64{})
+	return chat.recorded(ctx, key, id)
 }
 
-func (chat Bot) recorded(ctx context.Context, key string, id uuid.UUID, activity []int64) ([]host.OwnChange, error) {
-	return chat.edits.OwnChanges(ctx, chat.tx, chat.actor.ID, key, id, activity)
+func (chat Bot) recorded(ctx context.Context, key string, id uuid.UUID) ([]host.OwnChange, error) {
+	return chat.edits.OwnChanges(ctx, chat.tx, chat.actor.ID, key, id)
 }
 
 // refused turns an expected failure into a reply. Anything else is a real error and rolls everything back.
@@ -394,94 +394,31 @@ func (chat Bot) undo(ctx context.Context, choice BotChoice) (botReply, error) {
 	if err != nil {
 		return refused(err)
 	}
-	changes, err := chat.recorded(ctx, key, id, choice.Activity)
-	if err != nil {
-		return botReply{}, err
-	}
-	if len(changes) != len(choice.Activity) {
-		return chat.savedReply(ctx, choice.Item, "This was already undone.", "", nil)
-	}
-	if tooLateToUndo(changes[0].At) {
-		return chat.savedReply(ctx, choice.Item, undoTooLate, "", nil)
-	}
-	if slices.ContainsFunc(changes, func(saved host.OwnChange) bool { return saved.ChangedSince || !saved.IsCurrent }) {
-		return chat.savedReply(ctx, choice.Item, choice.Item+" has changed since then, so this can no longer be undone.", "", nil)
-	}
-	if changes[0].Field == "comment" {
-		if err := chat.edits.DeleteOwnComment(ctx, chat.tx, chat.actor.ID, key, id, changes[0].ID); err != nil {
-			return botReply{}, err
-		}
-		return chat.savedReply(ctx, choice.Item, "Removed your comment from "+choice.Item+".", "", nil)
-	}
-	var change botChange
-	for _, saved := range changes {
-		switch saved.Field {
-		case "state":
-			change.Status = saved.OldValue
-		case "priority":
-			change.Priority = saved.OldValue
-
-		case "due date":
-			if change.Due = saved.OldValue; change.Due == "" {
-				change.Due = "none"
-			}
-		}
-	}
 	saving, tx, err := chat.begin(ctx)
 	if err != nil {
 		return botReply{}, err
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx))
-	// Undo only the memberships changed by this command. Other assignees stay intact.
-	for _, saved := range changes {
-		if saved.Field == "label" {
-			labels, err := saving.items.Labels(ctx, saving.tx, chat.actor.ID, key)
-			if err != nil {
-				return botReply{}, err
-			}
-			for _, l := range labels {
-				if l.Name == saved.NewValue {
-					err = saving.edits.RemoveLabel(ctx, saving.tx, chat.actor.ID, key, id, l.ID)
-					if err != nil {
-						return refused(err)
-					}
-					break
-				}
-			}
-			continue
-		}
-		if saved.Field != "assignee" {
-			continue
-		}
-		for _, entry := range []struct {
-			person   string
-			selected bool
-		}{{saved.NewValue, false}, {saved.OldValue, true}} {
-			if entry.person == "" {
-				continue
-			}
-			person, err := uuid.Parse(entry.person)
-			if err != nil {
-				return botReply{}, err
-			}
-			err = saving.edits.SetAssignee(ctx, saving.tx, chat.actor.ID, key, id, person, entry.selected)
-			if err != nil {
-				return refused(err)
-			}
-		}
+	changes, err := saving.edits.Undo(ctx, saving.tx, chat.actor.ID, key, id, choice.Activity, Now().Add(-undoLimit))
+	if text, ok := undoRefusals[err]; ok {
+		return chat.savedReply(ctx, choice.Item, strings.ReplaceAll(text, "{item}", choice.Item), "", nil)
 	}
-	recorded, err := saving.save(ctx, key, id, change)
-	if err != nil {
+	if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
+		return refused(ItemFieldError{"status", blocked.Error()})
+	}
+	switch {
+	case errors.Is(err, host.ErrStatusGone):
+		return refused(ItemFieldError{"status", "That status is no longer available in this project."})
+	case chat.items.WrongDates(err):
+		return refused(ItemFieldError{"due", "The due date can't be before the start date."})
+	case err != nil:
 		return refused(err)
 	}
-	reverted := []int64{}
-	for _, row := range recorded {
-		if !slices.Contains(choice.Activity, row.ID) {
-			reverted = append(reverted, row.ID)
+	if changes[0].Field == "comment" {
+		if err := tx.Commit(ctx); err != nil {
+			return botReply{}, err
 		}
-	}
-	if err := saving.edits.CancelUndone(ctx, saving.tx, choice.Activity, reverted); err != nil {
-		return botReply{}, err
+		return chat.savedReply(ctx, choice.Item, "Removed your comment from "+choice.Item+".", "", nil)
 	}
 	if err := saving.pilot.CountUse(ctx, saving.tx, "undone", ""); err != nil {
 		return botReply{}, err
@@ -491,6 +428,15 @@ func (chat Bot) undo(ctx context.Context, choice BotChoice) (botReply, error) {
 	}
 	lines, _ := botLines(changes, true)
 	return chat.savedReply(ctx, choice.Item, "Undone", strings.Join(lines, "\n"), nil)
+}
+
+// undoRefusals are the replies to an undo that core refuses. {item} is the item's key.
+var undoRefusals = map[error]string{
+	host.ErrUndoneAlready: "This was already undone.",
+	host.ErrNotTheirs:     "Only the person who made this change can undo it.",
+	host.ErrNotUndoable:   "This can't be undone. Edit the item instead.",
+	host.ErrUndoTooLate:   undoTooLate,
+	host.ErrChangedSince:  "{item} has changed since then, so this can no longer be undone.",
 }
 
 func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) {
