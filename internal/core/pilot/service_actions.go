@@ -128,7 +128,7 @@ type Deciding struct {
 
 func (d *Deciding) Failed(ctx context.Context) {
 	if len(d.copies) > 0 && d.Files != nil {
-		d.Files.Forget(ctx, d.copies)
+		d.Files.DeleteCopies(ctx, d.copies)
 	}
 	d.copies = nil
 }

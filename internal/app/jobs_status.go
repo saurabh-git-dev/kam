@@ -58,7 +58,7 @@ func failed(doing string, err error) *failure {
 }
 
 // A nil failure means it went well.
-func (s Jobs) note(ctx context.Context, name string, f *failure) {
+func (s Jobs) saveRun(ctx context.Context, name string, f *failure) {
 	if ctx.Err() != nil {
 		return
 	}
@@ -90,9 +90,9 @@ func (s Jobs) note(ctx context.Context, name string, f *failure) {
 	defer cancel()
 	var err error
 	if f == nil {
-		err = s.Shared().NoteWorkDone(save, name)
+		err = s.Shared().SaveJobSuccess(save, name)
 	} else {
-		err = s.Shared().NoteWorkFailed(save, shared.NoteWorkFailedParams{Name: name, Failures: failures, Doing: f.doing, Error: app.ErrorText(f.err)})
+		err = s.Shared().SaveJobFailure(save, shared.SaveJobFailureParams{Name: name, Failures: failures, Doing: f.doing, Error: app.ErrorText(f.err)})
 	}
 	if err != nil && ctx.Err() == nil {
 		log.Printf("How background work went could not be saved: %v", err)

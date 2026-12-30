@@ -12,5 +12,5 @@ func (s Jobs) pilotRound(ctx context.Context) {
 	if err != nil && ctx.Err() == nil {
 		log.Printf("Stopped answers of Pilot could not be looked at: %v", err)
 	}
-	s.note(ctx, workPilot, failed("Looking at stopped answers of Pilot", err))
+	s.saveRun(ctx, workPilot, failed("Looking at stopped answers of Pilot", err))
 }

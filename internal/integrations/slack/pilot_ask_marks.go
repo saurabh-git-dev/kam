@@ -34,7 +34,7 @@ func markAsked(p *provider.Plug) func(ctx context.Context, origin json.RawMessag
 		at := botPlace{Channel: from.Channel, Message: from.Message}
 		if mark == "waiting" {
 			// The message that said Pilot was looking into it would only say the same as ⏳.
-			h.forgetWorking(ctx, token, from)
+			h.deleteWorkingMessage(ctx, token, from)
 			if err := at.react(ctx, token, "eyes", false); err != nil {
 				return err
 			}
@@ -58,7 +58,7 @@ func (h Hub) answeredTogether(ctx context.Context, token string, taken []json.Ra
 		if json.Unmarshal(origin, &from) != nil || from.Channel == "" || !MessageTS.MatchString(from.Message) {
 			continue
 		}
-		h.forgetWorking(ctx, token, from)
+		h.deleteWorkingMessage(ctx, token, from)
 		at := botPlace{Channel: from.Channel, Message: from.Message}
 		// The marks only show progress, so one Slack refuses is left as it is.
 		_ = at.react(ctx, token, "eyes", false)
@@ -66,8 +66,8 @@ func (h Hub) answeredTogether(ctx context.Context, token string, taken []json.Ra
 	}
 }
 
-// forgetWorking takes away the bot's message that said Pilot was looking into a message, in a direct message.
-func (h Hub) forgetWorking(ctx context.Context, token string, from askOrigin) {
+// deleteWorkingMessage takes away the bot's message that said Pilot was looking into a message, in a direct message.
+func (h Hub) deleteWorkingMessage(ctx context.Context, token string, from askOrigin) {
 	if !MessageTS.MatchString(from.Working) {
 		return
 	}

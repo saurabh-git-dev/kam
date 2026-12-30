@@ -56,7 +56,7 @@ func noteMentionLinks(ctx context.Context, tx pgx.Tx, host string, rows []querie
 		return nil, err
 	}
 	change.Actor = bot
-	return projects, items.NoteCodeChanges(ctx, tx, change)
+	return projects, items.AddCodeActivities(ctx, tx, change)
 }
 
 // completeMerged says on every item linked to the merged pull request that it was merged, where the host's bot may
@@ -104,7 +104,7 @@ func completeMerged(ctx context.Context, tx pgx.Tx, one queries.LinkCodeMentions
 				continue
 			}
 			moved = true
-			if err := items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: bot, ObjectID: object, Items: []uuid.UUID{item.ID}, Changes: []string{"completed"}}); err != nil {
+			if err := items.AddCodeActivities(ctx, tx, items.CodeChange{Actor: bot, ObjectID: object, Items: []uuid.UUID{item.ID}, Changes: []string{"completed"}}); err != nil {
 				return err
 			}
 		}
@@ -159,7 +159,7 @@ func linkByHand(ctx context.Context, tx pgx.Tx, arg queries.SaveItemCodeLinkPara
 	if err != nil || !row.Changed {
 		return err
 	}
-	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
+	return items.AddCodeActivities(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
 }
 
 // linkRefByHand links a branch or a commit. pgx.ErrNoRows when its repository is not linked to the item's project.
@@ -168,7 +168,7 @@ func linkRefByHand(ctx context.Context, tx pgx.Tx, arg queries.LinkCodeRefParams
 	if err != nil || !row.Changed {
 		return err
 	}
-	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
+	return items.AddCodeActivities(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"linked"}})
 }
 
 func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemCodeLinkParams) error {
@@ -176,7 +176,7 @@ func unlinkByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissItemCodeLin
 	if err != nil || !row.Changed {
 		return err
 	}
-	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
+	return items.AddCodeActivities(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
 }
 
 func unlinkRefByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissCodeRefParams) error {
@@ -184,5 +184,5 @@ func unlinkRefByHand(ctx context.Context, tx pgx.Tx, arg queries.DismissCodeRefP
 	if err != nil || !row.Changed {
 		return err
 	}
-	return items.NoteCodeChanges(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
+	return items.AddCodeActivities(ctx, tx, items.CodeChange{Actor: arg.Actor, ObjectID: row.ObjectID, Items: []uuid.UUID{row.ItemID}, Changes: []string{"unlinked"}})
 }

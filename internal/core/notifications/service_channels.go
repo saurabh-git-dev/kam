@@ -61,7 +61,7 @@ func (s Service) ChannelList(ctx context.Context) ([]ChannelInfo, error) {
 			return nil, err
 		}
 		t := one.Impl.Timing
-		list = append(list, ChannelInfo{Key: one.Kind, Name: one.Impl.Name, AlwaysOn: one.Impl.Keeps, Ready: ready, Enabled: on,
+		list = append(list, ChannelInfo{Key: one.Kind, Name: one.Impl.Name, AlwaysOn: one.Impl.StoresNotices, Ready: ready, Enabled: on,
 			NeedsAccount: one.Impl.NeedsAccount, Notes: one.Impl.SendNote != nil, LeastMinutes: t.LeastMinutes, Bundle: t.Bundle, Digests: orEmpty(t.Digests)})
 	}
 	slices.SortStableFunc(list, func(a, b ChannelInfo) int {
@@ -351,12 +351,12 @@ func (s Service) SyncChannels(ctx context.Context) error {
 		registered = append(registered, kind)
 		was, known := hidden[kind]
 		if known && was {
-			if err := q.ForgetChannel(ctx, kind); err != nil {
+			if err := q.ResetChannel(ctx, kind); err != nil {
 				return err
 			}
 		}
 		t := channel.Timing
-		if err := q.SaveChannel(ctx, queries.SaveChannelParams{Provider: kind, Keeps: channel.Keeps, NeedsAccount: channel.NeedsAccount,
+		if err := q.SaveChannel(ctx, queries.SaveChannelParams{Provider: kind, Keeps: channel.StoresNotices, NeedsAccount: channel.NeedsAccount,
 			LeastMinutes: int32(t.LeastMinutes), GatherSeconds: int32(t.Gather / time.Second), Bundle: t.Bundle, Digests: orEmpty(t.Digests)}); err != nil {
 			return err
 		}

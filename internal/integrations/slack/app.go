@@ -33,7 +33,7 @@ func (s handlers) ConnectApp(c *gin.Context) {
 	if s.web.Refuse(c, problems...) {
 		return
 	}
-	if s.keepAppToken(c, refresh) {
+	if s.saveAppToken(c, refresh) {
 		c.Status(http.StatusNoContent)
 	}
 }
@@ -44,9 +44,9 @@ func refreshToken(refresh string) bool {
 	return strings.HasPrefix(refresh, "xoxe-") && len(refresh) > len("xoxe-") && len(refresh) <= 2048 && !strings.ContainsAny(refresh, " \t\r\n")
 }
 
-// keepAppToken trades the refresh token for app settings access, which kam keeps to update the app later. It answers
+// saveAppToken trades the refresh token for app settings access, which kam keeps to update the app later. It answers
 // the request when Slack refuses.
-func (s handlers) keepAppToken(c *gin.Context, refresh string) bool {
+func (s handlers) saveAppToken(c *gin.Context, refresh string) bool {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), 15*time.Second)
 	defer cancel()
 	if _, err := s.RotateAppToken(ctx, s.store, refresh); err != nil {
@@ -94,7 +94,7 @@ func (s handlers) SaveAppCredentials(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	if !s.slackAppMissing(c, ctx) || refresh != "" && !s.keepAppToken(c, refresh) {
+	if !s.slackAppMissing(c, ctx) || refresh != "" && !s.saveAppToken(c, refresh) {
 		return
 	}
 	s.savePendingSlackApp(c, ctx, "", client, secret, signing)
@@ -188,7 +188,7 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 	finish := func(result, stage string) bool {
 		if stage != "" {
 			log.Printf("Slack install failed: %s", stage)
-			s.plug.Note(c.Request.Context(), "Installing the app", errors.New(stage))
+			s.plug.SaveError(c.Request.Context(), "Installing the app", errors.New(stage))
 		}
 		c.Redirect(http.StatusSeeOther, settingsPage+"?slackInstall="+result+"#slack-install")
 		return true

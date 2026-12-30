@@ -506,7 +506,7 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 	return a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		q := a.Service.Queries.WithTx(tx)
 		if len(projects) > 0 {
-			if err := q.NoteSessionProjects(ctx, queries.NoteSessionProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
+			if err := q.AddSessionProjects(ctx, queries.AddSessionProjectsParams{SessionID: a.Chat, Keys: projects}); err != nil {
 				return err
 			}
 		}
@@ -626,9 +626,9 @@ func SessionTitle(question string) string {
 	return string(title)
 }
 
-// KeepWorking says that an answer is still being written, and calls stop when the person ended it. The returned function
+// RenewAnswerLease says that an answer is still being written, and calls stop when the person ended it. The returned function
 // ends that.
-func (s Service) KeepWorking(ctx context.Context, chat uuid.UUID, usage int64, stop func()) func() {
+func (s Service) RenewAnswerLease(ctx context.Context, chat uuid.UUID, usage int64, stop func()) func() {
 	over := make(chan struct{})
 	gone := make(chan struct{})
 	go func() {
@@ -642,7 +642,7 @@ func (s Service) KeepWorking(ctx context.Context, chat uuid.UUID, usage int64, s
 			case <-ticker.C:
 			}
 			look, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			count, err := s.Queries.KeepWorking(look, queries.KeepWorkingParams{ID: chat, Usage: usage})
+			count, err := s.Queries.RenewAnswerLease(look, queries.RenewAnswerLeaseParams{ID: chat, Usage: usage})
 			cancel()
 			// When the database does not answer for a moment, the next look decides.
 			if err == nil && count == 0 {

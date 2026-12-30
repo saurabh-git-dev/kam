@@ -68,7 +68,7 @@ func (s Service) connectedPersonRepositories(ctx context.Context, person app.Per
 	}
 	setup, err := admin.Repositories(ctx)
 	if err != nil {
-		s.NoteError(ctx, "host:"+row.ID.String(), "Listing the repositories", err)
+		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Listing the repositories", err)
 	}
 	hooked, err := s.Queries.CodeHostRepositories(ctx)
 	if err != nil {
@@ -130,7 +130,7 @@ func (s Service) addConnectedRepository(ctx context.Context, params queries.AddP
 			return err
 		}
 		hook, err = admin.Watch(ctx, choice.Name, HookAddress(s.Origin, row.ID, id), RepositorySecret(secret, id))
-		s.NoteError(ctx, "host:"+row.ID.String(), "Adding a webhook", err)
+		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Adding a webhook", err)
 		if errors.Is(err, codehost.ErrHidden) {
 			return ErrNoWebhook
 		}
@@ -173,7 +173,7 @@ func (s Service) RemoveProjectRepository(ctx context.Context, key string, person
 	return place.dropped(ctx, id)
 }
 
-func (s Service) ForgetCodeHostRepository(ctx context.Context, hostID uuid.UUID, id int64) (hookLeft bool, err error) {
+func (s Service) RemoveCodeHostRepository(ctx context.Context, hostID uuid.UUID, id int64) (hookLeft bool, err error) {
 	row, err := s.Queries.CodeHost(ctx, hostID)
 	if err != nil {
 		return false, err

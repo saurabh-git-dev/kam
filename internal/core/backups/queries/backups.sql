@@ -50,10 +50,10 @@ WHERE CASE WHEN r.kind='database' THEN s.database_on ELSE s.files_on END
 -- True at most once a day for each kind, so a failing backup does not send a message every round.
 UPDATE backup_runs SET notified_at=now() WHERE kind=$1 AND (notified_at IS NULL OR notified_at<now()-interval '1 day');
 
--- name: NoteFilesGone :exec
+-- name: AddMissingBackupFiles :exec
 INSERT INTO missing_backup_files(key) SELECT unnest(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
--- name: ForgetFilesGone :exec
+-- name: DeleteMissingBackupFiles :exec
 DELETE FROM missing_backup_files WHERE key=ANY(sqlc.arg(keys)::text[]);
 
 -- name: FilesGoneBefore :many

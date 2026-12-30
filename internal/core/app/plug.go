@@ -70,10 +70,10 @@ func (s *App) plug(kind string) *provider.Plug {
 	}
 	return &provider.Plug{
 		Kind: kind, DB: db, Secrets: secrets{s.IntegrationCipher}, SealScope: SealScope, Origin: s.Origin,
-		Env:      env,
-		Host:     services,
-		Note:     func(ctx context.Context, doing string, err error) { s.NoteError(ctx, kind, doing, err) },
-		Announce: func(ctx context.Context, project string) { s.Announce(ctx, ProjectChannel{Key: project}) },
+		Env:       env,
+		Host:      services,
+		SaveError: func(ctx context.Context, doing string, err error) { s.SaveIntegrationError(ctx, kind, doing, err) },
+		Announce:  func(ctx context.Context, project string) { s.Announce(ctx, ProjectChannel{Key: project}) },
 	}
 }
 

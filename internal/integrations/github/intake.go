@@ -60,7 +60,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 	}
 	event := c.GetHeader("X-GitHub-Event")
 	if event == "installation" {
-		h.processInstallation(c, body)
+		h.updateInstallation(c, body)
 		return
 	}
 	settings, err := h.store.GetGitHubWorkspaceSettings(c.Request.Context())
@@ -70,7 +70,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 	}
 	secret, err := h.plug.Secrets.Open(settings.EncryptedSecret, SecretScope(h.plug.SealScope, settings.InstallationID))
 	if err != nil {
-		h.plug.Note(c.Request.Context(), "Checking what GitHub sent", err)
+		h.plug.SaveError(c.Request.Context(), "Checking what GitHub sent", err)
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return
 	}
@@ -155,7 +155,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 	}
 	if err != nil {
 		log.Printf("Could not process GitHub %s delivery: %v", event, err)
-		h.plug.Note(c.Request.Context(), "Reading a message from GitHub", err)
+		h.plug.SaveError(c.Request.Context(), "Reading a message from GitHub", err)
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return
 	}

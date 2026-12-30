@@ -19,8 +19,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// KeepsSignIn refuses a change that leaves people, or everyone with the Root role, without a way to sign in.
-func KeepsSignIn(ctx context.Context, tx pgx.Tx) error {
+// CheckSignInRemains refuses a change that leaves people, or everyone with the Root role, without a way to sign in.
+func CheckSignInRemains(ctx context.Context, tx pgx.Tx) error {
 	q := queries.New(tx)
 	settings, err := shared.New(tx).InstanceSettings(ctx)
 	if err != nil {
@@ -227,7 +227,7 @@ func (s Service) FollowProvider(ctx context.Context, grant uuid.UUID, used bool)
 			if err != nil {
 				log.Printf("Provider %s renewed a session with an ID token that was not right: %v", turn.ProviderID, err)
 			}
-			note := queries.NoteProviderTokensParams{ID: grant}
+			note := queries.SetProviderTokensParams{ID: grant}
 			if newRefresh != "" {
 				note.SealedRefreshToken = s.IntegrationCipher.Seal(nil, nil, []byte(newRefresh), RefreshTokenScope(turn.ProviderID))
 			}
@@ -242,7 +242,7 @@ func (s Service) FollowProvider(ctx context.Context, grant uuid.UUID, used bool)
 					}
 					ended = refused != "" || person != turn.PersonID
 				}
-				return q.NoteProviderTokens(ctx, note)
+				return q.SetProviderTokens(ctx, note)
 			})
 			if err != nil {
 				return err
@@ -323,7 +323,7 @@ func (s Service) LinkProvider(ctx context.Context, id uuid.UUID, code string, fl
 		known, err := q.PersonByIdentity(ctx, queries.PersonByIdentityParams{Issuer: who.Issuer, Subject: who.Subject})
 		switch {
 		case err == nil && known.ID == person:
-			return q.NoteIdentityAccount(ctx, queries.NoteIdentityAccountParams{Account: who.Account, Issuer: who.Issuer, Subject: who.Subject})
+			return q.SetIdentityAccount(ctx, queries.SetIdentityAccountParams{Account: who.Account, Issuer: who.Issuer, Subject: who.Subject})
 		case err == nil:
 			return Refusal("taken")
 		case !errors.Is(err, pgx.ErrNoRows):
@@ -381,7 +381,7 @@ func admit(ctx context.Context, q *queries.Queries, provider queries.SignInProvi
 	case !known.Active:
 		return uuid.Nil, "account", nil
 	default:
-		if err := q.NoteIdentityAccount(ctx, queries.NoteIdentityAccountParams{Account: who.Account, Issuer: who.Issuer, Subject: who.Subject}); err != nil {
+		if err := q.SetIdentityAccount(ctx, queries.SetIdentityAccountParams{Account: who.Account, Issuer: who.Issuer, Subject: who.Subject}); err != nil {
 			return uuid.Nil, "", err
 		}
 		// A new account already has the name from the provider.

@@ -695,7 +695,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	defer stop(nil)
 	run, cancel := context.WithTimeout(work, longest)
 	defer cancel()
-	ended := s.Service.KeepWorking(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
+	ended := s.Service.RenewAnswerLease(work, chat.ID, a.Asking.Number, func() { stop(ErrStopped) })
 	// Empty pieces keep proxies from closing a quiet connection while the model thinks.
 	a.Emit(SessionQuiet{})
 	quiet := make(chan struct{})

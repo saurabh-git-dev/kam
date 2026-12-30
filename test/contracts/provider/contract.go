@@ -371,7 +371,7 @@ func chatService(t *testing.T, kind string) {
 func channel(t *testing.T, kind string) {
 	t.Helper()
 	ch, _ := notification.Lookup(kind)
-	if ch.Name == "" || ch.Send == nil || ch.Keeps {
+	if ch.Name == "" || ch.Send == nil || ch.StoresNotices {
 		t.Errorf("%s: a channel names itself and sends; only core's inbox keeps notices", kind)
 	}
 	if b := ch.Timing.Bundle; b != notification.Item && b != notification.All {

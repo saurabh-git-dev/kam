@@ -293,7 +293,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/pilot/settings/connections/:connection` | `internal/core/pilot/handlers_connections.go` `ChangeConnection` | pilot.ConnectionInput | 204 |
 | POST `/api/v1/pilot/settings/connections/:connection/load` | `internal/core/pilot/handlers_connections.go` `LoadConnection` |  | 204 |
 | POST `/api/v1/pilot/settings/connections/:connection/tool` | `internal/core/pilot/handlers_connections.go` `AllowConnectionTool` | pilot.AllowConnectionToolInput | 204 |
-| POST `/api/v1/pilot/settings/connections/:connection/tool-roles` | `internal/core/pilot/handlers_connections_tools.go` `KeepConnectionTool` | pilot.KeepConnectionToolInput | 204 |
+| POST `/api/v1/pilot/settings/connections/:connection/tool-roles` | `internal/core/pilot/handlers_connections_tools.go` `SetConnectionToolRoles` | pilot.SetConnectionToolRolesInput | 204 |
 | GET `/api/v1/pilot/settings/connection-calls` | `internal/core/pilot/handlers_connections_tools.go` `ToolCalls` | pilot.ToolCallsQuery | 200 base.Page[core/pilot.ToolCall] |
 | POST `/api/v1/pilot/settings/connections/:connection/remove` | `internal/core/pilot/handlers_connections.go` `RemoveConnection` |  | 204 |
 | POST `/api/v1/projects/:key/pilot` | `internal/core/pilot/handlers_settings.go` `SetProjectSettings` | pilot.SetProjectSettingsInput | 204 |

@@ -15,7 +15,7 @@ func (s Jobs) reminderRound(ctx context.Context) {
 	if err != nil && ctx.Err() == nil {
 		log.Printf("Reminders could not be sent: %v", err)
 	}
-	s.note(ctx, workReminders, failed("Sending reminders", err))
+	s.saveRun(ctx, workReminders, failed("Sending reminders", err))
 }
 
 // personalReminderRound runs the reminders people set for themselves whose time has come.
@@ -28,12 +28,12 @@ func (s Jobs) personalReminderRound(ctx context.Context) {
 		s.Announce(ctx, app.PersonChannel(person))
 	}
 	if err != nil {
-		s.note(ctx, workPersonal, failed("Running personal reminders", err))
+		s.saveRun(ctx, workPersonal, failed("Running personal reminders", err))
 		return
 	}
 	err = s.Reminders.Deliver(ctx)
 	if err != nil && ctx.Err() == nil {
 		log.Printf("Personal reminders could not be sent: %v", err)
 	}
-	s.note(ctx, workPersonal, failed("Sending personal reminders", err))
+	s.saveRun(ctx, workPersonal, failed("Sending personal reminders", err))
 }

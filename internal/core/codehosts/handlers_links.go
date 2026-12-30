@@ -59,7 +59,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 	secret, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedSecret, CodeHostSecretScope(row.ID))
 	host, wrong := codehost.Open(row.Kind, row.Address, "")
 	if err != nil || wrong != nil {
-		s.NoteError(ctx, "host:"+row.ID.String(), "Checking what the host sent", err)
+		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Checking what the host sent", err)
 		base.Problem(c, base.Internal, "")
 		return
 	}
@@ -107,7 +107,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		return
 	case err != nil:
 		log.Printf("Could not process a %s event of code host %s: %v", event.Name, row.ID, err)
-		s.NoteError(ctx, "host:"+row.ID.String(), "Reading a message from the host", err)
+		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Reading a message from the host", err)
 		base.Problem(c, base.Internal, "")
 		return
 	case repeated:
@@ -155,7 +155,7 @@ func (s Handlers) viewCodeHosts(c *gin.Context, wanted map[uuid.UUID][]CodeThing
 	wait.Wait()
 	for _, view := range views {
 		if view.Unverified {
-			s.NoteError(c.Request.Context(), "host:"+view.ID.String(), "Checking what someone can open", errors.New("the host did not answer, or not in time"))
+			s.SaveIntegrationError(c.Request.Context(), "host:"+view.ID.String(), "Checking what someone can open", errors.New("the host did not answer, or not in time"))
 		}
 	}
 	return views, nil
@@ -292,7 +292,7 @@ func (s Handlers) linkRef(c *gin.Context, scope items.ItemDetailsParams, host uu
 		base.Problem(c, base.Invalid, "")
 		return
 	case err != nil:
-		s.NoteError(c.Request.Context(), "host:"+host.String(), "Looking up a link", err)
+		s.SaveIntegrationError(c.Request.Context(), "host:"+host.String(), "Looking up a link", err)
 		base.Problem(c, base.Upstream, "")
 		return
 	case source.ID <= 0, found.Kind == codehost.Commit && !commitHash.MatchString(found.Name),
@@ -388,7 +388,7 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 		base.Problem(c, base.Invalid, "")
 		return
 	case err != nil:
-		s.NoteError(ctx, "host:"+row.ID.String(), "Looking up a link", err)
+		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Looking up a link", err)
 		base.Problem(c, base.Upstream, "")
 		return
 	}

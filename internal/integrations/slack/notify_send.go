@@ -68,7 +68,7 @@ func (h Hub) SendNotifications(ctx context.Context, batch notification.Batch) no
 		log.Printf("Slack notification not sent: %v", err)
 		return notification.Failed(nil)
 	}
-	h.plug.Note(ctx, "Sending a message", err)
+	h.plug.SaveError(ctx, "Sending a message", err)
 	if batch.Attempts < NotificationAttempts {
 		return notification.Later(0, err)
 	}

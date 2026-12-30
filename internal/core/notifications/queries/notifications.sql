@@ -330,7 +330,7 @@ ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_acco
 -- Channels whose provider is gone: not shown, nothing sent.
 UPDATE notification_providers SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]);
 
--- name: ForgetChannel :exec
+-- name: ResetChannel :exec
 -- A channel that starts afresh loses what people set and what waited in it.
 WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
 DELETE FROM notification_places WHERE provider=sqlc.arg(provider)::text;

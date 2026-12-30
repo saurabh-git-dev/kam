@@ -281,7 +281,7 @@ func (c connectedPlace) add(ctx context.Context, params queries.AddProjectReposi
 }
 
 func (c connectedPlace) dropped(ctx context.Context, id int64) (bool, error) {
-	return c.s.ForgetCodeHostRepository(ctx, c.row.ID, id)
+	return c.s.RemoveCodeHostRepository(ctx, c.row.ID, id)
 }
 
 // appAccount reads through an app: a person who can open a repository there may read everything linked in it, as the

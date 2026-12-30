@@ -197,7 +197,7 @@ func (h handlers) StartGitHubRegistration(c *gin.Context) {
 	}
 	if err != nil {
 		log.Printf("GitHub account lookup: %s", err)
-		h.plug.Note(c.Request.Context(), "Looking up the account", err)
+		h.plug.SaveError(c.Request.Context(), "Looking up the account", err)
 		h.web.Problem(c, http.StatusBadGateway, "")
 		return
 	}
@@ -245,14 +245,14 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 	result, err := exchangeManifest(c.Request.Context(), at, code)
 	if err != nil {
 		log.Printf("GitHub App registration: %s", err)
-		h.plug.Note(c.Request.Context(), "Registering the app", err)
+		h.plug.SaveError(c.Request.Context(), "Registering the app", err)
 		c.Redirect(http.StatusSeeOther, redirect+"?githubSetup=conversion_failed")
 		return
 	}
 	owner, err := verifyAppOwner(c.Request.Context(), at, RegistrationClient, registration.Organization, result.Owner)
 	if err != nil {
 		log.Printf("GitHub App owner verification: %s", err)
-		h.plug.Note(c.Request.Context(), "Checking the owner of the app", err)
+		h.plug.SaveError(c.Request.Context(), "Checking the owner of the app", err)
 		c.Redirect(http.StatusSeeOther, redirect+"?githubSetup=owner_verification_failed")
 		return
 	}
@@ -297,7 +297,7 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 	c.Redirect(http.StatusSeeOther, redirect)
 }
 
-func (h handlers) processInstallation(c *gin.Context, body []byte) {
+func (h handlers) updateInstallation(c *gin.Context, body []byte) {
 	app, err := h.store.GetRegisteredGitHubApp(c.Request.Context())
 	if errors.Is(err, pgx.ErrNoRows) {
 		c.Status(http.StatusNoContent)

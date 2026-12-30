@@ -32,5 +32,5 @@ func (s Jobs) chatCleanup(ctx context.Context) {
 		log.Printf("Old reminders could not be deleted: %v", err)
 		problem = failed("Deleting old reminders", err)
 	}
-	s.note(ctx, workCleanup, problem)
+	s.saveRun(ctx, workCleanup, problem)
 }

@@ -189,9 +189,9 @@ func (s *App) SendEmailOf(ctx context.Context, kind string, m email.Message) err
 			failure = strings.ToValidUTF8(failure[:300], "")
 		}
 	}
-	if note := s.Shared().NoteEmail(ctx, failure); note != nil {
+	if note := s.Shared().SetEmailFailure(ctx, failure); note != nil {
 		log.Printf("The email status could not be saved: %v", note)
 	}
-	s.NoteError(ctx, "email", "Sending an email", err)
+	s.SaveIntegrationError(ctx, "email", "Sending an email", err)
 	return err
 }

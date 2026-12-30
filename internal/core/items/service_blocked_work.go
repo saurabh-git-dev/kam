@@ -90,6 +90,6 @@ func (s Service) ChangeRelation(ctx context.Context, actor uuid.UUID, relation u
 		if err := change(q); err != nil {
 			return err
 		}
-		return q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: actor, ItemIds: ends})
+		return q.AddBlockedActivity(ctx, queries.AddBlockedActivityParams{Actor: actor, ItemIds: ends})
 	})
 }

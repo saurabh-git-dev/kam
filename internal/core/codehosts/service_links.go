@@ -44,7 +44,7 @@ func SaveCodeEvent(ctx context.Context, tx pgx.Tx, row queries.CodeHost, event c
 		if name == "" {
 			name = source.Name
 		}
-		if err := q.NoteCodeHostEvent(ctx, queries.NoteCodeHostEventParams{HostID: row.ID, RepositoryID: source.RepositoryID, LastEvent: &event.Name, Name: name}); err != nil {
+		if err := q.SetCodeHostLastEvent(ctx, queries.SetCodeHostLastEventParams{HostID: row.ID, RepositoryID: source.RepositoryID, LastEvent: &event.Name, Name: name}); err != nil {
 			return nil, err
 		}
 	}
@@ -79,7 +79,7 @@ func SaveCodeEvent(ctx context.Context, tx pgx.Tx, row queries.CodeHost, event c
 		for _, one := range added {
 			change.Items, change.Changes = append(change.Items, one.ItemID), append(change.Changes, "linked")
 		}
-		return items.NoteCodeChanges(ctx, tx, change)
+		return items.AddCodeActivities(ctx, tx, change)
 	}
 	if branch := event.Branch; branch != "" && len(branch) <= 255 {
 		if event.Gone {

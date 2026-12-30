@@ -174,7 +174,7 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 				return "", err
 			}
 		}
-		return input.Name, accounts.KeepsSignIn(ctx, tx)
+		return input.Name, accounts.CheckSignInRemains(ctx, tx)
 	}) {
 		if c.Param("provider") == "" {
 			base.Created(c, "/api/settings/providers", SaveProviderAnswer{ID: id})
@@ -209,7 +209,7 @@ func (s Handlers) TestProvider(c *gin.Context) {
 	}
 	if err != nil {
 		log.Printf("Test of sign-in provider %s failed: %v", id, err)
-		s.NoteError(c.Request.Context(), "sign-in:"+id.String(), "Testing the provider", err)
+		s.SaveIntegrationError(c.Request.Context(), "sign-in:"+id.String(), "Testing the provider", err)
 		base.Problem(c, base.Upstream, product.Name+" could not read the provider’s settings. Check the address, and that this server can reach it.")
 		return
 	}
@@ -225,7 +225,7 @@ func (s Handlers) RemoveProvider(c *gin.Context) {
 		q := s.Queries.WithTx(tx)
 		name, err := q.RemoveProvider(ctx, id)
 		if err == nil {
-			err = accounts.KeepsSignIn(ctx, tx)
+			err = accounts.CheckSignInRemains(ctx, tx)
 		}
 		return name, err
 	}) {
@@ -291,7 +291,7 @@ func (s Handlers) SaveRules(c *gin.Context) {
 		} else {
 			twoStep += ", optional for Root"
 		}
-		return "Passwords " + password + " · Two-step sign-in " + twoStep + " (" + strings.Join(ways, ", ") + ")", accounts.KeepsSignIn(ctx, tx)
+		return "Passwords " + password + " · Two-step sign-in " + twoStep + " (" + strings.Join(ways, ", ") + ")", accounts.CheckSignInRemains(ctx, tx)
 	}) {
 		c.Status(204)
 	}

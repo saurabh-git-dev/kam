@@ -46,7 +46,7 @@ func (s Service) CommentReacted(ctx context.Context, reaction externalconversati
 	for _, p := range provider.Registered() {
 		if reactor, ok := p.(externalconversation.Reactor); ok {
 			if err := reactor.Reacted(ctx, s.App.Plug(p), reaction); err != nil {
-				s.NoteError(ctx, p.Kind(), "passing on a reaction", err)
+				s.SaveIntegrationError(ctx, p.Kind(), "passing on a reaction", err)
 			}
 		}
 	}

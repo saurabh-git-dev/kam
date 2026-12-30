@@ -40,7 +40,7 @@ func (s Jobs) backUpRound(ctx context.Context) {
 		if err := backups.FinishBackupRun(ctx, s.DB, backups.FinishBackupRunParams{Kind: kind, Error: failure, Detail: detail}); err != nil {
 			log.Printf("How a backup went could not be saved: %v", err)
 		}
-		s.note(ctx, workBackups, failed(map[string]string{backups.Database: "Backing up the database", backups.Files: "Backing up the files"}[kind], err))
+		s.saveRun(ctx, workBackups, failed(map[string]string{backups.Database: "Backing up the database", backups.Files: "Backing up the files"}[kind], err))
 	}
 	overdue, err := backups.OverdueBackups(ctx, s.DB)
 	if err != nil {
@@ -53,7 +53,7 @@ func (s Jobs) backUpRound(ctx context.Context) {
 		}
 		err := errors.New("no backup was made on schedule. " + product.Name + " may have been off, or every run failed. " + since)
 		s.Backups.Failed(ctx, o.Kind, err)
-		s.note(ctx, workBackups, failed("Checking that backups run on schedule", err))
+		s.saveRun(ctx, workBackups, failed("Checking that backups run on schedule", err))
 	}
 }
 

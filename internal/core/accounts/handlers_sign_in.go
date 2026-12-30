@@ -124,7 +124,7 @@ func (s Handlers) Login(c *gin.Context) {
 		base.Problem(c, base.Unauthorized, "")
 		return
 	}
-	if err := s.Queries.ForgetAttempts(ctx, keys); err != nil {
+	if err := s.Queries.DeleteSignInAttempts(ctx, keys); err != nil {
 		base.Problem(c, base.Internal, "")
 		return
 	}
@@ -149,7 +149,7 @@ func (s Handlers) startSignIn(c *gin.Context, kind string) {
 	if err != nil {
 		log.Printf("Sign-in provider %s is not available: %v", id, err)
 		if !errors.Is(err, pgx.ErrNoRows) {
-			s.NoteError(c.Request.Context(), "sign-in:"+id.String(), "Starting a sign-in", err)
+			s.SaveIntegrationError(c.Request.Context(), "sign-in:"+id.String(), "Starting a sign-in", err)
 		}
 		c.Redirect(303, "/login?error=provider")
 		return
@@ -194,7 +194,7 @@ func (s Handlers) finishSignIn(c *gin.Context, kind string) {
 		c.Redirect(303, "/login?error="+string(reason))
 	case err != nil:
 		log.Printf("Sign-in with provider %s failed: %v", id, err)
-		s.NoteError(c.Request.Context(), "sign-in:"+id.String(), "Signing someone in", err)
+		s.SaveIntegrationError(c.Request.Context(), "sign-in:"+id.String(), "Signing someone in", err)
 		c.Redirect(303, "/login?error=sso")
 	default:
 		if s.createSessionFrom(c, person, from) {
@@ -239,7 +239,7 @@ func (s Handlers) finishLink(c *gin.Context, id uuid.UUID, flow auth.Flow) {
 		c.Redirect(303, back+"?link="+string(reason))
 	case err != nil:
 		log.Printf("Linking provider %s failed: %v", id, err)
-		s.NoteError(c.Request.Context(), "sign-in:"+id.String(), "Linking an account", err)
+		s.SaveIntegrationError(c.Request.Context(), "sign-in:"+id.String(), "Linking an account", err)
 		c.Redirect(303, back+"?link=failed")
 	default:
 		c.Redirect(303, back+"?link=done")

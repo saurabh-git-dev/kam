@@ -57,7 +57,7 @@ func (h Hub) FetchFile(ctx context.Context) (bool, error) {
 	}
 	var problem slackFileProblem
 	if !errors.As(err, &problem) {
-		h.plug.Note(ctx, "Fetching a file", err)
+		h.plug.SaveError(ctx, "Fetching a file", err)
 		if job.Attempts < slackFileAttempts {
 			return true, errors.Join(err, h.store.RetrySlackFile(ctx, job.ID))
 		}

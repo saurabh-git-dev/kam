@@ -20,15 +20,15 @@ type Starter interface {
 	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
-// Process tells people and webhooks of what changed: it takes the queued changes, the oldest of each item first,
+// DeliverQueuedChanges tells people and webhooks of what changed: it takes the queued changes, the oldest of each item first,
 // decides who hears of each, and fills inboxes with what waited long enough. It says whose inbox changed.
-func Process(ctx context.Context, db Starter) ([]uuid.UUID, error) {
+func DeliverQueuedChanges(ctx context.Context, db Starter) ([]uuid.UUID, error) {
 	var touched []uuid.UUID
 	var err error
 	for range 20 {
 		var claimed int
 		var filled []uuid.UUID
-		claimed, filled, err = processPass(ctx, db)
+		claimed, filled, err = deliverBatch(ctx, db)
 		touched = append(touched, filled...)
 		if err != nil || claimed == 0 {
 			break
@@ -38,18 +38,18 @@ func Process(ctx context.Context, db Starter) ([]uuid.UUID, error) {
 	return slices.Compact(touched), err
 }
 
-// Process runs the job and tells the open pages of whoever's inbox changed.
-func (s Service) Process(ctx context.Context) error {
-	touched, err := Process(ctx, s.DB)
+// DeliverQueuedChanges runs the job and tells the open pages of whoever's inbox changed.
+func (s Service) DeliverQueuedChanges(ctx context.Context) error {
+	touched, err := DeliverQueuedChanges(ctx, s.DB)
 	for _, person := range touched {
 		s.Announce(ctx, app.PersonChannel(person))
 	}
 	return err
 }
 
-// processPass is one transaction: the next change of each item, then the inbox, so that a later change of an item
+// deliverBatch is one transaction: the next change of each item, then the inbox, so that a later change of an item
 // sees the entries of the one before it, as when each change was told of in its own transaction.
-func processPass(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
+func deliverBatch(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return 0, nil, err
@@ -75,8 +75,8 @@ func processPass(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
 					return 0, nil, err
 				}
 			}
-			t := teller{ctx: ctx, q: q, now: now.Time, channels: channels}
-			if err := t.tell(one); err != nil {
+			t := notifier{ctx: ctx, q: q, now: now.Time, channels: channels}
+			if err := t.notify(one); err != nil {
 				return 0, nil, err
 			}
 			if err := q.Unqueue(ctx, one.ID); err != nil {
@@ -91,8 +91,8 @@ func processPass(ctx context.Context, db Starter) (int, []uuid.UUID, error) {
 	return len(claimed), filled, tx.Commit(ctx)
 }
 
-// teller tells of one change.
-type teller struct {
+// notifier tells of one change.
+type notifier struct {
 	ctx       context.Context
 	q         *queries.Queries
 	now       time.Time
@@ -110,7 +110,7 @@ type waited struct {
 	since time.Time
 }
 
-func (t *teller) tell(row queries.ClaimQueuedRow) error {
+func (t *notifier) notify(row queries.ClaimQueuedRow) error {
 	t.change = decide.Change{ID: row.ActivityID, Item: row.ItemID, Actor: row.Actor, Field: row.Field, Old: row.OldValue,
 		New: row.NewValue, Via: row.Via, Mentions: row.Mentions}
 	t.comment = row.CommentID
@@ -127,7 +127,7 @@ func (t *teller) tell(row queries.ClaimQueuedRow) error {
 		return err
 	}
 	if row.Recipients != nil {
-		return t.tellOnly(row.Recipients)
+		return t.notifyOnly(row.Recipients)
 	}
 	carried, undone, err := t.takeWaiting()
 	if err != nil {
@@ -159,7 +159,7 @@ func (t *teller) tell(row queries.ClaimQueuedRow) error {
 
 // loadFollowers reads who followed the item at the change: the job runs a few seconds after it, and someone assigned
 // since hears of that assignment, not of what came before it.
-func (t *teller) loadFollowers() error {
+func (t *notifier) loadFollowers() error {
 	rows, err := t.q.Followers(t.ctx, t.change.Item)
 	if err != nil {
 		return err
@@ -180,8 +180,8 @@ func (t *teller) loadFollowers() error {
 	return nil
 }
 
-// tellOnly tells the people a change names, such as whom an edit newly mentions, as if it were new to them.
-func (t *teller) tellOnly(people []uuid.UUID) error {
+// notifyOnly tells the people a change names, such as whom an edit newly mentions, as if it were new to them.
+func (t *notifier) notifyOnly(people []uuid.UUID) error {
 	for _, person := range people {
 		key := queries.DropWaitingParams{Recipient: person, ActivityID: t.change.ID}
 		if err := t.q.DropWaiting(t.ctx, key); err != nil {
@@ -197,7 +197,7 @@ func (t *teller) tellOnly(people []uuid.UUID) error {
 	return nil
 }
 
-func (t *teller) dissolved() (bool, error) {
+func (t *notifier) dissolved() (bool, error) {
 	if !decide.Dissolved(t.change, false) {
 		return false, nil
 	}
@@ -207,7 +207,7 @@ func (t *teller) dissolved() (bool, error) {
 
 // takeWaiting takes out of the queue what this change goes on with. Whom it undoes are not told of it; the others hear
 // of it as one run with what they were waiting for.
-func (t *teller) takeWaiting() (map[uuid.UUID]waited, []uuid.UUID, error) {
+func (t *notifier) takeWaiting() (map[uuid.UUID]waited, []uuid.UUID, error) {
 	rows, err := t.q.WaitingOnItem(t.ctx, queries.WaitingOnItemParams{ItemID: t.change.Item, Field: t.change.Field, Before: t.change.ID})
 	if err != nil {
 		return nil, nil, err
@@ -234,7 +234,7 @@ func (t *teller) takeWaiting() (map[uuid.UUID]waited, []uuid.UUID, error) {
 
 // takeUndoneEntries drops the unread entries that this change undoes. Whoever an alert already told hears of the way
 // back; the others hear nothing.
-func (t *teller) takeUndoneEntries(undone *[]uuid.UUID) ([]uuid.UUID, error) {
+func (t *notifier) takeUndoneEntries(undone *[]uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := t.q.UnreadOnItem(t.ctx, queries.UnreadOnItemParams{ItemID: t.change.Item, Field: t.change.Field, Before: t.change.ID})
 	if err != nil {
 		return nil, err

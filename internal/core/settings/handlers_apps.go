@@ -67,7 +67,7 @@ func (s Handlers) SaveMachine(c *gin.Context) {
 			}
 			return input.Name, q.SetMachineKeyExpiry(ctx, queries.SetMachineKeyExpiryParams{PersonID: input.ID, ExpiresAt: expires})
 		}) {
-			s.Keys.Forget()
+			s.Keys.Clear()
 			c.Status(204)
 		}
 		return
@@ -145,7 +145,7 @@ func (s Handlers) NewMachineKey(c *gin.Context) {
 		}
 		return name, err
 	}) {
-		s.Keys.Forget()
+		s.Keys.Clear()
 		c.JSON(200, key)
 	}
 }
@@ -167,7 +167,7 @@ func (s Handlers) RemoveMachineKey(c *gin.Context) {
 		}
 		return name, err
 	}) {
-		s.Keys.Forget()
+		s.Keys.Clear()
 		c.Status(204)
 	}
 }
@@ -191,7 +191,7 @@ func (s Handlers) RemoveMachine(c *gin.Context) {
 		}
 		return name, err
 	}) {
-		s.Keys.Forget()
+		s.Keys.Clear()
 		c.Status(204)
 	}
 }

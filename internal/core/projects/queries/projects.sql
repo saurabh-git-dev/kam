@@ -206,6 +206,6 @@ WITH changes AS (
 )
 UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 
--- name: ForgetSeenChanges :exec
+-- name: DeleteOldSeenChanges :exec
 -- Only what is still on its way needs the record; a month covers the longest bundle.
 DELETE FROM seen_changes WHERE at<now()-interval '30 days';

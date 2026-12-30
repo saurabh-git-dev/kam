@@ -23,5 +23,5 @@ func (s Jobs) externalConversationRound(ctx context.Context) {
 			break
 		}
 	}
-	s.note(ctx, workExternalConversation, problem)
+	s.saveRun(ctx, workExternalConversation, problem)
 }

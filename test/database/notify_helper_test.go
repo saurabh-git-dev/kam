@@ -16,7 +16,7 @@ import (
 // long enough enters the inbox.
 func notifyNow(t *testing.T, db notifications.Starter) {
 	t.Helper()
-	if _, err := notifications.Process(t.Context(), db); err != nil {
+	if _, err := notifications.DeliverQueuedChanges(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
 }

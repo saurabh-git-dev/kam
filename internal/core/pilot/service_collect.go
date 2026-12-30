@@ -119,7 +119,7 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 	if err != nil {
 		return "It could not start."
 	}
-	go s.keepWorking(ctx, id, cancel)
+	go s.renewSessionLease(ctx, id, cancel)
 	var answer pilotpoint.Answer
 	a, err := s.prepareAnswer(ctx, session, taken, "message", &answer)
 	if err == nil {

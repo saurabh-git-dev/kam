@@ -18,6 +18,6 @@ func NewService(a *app.App) Service {
 	return Service{App: a, Queries: queries.New(a.DB)}
 }
 
-func (s Service) ForgetDeliveries(ctx context.Context) error {
-	return s.Queries.ForgetWebhookDeliveries(ctx)
+func (s Service) DeleteOldDeliveries(ctx context.Context) error {
+	return s.Queries.DeleteOldWebhookDeliveries(ctx)
 }

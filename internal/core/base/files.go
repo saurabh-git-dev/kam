@@ -163,7 +163,7 @@ func (s Controller) readError(c *gin.Context, id uuid.UUID, err error) {
 		AttachmentError(c, err)
 		return
 	}
-	if err := s.Files.NoteMissing(c.Request.Context(), id); err != nil {
+	if err := s.Files.AddMissingFile(c.Request.Context(), id); err != nil {
 		log.Printf("Could not note a missing file: %v", err)
 	}
 	c.Header("Content-Type", "application/json")

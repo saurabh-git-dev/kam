@@ -87,7 +87,7 @@ func (s Handlers) finishSignInAgain(c *gin.Context, id uuid.UUID, flow auth.Flow
 		fallthrough
 	default:
 		log.Printf("Signing in again with provider %s failed: %v", id, err)
-		s.NoteError(ctx, "sign-in:"+id.String(), "Confirming that it is someone", err)
+		s.SaveIntegrationError(ctx, "sign-in:"+id.String(), "Confirming that it is someone", err)
 		c.Redirect(303, back+"failed")
 	}
 }

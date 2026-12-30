@@ -74,6 +74,6 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 	}
 	first := posts[0]
 	delivery, err := family.Post(s.Plug(p))(ctx, host.ConversationPlace{Channel: first.Channel, Thread: first.Thread, Message: first.Message}, changes)
-	s.NoteError(ctx, kind, "Posting to a conversation", err)
+	s.SaveIntegrationError(ctx, kind, "Posting to a conversation", err)
 	return delivery, err
 }

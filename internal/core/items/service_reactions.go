@@ -81,7 +81,7 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	if r.Added {
 		changed, err = q.AddReaction(ctx, queries.AddReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji, Via: r.Via})
 		if err == nil && changed > 0 {
-			err = q.ForgetReactionNote(ctx, queries.ForgetReactionNoteParams{CommentID: r.Comment, Actor: r.Actor})
+			err = q.DeleteEarlierReactionEntry(ctx, queries.DeleteEarlierReactionEntryParams{CommentID: r.Comment, Actor: r.Actor})
 		}
 		if err == nil && changed > 0 {
 			err = noteReaction(ctx, tx, r)
@@ -89,7 +89,7 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	} else {
 		changed, err = q.RemoveReaction(ctx, queries.RemoveReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
 		if err == nil && changed > 0 {
-			_, err = q.UnnoteReaction(ctx, queries.UnnoteReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
+			_, err = q.DeleteReactionEntry(ctx, queries.DeleteReactionEntryParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
 		}
 	}
 	if err != nil {
@@ -104,7 +104,7 @@ func noteReaction(ctx context.Context, tx pgx.Tx, r Reaction) error {
 	authors, err := queries.New(tx).ReactionAuthor(ctx, queries.ReactionAuthorParams{CommentID: r.Comment, Actor: r.Actor})
 	for _, author := range authors {
 		if err == nil {
-			err = notifications.NoteReaction(ctx, tx, r.Comment, author, r.Actor, r.Emoji)
+			err = notifications.AddReactionNotice(ctx, tx, r.Comment, author, r.Actor, r.Emoji)
 		}
 	}
 	return err

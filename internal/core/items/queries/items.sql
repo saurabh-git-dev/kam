@@ -651,7 +651,7 @@ CROSS JOIN LATERAL (SELECT project_can(bp.id,sqlc.arg(actor)::uuid,'project.read
 WHERE p.key=sqlc.arg(key)::text AND p.blocked_rule<>'inform' AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
 ORDER BY w.number,seen.ok DESC,bp.key,b.number;
 
--- name: NoteBlocked :exec
+-- name: AddBlockedActivity :exec
 SELECT note_blocked(x,sqlc.arg(actor)::uuid) FROM unnest(sqlc.arg(item_ids)::uuid[]) x;
 
 -- name: RelationTarget :one

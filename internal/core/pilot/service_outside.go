@@ -178,7 +178,7 @@ func (p *pilotOutside) whyNot(ctx context.Context, c queries.PilotConnectionsRow
 		if refused, ok := errors.AsType[*jsonrpc.Error](err); ok {
 			said = fmt.Errorf("the service refused the request (code %d)", refused.Code)
 		}
-		p.s.NoteError(ctx, "service:"+c.ID.String(), "Using a tool", said)
+		p.s.SaveIntegrationError(ctx, "service:"+c.ID.String(), "Using a tool", said)
 	}
 	switch {
 	case !errors.Is(err, outside.ErrSignIn):

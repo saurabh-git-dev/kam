@@ -12,6 +12,6 @@ func AnyProject(ctx context.Context, db queries.DBTX) (bool, error) {
 }
 
 // Only what is still on its way needs the record; a month covers the longest bundle.
-func ForgetSeenChanges(ctx context.Context, db queries.DBTX) error {
-	return queries.New(db).ForgetSeenChanges(ctx)
+func DeleteOldSeenChanges(ctx context.Context, db queries.DBTX) error {
+	return queries.New(db).DeleteOldSeenChanges(ctx)
 }

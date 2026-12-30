@@ -56,7 +56,7 @@ func (s Service) CheckKey(ctx context.Context, kind, key string) error {
 	if err == nil {
 		return nil
 	}
-	s.NoteError(ctx, kind, "Checking the key", aipoint.Explain(err))
+	s.SaveIntegrationError(ctx, kind, "Checking the key", aipoint.Explain(err))
 	name := ProviderName(kind)
 	if errors.Is(err, aipoint.ErrKey) {
 		return Refusal{422, name + " rejected this API key. Check it and try again."}

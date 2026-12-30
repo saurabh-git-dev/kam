@@ -101,7 +101,7 @@ func (s Service) providersFor(ctx context.Context, out engine.Providers, models 
 		return out, ErrNoModel
 	}
 	out.Report = func(one engine.Provider, failure string, err error) {
-		s.NoteError(ctx, one.Kind, "Asking the model", engine.Explain(err))
+		s.SaveIntegrationError(ctx, one.Kind, "Asking the model", engine.Explain(err))
 		// A model the provider does not have says nothing about the account.
 		if failure == "model" || failure == "" && (err != nil || !failed[one.Account]) {
 			return

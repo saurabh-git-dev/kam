@@ -117,7 +117,7 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 
 // projectRoutes are under both addresses of a project. Their changes show on open boards.
 func (s controllers) projectRoutes(g *spec.Group) {
-	g.Use(s.Middleware.KeepArchived, s.Middleware.NotifyWrites)
+	g.Use(s.Middleware.RefuseArchivedChanges, s.Middleware.NotifyWrites)
 	s.providerItemRoutes(g)
 	s.CodeHosts.ProjectRoutes(g)
 	s.Projects.Routes(g)

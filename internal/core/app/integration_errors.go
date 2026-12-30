@@ -33,13 +33,13 @@ func ErrorText(err error) string {
 	return text
 }
 
-func (s *App) NoteError(ctx context.Context, integration, doing string, err error) {
+func (s *App) SaveIntegrationError(ctx context.Context, integration, doing string, err error) {
 	if err == nil || errors.Is(err, context.Canceled) {
 		return
 	}
 	save, done := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer done()
-	if err := s.Shared().NoteIntegrationError(save, queries.NoteIntegrationErrorParams{Integration: integration, Doing: doing, Message: ErrorText(err)}); err != nil {
+	if err := s.Shared().SaveIntegrationError(save, queries.SaveIntegrationErrorParams{Integration: integration, Doing: doing, Message: ErrorText(err)}); err != nil {
 		log.Printf("The error of an integration could not be saved: %v", err)
 	}
 }

@@ -262,7 +262,7 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.answerTime(ctx, session.ParentID.Valid, false))
 	defer cancel()
-	go s.keepWorking(ctx, id, cancel)
+	go s.renewSessionLease(ctx, id, cancel)
 	if session.ParentID.Valid && limits.ProgressMinutes > 0 {
 		go s.progress(ctx, session, time.Duration(limits.ProgressMinutes)*time.Minute)
 	}
@@ -394,9 +394,9 @@ func (s Service) failedHere(ctx context.Context, session uuid.UUID, request int6
 	}
 }
 
-// keepWorking says that an answer runs in the session until ctx ends. A session that stops saying so lost its answer
+// renewSessionLease says that an answer runs in the session until ctx ends. A session that stops saying so lost its answer
 // with its app, and Interrupted finds it. When the person stopped it, the answer stops.
-func (s Service) keepWorking(ctx context.Context, session uuid.UUID, stop context.CancelFunc) {
+func (s Service) renewSessionLease(ctx context.Context, session uuid.UUID, stop context.CancelFunc) {
 	tick := time.NewTicker(30 * time.Second)
 	defer tick.Stop()
 	for {
@@ -404,7 +404,7 @@ func (s Service) keepWorking(ctx context.Context, session uuid.UUID, stop contex
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			kept, err := s.Queries.KeepSession(ctx, session)
+			kept, err := s.Queries.RenewSessionLease(ctx, session)
 			if err != nil && ctx.Err() == nil {
 				log.Printf("A session of Pilot could not say it is working: %v", err)
 			}
@@ -580,7 +580,7 @@ func (s Service) Post(ctx context.Context, kind string, request int64, post pilo
 			}
 			wait = time.Minute
 		}
-		s.NoteError(ctx, kind, "posting an answer of Pilot", err)
+		s.SaveIntegrationError(ctx, kind, "posting an answer of Pilot", err)
 		if request != 0 {
 			if err := s.Queries.NotPosted(ctx, queries.NotPostedParams{ID: request, Failure: "The answer could not be posted there."}); err != nil {
 				log.Printf("An answer that was not posted could not be marked: %v", err)

@@ -20,8 +20,8 @@ func NewService(a *app.App) Service {
 	return Service{App: a, Queries: queries.New(a.DB)}
 }
 
-func (s Service) NoteMissing(ctx context.Context, id uuid.UUID) error {
-	return s.Queries.NoteMissingFile(ctx, id)
+func (s Service) AddMissingFile(ctx context.Context, id uuid.UUID) error {
+	return s.Queries.AddMissingFile(ctx, id)
 }
 
 func (s Service) Back(ctx context.Context, id uuid.UUID) error {

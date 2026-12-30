@@ -27,10 +27,10 @@ type Channel struct {
 	// NeedsAccount: only people with an account there, which the provider keeps in notification_accounts, hear of
 	// anything through it.
 	NeedsAccount bool
-	// Keeps: the channel keeps every notice for people to read in kam, and the others are told from it. It is always
+	// StoresNotices: the channel keeps every notice for people to read in kam, and the others are told from it. It is always
 	// on. Only core's inbox does.
-	Keeps  bool
-	Timing Timing
+	StoresNotices bool
+	Timing        Timing
 	// Defaults are the rules of everyone who has not set their own, used when the channel starts afresh.
 	Defaults []Rule
 	// Ready says whether the channel is set up in this kam, such as a connected workspace. Nil is always ready.

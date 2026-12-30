@@ -3,7 +3,7 @@ import { Button } from "@kam/ui"
 import { RefreshCw } from "@kam/ui/icons"
 import {
     allowConnectionToolOptions,
-    keepConnectionToolOptions,
+    setConnectionToolRolesOptions,
     loadConnectionOptions,
     startConnectionOptions,
 } from "../../../../shared/api/hooks/pilot"
@@ -128,10 +128,10 @@ function ToolRoles({
     roles: ConnectionChoice[]
     busy: boolean
 }) {
-    const keep = usePilotConnectionSave(keepConnectionToolOptions(connection))
+    const saveRoles = usePilotConnectionSave(setConnectionToolRolesOptions(connection))
     const names = roles.filter((role) => tool.roles.includes(role.id)).map((role) => role.name)
     const set = (id: string, on: boolean) =>
-        keep.mutate({
+        saveRoles.mutate({
             name: tool.name,
             roles: on ? [...tool.roles, id] : tool.roles.filter((has) => has !== id),
         })
@@ -141,7 +141,7 @@ function ToolRoles({
                 Who can use it:{" "}
                 {names.length ? names.join(", ") : "everyone who may use this service"}
             </summary>
-            <fieldset disabled={busy || keep.isPending} className="mt-2 grid gap-2">
+            <fieldset disabled={busy || saveRoles.isPending} className="mt-2 grid gap-2">
                 <legend className="sr-only">Roles that may use {tool.title}</legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                     {roles.map((role) => (
@@ -161,7 +161,7 @@ function ToolRoles({
                     an answer that is under way.
                 </small>
             </fieldset>
-            <ErrorText error={keep.error} />
+            <ErrorText error={saveRoles.error} />
         </details>
     )
 }

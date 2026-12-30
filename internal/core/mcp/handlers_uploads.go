@@ -69,7 +69,7 @@ func (s Handlers) TakeUpload(c *gin.Context) {
 	// Again, because a large file takes minutes.
 	person, err := s.OAuth.PersonOf(ctx, upload.Grant, oauth.WriteItems)
 	if err == nil {
-		err = s.Files.KeepUpload(ctx, person, upload, file, modified)
+		err = s.Files.SaveUpload(ctx, person, upload, file, modified)
 	}
 	if err != nil {
 		fail(err)

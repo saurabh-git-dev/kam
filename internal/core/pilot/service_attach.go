@@ -20,7 +20,7 @@ import (
 // Copier copies stored files, so that work gets a file of its own. Deleting it there never touches the original.
 type Copier interface {
 	Copy(ctx context.Context, from uuid.UUID, size int64, digest string) (uuid.UUID, error)
-	Forget(ctx context.Context, ids []uuid.UUID)
+	DeleteCopies(ctx context.Context, ids []uuid.UUID)
 }
 
 func (s Service) Copy(ctx context.Context, from uuid.UUID, size int64, digest string) (uuid.UUID, error) {
@@ -45,7 +45,7 @@ func (s Service) Copy(ctx context.Context, from uuid.UUID, size int64, digest st
 	return id, put.Body.Close()
 }
 
-func (s Service) Forget(ctx context.Context, ids []uuid.UUID) {
+func (s Service) DeleteCopies(ctx context.Context, ids []uuid.UUID) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	for _, id := range ids {

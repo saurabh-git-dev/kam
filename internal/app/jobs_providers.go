@@ -27,6 +27,6 @@ func Plugged() []Entry {
 // reports how it went.
 func (s Jobs) plug(p provider.Provider) *provider.Plug {
 	plug := s.Plug(p)
-	plug.Worked = func(ctx context.Context, work, doing string, err error) { s.note(ctx, work, failed(doing, err)) }
+	plug.Worked = func(ctx context.Context, work, doing string, err error) { s.saveRun(ctx, work, failed(doing, err)) }
 	return plug
 }

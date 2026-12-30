@@ -77,7 +77,7 @@ func (s Service) open(purpose, token string, into any, changed error) error {
 	return json.Unmarshal(plain, into)
 }
 
-// Used spares a second send the transfer. KeepUpload is what makes sure.
+// Used spares a second send the transfer. SaveUpload is what makes sure.
 func (s Service) Used(ctx context.Context, u Upload) error {
 	taken, err := s.Queries.FileIDTaken(ctx, u.File)
 	if err == nil && taken {
@@ -86,9 +86,9 @@ func (s Service) Used(ctx context.Context, u Upload) error {
 	return err
 }
 
-// KeepUpload stores the file as a draft of this person. The row comes before the bytes: of two sends at once, the second
+// SaveUpload stores the file as a draft of this person. The row comes before the bytes: of two sends at once, the second
 // waits for the first and is then refused, before it could write over the stored file.
-func (s Service) KeepUpload(ctx context.Context, person uuid.UUID, u Upload, file ReceivedFile, modified int64) error {
+func (s Service) SaveUpload(ctx context.Context, person uuid.UUID, u Upload, file ReceivedFile, modified int64) error {
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		err := AddDraft(ctx, tx, person, u.File, u.Name, file, modified)
 		if pg, ok := errors.AsType[*pgconn.PgError](err); ok && pg.Code == "23505" {

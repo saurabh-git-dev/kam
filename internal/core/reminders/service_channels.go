@@ -21,7 +21,7 @@ import (
 func noteKinds() []string {
 	kinds := []string{}
 	for _, one := range notification.Channels.All() {
-		if one.Impl.Has(notification.Notes) && !one.Impl.Keeps {
+		if one.Impl.Has(notification.Notes) && !one.Impl.StoresNotices {
 			kinds = append(kinds, one.Kind)
 		}
 	}

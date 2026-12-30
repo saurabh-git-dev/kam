@@ -101,7 +101,7 @@ func (s Service) Seats(ctx context.Context, model uuid.UUID) ([]Seat, error) {
 		key, err := s.IntegrationCipher.Open(nil, nil, row.SealedKey, KeyScope(row.Provider))
 		if err != nil {
 			log.Printf("The saved key of an AI account of %s could not be opened", row.Provider)
-			s.NoteError(ctx, row.Provider, "Opening the saved API key", err)
+			s.SaveIntegrationError(ctx, row.Provider, "Opening the saved API key", err)
 			if row.Failure != "key" {
 				s.Report(ctx, row.ID, "key")
 			}

@@ -43,7 +43,7 @@ WHERE d.id=(SELECT x.id FROM discarded_files x WHERE x.due_at<=now() ORDER BY x.
 WITH missing AS (DELETE FROM missing_files WHERE id=sqlc.arg(id)::uuid)
 DELETE FROM discarded_files WHERE id=sqlc.arg(id)::uuid;
 
--- name: NoteMissingFile :exec
+-- name: AddMissingFile :exec
 INSERT INTO missing_files(id) VALUES(sqlc.arg(id)::uuid) ON CONFLICT DO NOTHING;
 
 -- name: FileIsBack :exec

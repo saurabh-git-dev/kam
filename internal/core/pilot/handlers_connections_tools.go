@@ -25,9 +25,9 @@ func toolRoles(raw []byte) (map[string][]string, error) {
 	return roles, json.Unmarshal(raw, &roles)
 }
 
-func (s Handlers) KeepConnectionTool(c *gin.Context) {
+func (s Handlers) SetConnectionToolRoles(c *gin.Context) {
 	id, ok := base.SettingsID(c, "connection")
-	var in KeepConnectionToolInput
+	var in SetConnectionToolRolesInput
 	if !ok || !base.Bind(c, &in) {
 		return
 	}
@@ -92,7 +92,7 @@ func (s Handlers) ToolCalls(c *gin.Context) {
 	base.List(c, list, next)
 }
 
-type KeepConnectionToolInput struct {
+type SetConnectionToolRolesInput struct {
 	Name  string   `json:"name" check:"max=4000"`
 	Roles []string `json:"roles" check:"max=100"`
 }

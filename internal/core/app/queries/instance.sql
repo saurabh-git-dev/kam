@@ -26,15 +26,15 @@ UPDATE instance_settings SET secret_key_fingerprint=sqlc.arg(fingerprint)::text 
 -- name: AcceptSecretKey :exec
 UPDATE instance_settings SET secret_key_fingerprint=sqlc.arg(fingerprint)::text;
 
--- name: NoteWorkDone :exec
+-- name: SaveJobSuccess :exec
 INSERT INTO background_work(name,ran_at,ok_at,failures) VALUES($1,now(),now(),0)
 ON CONFLICT(name) DO UPDATE SET ran_at=now(),ok_at=now(),failures=0;
 
--- name: NoteWorkFailed :exec
+-- name: SaveJobFailure :exec
 INSERT INTO background_work(name,ran_at,failures,doing,error,error_at) VALUES($1,now(),$2,$3,$4,now())
 ON CONFLICT(name) DO UPDATE SET ran_at=now(),failures=excluded.failures,doing=excluded.doing,error=excluded.error,error_at=now();
 
--- name: NoteIntegrationError :exec
+-- name: SaveIntegrationError :exec
 -- The same error is written at most every ten seconds, because a service that is down fails all the time.
 INSERT INTO integration_errors(integration,doing,message) VALUES($1,$2,$3)
 ON CONFLICT(integration) DO UPDATE SET doing=excluded.doing,message=excluded.message,at=now()
@@ -43,7 +43,7 @@ WHERE integration_errors.message<>excluded.message OR integration_errors.doing<>
 -- name: DiscardOldIntegrationErrors :exec
 DELETE FROM integration_errors WHERE at<now()-interval '90 days';
 
--- name: NoteEmail :exec
+-- name: SetEmailFailure :exec
 -- Keeps the last failure until a message goes out again.
 UPDATE instance_settings SET email_failure=sqlc.arg(failure)::text,email_failed_at=CASE WHEN sqlc.arg(failure)::text='' THEN NULL ELSE now() END
 WHERE email_failure<>sqlc.arg(failure)::text OR sqlc.arg(failure)::text<>'';

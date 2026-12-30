@@ -41,7 +41,7 @@ func (h Hub) SendNote(ctx context.Context, person uuid.UUID, note notification.N
 		log.Printf("Slack note not sent: %v", err)
 		return notification.Failed(nil)
 	}
-	h.plug.Note(ctx, "Sending a reminder", err)
+	h.plug.SaveError(ctx, "Sending a reminder", err)
 	if note.Attempts < NotificationAttempts {
 		return notification.Later(0, err)
 	}

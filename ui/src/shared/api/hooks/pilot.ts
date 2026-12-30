@@ -155,7 +155,7 @@ import type {
     AllowConnectionToolInput,
     NumbersRequest,
     ConnectionInput,
-    KeepConnectionToolInput,
+    SetConnectionToolRolesInput,
     SaveSettingsInput,
     SaveInstructionsInput,
     SaveTaskModelsInput,
@@ -253,10 +253,10 @@ export const allowConnectionToolOptions = (connection: string) =>
     })
 
 /** Keeps one tool of a service to some roles. No roles is everyone who may use the service. */
-export const keepConnectionToolOptions = (connection: string) =>
+export const setConnectionToolRolesOptions = (connection: string) =>
     mutationOptions({
-        mutationFn: (body: KeepConnectionToolInput) =>
-            pilotApi.keepConnectionTool({ connection, body }, slow()),
+        mutationFn: (body: SetConnectionToolRolesInput) =>
+            pilotApi.setConnectionToolRoles({ connection, body }, slow()),
     })
 
 /** What Pilot called at other services, and what it was refused, newest first, a page at a time. */

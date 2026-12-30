@@ -44,7 +44,7 @@ DELETE FROM pilot_messages d WHERE d.session_id=sqlc.arg(session_id)::uuid AND s
 -- name: LastMessage :one
 SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg(session_id)::uuid;
 
--- name: KeepPrivatePart :exec
+-- name: SetPrivateAnswerText :exec
 -- The private part of an answer, which only the person who asked reads under it, is the text of its last message.
 UPDATE pilot_messages SET text=sqlc.arg(body)::text
 WHERE id=(SELECT max(m.id) FROM pilot_messages m WHERE m.request_id=sqlc.arg(request_id)::bigint AND m.role='assistant' AND m.audience='private');

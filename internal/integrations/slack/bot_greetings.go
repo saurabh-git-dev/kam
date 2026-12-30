@@ -48,6 +48,6 @@ func (h Hub) greetBack(ctx context.Context, from askOrigin, name string) error {
 	if from.Watching {
 		_ = at.react(ctx, token, "eyes", false) // The reaction below is the answer either way.
 	}
-	h.forgetWorking(ctx, token, from)
+	h.deleteWorkingMessage(ctx, token, from)
 	return at.react(ctx, token, name, true)
 }

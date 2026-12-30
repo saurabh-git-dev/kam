@@ -91,7 +91,7 @@ UPDATE webhooks h SET failing_since=CASE WHEN sqlc.arg(ok)::boolean THEN NULL EL
   WHEN NOT sqlc.arg(ok)::boolean AND sqlc.arg(last)::boolean AND h.failing_since<=now()-interval '3 days' THEN 'failing' ELSE h.stopped END
 FROM done WHERE h.id=done.webhook_id AND done.event<>'test';
 
--- name: ForgetWebhookDeliveries :exec
+-- name: DeleteOldWebhookDeliveries :exec
 DELETE FROM webhook_deliveries WHERE due_at IS NULL AND created_at<now()-interval '7 days';
 
 -- name: SealedWebhookSecrets :many

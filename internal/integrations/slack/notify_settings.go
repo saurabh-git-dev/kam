@@ -82,10 +82,10 @@ func (s handlers) TestNotification(c *gin.Context) {
 	case kit.RecipientGone(err):
 		s.web.Problem(c, http.StatusGone, "")
 	case errors.Is(err, kit.APIError("missing_scope")):
-		s.plug.Note(ctx, "Sending a test message", err)
+		s.plug.SaveError(ctx, "Sending a test message", err)
 		s.web.Problem(c, http.StatusFailedDependency, "")
 	default:
-		s.plug.Note(ctx, "Sending a test message", err)
+		s.plug.SaveError(ctx, "Sending a test message", err)
 		s.web.Problem(c, http.StatusBadGateway, "")
 	}
 }

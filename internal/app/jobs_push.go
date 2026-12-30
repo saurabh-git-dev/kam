@@ -15,6 +15,6 @@ func (s Jobs) deliveryRound(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			log.Printf("Delivering %s notifications failed", channel.Kind)
 		}
-		s.note(ctx, channel.Kind, failed("Sending a notification", err))
+		s.saveRun(ctx, channel.Kind, failed("Sending a notification", err))
 	}
 }

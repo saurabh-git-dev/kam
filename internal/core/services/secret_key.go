@@ -63,7 +63,7 @@ func (c *Core) AcceptSecretKey(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.Backups.TellUnreadable(ctx)
+	return c.Backups.WarnUnreadableSecrets(ctx)
 }
 
 // CheckSealed opens every saved secret, says how many opened, and names what did not.

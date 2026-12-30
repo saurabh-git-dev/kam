@@ -247,7 +247,7 @@ func (s Handlers) TwoStepProve(c *gin.Context) {
 			base.Problem(c, base.Forbidden, "That password is not right.")
 			return
 		}
-		if err := s.Queries.ForgetAttempts(c.Request.Context(), keys); err != nil {
+		if err := s.Queries.DeleteSignInAttempts(c.Request.Context(), keys); err != nil {
 			base.Problem(c, base.Internal, "")
 			return
 		}
@@ -391,19 +391,19 @@ func (s Handlers) removeStep(c *gin.Context, who uuid.UUID, st Steps) {
 		base.SettingsError(c, err)
 		return
 	}
-	s.tell(c, st, stepRemovedLetter(s.Brand(ctx), s.Origin, st.Name, input.Kind, label, Device(c.Request.UserAgent()), len(st.Usable()) == 0, time.Now()))
+	s.sendNotice(c, st, stepRemovedLetter(s.Brand(ctx), s.Origin, st.Name, input.Kind, label, Device(c.Request.UserAgent()), len(st.Usable()) == 0, time.Now()))
 	c.Status(204)
 }
 
-// tell sends a security notice to the address of the account. Sending notes its own failure for the email settings
+// sendNotice sends a security notice to the address of the account. Sending notes its own failure for the email settings
 // to show, and what the person did stays done.
-func (s Handlers) tell(c *gin.Context, st Steps, letter email.Letter) {
+func (s Handlers) sendNotice(c *gin.Context, st Steps, letter email.Letter) {
 	_ = s.SendLetter(c.Request.Context(), st.Address, letter)
 }
 
-// tellAdded tells the person of their new second step. label is the name of a passkey.
-func (s Handlers) tellAdded(c *gin.Context, st Steps, kind, label string) {
-	s.tell(c, st, stepAddedLetter(s.Brand(c.Request.Context()), s.Origin, st.Name, kind, label, Device(c.Request.UserAgent()), time.Now()))
+// sendStepAddedNotice tells the person of their new second step. label is the name of a passkey.
+func (s Handlers) sendStepAddedNotice(c *gin.Context, st Steps, kind, label string) {
+	s.sendNotice(c, st, stepAddedLetter(s.Brand(c.Request.Context()), s.Origin, st.Name, kind, label, Device(c.Request.UserAgent()), time.Now()))
 }
 
 func (s Handlers) newRecovery(c *gin.Context, who uuid.UUID) ([]string, bool) {
@@ -486,13 +486,13 @@ func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 	if input.Kind == StepEmail {
 		kind = StepEmail
 	}
-	s.tellAdded(c, st, kind, "")
+	s.sendStepAddedNotice(c, st, kind, "")
 	return true
 }
 
 func (s Handlers) answerCode(c *gin.Context, right bool, err error, keys []string) bool {
 	if err == nil && right {
-		err = s.Queries.ForgetAttempts(c.Request.Context(), keys)
+		err = s.Queries.DeleteSignInAttempts(c.Request.Context(), keys)
 	}
 	if kept, ok := errors.AsType[support.Kept](err); ok {
 		base.Problem(c, base.Conflict, string(kept))

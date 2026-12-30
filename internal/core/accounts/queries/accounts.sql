@@ -72,7 +72,7 @@ ON CONFLICT(person_id,kind) DO UPDATE SET data=excluded.data,created_at=now(),ex
 -- name: UseMailCode :execrows
 DELETE FROM two_step_challenges WHERE person_id=sqlc.arg(person_id)::uuid AND kind='email' AND data=sqlc.arg(data)::bytea AND expires_at>now();
 
--- name: KeepChallenge :exec
+-- name: SaveChallenge :exec
 INSERT INTO two_step_challenges(person_id,kind,data) VALUES(sqlc.arg(person_id)::uuid,sqlc.arg(kind)::text,sqlc.arg(data)::bytea)
 ON CONFLICT(person_id,kind) DO UPDATE SET data=excluded.data,created_at=now(),expires_at=excluded.expires_at;
 
@@ -137,7 +137,7 @@ WHERE g.id=sqlc.arg(id)::uuid AND p.id=g.provider_id AND p.enabled AND p.follow_
  AND (g.provider_checked_at IS NULL OR g.provider_checked_at<now()-interval '1 minute')
 RETURNING g.provider_id::uuid AS provider_id,g.person_id,g.sealed_refresh_token;
 
--- name: NoteProviderTokens :exec
+-- name: SetProviderTokens :exec
 UPDATE oauth_grants SET sealed_refresh_token=coalesce(sqlc.narg(sealed_refresh_token)::bytea,sealed_refresh_token),sealed_id_token=coalesce(sqlc.narg(sealed_id_token)::bytea,sealed_id_token) WHERE id=sqlc.arg(id)::uuid;
 
 -- name: GrantSignOut :one
@@ -254,7 +254,7 @@ INSERT INTO sign_in_identities (issuer, subject, person_id, account) VALUES ($1,
 -- name: SyncPersonName :exec
 UPDATE people SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::uuid AND name<>sqlc.arg(name)::text;
 
--- name: NoteIdentityAccount :exec
+-- name: SetIdentityAccount :exec
 -- The name can change at the provider, so it is kept up to date at each sign-in.
 UPDATE sign_in_identities SET account=sqlc.arg(account)::text WHERE issuer=sqlc.arg(issuer)::text AND subject=sqlc.arg(subject)::text AND account<>sqlc.arg(account)::text;
 
@@ -373,7 +373,7 @@ ON CONFLICT(key) DO UPDATE SET count=CASE WHEN sign_in_attempts.until<now() THEN
  until=CASE WHEN sign_in_attempts.until<now() THEN now()+interval '15 minutes' ELSE sign_in_attempts.until END
 RETURNING count;
 
--- name: ForgetAttempts :exec
+-- name: DeleteSignInAttempts :exec
 DELETE FROM sign_in_attempts WHERE key=ANY(sqlc.arg(keys)::text[]);
 
 -- name: AddPasswordLink :exec

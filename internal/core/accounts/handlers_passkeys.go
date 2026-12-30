@@ -56,7 +56,7 @@ func (s Handlers) startPasskey(c *gin.Context, who uuid.UUID, kind string, optio
 		data, err = json.Marshal(session)
 	}
 	if err == nil {
-		err = s.Queries.KeepChallenge(c.Request.Context(), queries.KeepChallengeParams{PersonID: who, Kind: kind, Data: data})
+		err = s.Queries.SaveChallenge(c.Request.Context(), queries.SaveChallengeParams{PersonID: who, Kind: kind, Data: data})
 	}
 	if err != nil {
 		log.Printf("A passkey could not be asked for: %v", err)
@@ -134,7 +134,7 @@ func (s Handlers) usePasskey(c *gin.Context, who uuid.UUID, st Steps) bool {
 		err = s.Queries.PasskeyUsed(ctx, queries.PasskeyUsedParams{PersonID: who, CredentialID: key.ID, Credential: data})
 	}
 	if err == nil {
-		err = s.Queries.ForgetAttempts(ctx, keys)
+		err = s.Queries.DeleteSignInAttempts(ctx, keys)
 	}
 	if err != nil {
 		base.Problem(c, base.Internal, "")
@@ -218,7 +218,7 @@ func (s Handlers) addPasskey(c *gin.Context, who uuid.UUID, st Steps) bool {
 		base.Problem(c, base.Internal, "")
 		return false
 	}
-	s.tellAdded(c, st, StepPasskey, input.Name)
+	s.sendStepAddedNotice(c, st, StepPasskey, input.Name)
 	return true
 }
 

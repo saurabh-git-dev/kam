@@ -56,7 +56,7 @@ func (s Handlers) Delete(c *gin.Context) {
 		if err := q.DeleteProject(ctx, project.ID); err != nil {
 			return "", err
 		}
-		if err := items.NoteBlocked(ctx, tx, items.NoteBlockedParams{ItemIds: waiting, Actor: actor}); err != nil {
+		if err := items.AddBlockedActivity(ctx, tx, items.AddBlockedActivityParams{ItemIds: waiting, Actor: actor}); err != nil {
 			return "", err
 		}
 		return key + " " + project.Name, nil

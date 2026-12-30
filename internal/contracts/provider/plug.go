@@ -28,8 +28,8 @@ type Plug struct {
 	// Env reads a setting of this provider from the environment, such as KAM_DEV_GITHUB_RELAY_URL: only the names
 	// of its own kind, after KAM_ or KAM_DEV_. Any other name, or a Plug without it, gives "".
 	Env func(name string) string
-	// Note keeps the last error of the provider for its settings page. Doing says what kam tried.
-	Note func(ctx context.Context, doing string, err error)
+	// SaveError keeps the last error of the provider for its settings page. Doing says what kam tried.
+	SaveError func(ctx context.Context, doing string, err error)
 	// Announce tells open boards that a project changed.
 	Announce func(ctx context.Context, project string)
 	// Cores are what the provider's extension points hand it from the core of kam, one for each of its points that

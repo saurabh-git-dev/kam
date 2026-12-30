@@ -38,7 +38,7 @@ SELECT repository_id,name,hook_id FROM code_host_repositories WHERE host_id=$1 A
 -- name: RecordCodeHostDelivery :execrows
 INSERT INTO code_host_deliveries(host_id,delivery) VALUES ($1,$2) ON CONFLICT DO NOTHING;
 
--- name: ForgetCodeHostDeliveries :exec
+-- name: DeleteOldCodeHostDeliveries :exec
 DELETE FROM code_host_deliveries WHERE received_at<now()-interval '7 days';
 
 -- name: SaveCodeHostRepository :exec
@@ -48,7 +48,7 @@ ON CONFLICT(host_id,repository_id) DO UPDATE SET name=excluded.name;
 -- name: RemoveCodeHostRepository :exec
 DELETE FROM code_host_repositories WHERE host_id=$1 AND repository_id=$2;
 
--- name: NoteCodeHostEvent :exec
+-- name: SetCodeHostLastEvent :exec
 UPDATE code_host_repositories SET last_event=$3,last_event_at=now(),name=$4 WHERE host_id=$1 AND repository_id=$2;
 
 -- name: CodeHostAccounts :many

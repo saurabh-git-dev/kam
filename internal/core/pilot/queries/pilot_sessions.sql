@@ -124,7 +124,7 @@ DELETE FROM pilot_sessions WHERE id=sqlc.arg(id)::uuid AND person_id=sqlc.arg(ac
 -- name: StartWorking :exec
 UPDATE pilot_sessions SET working_on=sqlc.arg(usage)::bigint,working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid;
 
--- name: KeepWorking :execrows
+-- name: RenewAnswerLease :execrows
 -- Nothing is kept after the person pressed Stop or deleted the chat.
 UPDATE pilot_sessions SET working_until=now()+interval '40 seconds' WHERE id=sqlc.arg(id)::uuid AND working_on=sqlc.arg(usage)::bigint AND working_until IS NOT NULL;
 
@@ -139,7 +139,7 @@ UPDATE pilot_sessions SET working_until=NULL WHERE id=sqlc.arg(id)::uuid AND per
 UPDATE pilot_sessions SET title=CASE WHEN title='' THEN sqlc.arg(title)::text ELSE title END,
  archived_at=CASE WHEN sqlc.arg(restore)::boolean THEN NULL ELSE archived_at END WHERE id=sqlc.arg(id)::uuid;
 
--- name: NoteSessionProjects :exec
+-- name: AddSessionProjects :exec
 INSERT INTO pilot_session_projects(session_id,project_id) SELECT sqlc.arg(session_id)::uuid,p.id FROM projects p
 WHERE p.key=ANY(sqlc.arg(keys)::text[]) ON CONFLICT DO NOTHING;
 
@@ -181,7 +181,7 @@ claimed AS (UPDATE pilot_sessions c SET working_until=now()+interval '90 seconds
  FROM open WHERE c.id=open.id RETURNING c.id)
 SELECT m.id,m.text,m.origin FROM pilot_messages m JOIN claimed ON claimed.id=m.session_id WHERE m.state='waiting' ORDER BY m.id;
 
--- name: KeepSession :execrows
+-- name: RenewSessionLease :execrows
 -- None when the person stopped the answer.
 UPDATE pilot_sessions SET working_until=now()+interval '90 seconds' WHERE id=sqlc.arg(id)::uuid AND working_until IS NOT NULL;
 

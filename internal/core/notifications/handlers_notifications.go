@@ -279,7 +279,7 @@ func (s Handlers) SetPlaceReminders(c *gin.Context) {
 	}
 	provider := c.Param("provider")
 	channel, found := notification.Lookup(provider)
-	if !found || channel.Keeps || channel.SendNote == nil {
+	if !found || channel.StoresNotices || channel.SendNote == nil {
 		base.Problem(c, base.BadRequest, "Reminders can't go to that channel.")
 		return
 	}

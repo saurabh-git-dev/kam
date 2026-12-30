@@ -117,7 +117,7 @@ func (s *App) hearChanges(ctx context.Context) error {
 		return err
 	}
 	// Notices about keys may have been missed while nobody listened.
-	s.Keys.Forget()
+	s.Keys.Clear()
 	s.Events.listen(true)
 	for {
 		wait, stop := context.WithTimeout(ctx, 30*time.Second)
@@ -125,7 +125,7 @@ func (s *App) hearChanges(ctx context.Context) error {
 		quiet := wait.Err() != nil && ctx.Err() == nil
 		stop()
 		if err == nil && message.Channel == "key_changes" {
-			s.Keys.Forget()
+			s.Keys.Clear()
 			continue
 		}
 		if err == nil {

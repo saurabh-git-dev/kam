@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// KeepArchived refuses changes in an archived project and says why. The database refuses them as well.
-func (s Middleware) KeepArchived(c *gin.Context) {
+// RefuseArchivedChanges refuses changes in an archived project and says why. The database refuses them as well.
+func (s Middleware) RefuseArchivedChanges(c *gin.Context) {
 	if c.Request.Method != http.MethodPost || c.Param("key") == "" {
 		return
 	}

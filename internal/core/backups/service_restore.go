@@ -298,7 +298,7 @@ func (s Service) Restore(ctx context.Context, in io.Reader, choices Choices) err
 	}
 	// Connections may have kept plans of tables that are gone.
 	s.DB.Reset()
-	if err := s.TellUnreadable(ctx); err != nil {
+	if err := s.WarnUnreadableSecrets(ctx); err != nil {
 		// The data is in place, so this does not make the restore fail.
 		log.Printf("Which saved keys and tokens have to be entered again could not be found out: %v", err)
 	}
@@ -307,8 +307,8 @@ func (s Service) Restore(ctx context.Context, in io.Reader, choices Choices) err
 
 const secretKeyNotice = "secret-key"
 
-// TellUnreadable tells Root which saved keys and tokens this server's KAM_SECRET_KEY does not open, when there are any.
-func (s Service) TellUnreadable(ctx context.Context) error {
+// WarnUnreadableSecrets tells Root which saved keys and tokens this server's KAM_SECRET_KEY does not open, when there are any.
+func (s Service) WarnUnreadableSecrets(ctx context.Context) error {
 	if s.Secrets == nil {
 		return nil
 	}

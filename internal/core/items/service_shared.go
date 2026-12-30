@@ -43,7 +43,7 @@ type (
 	ListItemLinksRow             = queries.ListItemLinksRow
 	ListItemRelationsParams      = queries.ListItemRelationsParams
 	ListItemRelationsRow         = queries.ListItemRelationsRow
-	NoteBlockedParams            = queries.NoteBlockedParams
+	AddBlockedActivityParams     = queries.AddBlockedActivityParams
 	PlanItemParams               = queries.PlanItemParams
 	RemoveAttachmentParams       = queries.RemoveAttachmentParams
 	RemoveItemRelationParams     = queries.RemoveItemRelationParams
@@ -251,8 +251,8 @@ func ListItemRelations(ctx context.Context, db queries.DBTX, arg ListItemRelatio
 	return queries.New(db).ListItemRelations(ctx, arg)
 }
 
-func NoteBlocked(ctx context.Context, db queries.DBTX, arg NoteBlockedParams) error {
-	return queries.New(db).NoteBlocked(ctx, arg)
+func AddBlockedActivity(ctx context.Context, db queries.DBTX, arg AddBlockedActivityParams) error {
+	return queries.New(db).AddBlockedActivity(ctx, arg)
 }
 
 func PlanItem(ctx context.Context, db queries.DBTX, arg PlanItemParams) (uuid.UUID, error) {
@@ -312,11 +312,11 @@ type CodeChange struct {
 	Changes  []string
 }
 
-func NoteCodeChanges(ctx context.Context, db queries.DBTX, change CodeChange) error {
+func AddCodeActivities(ctx context.Context, db queries.DBTX, change CodeChange) error {
 	if len(change.Items) == 0 {
 		return nil
 	}
-	return queries.New(db).NoteCodeChanges(ctx, queries.NoteCodeChangesParams{Actor: change.Actor, Via: change.Via,
+	return queries.New(db).AddCodeActivities(ctx, queries.AddCodeActivitiesParams{Actor: change.Actor, Via: change.Via,
 		ObjectID: change.ObjectID, ItemIds: change.Items, Changes: change.Changes})
 }
 
@@ -367,7 +367,7 @@ func Relate(ctx context.Context, tx pgx.Tx, arg RelateParams) (uuid.UUID, error)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return id, q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{to}})
+	return id, q.AddBlockedActivity(ctx, queries.AddBlockedActivityParams{Actor: arg.Actor, ItemIds: []uuid.UUID{to}})
 }
 
 // Unrelate removes a link between two items. It needs a transaction.
@@ -380,7 +380,7 @@ func Unrelate(ctx context.Context, tx pgx.Tx, arg RemoveItemRelationParams) erro
 	if _, err := q.RemoveItemRelation(ctx, arg); err != nil {
 		return err
 	}
-	return q.NoteBlocked(ctx, queries.NoteBlockedParams{Actor: arg.Actor, ItemIds: []uuid.UUID{target}})
+	return q.AddBlockedActivity(ctx, queries.AddBlockedActivityParams{Actor: arg.Actor, ItemIds: []uuid.UUID{target}})
 }
 
 // SetRelation makes two items linked or not, as seen from the first one, and says whether that changed anything. It

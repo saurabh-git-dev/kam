@@ -230,7 +230,7 @@ func (s Handlers) LoadConnection(c *gin.Context) {
 	defer cancel()
 	tools, err := s.Service.AskForTools(ctx, row, base.Me(c).ID)
 	if err != nil {
-		s.NoteError(c.Request.Context(), "service:"+row.ID.String(), "Loading the tools", err)
+		s.SaveIntegrationError(c.Request.Context(), "service:"+row.ID.String(), "Loading the tools", err)
 		message := "This service could not be reached, or it does not speak MCP. Check the address."
 		if errors.Is(err, outside.ErrSignIn) {
 			message = map[string]string{"none": "This service needs a sign-in.", "key": "This service did not accept the key.", "personal": "Sign in to this service first.",
@@ -417,7 +417,7 @@ func (s Handlers) FinishConnection(c *gin.Context) {
 		}
 		account, err := started.Pending.Finish(ctx, row.Url, c.Query("code"), c.Query("iss"))
 		if err != nil {
-			s.NoteError(ctx, "service:"+row.ID.String(), "Signing someone in", err)
+			s.SaveIntegrationError(ctx, "service:"+row.ID.String(), "Signing someone in", err)
 			return err
 		}
 		return s.Queries.SavePilotConnectionAccount(ctx, queries.SavePilotConnectionAccountParams{ConnectionID: row.ID, PersonID: base.Me(c).ID, SealedToken: s.IntegrationCipher.Seal(nil, nil, outside.Pack(account), AccountScope(row.ID, base.Me(c).ID))})

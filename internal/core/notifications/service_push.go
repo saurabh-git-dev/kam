@@ -83,9 +83,9 @@ func (s Service) DeliverDevice(ctx context.Context, client *http.Client, scope q
 		return status, nil
 	}
 	if err == nil && status/100 != 2 {
-		s.NoteError(ctx, "push", "Sending a notification", fmt.Errorf("the push service answered with status %d", status))
+		s.SaveIntegrationError(ctx, "push", "Sending a notification", fmt.Errorf("the push service answered with status %d", status))
 	}
-	s.NoteError(ctx, "push", "Sending a notification", err)
+	s.SaveIntegrationError(ctx, "push", "Sending a notification", err)
 	return status, err
 }
 

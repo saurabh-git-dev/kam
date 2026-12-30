@@ -896,8 +896,8 @@ func TestInstance(t *testing.T) {
 	})
 	t.Run("the last error of an integration stays until someone who manages it clears it", func(t *testing.T) {
 		const path = instance + "/integration-errors"
-		s.NoteError(ctx, "anthropic", "Asking the model", errors.New("the limit is reached"))
-		s.NoteError(ctx, "sign-in:one", "Signing someone in", errors.New("the issuer is gone"))
+		s.SaveIntegrationError(ctx, "anthropic", "Asking the model", errors.New("the limit is reached"))
+		s.SaveIntegrationError(ctx, "sign-in:one", "Signing someone in", errors.New("the issuer is gone"))
 		see := func(b *browser, want ...string) {
 			t.Helper()
 			got := b.call(200, "GET", path, nil)

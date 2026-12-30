@@ -118,7 +118,7 @@ func (r commentReply) write(ctx context.Context) {
 			}
 			// The last private message is the private part, also when it says there is none.
 			if request != nil {
-				if err := q.KeepPrivatePart(save, queries.KeepPrivatePartParams{RequestID: *request, Body: private}); err != nil {
+				if err := q.SetPrivateAnswerText(save, queries.SetPrivateAnswerTextParams{RequestID: *request, Body: private}); err != nil {
 					return err
 				}
 			}

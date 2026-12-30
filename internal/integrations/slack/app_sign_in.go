@@ -102,7 +102,7 @@ func (s handlers) FinishSignIn(c *gin.Context) {
 	redirect := s.web.LinkReturn(state, settingsPage)
 	fail := func(stage string) {
 		log.Printf("Slack sign-in failed: %s", stage)
-		s.plug.Note(c.Request.Context(), "Linking an account", errors.New(stage))
+		s.plug.SaveError(c.Request.Context(), "Linking an account", errors.New(stage))
 		c.Redirect(http.StatusSeeOther, redirect+"?slackSignIn=failed#slack-account")
 	}
 	if len(state) >= 32 && len(state) <= 128 && s.finishSlackInstall(c) {

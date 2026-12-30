@@ -61,7 +61,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	ai.POST("/connections/:connection", s.ChangeConnection).Reads(ConnectionInput{}).Returns(204, nil).Problems(400, 404)
 	ai.POST("/connections/:connection/load", s.LoadConnection).Returns(204, nil).Problems(404, 409)
 	ai.POST("/connections/:connection/tool", s.AllowConnectionTool).Reads(AllowConnectionToolInput{}).Returns(204, nil).Problems(400, 404)
-	ai.POST("/connections/:connection/tool-roles", s.KeepConnectionTool).Reads(KeepConnectionToolInput{}).Returns(204, nil).Problems(400, 404, 409)
+	ai.POST("/connections/:connection/tool-roles", s.SetConnectionToolRoles).Reads(SetConnectionToolRolesInput{}).Returns(204, nil).Problems(400, 404, 409)
 	ai.GET("/connection-calls", s.ToolCalls).Query(ToolCallsQuery{}).Returns(200, base.Page[ToolCall]{}).Problems(400)
 	ai.POST("/connections/:connection/remove", s.RemoveConnection).Returns(204, nil).Problems(404)
 	scoped.POST("/projects/:key/pilot", s.SetProjectSettings).Reads(SetProjectSettingsInput{}).Returns(204, nil).Problems(400, 404)

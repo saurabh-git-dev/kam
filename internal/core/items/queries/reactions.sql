@@ -29,7 +29,7 @@ WHERE comment_id=sqlc.arg(comment_id)::bigint AND person_id=sqlc.arg(actor)::uui
 -- How many of the reactions with this emoji were made in kam, and not in a chat service.
 SELECT count(*)::int FROM comment_reactions WHERE comment_id=sqlc.arg(comment_id)::bigint AND emoji=sqlc.arg(emoji)::text AND via='';
 
--- name: ForgetReactionNote :exec
+-- name: DeleteEarlierReactionEntry :exec
 -- The note of an earlier reaction to the comment, which the next one replaces, so that the channels tell of it again.
 DELETE FROM inbox_entries e USING item_activities a
 WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient=a.actor AND e.activity_id=a.id AND e.reaction IS NOT NULL
@@ -41,7 +41,7 @@ SELECT a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id
 JOIN people u ON u.id=a.actor AND u.active AND u.kind='person' AND NOT u.machine
 WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor,'project.read');
 
--- name: UnnoteReaction :execrows
+-- name: DeleteReactionEntry :execrows
 -- A note not read yet goes when the reaction it tells of is taken back.
 DELETE FROM inbox_entries
 WHERE activity_id=sqlc.arg(comment_id)::bigint AND reacted_by=sqlc.arg(actor)::uuid AND reaction=sqlc.arg(emoji)::text AND read_at IS NULL;

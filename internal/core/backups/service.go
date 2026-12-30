@@ -507,11 +507,11 @@ func (s Service) SyncFiles(ctx context.Context) (string, error) {
 		}
 	}
 	if len(errs) == 0 {
-		if err := s.Queries.NoteFilesGone(ctx, gone); err != nil {
+		if err := s.Queries.AddMissingBackupFiles(ctx, gone); err != nil {
 			return "", err
 		}
 	}
-	if err := s.Queries.ForgetFilesGone(ctx, back); err != nil {
+	if err := s.Queries.DeleteMissingBackupFiles(ctx, back); err != nil {
 		return "", err
 	}
 	settings, err := s.Queries.BackupSettings(ctx)
@@ -539,7 +539,7 @@ func (s Service) SyncFiles(ctx context.Context) (string, error) {
 		}
 		removed = append(removed, key)
 	}
-	if err := s.Queries.ForgetFilesGone(ctx, removed); err != nil {
+	if err := s.Queries.DeleteMissingBackupFiles(ctx, removed); err != nil {
 		return "", err
 	}
 	detail := count(len(source), "file", "files") + ", " + fmt.Sprint(copied) + " new"
@@ -582,7 +582,7 @@ func (s Service) Failed(ctx context.Context, kind string, err error) {
 	title := what + " failed"
 	body := app.ErrorText(err)
 	if putErr := s.Queries.PutAdminNotice(ctx, queries.PutAdminNoticeParams{Kind: noticeOf + kind, Title: title, Body: body, Link: settingsPage}); putErr != nil {
-		s.NoteError(ctx, WorkName, "Telling Root that a backup failed", putErr)
+		s.SaveIntegrationError(ctx, WorkName, "Telling Root that a backup failed", putErr)
 	}
 	if !s.EmailOn(ctx, app.Transactional) {
 		return

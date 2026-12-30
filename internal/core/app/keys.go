@@ -38,7 +38,7 @@ func NewKeyCache() *KeyCache {
 	return &KeyCache{keys: map[string]checkedKey{}}
 }
 
-func (k *KeyCache) Forget() {
+func (k *KeyCache) Clear() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	clear(k.keys)

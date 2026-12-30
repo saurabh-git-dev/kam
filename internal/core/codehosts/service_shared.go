@@ -21,8 +21,8 @@ func AnyCodeHost(ctx context.Context, db queries.DBTX) (bool, error) {
 	return queries.New(db).AnyCodeHost(ctx)
 }
 
-func ForgetCodeHostDeliveries(ctx context.Context, db queries.DBTX) error {
-	return queries.New(db).ForgetCodeHostDeliveries(ctx)
+func DeleteOldCodeHostDeliveries(ctx context.Context, db queries.DBTX) error {
+	return queries.New(db).DeleteOldCodeHostDeliveries(ctx)
 }
 
 func SweepCodeObjects(ctx context.Context, db queries.DBTX) (int64, error) {

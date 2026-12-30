@@ -16,9 +16,9 @@ import (
 // SystemSender is named as the one who did what kam does by its own rules, such as a reminder. Nobody signs in as it.
 var SystemSender = uuid.MustParse("00000000-0000-4000-8000-000000000003")
 
-// TellOnly has the notification job tell these people of a change, as their rules say, in the transaction that made
+// QueueForPeople has the notification job tell these people of a change, as their rules say, in the transaction that made
 // it, such as an assignee reminded that work is due.
-func TellOnly(ctx context.Context, db queries.DBTX, activity int64, people []uuid.UUID) error {
+func QueueForPeople(ctx context.Context, db queries.DBTX, activity int64, people []uuid.UUID) error {
 	return queries.New(db).QueueFor(ctx, queries.QueueForParams{ActivityID: activity, Recipients: people})
 }
 
@@ -69,16 +69,16 @@ func SendReminders(ctx context.Context, db Starter) (int, error) {
 		sent++
 	}
 	for _, change := range order {
-		if err := TellOnly(ctx, tx, change, reminded[change]); err != nil {
+		if err := QueueForPeople(ctx, tx, change, reminded[change]); err != nil {
 			return 0, err
 		}
 	}
 	return sent, tx.Commit(ctx)
 }
 
-// NoteReaction tells the author of a comment in their inbox that someone reacted to it, when their inbox takes reactions
+// AddReactionNotice tells the author of a comment in their inbox that someone reacted to it, when their inbox takes reactions
 // on the item. The note replaces an earlier one of the comment.
-func NoteReaction(ctx context.Context, db queries.DBTX, comment int64, author, by uuid.UUID, emoji string) error {
+func AddReactionNotice(ctx context.Context, db queries.DBTX, comment int64, author, by uuid.UUID, emoji string) error {
 	w, err := weigh(ctx, queries.New(db), author, comment)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

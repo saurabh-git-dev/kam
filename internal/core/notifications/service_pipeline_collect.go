@@ -14,7 +14,7 @@ import (
 
 // collect puts the change in the queue of the person's inbox, when a channel of theirs wants it: at once for what
 // is about them, else to gather with what waits for them on the item. first and since carry on a run of changes.
-func (t *teller) collect(person uuid.UUID, first *int64, since *time.Time) error {
+func (t *notifier) collect(person uuid.UUID, first *int64, since *time.Time) error {
 	wanted, err := t.wanted(person)
 	if err != nil || !wanted {
 		return err
@@ -42,7 +42,7 @@ func (t *teller) collect(person uuid.UUID, first *int64, since *time.Time) error
 }
 
 // wanted tells whether any channel of the person has a rule that takes the change.
-func (t *teller) wanted(person uuid.UUID) (bool, error) {
+func (t *notifier) wanted(person uuid.UUID) (bool, error) {
 	ties, err := t.q.PersonTies(t.ctx, queries.PersonTiesParams{Person: person, CommentID: t.comment})
 	if err != nil {
 		return false, err

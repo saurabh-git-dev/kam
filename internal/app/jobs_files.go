@@ -26,6 +26,6 @@ func attachmentRound(s Jobs) func(context.Context) {
 				}
 			}
 		}
-		s.note(ctx, workFiles, problem)
+		s.saveRun(ctx, workFiles, problem)
 	}
 }
