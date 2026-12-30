@@ -95,7 +95,7 @@ func (s Handlers) SaveOwnApp(c *gin.Context) {
 			return "", err
 		}
 		if !settings.OwnApps {
-			return "", support.Kept("OAuth apps are switched off in this " + product.Name + ".")
+			return "", support.Refusal("OAuth apps are switched off in this " + product.Name + ".")
 		}
 		if err := accounts.CreateApp(ctx, tx, accounts.CreateAppParams{ID: id, Kind: "registered", Name: input.Name, Redirects: input.Redirects, Rights: input.Rights, Owner: support.Maybe(me.ID)}); err != nil {
 			return "", err

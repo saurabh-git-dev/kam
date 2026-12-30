@@ -36,16 +36,16 @@ func (s Handlers) SetItemField(c *gin.Context) {
 		}
 		value, reason := board.FieldValue(kind, in.Value)
 		if reason != "" {
-			return support.Kept(reason)
+			return support.Refusal(reason)
 		}
 		saved, err := q.SetItemField(ctx, queries.SetItemFieldParams{ItemID: scope.ItemID, FieldID: field, Actor: scope.Actor, Value: value})
 		if err == nil && !saved {
-			return support.Kept("That choice does not exist any more. Reload and choose again.")
+			return support.Refusal("That choice does not exist any more. Reload and choose again.")
 		}
 		return err
 	})
-	if kept, ok := errors.AsType[support.Kept](err); ok {
-		base.Fields(c, string(kept), base.FieldError{Pointer: "#/value", Detail: string(kept)})
+	if refusal, ok := errors.AsType[support.Refusal](err); ok {
+		base.Fields(c, string(refusal), base.FieldError{Pointer: "#/value", Detail: string(refusal)})
 		return
 	}
 	if err != nil {

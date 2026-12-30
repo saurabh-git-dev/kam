@@ -106,7 +106,7 @@ var prefixPattern = regexp.MustCompile(`^[A-Za-z0-9._/-]*$`)
 func CleanPrefix(prefix string) (string, error) {
 	prefix = strings.Trim(strings.TrimSpace(prefix), "/")
 	if !prefixPattern.MatchString(prefix) || strings.Contains(prefix, "//") || strings.Contains(prefix, "..") || len(prefix) > 200 {
-		return "", support.Kept("The folder may have letters, digits, dots, dashes, underscores and slashes only.")
+		return "", support.Refusal("The folder may have letters, digits, dots, dashes, underscores and slashes only.")
 	}
 	if prefix != "" {
 		prefix += "/"
@@ -168,7 +168,7 @@ func (s Service) open(ctx context.Context, purpose string, in StorageInput) (*ob
 		if r, ok := saved[purpose]; ok && len(r.SealedSecret) > 0 {
 			plain, err := s.IntegrationCipher.Open(nil, nil, r.SealedSecret, storageScope(purpose))
 			if err != nil {
-				return nil, "", support.Kept("The saved S3 secret key can't be read with this server's KAM_SECRET_KEY. Type it again under Settings → Backups.")
+				return nil, "", support.Refusal("The saved S3 secret key can't be read with this server's KAM_SECRET_KEY. Type it again under Settings → Backups.")
 			}
 			secret = string(plain)
 		}
@@ -176,7 +176,7 @@ func (s Service) open(ctx context.Context, purpose string, in StorageInput) (*ob
 	bucket, err := objectstore.Open(config.Storage{Endpoint: strings.TrimSpace(in.Endpoint), Bucket: strings.TrimSpace(in.Bucket),
 		Region: strings.TrimSpace(in.Region), Addressing: in.Addressing, AccessKey: strings.TrimSpace(in.AccessKey), SecretKey: secret})
 	if err != nil {
-		return nil, "", support.Kept(err.Error())
+		return nil, "", support.Refusal(err.Error())
 	}
 	return bucket, prefix, nil
 }
@@ -197,27 +197,27 @@ func (s Service) Store(ctx context.Context, kind string) (*objectstore.S3, strin
 	if kind == Files && settings.FilesSameStorage {
 		r, ok := saved[Database]
 		if !ok {
-			return nil, "", support.Kept("Set the S3 storage for backups first.")
+			return nil, "", support.Refusal("Set the S3 storage for backups first.")
 		}
 		bucket, prefix, err := s.open(ctx, Database, input(r))
 		return bucket, prefix + "files/", err
 	}
 	r, ok := saved[kind]
 	if !ok {
-		return nil, "", support.Kept("Set the S3 storage for backups first.")
+		return nil, "", support.Refusal("Set the S3 storage for backups first.")
 	}
 	return s.open(ctx, kind, input(r))
 }
 
 func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput) error {
 	if in.KeepBy != "days" && in.KeepBy != "count" {
-		return support.Kept("Keep backups by days or by count.")
+		return support.Refusal("Keep backups by days or by count.")
 	}
 	if in.DatabaseEveryHours < 1 || in.DatabaseEveryHours > 168 || in.FilesEveryHours < 1 || in.FilesEveryHours > 168 {
-		return support.Kept("Back up every 1 to 168 hours.")
+		return support.Refusal("Back up every 1 to 168 hours.")
 	}
 	if in.KeepDays < 1 || in.KeepDays > 3650 || in.KeepCount < 1 || in.KeepCount > 1000 {
-		return support.Kept("Keep backups for 1 to 3650 days, or keep 1 to 1000 of them.")
+		return support.Refusal("Keep backups for 1 to 3650 days, or keep 1 to 1000 of them.")
 	}
 	keep := func(purpose string, typed *StorageInput) error {
 		if typed == nil || strings.TrimSpace(typed.Endpoint) == "" && strings.TrimSpace(typed.Bucket) == "" {
@@ -258,14 +258,14 @@ func (s Service) Save(ctx context.Context, q *queries.Queries, in SettingsInput)
 		have[r.Purpose] = true
 	}
 	if in.DatabaseOn && !have[Database] {
-		return support.Kept("Fill in the S3 storage for database backups.")
+		return support.Refusal("Fill in the S3 storage for database backups.")
 	}
 	if in.FilesOn {
 		if s.Attachments == nil {
-			return support.Kept("This server keeps no files, so there is nothing to back up. Files need KAM_S3_ENDPOINT and the other KAM_S3_ settings.")
+			return support.Refusal("This server keeps no files, so there is nothing to back up. Files need KAM_S3_ENDPOINT and the other KAM_S3_ settings.")
 		}
 		if in.FilesSameStorage && !have[Database] || !in.FilesSameStorage && !have[Files] {
-			return support.Kept("Fill in the S3 storage for file backups.")
+			return support.Refusal("Fill in the S3 storage for file backups.")
 		}
 	}
 	return q.SaveBackupSettings(ctx, queries.SaveBackupSettingsParams{DatabaseOn: in.DatabaseOn, DatabaseEveryHours: in.DatabaseEveryHours,
@@ -289,20 +289,20 @@ func TestStore(ctx context.Context, bucket *objectstore.S3, prefix string) error
 	hash := sha256.Sum256(body)
 	resp, err := bucket.Put(ctx, key, strings.NewReader(string(body)), int64(len(body)), hex.EncodeToString(hash[:]))
 	if err != nil {
-		return support.Kept(product.Name + " could not write a file there: " + app.ErrorText(err))
+		return support.Refusal(product.Name + " could not write a file there: " + app.ErrorText(err))
 	}
 	resp.Body.Close()
 	resp, err = bucket.Get(ctx, key)
 	if err != nil {
-		return support.Kept(product.Name + " wrote a file but could not read it back: " + app.ErrorText(err))
+		return support.Refusal(product.Name + " wrote a file but could not read it back: " + app.ErrorText(err))
 	}
 	resp.Body.Close()
 	if _, err := bucket.List(ctx, prefix+product.Name+"-test-"); err != nil {
-		return support.Kept(product.Name + " could not list the files there: " + app.ErrorText(err))
+		return support.Refusal(product.Name + " could not list the files there: " + app.ErrorText(err))
 	}
 	resp, err = bucket.Delete(ctx, key)
 	if err != nil {
-		return support.Kept(product.Name + " could not remove its test file: " + app.ErrorText(err))
+		return support.Refusal(product.Name + " could not remove its test file: " + app.ErrorText(err))
 	}
 	resp.Body.Close()
 	return nil
@@ -463,7 +463,7 @@ func Expired(all []Backup, keepBy string, days, count int, now time.Time) []Back
 // storage stay in the backup for the days that database backups are kept.
 func (s Service) SyncFiles(ctx context.Context) (string, error) {
 	if s.Attachments == nil {
-		return "", support.Kept("This server keeps no files.")
+		return "", support.Refusal("This server keeps no files.")
 	}
 	bucket, prefix, err := s.Store(ctx, Files)
 	if err != nil {

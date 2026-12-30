@@ -85,7 +85,7 @@ func setModels(ctx context.Context, q *queries.Queries, id uuid.UUID, models []u
 	}
 	added, err := q.AddAIAccountModels(ctx, queries.AddAIAccountModelsParams{ID: id, Models: models})
 	if err == nil && int(added) != len(models) {
-		return support.Kept("Choose models of this provider.")
+		return support.Refusal("Choose models of this provider.")
 	}
 	return err
 }

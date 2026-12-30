@@ -113,7 +113,7 @@ func (s Handlers) changeAccountIn(c *gin.Context, action string, work func(conte
 			return "", pgx.ErrNoRows
 		}
 		if !access.Covers(base.Me(c).Permissions, person.Permissions) {
-			return "", support.Kept(person.Name + " can do things that you cannot, so you cannot change this account.")
+			return "", support.Refusal(person.Name + " can do things that you cannot, so you cannot change this account.")
 		}
 		detail, err := work(ctx, tx, q, person)
 		if err != nil || person.Role != access.RootRole {
@@ -121,7 +121,7 @@ func (s Handlers) changeAccountIn(c *gin.Context, action string, work func(conte
 		}
 		settings, err := s.Shared().WithTx(tx).InstanceSettings(ctx)
 		if err == nil && !settings.HasRoot {
-			err = support.Kept("Someone with the Root role has to be able to sign in. Give the role to another person first.")
+			err = support.Refusal("Someone with the Root role has to be able to sign in. Give the role to another person first.")
 		}
 		return detail, err
 	})
@@ -145,10 +145,10 @@ func (s Handlers) passwordLink(c *gin.Context, action string, toEmail bool) (lin
 	ok = s.changeAccount(c, action, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, one queries.AccountToManageRow) (_ string, err error) {
 		person = one
 		if !one.Active {
-			return "", support.Kept("This account is deactivated.")
+			return "", support.Refusal("This account is deactivated.")
 		}
 		if allowed, err := accounts.PasswordAllowed(ctx, tx, one.ID); err != nil || !allowed {
-			return "", cmp.Or[error](err, support.Kept("This account signs in through providers only. Allow a password first."))
+			return "", cmp.Or[error](err, support.Refusal("This account signs in through providers only. Allow a password first."))
 		}
 		if toEmail {
 			link, err = accounts.LinkForEmail(ctx, tx, s.Origin, one.ID, 24*time.Hour)
@@ -235,7 +235,7 @@ func (s Handlers) SetPersonRole(c *gin.Context) {
 	}
 	if s.changeAccount(c, action, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (name string, err error) {
 		if person.Deleted {
-			return "", support.Kept("This account was deleted.")
+			return "", support.Refusal("This account was deleted.")
 		}
 		if input.Role == "" {
 			_, err = q.DeletePersonRole(ctx, person.ID)
@@ -265,7 +265,7 @@ func (s Handlers) DeactivatePerson(c *gin.Context) {
 	var moved int32
 	if s.changeAccount(c, "Deactivated an account", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (detail string, err error) {
 		if person.ID == base.Me(c).ID {
-			return "", support.Kept("You cannot deactivate your own account.")
+			return "", support.Refusal("You cannot deactivate your own account.")
 		}
 		if input.HandTo != nil {
 			if moved, err = q.HandOverItems(ctx, queries.HandOverItemsParams{FromPerson: person.ID, ToPerson: *input.HandTo, Actor: base.Me(c).ID}); err != nil {
@@ -275,7 +275,7 @@ func (s Handlers) DeactivatePerson(c *gin.Context) {
 		}
 		changed, err := q.SetActive(ctx, queries.SetActiveParams{ID: person.ID, Active: false})
 		if err == nil && changed == 0 {
-			err = support.Kept("This account is deactivated already.")
+			err = support.Refusal("This account is deactivated already.")
 		}
 		if err == nil {
 			_, err = accounts.SignOutPerson(ctx, tx, person.ID)
@@ -290,7 +290,7 @@ func (s Handlers) ActivatePerson(c *gin.Context) {
 	if s.changeAccount(c, "Activated an account", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (string, error) {
 		changed, err := q.SetActive(ctx, queries.SetActiveParams{ID: person.ID, Active: true})
 		if err == nil && changed == 0 {
-			err = support.Kept("This account is active already, or it was deleted.")
+			err = support.Refusal("This account is active already, or it was deleted.")
 		}
 		return "", err
 	}) {
@@ -302,7 +302,7 @@ func (s Handlers) ActivatePerson(c *gin.Context) {
 func (s Handlers) DeletePerson(c *gin.Context) {
 	if s.changeAccountIn(c, "Deleted an account", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (string, error) {
 		if person.Active || person.Deleted {
-			return "", support.Kept("Only a deactivated account can be deleted.")
+			return "", support.Refusal("Only a deactivated account can be deleted.")
 		}
 		if _, err := accounts.SignOutPerson(ctx, tx, person.ID); err != nil {
 			return "", err
@@ -330,7 +330,7 @@ func (s Handlers) DeletePerson(c *gin.Context) {
 func (s Handlers) AnonymizePerson(c *gin.Context) {
 	if s.changeAccount(c, "Removed the name of a deleted account", func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (string, error) {
 		if !person.Deleted {
-			return "", support.Kept("Only the name of a deleted account can be removed.")
+			return "", support.Refusal("Only the name of a deleted account can be removed.")
 		}
 		if _, err := q.AnonymizePerson(ctx, person.ID); err != nil {
 			return "", err
@@ -376,7 +376,7 @@ func (s Handlers) AllowPassword(c *gin.Context) {
 	if s.changeAccount(c, action, func(ctx context.Context, tx pgx.Tx, q *queries.Queries, person queries.AccountToManageRow) (string, error) {
 		if !input.Allowed {
 			if has, err := q.HasEnabledProvider(ctx, person.ID); err != nil || !has {
-				return "", cmp.Or[error](err, support.Kept("Link a sign-in provider that is on to this account first, or they couldn’t sign in."))
+				return "", cmp.Or[error](err, support.Refusal("Link a sign-in provider that is on to this account first, or they couldn’t sign in."))
 			}
 			if err := accounts.DropPasswordLinks(ctx, tx, person.ID); err != nil {
 				return "", err

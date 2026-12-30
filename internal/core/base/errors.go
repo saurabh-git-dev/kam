@@ -28,11 +28,11 @@ func ItemError(c *gin.Context, err error) {
 func SettingsRefusal(c *gin.Context, message string) { Problem(c, BadRequest, message) }
 
 func SettingsError(c *gin.Context, err error) {
-	var kept support.Kept
+	var refusal support.Refusal
 	var pg *pgconn.PgError
 	switch {
-	case errors.As(err, &kept):
-		Problem(c, Conflict, string(kept))
+	case errors.As(err, &refusal):
+		Problem(c, Conflict, string(refusal))
 	case errors.As(err, &pg) && pg.Code == "23505":
 		Problem(c, Conflict, "Something with that name or address exists already.")
 	case errors.As(err, &pg) && (pg.Code == "23503" || pg.Code == "23514"):

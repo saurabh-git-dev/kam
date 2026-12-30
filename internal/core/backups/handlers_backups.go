@@ -94,9 +94,9 @@ func (s Handlers) ListBackups(c *gin.Context) {
 
 // BackupFailure tells a backup that can't be used from storage that did not answer.
 func BackupFailure(c *gin.Context, err error) {
-	var kept support.Kept
+	var refusal support.Refusal
 	switch {
-	case errors.As(err, &kept):
+	case errors.As(err, &refusal):
 		base.SettingsError(c, err)
 	default:
 		base.Problem(c, base.Upstream, "The storage answered with an error: "+app.ErrorText(err))

@@ -14,7 +14,7 @@ import (
 )
 
 // ErrUnreadable is a saved secret that KAM_SECRET_KEY does not open, as after the key was lost and another accepted.
-const ErrUnreadable = support.Kept(product.Name + " can't read this saved key or token, because it was saved with another KAM_SECRET_KEY. Enter it again.")
+const ErrUnreadable = support.Refusal(product.Name + " can't read this saved key or token, because it was saved with another KAM_SECRET_KEY. Enter it again.")
 
 // SecretKey is the cipher of KAM_SECRET_KEY. It seals every secret that the database keeps.
 type SecretKey struct {

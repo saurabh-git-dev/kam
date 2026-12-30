@@ -200,4 +200,4 @@ func (s Service) AskForTools(ctx context.Context, row queries.PilotConnection, p
 	return session.Tools(ctx)
 }
 
-var ErrTogether = support.Kept("Someone else changed this at the same time. Try again.")
+var ErrTogether = support.Refusal("Someone else changed this at the same time. Try again.")

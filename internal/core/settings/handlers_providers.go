@@ -150,7 +150,7 @@ func (s Handlers) SaveProvider(c *gin.Context) {
 				continue
 			}
 			if _, err := s.Shared().WithTx(tx).RolePermissions(ctx, shared.RolePermissionsParams{Kind: "instance", ID: role}); errors.Is(err, pgx.ErrNoRows) {
-				return "", support.Kept("Choose roles that exist.")
+				return "", support.Refusal("Choose roles that exist.")
 			} else if err != nil {
 				return "", err
 			}
@@ -264,11 +264,11 @@ func (s Handlers) SaveRules(c *gin.Context) {
 		}
 		switch {
 		case !settings.StepApp && !settings.StepPasskey && !settings.StepEmail:
-			return "", support.Kept("At least one second step has to stay on.")
+			return "", support.Refusal("At least one second step has to stay on.")
 		case settings.StepPasskey && !before.StepPasskey && !s.Accounts.PasskeysWork():
-			return "", support.Kept("Passkeys need a name with HTTPS as the address of " + product.Name + ", or localhost. They do not work with a number such as 127.0.0.1.")
+			return "", support.Refusal("Passkeys need a name with HTTPS as the address of " + product.Name + ", or localhost. They do not work with a number such as 127.0.0.1.")
 		case settings.StepEmail && !before.StepEmail && !s.EmailOn(ctx, app.Transactional):
-			return "", support.Kept("Email is not set up on this server.")
+			return "", support.Refusal("Email is not set up on this server.")
 		}
 		var ways []string
 		for _, way := range []struct {

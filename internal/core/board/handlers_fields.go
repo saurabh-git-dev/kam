@@ -61,7 +61,7 @@ func (s Handlers) SaveField(c *gin.Context) {
 			return err
 		}
 		if len(in.Options) == 0 {
-			return support.Kept("Add at least one choice.")
+			return support.Refusal("Add at least one choice.")
 		}
 		raw, err := json.Marshal(in.Options)
 		if err != nil {
@@ -69,10 +69,10 @@ func (s Handlers) SaveField(c *gin.Context) {
 		}
 		return q.SaveFieldOptions(ctx, queries.SaveFieldOptionsParams{FieldID: id, Options: raw})
 	})
-	var kept support.Kept
+	var refusal support.Refusal
 	switch {
-	case errors.As(err, &kept):
-		base.Fields(c, string(kept), base.FieldError{Pointer: "#/options", Detail: string(kept)})
+	case errors.As(err, &refusal):
+		base.Fields(c, string(refusal), base.FieldError{Pointer: "#/options", Detail: string(refusal)})
 	case errors.Is(err, pgx.ErrNoRows):
 		base.Problem(c, base.NotFound, "You cannot change the fields of this project, or it has 30 already.")
 	case err != nil:

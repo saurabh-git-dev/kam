@@ -287,7 +287,7 @@ func (s Handlers) AllowConnectionTool(c *gin.Context) {
 			return "", pgx.ErrNoRows
 		}
 		if in.On && !tools[i].Allowable() {
-			return "", support.Kept("Pilot cannot use this tool.")
+			return "", support.Refusal("Pilot cannot use this tool.")
 		}
 		tools[i].On = in.On
 		count, err := q.SavePilotConnectionTools(ctx, queries.SavePilotConnectionToolsParams{ID: id, Before: row.Tools, Tools: outside.Pack(tools)})

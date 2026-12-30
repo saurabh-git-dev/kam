@@ -88,7 +88,7 @@ func changeableRole(ctx context.Context, tx pgx.Tx, c *gin.Context, kind, id str
 	switch {
 	case err != nil:
 	case role.Fixed:
-		err = support.Kept("The role " + role.Name + " cannot be changed or removed.")
+		err = support.Refusal("The role " + role.Name + " cannot be changed or removed.")
 	case !access.Covers(base.Me(c).Permissions, role.Permissions):
 		err = access.TooStrong
 	}
@@ -108,7 +108,7 @@ func (s Handlers) RemoveRole(c *gin.Context) {
 		}
 		used, err := q.RoleInUse(ctx, queries.RoleInUseParams{Kind: input.Kind, ID: input.ID})
 		if err == nil && used {
-			err = support.Kept("Someone still has this role, or a sign-in method gives it. Change that first.")
+			err = support.Refusal("Someone still has this role, or a sign-in method gives it. Change that first.")
 		}
 		if err != nil {
 			return "", err

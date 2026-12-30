@@ -35,7 +35,7 @@ func Covers(permissions, wanted []string) bool {
 	return !slices.ContainsFunc(wanted, func(one string) bool { return !Can(permissions, one) })
 }
 
-const TooStrong = support.Kept("This role allows things that you cannot do yourself, so you cannot give, change or remove it.")
+const TooStrong = support.Refusal("This role allows things that you cannot do yourself, so you cannot give, change or remove it.")
 
 // MayGive checks a role that someone wants to give to a person or a machine account. db is the database or the
 // transaction of the change.

@@ -104,7 +104,7 @@ func keyExpiry(day string) pgtype.Timestamptz {
 // setPermissions gives the machine's role what was ticked. Nobody gives more than they have.
 func setPermissions(ctx context.Context, q *queries.Queries, c *gin.Context, id uuid.UUID, permissions []string) error {
 	if !access.Covers(base.Me(c).Permissions, permissions) {
-		return support.Kept("You can only give a machine account permissions that you have yourself.")
+		return support.Refusal("You can only give a machine account permissions that you have yourself.")
 	}
 	if err := q.ClearMachinePermissions(ctx, id); err != nil {
 		return err
@@ -122,7 +122,7 @@ func newKey(ctx context.Context, q *queries.Queries, c *gin.Context, person uuid
 func mayUseMachine(ctx context.Context, q *queries.Queries, c *gin.Context, id uuid.UUID) error {
 	permissions, err := q.MachinePermissions(ctx, id)
 	if err == nil && !access.Covers(base.Me(c).Permissions, permissions) {
-		err = support.Kept("This machine account can do things that you cannot, so you cannot change it.")
+		err = support.Refusal("This machine account can do things that you cannot, so you cannot change it.")
 	}
 	return err
 }

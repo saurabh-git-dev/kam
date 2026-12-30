@@ -88,11 +88,11 @@ func (s Service) maySetUp(ctx context.Context, tx pgx.Tx, code string) (setupAcc
 		return is, nil
 	case setupCode:
 		if subtle.ConstantTimeCompare(support.Digest(strings.TrimSpace(code)), is.code) != 1 {
-			return is, support.Kept("That setup code is not right. Use the newest one in the server log.")
+			return is, support.Refusal("That setup code is not right. Use the newest one in the server log.")
 		}
 		return is, nil
 	case setupLocked:
-		return is, support.Kept("The time to set up this " + product.Name + " is over. Restart it, and setup opens again.")
+		return is, support.Refusal("The time to set up this " + product.Name + " is over. Restart it, and setup opens again.")
 	}
-	return is, support.Kept("This " + product.Name + " is set up already. Sign in instead.")
+	return is, support.Refusal("This " + product.Name + " is set up already. Sign in instead.")
 }

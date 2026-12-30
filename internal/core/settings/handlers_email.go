@@ -80,7 +80,7 @@ func (s Handlers) SaveEmail(c *gin.Context) {
 			keepSecrets(&next, before, input)
 		}
 		if _, err := email.New(next); err != nil {
-			return "", support.Kept(upperFirst(err.Error()) + ".")
+			return "", support.Refusal(upperFirst(err.Error()) + ".")
 		}
 		if errors.Is(err, app.ErrUnreadable) {
 			// What can't be read is lost anyway; the other kind is saved again without it.

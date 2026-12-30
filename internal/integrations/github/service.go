@@ -178,8 +178,8 @@ func (h handlers) failed(c *gin.Context, err error) {
 		h.web.Problem(c, http.StatusNotFound, "")
 		return
 	}
-	if kept, ok := errors.AsType[support.Kept](err); ok {
-		h.web.Problem(c, http.StatusConflict, string(kept))
+	if refusal, ok := errors.AsType[support.Refusal](err); ok {
+		h.web.Problem(c, http.StatusConflict, string(refusal))
 		return
 	}
 	h.web.Problem(c, http.StatusInternalServerError, "")

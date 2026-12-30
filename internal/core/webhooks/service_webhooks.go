@@ -62,7 +62,7 @@ func SaveWebhookProjects(ctx context.Context, q *queries.Queries, id uuid.UUID, 
 	if count, err := q.AddWebhookProjects(ctx, queries.AddWebhookProjectsParams{ID: id, Keys: in.Projects}); err != nil || count > 0 {
 		return err
 	}
-	return support.Kept("You cannot open any of these projects. Reload and choose again.")
+	return support.Refusal("You cannot open any of these projects. Reload and choose again.")
 }
 
 // SendWebhooks sends what is due. One slow receiver holds up the others for one request at most.

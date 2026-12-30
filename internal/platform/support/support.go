@@ -12,9 +12,11 @@ type H = map[string]any
 
 func Maybe(id uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: id, Valid: id != uuid.Nil} }
 
-type Kept string
+// Refusal is an error whose text says to the person why kam does not do what they asked, such as a role they may not
+// give. It is answered as it is.
+type Refusal string
 
-func (e Kept) Error() string { return string(e) }
+func (e Refusal) Error() string { return string(e) }
 
 func Digest(value string) []byte {
 	hash := sha256.Sum256([]byte(value))

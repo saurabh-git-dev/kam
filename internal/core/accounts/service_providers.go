@@ -32,11 +32,11 @@ func CheckSignInRemains(ctx context.Context, tx pgx.Tx) error {
 			return err
 		}
 		if len(providers) == 0 {
-			return support.Kept("One way to sign in has to stay on. Switch on passwords or another sign-in method first.")
+			return support.Refusal("One way to sign in has to stay on. Switch on passwords or another sign-in method first.")
 		}
 	}
 	if !settings.HasRoot {
-		return support.Kept("Nobody with the Root role could sign in after this. Sign in with another method once, so that your account is connected to it.")
+		return support.Refusal("Nobody with the Root role could sign in after this. Sign in with another method once, so that your account is connected to it.")
 	}
 	return nil
 }

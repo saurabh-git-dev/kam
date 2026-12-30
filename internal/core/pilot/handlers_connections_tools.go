@@ -56,7 +56,7 @@ func (s Handlers) SetConnectionToolRoles(c *gin.Context) {
 			}
 			// Root can use every tool, so it is no choice here.
 			if count != int64(len(roles)) {
-				return "", support.Kept("Choose roles that exist, other than root.")
+				return "", support.Refusal("Choose roles that exist, other than root.")
 			}
 		}
 		return row.Name + ": " + tools[i].Title, nil

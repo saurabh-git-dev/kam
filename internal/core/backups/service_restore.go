@@ -216,7 +216,7 @@ func (s Service) Start(open Source, choices Choices, backUpFirst bool) error {
 	restoring.Lock()
 	if restoring.Running {
 		restoring.Unlock()
-		return support.Kept("A restore is running already.")
+		return support.Refusal("A restore is running already.")
 	}
 	now := time.Now()
 	restoring.Progress = Progress{Running: true, Step: "Starting", At: &now}
@@ -265,7 +265,7 @@ type Choices struct {
 	OtherKey bool
 }
 
-const ErrOtherKey = support.Kept("This backup was made on a " + product.Name + " with another KAM_SECRET_KEY, so the keys and tokens saved in it can't be read here. " +
+const ErrOtherKey = support.Refusal("This backup was made on a " + product.Name + " with another KAM_SECRET_KEY, so the keys and tokens saved in it can't be read here. " +
 	"Set KAM_SECRET_KEY to the key of that " + product.Name + " and restart, or choose to continue without them.")
 
 // SameKey tells whether the saved keys and tokens of a backup can be read here.

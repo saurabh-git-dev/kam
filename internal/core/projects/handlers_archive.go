@@ -45,7 +45,7 @@ func (s Handlers) Delete(c *gin.Context) {
 			return "", err
 		}
 		if strings.TrimSpace(input.Name) != project.Name {
-			return "", support.Kept("That is not the name of this project. Nothing was deleted.")
+			return "", support.Refusal("That is not the name of this project. Nothing was deleted.")
 		}
 		waiting, err := q.BlockedElsewhere(ctx, project.ID)
 		if err != nil {

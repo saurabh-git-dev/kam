@@ -382,7 +382,7 @@ func (s Handlers) removeStep(c *gin.Context, who uuid.UUID, st Steps) {
 			return err
 		}
 		if st.Required {
-			return support.Kept("Two-step sign-in is required for you. Add another second step before you remove this one.")
+			return support.Refusal("Two-step sign-in is required for you. Add another second step before you remove this one.")
 		}
 		_, err = q.RemoveTwoStep(ctx, who)
 		return err
@@ -432,7 +432,7 @@ func (s Handlers) startApp(c *gin.Context, who uuid.UUID, st Steps) {
 	secret := auth.CodeSecret()
 	count, err := s.Queries.StartTwoStep(c.Request.Context(), queries.StartTwoStepParams{PersonID: who, SealedSecret: s.IntegrationCipher.Seal(nil, nil, secret, TwoStepScope(who))})
 	if err == nil && count == 0 {
-		err = support.Kept("You have an authenticator app already. Remove it first.")
+		err = support.Refusal("You have an authenticator app already. Remove it first.")
 	}
 	if err != nil {
 		base.SettingsError(c, err)
@@ -466,7 +466,7 @@ func (s Handlers) confirmNew(c *gin.Context, who uuid.UUID, st Steps) bool {
 		var secret []byte
 		if !st.App && len(st.SealedSecret) > 0 {
 			if secret, err = s.IntegrationCipher.Open(nil, nil, st.SealedSecret, TwoStepScope(who)); err != nil {
-				err = support.Kept("Start again with a new QR code. This one can't be used any more.")
+				err = support.Refusal("Start again with a new QR code. This one can't be used any more.")
 			}
 		}
 		if err == nil && secret != nil {
@@ -494,8 +494,8 @@ func (s Handlers) answerCode(c *gin.Context, right bool, err error, keys []strin
 	if err == nil && right {
 		err = s.Queries.DeleteSignInAttempts(c.Request.Context(), keys)
 	}
-	if kept, ok := errors.AsType[support.Kept](err); ok {
-		base.Problem(c, base.Conflict, string(kept))
+	if refusal, ok := errors.AsType[support.Refusal](err); ok {
+		base.Problem(c, base.Conflict, string(refusal))
 		return false
 	}
 	if err != nil {

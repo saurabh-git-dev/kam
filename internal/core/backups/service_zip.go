@@ -26,12 +26,12 @@ const (
 )
 
 const (
-	notABackup = support.Kept("This is not a backup of " + product.Name + ".")
-	errDamaged = support.Kept("The backup file is damaged. Choose another one.")
-	errCut     = support.Kept("The backup file is cut off or damaged: it ends too early. Choose another one.")
+	notABackup = support.Refusal("This is not a backup of " + product.Name + ".")
+	errDamaged = support.Refusal("The backup file is damaged. Choose another one.")
+	errCut     = support.Refusal("The backup file is cut off or damaged: it ends too early. Choose another one.")
 )
 
-const errChanged = support.Kept("This backup is not as " + product.Name + " made it: files in it are missing, come twice or don't belong there. Choose another one.")
+const errChanged = support.Refusal("This backup is not as " + product.Name + " made it: files in it are missing, come twice or don't belong there. Choose another one.")
 
 func tableFile(table string) string { return "tables/" + table + ".csv" }
 
@@ -44,12 +44,12 @@ type opened struct {
 }
 
 // unknown refuses a backup of a newer version, which has something that this one can't restore.
-func (m Manifest) unknown(what string) support.Kept {
+func (m Manifest) unknown(what string) support.Refusal {
 	made := "a newer " + product.Name
 	if m.Version != "" {
 		made = product.Name + " " + m.Version
 	}
-	return support.Kept("This backup was made with " + made + " and has " + what + " that this " + product.Name + " (" + product.Version +
+	return support.Refusal("This backup was made with " + made + " and has " + what + " that this " + product.Name + " (" + product.Version +
 		") doesn't know. Update this " + product.Name + " first, then restore.")
 }
 
@@ -69,7 +69,7 @@ func openFile(file io.ReaderAt, size int64) (opened, error) {
 	}
 	b, err := openZip(file, size)
 	if err == nil && b.KeyFingerprint == "" {
-		err = support.Kept("The backup file is damaged: it doesn't say which KAM_SECRET_KEY it belongs to.")
+		err = support.Refusal("The backup file is damaged: it doesn't say which KAM_SECRET_KEY it belongs to.")
 	}
 	return b, err
 }

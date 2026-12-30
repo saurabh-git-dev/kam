@@ -286,10 +286,10 @@ func (s Handlers) UnlinkMyProvider(c *gin.Context) {
 	if s.SettingsChangeOf(c, me, "Unlinked a sign-in provider", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		q := s.Queries.WithTx(tx)
 		if required, err := q.ProviderRequired(ctx, queries.ProviderRequiredParams{ProviderID: provider, PersonID: me}); err != nil || required {
-			return "", cmp.Or[error](err, support.Kept("Everyone has to link this provider, so it stays."))
+			return "", cmp.Or[error](err, support.Refusal("Everyone has to link this provider, so it stays."))
 		}
 		if other, err := q.OtherWaysIn(ctx, queries.OtherWaysInParams{ProviderID: provider, PersonID: me}); err != nil || !other {
-			return "", cmp.Or[error](err, support.Kept("You would have no way left to sign in. Set a password first."))
+			return "", cmp.Or[error](err, support.Refusal("You would have no way left to sign in. Set a password first."))
 		}
 		if gone, err := q.UnlinkProvider(ctx, queries.UnlinkProviderParams{ProviderID: provider, PersonID: me}); err != nil || gone == 0 {
 			return "", cmp.Or[error](err, pgx.ErrNoRows)
@@ -316,9 +316,9 @@ func (s Handlers) MyPasswordLink(c *gin.Context) {
 		case err != nil:
 			return "", err
 		case !allowed:
-			return "", support.Kept("Your account signs in through providers only. Ask someone who manages accounts to allow a password.")
+			return "", support.Refusal("Your account signs in through providers only. Ask someone who manages accounts to allow a password.")
 		case !settings.PasswordLogin:
-			return "", support.Kept("Signing in with a password is off here.")
+			return "", support.Refusal("Signing in with a password is off here.")
 		}
 		link, err = PasswordLink(ctx, tx, s.Origin, me, time.Hour)
 		return "", err
@@ -330,7 +330,7 @@ func (s Handlers) MyPasswordLink(c *gin.Context) {
 func hasRoot(ctx context.Context, tx pgx.Tx) error {
 	settings, err := shared.New(tx).InstanceSettings(ctx)
 	if err == nil && !settings.HasRoot {
-		err = support.Kept("Someone with the Root role has to be able to sign in. Give the role to another person first.")
+		err = support.Refusal("Someone with the Root role has to be able to sign in. Give the role to another person first.")
 	}
 	return err
 }

@@ -151,7 +151,7 @@ func (s Handlers) ChangeConnectedApp(c *gin.Context) {
 		}
 		if !oauth.ValidRights(input.Rights, choices(app.OnlyMcp, app.Kind, app.AppRights, has)) {
 			wrongRights = true
-			return support.Kept("Choose at least one thing that the app may do, or disconnect it.")
+			return support.Refusal("Choose at least one thing that the app may do, or disconnect it.")
 		}
 		return q.SetGrantRights(ctx, queries.SetGrantRightsParams{ID: id, Rights: input.Rights})
 	}); err != nil {
