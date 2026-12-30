@@ -24,9 +24,9 @@ import (
 
 var UserTransport http.RoundTripper
 
-// Forget removes a deleted person's GitHub account and what they had started: linking it, or registering the app.
-func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
-	if err := queries.New(tx).ForgetGitHubPerson(ctx, person); err != nil {
+// RemovePerson removes a deleted person's GitHub account and what they had started: linking it, or registering the app.
+func (Provider) RemovePerson(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
+	if err := queries.New(tx).DeleteGitHubPerson(ctx, person); err != nil {
 		return err
 	}
 	return provider.CoreOf[codehost.Core](p).RemovePersonLogin(ctx, tx, person)

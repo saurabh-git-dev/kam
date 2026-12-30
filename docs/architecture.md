@@ -156,7 +156,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     turns updates off for a conversation that is gone, and drops waiting posts on an undo.
   - **Hooks**: an `externalconversation.Family` gives core `Post`, for the changes it delivers. The provider itself says whether it is
     connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalconversation.Reactor`)
-    and forgets a deleted person (`provider.Forgetter`), as every provider that keeps something of people does,
+    and removes a deleted person (`provider.PersonRemover`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
     integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of
     core's rows, core does and asks the provider for; what must follow a change of a provider's rows, the provider

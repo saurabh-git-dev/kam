@@ -43,11 +43,11 @@ func (s *App) PlugOn(point, kind string, own any) *provider.Plug {
 	return plug
 }
 
-// ForgetPerson asks every provider that keeps something of people to forget a person whose account is deleted, in tx.
-func (s *App) ForgetPerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+// RemovePerson asks every provider that keeps something of people to remove what it keeps of a person whose account is deleted, in tx.
+func (s *App) RemovePerson(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
 	for _, p := range provider.Registered() {
-		if forgetter, ok := p.(provider.Forgetter); ok {
-			if err := forgetter.Forget(ctx, s.Plug(p), tx, person); err != nil {
+		if remover, ok := p.(provider.PersonRemover); ok {
+			if err := remover.RemovePerson(ctx, s.Plug(p), tx, person); err != nil {
 				return err
 			}
 		}

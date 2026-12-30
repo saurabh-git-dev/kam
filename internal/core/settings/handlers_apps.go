@@ -184,7 +184,7 @@ func (s Handlers) RemoveMachine(c *gin.Context) {
 		}
 		name, err := q.RemoveMachine(ctx, input.ID)
 		if err == nil {
-			err = s.ForgetPerson(ctx, tx, input.ID)
+			err = s.RemovePerson(ctx, tx, input.ID)
 		}
 		if err == nil {
 			err = q.RemoveMachineRole(ctx, input.ID)

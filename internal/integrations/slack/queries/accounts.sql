@@ -51,7 +51,7 @@ JOIN slack_workspace_connections c ON c.team_id=link.team_id AND c.disconnected_
 WHERE link.team_id=sqlc.arg(team_id)::text AND link.slack_user_id=sqlc.arg(slack_user_id)::text
 FOR SHARE OF link,c;
 
--- name: ForgetSlackPerson :exec
+-- name: DeleteSlackPerson :exec
 WITH links AS (DELETE FROM slack_account_links WHERE person_id=sqlc.arg(person_id)::uuid),
  challenges AS (DELETE FROM slack_account_challenges WHERE person_id=sqlc.arg(person_id)::uuid),
  sign_in AS (DELETE FROM slack_sign_in_states WHERE person_id=sqlc.arg(person_id)::uuid)

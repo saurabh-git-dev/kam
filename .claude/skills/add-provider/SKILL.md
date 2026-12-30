@@ -90,8 +90,8 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   add-route skill), and `Web` holds the helpers of a handler. A handler about an item asks the point's core what the
   person may do with it before it reads its own tables.
 - **Jobs:** `provider.Scheduled`. Its jobs run on the one schedule in `internal/app` and are listed by `kam jobs`.
-- **People:** `provider.Forgetter`, for a provider that keeps something of people. Deleting an account asks it to forget
-  the person in core's transaction, with its Plug; it never uses a trigger on core's `people` for this.
+- **People:** `provider.PersonRemover`, for a provider that keeps something of people. Deleting an account asks it to remove
+  what it keeps of the person in core's transaction, with its Plug; it never uses a trigger on core's `people` for this.
   `provider.Connector` says whether its service is connected, for the first steps of setup. A migration of the
   provider makes no trigger on a table that is not its own (`TestProviderTriggersOnlyOwnTables`): what must follow a
   change of core's rows, core does and asks the provider for, as here. The other way round, when a write of the
@@ -123,7 +123,7 @@ in kam:
 - **Hooks:** `Post` on its `externalconversation.Family` delivers an item's changes into a linked conversation and says delivered,
   gone or failed; core decides what and when, retries, and turns updates off when it is gone. A reaction made in kam,
   whether it is connected and forgetting a deleted person are the provider's own (`externalconversation.Reactor`,
-  `provider.Connector`, `provider.Forgetter`).
+  `provider.Connector`, `provider.PersonRemover`).
 - **Item routes** in `ItemRoutes`, such as Slack's linked threads of an item. The host services it reads them through
   check whether the person may read or edit the item.
 

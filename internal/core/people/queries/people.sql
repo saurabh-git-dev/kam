@@ -52,8 +52,8 @@ SELECT count(*)::int FROM open;
 -- For good. The address is free for a new account, and the name and username stay on the work.
 UPDATE people SET deleted_at=now(),email=id::text||'@deleted.invalid',password_hash=NULL WHERE id=sqlc.arg(id)::uuid AND NOT active AND NOT machine AND deleted_at IS NULL;
 
--- name: ForgetSignIn :exec
--- The person's accounts at chat services their providers forget in the same transaction (provider.Forgetter).
+-- name: DeletePersonSignIn :exec
+-- The person's accounts at chat services their providers forget in the same transaction (provider.PersonRemover).
 WITH a AS (DELETE FROM sign_in_identities WHERE person_id=sqlc.arg(id)::uuid),
  b AS (DELETE FROM two_steps WHERE person_id=sqlc.arg(id)::uuid),
  k AS (DELETE FROM passkeys WHERE person_id=sqlc.arg(id)::uuid),
@@ -68,7 +68,7 @@ WITH a AS (DELETE FROM sign_in_identities WHERE person_id=sqlc.arg(id)::uuid),
  q AS (UPDATE webhooks SET enabled=false WHERE owner=sqlc.arg(id)::uuid)
 DELETE FROM pilot_connection_states WHERE person_id=sqlc.arg(id)::uuid;
 
--- name: ForgetPersonal :exec
+-- name: DeletePersonalData :exec
 -- Notification settings go with the membership. What Pilot cost stays, without the chats.
 WITH a AS (DELETE FROM inbox_entries WHERE recipient=sqlc.arg(id)::uuid), waiting AS (DELETE FROM inbox_queue WHERE recipient=sqlc.arg(id)::uuid),
  b AS (DELETE FROM pilot_sessions WHERE person_id=sqlc.arg(id)::uuid),
@@ -77,7 +77,7 @@ WITH a AS (DELETE FROM inbox_entries WHERE recipient=sqlc.arg(id)::uuid), waitin
  e AS (DELETE FROM project_members WHERE person_id=sqlc.arg(id)::uuid)
 DELETE FROM members WHERE person_id=sqlc.arg(id)::uuid;
 
--- name: ForgetAddress :exec
+-- name: RemoveAddressFromHistory :exec
 UPDATE instance_history SET detail=replace(detail,sqlc.arg(email)::text,'deleted account') WHERE strpos(detail,sqlc.arg(email)::text)>0;
 
 -- name: AnonymizePerson :execrows

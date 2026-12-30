@@ -86,10 +86,10 @@ type Connector interface {
 	Connected(ctx context.Context, p *Plug) (bool, error)
 }
 
-// Forgetter is a provider that keeps something of people. Forget removes in tx what it keeps of a person whose account
-// is deleted, such as their account there; core forgets the rest of them in the same transaction.
-type Forgetter interface {
-	Forget(ctx context.Context, p *Plug, tx pgx.Tx, person uuid.UUID) error
+// PersonRemover is a provider that keeps something of people. RemovePerson removes in tx what it keeps of a person whose account
+// is deleted, such as their account there; core removes the rest of them in the same transaction.
+type PersonRemover interface {
+	RemovePerson(ctx context.Context, p *Plug, tx pgx.Tx, person uuid.UUID) error
 }
 
 // Sealer is a provider that keeps sealed secrets in its own tables.

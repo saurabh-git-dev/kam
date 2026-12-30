@@ -307,16 +307,16 @@ func (s Handlers) DeletePerson(c *gin.Context) {
 		if _, err := accounts.SignOutPerson(ctx, tx, person.ID); err != nil {
 			return "", err
 		}
-		if err := q.ForgetSignIn(ctx, person.ID); err != nil {
+		if err := q.DeletePersonSignIn(ctx, person.ID); err != nil {
 			return "", err
 		}
-		if err := s.ForgetPerson(ctx, tx, person.ID); err != nil {
+		if err := s.RemovePerson(ctx, tx, person.ID); err != nil {
 			return "", err
 		}
-		if err := q.ForgetPersonal(ctx, person.ID); err != nil {
+		if err := q.DeletePersonalData(ctx, person.ID); err != nil {
 			return "", err
 		}
-		if err := q.ForgetAddress(ctx, person.Email); err != nil {
+		if err := q.RemoveAddressFromHistory(ctx, person.Email); err != nil {
 			return "", err
 		}
 		_, err := q.DeletePerson(ctx, person.ID)

@@ -21,10 +21,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Forget removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
+// RemovePerson removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
 // started: linking an account, signing in and installing the app.
-func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
-	if err := queries.New(tx).ForgetSlackPerson(ctx, person); err != nil {
+func (Provider) RemovePerson(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
+	if err := queries.New(tx).DeleteSlackPerson(ctx, person); err != nil {
 		return err
 	}
 	return notificationCore(p).SetAccount(ctx, tx, person, false)

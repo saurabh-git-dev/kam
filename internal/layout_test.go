@@ -719,7 +719,7 @@ var (
 )
 
 // TestProviderTriggersOnlyOwnTables keeps an integration's triggers on its own tables: what must happen when core's
-// rows change, core does itself and asks the provider for (such as provider.Forgetter, or the posts of
+// rows change, core does itself and asks the provider for (such as provider.PersonRemover, or the posts of
 // externalconversations). The migrations applied before this rule may have made one, as long as a later one of the same
 // integration drops it.
 func TestProviderTriggersOnlyOwnTables(t *testing.T) {
