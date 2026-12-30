@@ -34,8 +34,8 @@ func (c hostCore) queries(tx pgx.Tx) *queries.Queries {
 
 func (c hostCore) StoresFiles() bool { return c.s.Attachments != nil }
 
-func (c hostCore) Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (host.Sender, error) {
-	actor, err := c.queries(tx).Sender(ctx, person)
+func (c hostCore) Sender(ctx context.Context, tx pgx.Tx, sender uuid.UUID) (host.Sender, error) {
+	actor, err := c.queries(tx).Sender(ctx, sender)
 	return host.Sender{ID: actor.ID, MayAsk: actor.MayAsk}, err
 }
 

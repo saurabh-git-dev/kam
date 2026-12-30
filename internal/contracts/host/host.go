@@ -20,7 +20,7 @@ type Services struct {
 	Brand  Brand
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ExternalConversations
-	// Bind gives the services bound to a person, as As does. Core sets it.
+	// Bind gives the services bound to a person, as As does. Core sets it; a provider calls As.
 	Bind func(person uuid.UUID) Acting
 }
 
@@ -50,10 +50,10 @@ var ErrNoActor = errors.New("no person to act as")
 
 // People is who the people of kam are. Every call is about the people it names, with no one's rights applied to it.
 type People interface {
-	// Sender is a person, whose account in the service the provider knows, while they are active in kam, with
+	// Sender is the person of kam whose account in the service the provider knows, while they are active, with
 	// whether their role includes Pilot AI. It is pgx.ErrNoRows for anyone else. In tx, the person stays as they are
 	// until it ends; tx may be nil.
-	Sender(ctx context.Context, tx pgx.Tx, person uuid.UUID) (Sender, error)
+	Sender(ctx context.Context, tx pgx.Tx, sender uuid.UUID) (Sender, error)
 	ActivePeople(ctx context.Context, tx pgx.Tx, people []uuid.UUID) ([]PersonName, error)
 	// Names are the names of people, whether or not they are active.
 	Names(ctx context.Context, people []uuid.UUID) ([]PersonName, error)

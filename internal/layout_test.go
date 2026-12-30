@@ -362,12 +362,25 @@ func TestProviderContracts(t *testing.T) {
 	}
 }
 
-// hostServices are the fields of host.Services, which every Plug hands.
-var hostServices = []string{"People", "Items", "Edits", "Files", "Reminders", "Brand", "ExternalConversations"}
+// hostServices are the fields of host.Services, which every Plug hands, and As, which binds the services of
+// actingServices to a person.
+var hostServices = []string{"People", "Items", "Edits", "Files", "Brand", "ExternalConversations", "As"}
 
-// hostGrants are the host services each provider may ask, by its folder. Every other provider asks none.
+// actingServices are the fields of host.Acting, the services As binds to a person. A provider asks one as As.<field>.
+var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "ExternalConversations"}
+
+// hostGrants are the host services each provider may ask, by its folder, the bound ones as As.<field>. Every other
+// provider asks none.
 var hostGrants = map[string][]string{
-	"integrations/slack": hostServices,
+	"integrations/slack": {"People", "Items", "Edits", "Files", "Brand", "ExternalConversations", "As",
+		"As.People", "As.Items", "As.Edits", "As.Files", "As.Reminders", "As.ExternalConversations"},
+}
+
+// boundBy says whether a call gives the services bound to a person: Host.As, or a provider's own method named as that
+// wraps it.
+func boundBy(call *ast.CallExpr) bool {
+	fun, ok := call.Fun.(*ast.SelectorExpr)
+	return ok && (fun.Sel.Name == "As" || fun.Sel.Name == "as")
 }
 
 // TestProviderAsksGrantedHosts keeps a provider to the host services hostGrants gives it. The Plug hands every provider
@@ -454,14 +467,24 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 		}
 		ast.Inspect(parsed, func(n ast.Node) bool {
 			sel, ok := n.(*ast.SelectorExpr)
-			if !ok || !slices.Contains(hostServices, sel.Sel.Name) {
+			if !ok {
 				return true
 			}
 			id, isIdent := sel.X.(*ast.Ident)
 			inner, isField := sel.X.(*ast.SelectorExpr)
-			asked := (isIdent && local != "" && id.Name == local) || (isField && inner.Sel.Name == "Host")
-			if asked && !slices.Contains(hostGrants[owner], sel.Sel.Name) {
-				t.Errorf("%s: asks the host service %s, which hostGrants does not give %s", name, sel.Sel.Name, owner)
+			call, isCall := sel.X.(*ast.CallExpr)
+			fromHost := (isIdent && local != "" && id.Name == local) || (isField && inner.Sel.Name == "Host")
+			asked := ""
+			switch {
+			case fromHost && sel.Sel.Name == "Bind":
+				t.Errorf("%s: calls host.Services.Bind; a provider binds the host services with As", name)
+			case fromHost && slices.Contains(hostServices, sel.Sel.Name):
+				asked = sel.Sel.Name
+			case isCall && boundBy(call) && slices.Contains(actingServices, sel.Sel.Name):
+				asked = "As." + sel.Sel.Name
+			}
+			if asked != "" && !slices.Contains(hostGrants[owner], asked) {
+				t.Errorf("%s: asks the host service %s, which hostGrants does not give %s", name, asked, owner)
 			}
 			return true
 		})
@@ -469,6 +492,79 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// actingNames are the names a parameter of contracts/host may not have: the person whose rights apply is bound once,
+// by host.Services.As, and never passed to a method. A parameter about a person the call is about, not who makes it, is
+// named for who that is, such as sender, assignee or people.
+var actingNames = []string{"person", "actor", "by"}
+
+// TestHostActsOnlyThroughHandle keeps the person whose rights apply out of the methods of contracts/host: no method of
+// its interfaces takes one by the names in actingNames, host.Services hands no Acting service, and host.Acting hands only
+// those. A method whose query checks a person's rights therefore lives in an Acting interface, where a provider reaches it
+// only through As.
+func TestHostActsOnlyThroughHandle(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("contracts", "host", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string][]*ast.Field{}
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			spec, ok := n.(*ast.TypeSpec)
+			if !ok {
+				return true
+			}
+			switch typ := spec.Type.(type) {
+			case *ast.InterfaceType:
+				for _, method := range typ.Methods.List {
+					fn, ok := method.Type.(*ast.FuncType)
+					if !ok {
+						continue
+					}
+					for _, param := range fn.Params.List {
+						for _, named := range param.Names {
+							if slices.Contains(actingNames, named.Name) {
+								t.Errorf("%s: host.%s.%s takes %s; the acting person is bound by Services.As", file, spec.Name.Name, method.Names[0].Name, named.Name)
+							}
+						}
+					}
+				}
+			case *ast.StructType:
+				fields[spec.Name.Name] = typ.Fields.List
+			}
+			return true
+		})
+	}
+	if len(fields["Services"]) == 0 || len(fields["Acting"]) == 0 {
+		t.Fatal("contracts/host declares no Services or no Acting")
+	}
+	for _, field := range fields["Services"] {
+		if typ, ok := field.Type.(*ast.Ident); ok && strings.HasPrefix(typ.Name, "Acting") {
+			t.Errorf("host.Services hands %s, which only As may give", typ.Name)
+		}
+	}
+	for _, field := range fields["Acting"] {
+		if typ, ok := field.Type.(*ast.Ident); !ok || !strings.HasPrefix(typ.Name, "Acting") {
+			t.Errorf("host.Acting hands %s, which is not an Acting service", field.Names[0].Name)
+		} else if !slices.Contains(actingServices, field.Names[0].Name) {
+			t.Errorf("host.Acting.%s is not in actingServices", field.Names[0].Name)
+		}
+	}
+	for _, field := range fields["Attachment"] {
+		for _, named := range field.Names {
+			if slices.Contains(actingNames, strings.ToLower(named.Name)) {
+				t.Errorf("host.Attachment names the acting person in %s", named.Name)
+			}
+		}
 	}
 }
 
