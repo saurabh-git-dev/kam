@@ -59,11 +59,18 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   typed, and stops at once if the Plug hands none of that type. `core/app` builds the Plug (`App.Plug`); the point's
   area in `internal/core` (`core/pilot`, `core/codehosts`) answers its core, listed in `App.Cores` by `services.New`.
 - **Host services:** `Plug.Host` holds the services of `internal/contracts/host` that core offers every provider,
-  whatever its points: `People`, `Items` (read and choose), `Edits` (change and undo), `Files`, `Reminders`, `Brand`
-  and `ExternalConversations` (the conversations of a chat service linked to work items), answered by `core/host`
-  (`App.HostServices`). A provider asks only those that `hostGrants` in
-  `internal/layout_test.go` gives it (`TestProviderAsksGrantedHosts`); add it there when it needs one. The conformance
-  test hands none.
+  whatever its points, answered by `core/host` (`App.HostServices`). Whatever applies a person's rights is reached
+  only through `Plug.Host.As(person)`: bind the person of kam behind the request once, as `as := p.Host.As(actor)`,
+  then `as.Edits.MoveItem(ctx, tx, key, id, state, false)`. Bound are `People` (what they may do), `Items` (read and
+  choose), `Edits` (change and undo), `Files` (attach), `Reminders` (their own) and `ExternalConversations` (the
+  conversations of a chat service linked to work items); bound to nobody, each call is `host.ErrNoActor`. Where a
+  function acts for two people, give it two handles, named for who they are. A job that acts for a person it stored
+  binds that person. On `Plug.Host` itself is only what applies no one's rights: who people are, an item's key and the
+  validations, storing files, the brand, and counting and clearing the provider's conversations. A provider asks only
+  those that `hostGrants` in `internal/layout_test.go` gives it, a bound one as `As.<service>`
+  (`TestProviderAsksGrantedHosts`); add it there when it needs one. A new host method takes no parameter named
+  `person`, `actor` or `by` (`TestHostActsOnlyThroughHandle`): if its query checks someone's rights, it goes in an
+  `Acting` interface. The conformance test hands none.
 - **Addresses:** `provider.Addressed`, mounted once however many points the provider has, in the area of the first
   of them with controllers in core, else under its own kind. `Hooks` adds webhooks below `/api/webhooks`, signed; `Routes` adds a person's own
   account below `/integrations/<kind>/account` and the settings below `/integrations/<kind>`, for who may manage

@@ -129,15 +129,19 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   - **`pilot.Core`** (`internal/contracts/points/pilot`) is Pilot, which the bot asks only for what its rules cannot read: the
     person's `pilot.Asker`, `pilot.Service` and counting the bot's use. `core/pilot` answers it on the point
     `pilot.Surfaces`.
-  - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, with the person whose
-    rights apply, in its `Plug.Host`: `host.People`, who a person is in kam and what they may do (the
-    provider knows from its store whose Slack account a member is); `host.Items`, the work items as the person may read
-    them and the validations of their fields; `host.Edits`, changing them and undoing the person's own changes
-    through `items.Undo`, the one undo of item changes, which Pilot's undo also ends in;
-    `host.Files`; `host.Reminders`, the person's own; `host.Brand`, the icon of this kam; and `host.ExternalConversations`,
-    the conversations of the service linked to work items. `core/host` answers them, built on the services of items,
-    files, reminders and `core/externalconversations`, with the rights checked in SQL as for the web app. A method that
-    takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
+  - **Host services** (`internal/contracts/host`) are everything else the provider asks of core, in its `Plug.Host`.
+    What applies a person's rights is reached only through `Plug.Host.As(person)`, bound once to the person of kam
+    behind the request (the member who wrote or pressed, or the person a job stored), so no call after it can name
+    someone else or nobody; bound to nobody, every call is `host.ErrNoActor`. Bound: `People`, what the person may do;
+    `Items`, the work items as they may read and choose them; `Edits`, changing them and undoing their own changes
+    through `items.Undo`, the one undo of item changes, which Pilot's undo also ends in; `Files`, attaching a stored
+    file; `Reminders`, their own; and `ExternalConversations`, the conversations of the service linked to work items.
+    Directly on `Plug.Host`, what applies no one's rights: `host.People`, who people are (the provider knows from its
+    store whose Slack account a member is), `host.Items`, an item's key and the validations of fields, `host.Edits`
+    marking a change as made in the service, `host.Files`, storing files, `host.Brand`, the icon of this kam, and
+    `host.ExternalConversations`, counting and clearing the provider's. `core/host` answers them, built on the
+    services of items, files, reminders and `core/externalconversations`, with the rights checked in SQL as for the web
+    app. A method that takes the provider's `pgx.Tx` runs in the same transaction as the provider's own writes.
   - **Linked conversations** are core's (`core/externalconversations`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
     the provider's `externalconversation.Family.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
@@ -171,7 +175,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   `provider.CoreOf[codehost.Core](p)`, which stops at once if the Plug hands none of that type.
 - **The host services** are in `provider.Plug.Host`, the same typed `host.Services` for every provider, from
   `core/host` (`App.HostServices`, set by `services.New`). Which provider may ask which is the allow-list `hostGrants`
-  in `internal/layout_test.go`: `TestProviderAsksGrantedHosts` fails when a provider asks one it is not given.
+  in `internal/layout_test.go`: `TestProviderAsksGrantedHosts` fails when a provider asks one it is not given, a bound
+  one as `As.<service>`. `TestHostActsOnlyThroughHandle` keeps the acting person out of every method of
+  `contracts/host`: a parameter named `person`, `actor` or `by` fails it, and one about whom the call is about is named
+  for who that is (`sender`, `assignee`, `people`).
 
 `internal/core/services` builds every service once; the handlers and the background jobs take theirs from
 `services.Core`.
