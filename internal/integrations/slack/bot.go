@@ -37,6 +37,8 @@ func botHelp(command string) string {
 // cannot save anything twice. The rules that read the message, and what it reads and changes in kam, it asks of core.
 type Bot struct {
 	Hub
+	// work is the unit of work of the message, and tx its transaction, which every read and change goes through.
+	work    host.Work
 	tx      pgx.Tx
 	Token   string
 	Account slackAccount
@@ -73,9 +75,9 @@ func (chat Bot) RulesOnly() Bot {
 	return chat
 }
 
-// NewBot sends every read through the transaction too, so one message never needs a second connection.
-func (h Hub) NewBot(tx pgx.Tx, account slackAccount) Bot {
-	return Bot{Hub: h, tx: tx, Account: account}
+// NewBot sends every read through the unit of work too, so one message never needs a second connection.
+func (h Hub) NewBot(work host.Work, account slackAccount) Bot {
+	return Bot{Hub: h, work: work, tx: work.Tx(), Account: account}
 }
 
 func (chat Bot) q() *queries.Queries {

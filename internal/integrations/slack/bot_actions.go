@@ -150,15 +150,14 @@ func botPriority(priority string) string {
 	return "No priority"
 }
 
-// begin opens a savepoint, so a refused change leaves nothing half saved while the reply is still recorded.
-func (chat Bot) begin(ctx context.Context) (Bot, pgx.Tx, error) {
-	tx, err := chat.tx.Begin(ctx)
-	if err != nil {
-		return chat, nil, err
-	}
-	saving := chat.NewBot(tx, chat.Account)
-	saving.actor = chat.actor
-	return saving, tx, nil
+// part runs fn in a part of the message's unit of work, with the bot in it, so a refused change leaves nothing half
+// saved while the reply is still recorded.
+func (chat Bot) part(ctx context.Context, fn func(saving Bot) error) error {
+	return chat.work.Do(ctx, func(part host.Work) error {
+		saving := chat.NewBot(part, chat.Account)
+		saving.actor = chat.actor
+		return fn(saving)
+	})
 }
 
 func (chat Bot) lock(ctx context.Context, selection string) (string, uuid.UUID, error) {
@@ -270,16 +269,16 @@ func (chat Bot) applyChange(ctx context.Context, selection string, change botCha
 	if err != nil {
 		return refused(err)
 	}
-	saving, tx, err := chat.begin(ctx)
-	if err != nil {
-		return botReply{}, err
+	var changes []host.OwnChange
+	var refusal error
+	err = chat.part(ctx, func(saving Bot) error {
+		changes, refusal = saving.save(ctx, key, id, change)
+		return refusal
+	})
+	if refusal != nil {
+		return refused(refusal)
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	changes, err := saving.save(ctx, key, id, change)
 	if err != nil {
-		return refused(err)
-	}
-	if err := tx.Commit(ctx); err != nil {
 		return botReply{}, err
 	}
 	if len(changes) == 0 {
@@ -394,37 +393,44 @@ func (chat Bot) undo(ctx context.Context, choice BotChoice) (botReply, error) {
 	if err != nil {
 		return refused(err)
 	}
-	saving, tx, err := chat.begin(ctx)
+	var changes []host.OwnChange
+	var reply botReply
+	var replyErr error
+	err = chat.part(ctx, func(saving Bot) error {
+		var err error
+		changes, err = saving.as(chat.actor.ID).Edits.Undo(ctx, saving.tx, key, id, choice.Activity, Now().Add(-undoLimit))
+		if text, ok := undoRefusals[err]; ok {
+			reply, replyErr = chat.savedReply(ctx, choice.Item, strings.ReplaceAll(text, "{item}", choice.Item), "", nil)
+			return errAnswered
+		}
+		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
+			reply, replyErr = refused(ItemFieldError{"status", blocked.Error()})
+			return errAnswered
+		}
+		switch {
+		case errors.Is(err, host.ErrStatusGone):
+			reply, replyErr = refused(ItemFieldError{"status", "That status is no longer available in this project."})
+			return errAnswered
+		case chat.items.WrongDates(err):
+			reply, replyErr = refused(ItemFieldError{"due", "The due date can't be before the start date."})
+			return errAnswered
+		case err != nil:
+			reply, replyErr = refused(err)
+			return errAnswered
+		}
+		if changes[0].Field == "comment" {
+			return nil
+		}
+		return saving.pilot.CountUse(ctx, saving.tx, "undone", "")
+	})
+	if errors.Is(err, errAnswered) {
+		return reply, replyErr
+	}
 	if err != nil {
 		return botReply{}, err
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	changes, err := saving.as(chat.actor.ID).Edits.Undo(ctx, saving.tx, key, id, choice.Activity, Now().Add(-undoLimit))
-	if text, ok := undoRefusals[err]; ok {
-		return chat.savedReply(ctx, choice.Item, strings.ReplaceAll(text, "{item}", choice.Item), "", nil)
-	}
-	if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
-		return refused(ItemFieldError{"status", blocked.Error()})
-	}
-	switch {
-	case errors.Is(err, host.ErrStatusGone):
-		return refused(ItemFieldError{"status", "That status is no longer available in this project."})
-	case chat.items.WrongDates(err):
-		return refused(ItemFieldError{"due", "The due date can't be before the start date."})
-	case err != nil:
-		return refused(err)
-	}
 	if changes[0].Field == "comment" {
-		if err := tx.Commit(ctx); err != nil {
-			return botReply{}, err
-		}
 		return chat.savedReply(ctx, choice.Item, "Removed your comment from "+choice.Item+".", "", nil)
-	}
-	if err := saving.pilot.CountUse(ctx, saving.tx, "undone", ""); err != nil {
-		return botReply{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return botReply{}, err
 	}
 	lines, _ := botLines(changes, true)
 	return chat.savedReply(ctx, choice.Item, "Undone", strings.Join(lines, "\n"), nil)
@@ -462,49 +468,54 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 		return refused(err)
 	}
 	// A label or person that is no longer available leaves nothing half made.
-	saving, tx, err := chat.begin(ctx)
-	if err != nil {
-		return botReply{}, err
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	item, number, err := saving.as(actor.ID).Edits.AddItem(ctx, saving.tx, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
-	if err != nil {
-		return botReply{}, err
-	}
-	if choice.Details != "" || choice.Priority != "none" || choice.Due != "" {
-		description, err := saving.kamText(ctx, choice.Project, choice.Details)
+	var number int64
+	var reply botReply
+	var replyErr error
+	err = chat.part(ctx, func(saving Bot) error {
+		item, created, err := saving.as(actor.ID).Edits.AddItem(ctx, saving.tx, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
 		if err != nil {
-			return botReply{}, err
+			return err
 		}
-		if err := saving.as(actor.ID).Edits.EditItem(ctx, saving.tx, choice.Project, item,
-			host.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
-			return botReply{}, err
-		}
-	}
-	for _, label := range choice.Labels {
-		id, err := uuid.Parse(label)
-		if err != nil {
-			return refused(pgx.ErrNoRows)
-		}
-		if err := saving.as(actor.ID).Edits.AddLabel(ctx, saving.tx, choice.Project, item, id); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return botReply{Text: "One of those labels is no longer available. Nothing was created."}, nil
+		number = created
+		if choice.Details != "" || choice.Priority != "none" || choice.Due != "" {
+			description, err := saving.kamText(ctx, choice.Project, choice.Details)
+			if err != nil {
+				return err
 			}
-			return botReply{}, err
+			if err := saving.as(actor.ID).Edits.EditItem(ctx, saving.tx, choice.Project, item,
+				host.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
+				return err
+			}
 		}
-	}
-	if choice.Assignee != "" {
-		if _, err := saving.save(ctx, choice.Project, item, botChange{Assignee: choice.Assignee}); err != nil {
-			return refused(err)
+		for _, label := range choice.Labels {
+			id, err := uuid.Parse(label)
+			if err != nil {
+				reply, replyErr = refused(pgx.ErrNoRows)
+				return errAnswered
+			}
+			if err := saving.as(actor.ID).Edits.AddLabel(ctx, saving.tx, choice.Project, item, id); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					reply = botReply{Text: "One of those labels is no longer available. Nothing was created."}
+					return errAnswered
+				}
+				return err
+			}
 		}
+		if choice.Assignee != "" {
+			if _, err := saving.save(ctx, choice.Project, item, botChange{Assignee: choice.Assignee}); err != nil {
+				reply, replyErr = refused(err)
+				return errAnswered
+			}
+		}
+		if err := saving.linkThread(ctx, item, choice); err != nil {
+			return err
+		}
+		return saving.queueSlackFiles(ctx, saving.tx, actor.ID, item, 0, choice.Files)
+	})
+	if errors.Is(err, errAnswered) {
+		return reply, replyErr
 	}
-	if err := saving.linkThread(ctx, item, choice); err != nil {
-		return botReply{}, err
-	}
-	if err := saving.queueSlackFiles(ctx, saving.tx, actor.ID, item, 0, choice.Files); err != nil {
-		return botReply{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
+	if err != nil {
 		return botReply{}, err
 	}
 	selection := fmt.Sprintf("%s-%d", choice.Project, number)
@@ -640,28 +651,41 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 }
 
 func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
+	var reply botReply
+	var taken, clicked bool
+	err := h.slackChange(ctx, func(work host.Work) error {
+		chat := h.NewBot(work, account)
+		var err error
+		chat.actor, err = h.sender(ctx, work.Tx(), account.TeamID, account.SlackUserID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			reply = botReply{Text: ErrLinkedActor.Error()}
+			return errAnswered
+		}
+		if err != nil {
+			return err
+		}
+		claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: "pilot:" + account.SlackUserID + ":" + timestamp})
+		if err != nil {
+			return err
+		}
+		if claimed == 0 {
+			taken = true
+			return errAnswered
+		}
+		answer, err := chat.click(ctx, action, choice)
+		if err != nil {
+			return err
+		}
+		reply, clicked = answer, true
+		return nil
+	})
+	switch {
+	case errors.Is(err, errAnswered):
+		return reply, taken, nil
+	case err != nil && !clicked:
 		return botReply{}, false, err
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	chat := h.NewBot(tx, account)
-	chat.actor, err = h.sender(ctx, tx, account.TeamID, account.SlackUserID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return botReply{Text: ErrLinkedActor.Error()}, false, nil
-	}
-	if err != nil {
-		return botReply{}, false, err
-	}
-	claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: "pilot:" + account.SlackUserID + ":" + timestamp})
-	if err != nil || claimed == 0 {
-		return botReply{}, err == nil, err
-	}
-	reply, err := chat.click(ctx, action, choice)
-	if err != nil {
-		return botReply{}, false, err
-	}
-	return reply, false, tx.Commit(ctx)
+	return reply, false, err
 }
 
 func (h Hub) OpenBotForm(ctx context.Context, settings queries.GetSlackCommandSettingsRow, account slackAccount, trigger, action string, choice BotChoice) error {

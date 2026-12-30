@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"kam/internal/contracts/host"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
@@ -94,45 +95,48 @@ func (h handlers) Events(c *gin.Context) {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
-		h.web.Problem(c, http.StatusServiceUnavailable, "")
-		return
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	chat := h.NewBot(tx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User})
-	chat.Token = string(token)
-	chat.Bot, chat.Until = bot, event.TS
-	chat.Files = h.FileIDs(event.Files)
-	if !direct {
-		chat.Source = ThreadSource{Channel: event.Channel, Thread: event.Thread}
-		if event.Thread == "" {
-			chat.Source.Thread = event.TS
-		}
-	}
-	at := botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
-	if MessageTS.MatchString(event.Thread) {
-		at.Thread = event.Thread
-	}
-	chat.Place = at.session()
-	claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: settings.TeamID, ViewID: envelope.EventID})
-	if err != nil {
-		h.web.Problem(c, http.StatusServiceUnavailable, "")
-		return
-	}
-	if claimed == 0 {
-		c.Status(http.StatusOK)
-		return
-	}
-	reply, err := chat.Reply(ctx, plainText(event.Text, bot), direct)
-	if err != nil {
-		log.Printf("The Slack bot could not answer the message %s: %v", envelope.EventID, err)
-		h.web.Problem(c, http.StatusServiceUnavailable, "")
-		return
-	}
+	var chat Bot
+	var at botPlace
+	var reply botReply
 	// The event is recorded with what it saved before anything is sent: a confirmation never describes what was not
 	// stored, and a retry of an event that Slack got no answer for in time never answers the message again.
-	if err := tx.Commit(ctx); err != nil {
+	err = h.slackChange(ctx, func(work host.Work) error {
+		chat = h.NewBot(work, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User})
+		chat.Token = string(token)
+		chat.Bot, chat.Until = bot, event.TS
+		chat.Files = h.FileIDs(event.Files)
+		if !direct {
+			chat.Source = ThreadSource{Channel: event.Channel, Thread: event.Thread}
+			if event.Thread == "" {
+				chat.Source.Thread = event.TS
+			}
+		}
+		at = botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
+		if MessageTS.MatchString(event.Thread) {
+			at.Thread = event.Thread
+		}
+		chat.Place = at.session()
+		claimed, err := chat.q().ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: settings.TeamID, ViewID: envelope.EventID})
+		if err != nil {
+			h.web.Problem(c, http.StatusServiceUnavailable, "")
+			return errAnswered
+		}
+		if claimed == 0 {
+			c.Status(http.StatusOK)
+			return errAnswered
+		}
+		reply, err = chat.Reply(ctx, plainText(event.Text, bot), direct)
+		if err != nil {
+			log.Printf("The Slack bot could not answer the message %s: %v", envelope.EventID, err)
+			h.web.Problem(c, http.StatusServiceUnavailable, "")
+			return errAnswered
+		}
+		return nil
+	})
+	if errors.Is(err, errAnswered) {
+		return
+	}
+	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
@@ -150,18 +154,23 @@ func (h handlers) Events(c *gin.Context) {
 		at.People = reply.People
 		// The rules answer after all when Pilot can't start, in a change of their own: this one is committed.
 		byRules := func(ctx context.Context) (botReply, error) {
-			tx, err := h.BeginChange(ctx)
-			if err != nil {
+			var answer botReply
+			replied := false
+			err := h.slackChange(ctx, func(work host.Work) error {
+				rules := chat.RulesOnly()
+				rules.work, rules.tx = work, work.Tx()
+				var err error
+				answer, err = rules.Reply(ctx, plainText(event.Text, bot), direct)
+				if err != nil {
+					return err
+				}
+				replied = true
+				return nil
+			})
+			if err != nil && !replied {
 				return botReply{}, err
 			}
-			defer tx.Rollback(context.WithoutCancel(ctx))
-			rules := chat.RulesOnly()
-			rules.tx = tx
-			reply, err := rules.Reply(ctx, plainText(event.Text, bot), direct)
-			if err != nil {
-				return botReply{}, err
-			}
-			return reply, tx.Commit(ctx)
+			return answer, err
 		}
 		h.askPilotAI(ctx, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User}, string(token), at, reply, byRules)
 		c.Status(http.StatusOK)
