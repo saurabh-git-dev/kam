@@ -65,7 +65,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 	item, err := h.items.Item(ctx, nil, actor, key, number)
 	var body string
 	if err == nil {
-		body, err = h.edits.OwnComment(ctx, nil, actor, key, item.ID, ref.Comment)
+		body, err = h.as(actor).Edits.OwnComment(ctx, nil, key, item.ID, ref.Comment)
 	}
 	if err != nil {
 		return err
@@ -136,7 +136,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 	}
 	item, err := h.items.Item(ctx, tx, actor, key, number)
 	if err == nil {
-		err = h.edits.EditOwnComment(ctx, tx, actor, key, item.ID, ref.Comment, text)
+		err = h.as(actor).Edits.EditOwnComment(ctx, tx, key, item.ID, ref.Comment, text)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		slackFormError(c, "comment", notOwnComment)

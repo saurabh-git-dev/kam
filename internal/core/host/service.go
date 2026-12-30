@@ -35,13 +35,34 @@ func NewService(a *app.App) Service {
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind)}
+	return host.Services{People: c, Items: c, Edits: c, Files: c, Reminders: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
+		Bind: c.bind}
 }
 
 // hostCore answers every host service for the provider of kind.
 type hostCore struct {
 	s    Service
 	kind string
+}
+
+// bind gives the host services bound to person.
+func (c hostCore) bind(person uuid.UUID) host.Acting {
+	a := actingCore{c, person}
+	return host.Acting{Edits: a}
+}
+
+// actingCore answers the host services bound to one person for the provider of kind.
+type actingCore struct {
+	hostCore
+	person uuid.UUID
+}
+
+// acting is the person the services are bound to, or host.ErrNoActor when they are bound to nobody.
+func (c actingCore) acting() (uuid.UUID, error) {
+	if c.person == uuid.Nil {
+		return uuid.Nil, host.ErrNoActor
+	}
+	return c.person, nil
 }
 
 func (c hostCore) Can(ctx context.Context, person uuid.UUID, permission string) (bool, error) {

@@ -84,18 +84,18 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		return item, number, err
 	}
 	title, itemType := payload.Input("title"), payload.Input("type")
-	item, number, err = h.edits.AddItem(ctx, tx, actor, host.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
+	item, number, err = h.as(actor).Edits.AddItem(ctx, tx, host.NewItem{Key: key, State: state, Title: title, Classification: classificationKey(itemType), Parent: parentID})
 	if err != nil {
 		return item, number, err
 	}
 	if description != "" || priority != "none" || assignee.Valid || due != "" {
-		err = h.edits.EditItem(ctx, tx, actor, key, item, host.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
+		err = h.as(actor).Edits.EditItem(ctx, tx, key, item, host.ItemEdit{Title: title, Description: &description, Priority: priority, Assignee: assignee, Due: &due})
 		if err != nil {
 			return item, number, err
 		}
 	}
 	if module.Valid || cycle.Valid {
-		err = h.edits.PlanItem(ctx, tx, actor, key, item, module, cycle)
+		err = h.as(actor).Edits.PlanItem(ctx, tx, key, item, module, cycle)
 		if err != nil {
 			return item, number, err
 		}
@@ -106,7 +106,7 @@ func (h Hub) createSlackWorkItem(ctx context.Context, tx pgx.Tx, key string, act
 		if err != nil || id == uuid.Nil {
 			return item, number, ItemFieldError{field, "Choose labels from the list."}
 		}
-		err = h.edits.AddLabel(ctx, tx, actor, key, item, id)
+		err = h.as(actor).Edits.AddLabel(ctx, tx, key, item, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return item, number, ItemFieldError{field, "One of the selected labels is no longer available."}
 		}

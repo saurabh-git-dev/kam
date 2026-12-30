@@ -317,7 +317,7 @@ func (h Hub) SaveItemAction(ctx context.Context, tx pgx.Tx, account slackAccount
 		}
 	}
 	if action == commentAction {
-		saved, err := h.edits.Comment(ctx, tx, actor, key, id, text)
+		saved, err := h.as(actor).Edits.Comment(ctx, tx, key, id, text)
 		if err == nil {
 			err = errors.Join(h.queueSlackFiles(ctx, tx, actor, id, saved, files), origin.save(ctx, h.store.WithTx(tx), saved))
 		}

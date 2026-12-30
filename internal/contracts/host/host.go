@@ -1,9 +1,11 @@
 // Package host is what the core of kam offers its providers, whatever extension points they join: small services,
-// handed in provider.Plug.Host. A provider asks them with the person of kam whose rights apply.
+// handed in provider.Plug.Host. What applies a person's rights is reached only through Services.As, bound to that
+// person once: no call after it can name someone else, or nobody.
 package host
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -19,7 +21,27 @@ type Services struct {
 	Brand     Brand
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ExternalConversations
+	// Bind gives the services bound to a person, as As does. Core sets it.
+	Bind func(person uuid.UUID) Acting
 }
+
+// As gives the services that act with the rights of person, the person of kam behind the request. Every call of them
+// applies that person's rights, and with uuid.Nil every one is ErrNoActor. Without Bind, as in a Plug that has no host
+// services, it gives none.
+func (s Services) As(person uuid.UUID) Acting {
+	if s.Bind == nil {
+		return Acting{}
+	}
+	return s.Bind(person)
+}
+
+// Acting are the host services bound to one person, whose rights apply to each call.
+type Acting struct {
+	Edits ActingEdits
+}
+
+// ErrNoActor is any call of services bound to no person.
+var ErrNoActor = errors.New("no person to act as")
 
 // People is who the people of kam are and what they may do.
 type People interface {

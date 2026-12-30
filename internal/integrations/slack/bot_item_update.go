@@ -40,7 +40,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		return err
 	}
 	if status.Valid {
-		count, err := h.edits.MoveItem(ctx, tx, actor, key, id, status.Bytes, false)
+		count, err := h.as(actor).Edits.MoveItem(ctx, tx, key, id, status.Bytes, false)
 		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 			if blocked.Rule == "strict" {
 				return ItemFieldError{stateField, blocked.Error() + " Finish that first."}
@@ -62,7 +62,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if err := h.slackAssignable(ctx, tx, key, actor, assignee); err != nil {
 			return err
 		}
-		count, err := h.edits.BulkEdit(ctx, tx, actor, key, id, priority, setAssignee, assignee, due)
+		count, err := h.as(actor).Edits.BulkEdit(ctx, tx, key, id, priority, setAssignee, assignee, due)
 		if h.items.WrongDates(err) {
 			return ItemFieldError{"due", "The due date can't be before the start date."}
 		}
@@ -81,7 +81,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 		if textMark(current.Description) != metadata.Description {
 			return ItemFieldError{"description", "Someone changed the description after you opened this form. Copy your text, then open the form again."}
 		}
-		if err := h.edits.EditItem(ctx, tx, actor, key, id, host.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
+		if err := h.as(actor).Edits.EditItem(ctx, tx, key, id, host.ItemEdit{Title: current.Title, Description: description, Priority: current.Priority}); err != nil {
 			return err
 		}
 	}
@@ -102,7 +102,7 @@ func (h Hub) SaveWorkItemUpdate(ctx context.Context, tx pgx.Tx, actor uuid.UUID,
 				return err
 			}
 		}
-		err = h.edits.PlanItem(ctx, tx, actor, key, id, current.ModuleID, current.CycleID)
+		err = h.as(actor).Edits.PlanItem(ctx, tx, key, id, current.ModuleID, current.CycleID)
 		if err != nil {
 			return err
 		}

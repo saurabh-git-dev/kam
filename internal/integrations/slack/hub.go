@@ -40,6 +40,11 @@ func Bind(p *provider.Plug) Hub {
 		edits: p.Host.Edits, files: p.Host.Files, remind: p.Host.Reminders, brand: p.Host.Brand, threads: p.Host.ExternalConversations}
 }
 
+// as gives the host services bound to person, the person of kam whose rights apply to every call of them.
+func (h Hub) as(person uuid.UUID) host.Acting {
+	return h.plug.Host.As(person)
+}
+
 // The people of kam behind Slack accounts. Which account is whose, the provider's store knows; whether the person is
 // active in kam and what they may do, core.
 
