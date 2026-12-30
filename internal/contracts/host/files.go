@@ -18,10 +18,14 @@ type Files interface {
 	ReceiveFile(body io.Reader) (ReceivedFile, error)
 	PutFile(ctx context.Context, file ReceivedFile) (uuid.UUID, error)
 	DeleteObject(ctx context.Context, id uuid.UUID) error
+	StoresFiles() bool
+}
+
+// ActingFiles adds files to work items as the acting person.
+type ActingFiles interface {
 	// Attach adds a stored file to an item, or to its comment, in the provider's transaction. It is false, and
 	// nothing is added, when the person may no longer edit the item.
 	Attach(ctx context.Context, tx pgx.Tx, file Attachment) (bool, error)
-	StoresFiles() bool
 }
 
 // ReceivedFile waits in a temporary file, because its checksum must be known before it is stored.
@@ -37,7 +41,7 @@ func (f ReceivedFile) Discard() {
 }
 
 type Attachment struct {
-	ID, Item, By      uuid.UUID
+	ID, Item          uuid.UUID
 	Comment           *int64
 	Name              string
 	Size              int64

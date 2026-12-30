@@ -39,6 +39,7 @@ type Acting struct {
 	People    ActingPeople
 	Items     ActingItems
 	Edits     ActingEdits
+	Files     ActingFiles
 	Reminders ActingReminders
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ActingExternalConversations

@@ -167,8 +167,8 @@ func (h Hub) attach(ctx context.Context, job int64, file host.Attachment) (bool,
 	if err != nil {
 		return false, err
 	}
-	file.Item, file.Comment, file.By = taken.ItemID, taken.CommentID, taken.Actor
-	attached, err := h.files.Attach(ctx, tx, file)
+	file.Item, file.Comment = taken.ItemID, taken.CommentID
+	attached, err := h.as(taken.Actor).Files.Attach(ctx, tx, file)
 	if err != nil {
 		return false, err
 	}

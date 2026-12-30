@@ -40,9 +40,13 @@ func (c hostCore) DeleteObject(ctx context.Context, id uuid.UUID) error {
 	return c.s.Files.DeleteObject(ctx, id)
 }
 
-func (c hostCore) Attach(ctx context.Context, tx pgx.Tx, file host.Attachment) (bool, error) {
+func (c actingCore) Attach(ctx context.Context, tx pgx.Tx, file host.Attachment) (bool, error) {
+	person, nobody := c.acting()
+	if nobody != nil {
+		return false, nobody
+	}
 	_, err := c.s.Queries.WithTx(tx).AttachFetchedFile(ctx, queries.AttachFetchedFileParams{AttachmentID: file.ID, CommentID: file.Comment,
-		FileName: file.Name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest, Actor: file.By, ItemID: file.Item})
+		FileName: file.Name, SizeBytes: file.Size, MediaType: file.MediaType, Digest: file.Digest, Actor: person, ItemID: file.Item})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
