@@ -20,7 +20,7 @@ func TestBoundToNobody(t *testing.T) {
 	boundToNobody(t, reflect.ValueOf(unit{hostCore{s, "slack"}, nil}.As(uuid.Nil)))
 }
 
-// boundToNobody calls every method of every service of services, a host.Acting or host.ActingInWork bound to no person.
+// boundToNobody calls every method of every service of services, a host.PersonServices or host.PersonServicesInTx bound to no person.
 func boundToNobody(t *testing.T, services reflect.Value) {
 	t.Helper()
 	if services.NumField() == 0 {

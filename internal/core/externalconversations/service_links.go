@@ -17,7 +17,7 @@ type links struct {
 	tx   pgx.Tx
 }
 
-var _ host.ExternalConversationsInWork = links{}
+var _ host.ExternalConversationsInTx = links{}
 
 // actingLinks answers host.ActingExternalConversations for the provider of kind, as one person, whose rights are
 // checked in SQL.
@@ -26,7 +26,7 @@ type actingLinks struct {
 	person uuid.UUID
 }
 
-var _ host.ActingExternalConversationsInWork = actingLinks{}
+var _ host.ActingExternalConversationsInTx = actingLinks{}
 
 // acting is the person the links are bound to, or host.ErrNoActor when they are bound to nobody.
 func (l actingLinks) acting() (uuid.UUID, error) {

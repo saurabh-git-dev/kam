@@ -205,7 +205,7 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 		}
 	}
 	var r host.Reminder
-	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		var err error
 		reminders := work.As(person).Reminders
 		switch action {

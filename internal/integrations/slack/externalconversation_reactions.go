@@ -70,11 +70,11 @@ func (h handlers) reaction(c *gin.Context, ctx context.Context, r slackReaction)
 		c.Status(http.StatusOK)
 		return
 	}
-	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		tx := work.Tx()
 		comment, err := h.store.WithTx(tx).SlackCommentOfMessage(ctx, queries.SlackCommentOfMessageParams{TeamID: r.Team, ChannelID: r.Channel, MessageTs: r.Message})
 		if err == nil {
-			person, found := h.actorInWork(ctx, work, r.Team, r.Member)
+			person, found := h.actorInTx(ctx, work, r.Team, r.Member)
 			if err = found; err == nil {
 				_, err = work.As(person).Edits.React(ctx, comment, emojiFromSlack(r.Name), r.Added)
 			}

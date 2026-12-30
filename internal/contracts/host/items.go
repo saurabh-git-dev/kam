@@ -57,8 +57,8 @@ type ActingItems interface {
 	Choices(ctx context.Context, key, field, search string, limit int32) ([]Choice, error)
 }
 
-// ActingItemsInWork is what a unit of work reads of work items as the acting person may, and what it locks.
-type ActingItemsInWork interface {
+// ActingItemsInTx is what a unit of work reads of work items as the acting person may, and what it locks.
+type ActingItemsInTx interface {
 	ActingItems
 	// WritableItem is the ID of an item that the person may edit, locked until the unit ends.
 	WritableItem(ctx context.Context, key string, number int64) (uuid.UUID, error)

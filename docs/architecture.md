@@ -142,11 +142,11 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     `core/host` answers them, built on the services of items, files, reminders and `core/externalconversations`, with
     the rights checked in SQL as for the web app.
   - **Units of work** are core's: `Plug.Host.InTx` begins one transaction, runs the provider's function with a
-    `host.Work`, and commits when it answers nil or rolls back on an error or a panic; `Work.InTx` is a part of it that
-    can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Work.As` gives
+    `host.Tx`, and commits when it answers nil or rolls back on an error or a panic; `Tx.InTx` is a part of it that
+    can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Tx.As` gives
     them reading in the unit, with what changes or locks: `Edits`, `Items.WritableItem`, `Files`, the changes of
-    `Reminders` and of `ExternalConversations`; `Work.People` keeps a sender as they are until the unit ends, and
-    `Work.ExternalConversations` clears the provider's. `Work.Tx` is the one transaction the contract names, for the
+    `Reminders` and of `ExternalConversations`; `Tx.People` keeps a sender as they are until the unit ends, and
+    `Tx.ExternalConversations` clears the provider's. `Tx.Tx` is the one transaction the contract names, for the
     provider's own queries and the point contracts that take one (`notification.Core`, `codehost.Core`). Every unit
     is marked as the provider's, so what it changes in work items shows as made in that service. The provider calls
     its outside service before or after a unit, never inside it.
@@ -184,10 +184,10 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
 - **The host services** are in `provider.Plug.Host`, the same typed `host.Services` for every provider, from
   `core/host` (`App.HostServices`, set by `services.New`). Which provider may ask which is the allow-list `hostGrants`
   in `internal/layout_test.go`: `TestProviderAsksGrantedHosts` fails when a provider asks one it is not given, a bound
-  one as `As.<service>`, from `Plug.Host.As` or `Work.As`. `TestHostActsOnlyThroughHandle` keeps the acting person
+  one as `As.<service>`, from `Plug.Host.As` or `Tx.As`. `TestHostActsOnlyThroughHandle` keeps the acting person
   out of every method of `contracts/host`: a parameter named `person`, `actor` or `by` fails it, and one about whom the
   call is about is named for who that is (`sender`, `assignee`, `people`). `TestHostWorkOwnsTheTransaction` keeps
-  `pgx.Tx` out of the contract but `Work.Tx`, and `TestUnitOfWorkCallsNoService` keeps a request to an outside service
+  `pgx.Tx` out of the contract but `Tx.Tx`, and `TestUnitOfWorkCallsNoService` keeps a request to an outside service
   out of a function literal that a unit runs (it does not follow calls into other functions).
 
 `internal/core/services` builds every service once; the handlers and the background jobs take theirs from

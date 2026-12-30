@@ -110,7 +110,7 @@ func (s handlers) ConnectWorkspace(c *gin.Context) {
 		s.slackVerificationError(c, err)
 		return
 	}
-	err = s.plug.Host.InTx(ctx, func(work host.Work) error {
+	err = s.plug.Host.InTx(ctx, func(work host.Tx) error {
 		tx := work.Tx()
 		change, err := s.makeRoom(ctx, work, identity, input.Replace)
 		if change != nil {

@@ -27,9 +27,9 @@ type externalConversationTest struct {
 	owner, viewer, stranger uuid.UUID
 	project                 uuid.UUID
 	place                   host.ConversationPlace
-	links                   host.ExternalConversationsInWork
+	links                   host.ExternalConversationsInTx
 	// as gives the links bound to a person.
-	as func(person uuid.UUID) host.ActingExternalConversationsInWork
+	as func(person uuid.UUID) host.ActingExternalConversationsInTx
 }
 
 func newExternalConversationTest(t *testing.T, database string) externalConversationTest {
@@ -60,9 +60,9 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	c.project = project.ID
 	c.exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'viewer')", c.project, c.viewer)
 	c.exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", c.item, c.project, c.owner)
-	c.links = externalconversations.NewService(c.s).InWork("chatkind", nil)
-	c.as = func(person uuid.UUID) host.ActingExternalConversationsInWork {
-		return externalconversations.NewService(c.s).ActingInWork("chatkind", person, nil)
+	c.links = externalconversations.NewService(c.s).InTx("chatkind", nil)
+	c.as = func(person uuid.UUID) host.ActingExternalConversationsInTx {
+		return externalconversations.NewService(c.s).ActingInTx("chatkind", person, nil)
 	}
 	return c
 }
@@ -217,7 +217,7 @@ func TestExternalConversations(t *testing.T) {
 	if _, err := c.as(c.owner).Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}
-	other := externalconversations.NewService(c.s).ActingInWork("otherkind", c.owner, nil)
+	other := externalconversations.NewService(c.s).ActingInTx("otherkind", c.owner, nil)
 	if _, err := other.Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}

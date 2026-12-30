@@ -27,9 +27,9 @@ func (s Service) For(kind string) host.ExternalConversations {
 	return links{s, kind, nil}
 }
 
-// InWork is host.ExternalConversationsInWork for the provider of kind, in tx, a unit of work's; with a nil tx each
+// InTx is host.ExternalConversationsInTx for the provider of kind, in tx, a unit of work's; with a nil tx each
 // call runs on its own.
-func (s Service) InWork(kind string, tx pgx.Tx) host.ExternalConversationsInWork {
+func (s Service) InTx(kind string, tx pgx.Tx) host.ExternalConversationsInTx {
 	return links{s, kind, tx}
 }
 
@@ -38,9 +38,9 @@ func (s Service) ActingFor(kind string, person uuid.UUID) host.ActingExternalCon
 	return actingLinks{links{s, kind, nil}, person}
 }
 
-// ActingInWork is host.ActingExternalConversationsInWork for the provider of kind, bound to person, in tx, a unit of
+// ActingInTx is host.ActingExternalConversationsInTx for the provider of kind, bound to person, in tx, a unit of
 // work's; with a nil tx each call runs on its own.
-func (s Service) ActingInWork(kind string, person uuid.UUID, tx pgx.Tx) host.ActingExternalConversationsInWork {
+func (s Service) ActingInTx(kind string, person uuid.UUID, tx pgx.Tx) host.ActingExternalConversationsInTx {
 	return actingLinks{links{s, kind, tx}, person}
 }
 

@@ -39,7 +39,7 @@ func Bind(p *provider.Plug) Hub {
 }
 
 // as gives the host services bound to person, the person of kam whose rights apply to every call of them.
-func (h Hub) as(person uuid.UUID) host.Acting {
+func (h Hub) as(person uuid.UUID) host.PersonServices {
 	return h.plug.Host.As(person)
 }
 
@@ -61,14 +61,14 @@ func (h Hub) sender(ctx context.Context, team, member string) (host.Sender, erro
 	return h.people.Sender(ctx, person)
 }
 
-// actorInWork is actor, with the member's link and the person kept as they are until the unit of work ends.
-func (h Hub) actorInWork(ctx context.Context, work host.Work, team, member string) (uuid.UUID, error) {
-	sender, err := h.senderInWork(ctx, work, team, member)
+// actorInTx is actor, with the member's link and the person kept as they are until the unit of work ends.
+func (h Hub) actorInTx(ctx context.Context, work host.Tx, team, member string) (uuid.UUID, error) {
+	sender, err := h.senderInTx(ctx, work, team, member)
 	return sender.ID, err
 }
 
-// senderInWork is sender, with the member's link and the person kept as they are until the unit of work ends.
-func (h Hub) senderInWork(ctx context.Context, work host.Work, team, member string) (host.Sender, error) {
+// senderInTx is sender, with the member's link and the person kept as they are until the unit of work ends.
+func (h Hub) senderInTx(ctx context.Context, work host.Tx, team, member string) (host.Sender, error) {
 	person, err := h.store.WithTx(work.Tx()).LockSlackPerson(ctx, queries.LockSlackPersonParams{TeamID: team, SlackUserID: member})
 	if err != nil {
 		return host.Sender{}, err

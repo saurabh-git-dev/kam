@@ -301,7 +301,7 @@ func (h Hub) formProblem(ctx context.Context, settings queries.GetSlackCommandSe
 }
 
 // SaveItemAction saves a form. Its text is the comment, or the description of new work, as kam keeps it.
-func (h Hub) SaveItemAction(ctx context.Context, work host.Work, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
+func (h Hub) SaveItemAction(ctx context.Context, work host.Tx, account slackAccount, actor uuid.UUID, action, key string, number int64, payload InteractionPayload, text string, source ThreadSource, files []string, origin slackOrigin) (uuid.UUID, int64, error) {
 	tx := work.Tx()
 	var id uuid.UUID
 	if action == createAction {

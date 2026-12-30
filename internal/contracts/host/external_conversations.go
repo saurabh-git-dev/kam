@@ -15,8 +15,8 @@ type ExternalConversations interface {
 	Count(ctx context.Context) (int64, error)
 }
 
-// ExternalConversationsInWork is ExternalConversations in a unit of work, from Work.ExternalConversations.
-type ExternalConversationsInWork interface {
+// ExternalConversationsInTx is ExternalConversations in a unit of work, from Tx.ExternalConversations.
+type ExternalConversationsInTx interface {
 	ExternalConversations
 	// Clear forgets every conversation of the provider, as when its service's data is removed.
 	Clear(ctx context.Context) error
@@ -25,7 +25,7 @@ type ExternalConversationsInWork interface {
 // ActingExternalConversations keeps which conversations of the provider's service are linked to work items, as the
 // acting person may, and core posts the changes of an item into those with updates on, through the provider's
 // externalconversation.Family.Post. Each call is about the provider it was handed to, and checks the person's right on
-// the item itself. These read; ActingExternalConversationsInWork changes, in a unit of work.
+// the item itself. These read; ActingExternalConversationsInTx changes, in a unit of work.
 type ActingExternalConversations interface {
 	// LinkedItems are the items linked to a conversation that the person may read.
 	LinkedItems(ctx context.Context, place ConversationPlace) ([]Found, error)
@@ -36,8 +36,8 @@ type ActingExternalConversations interface {
 	WritableLink(ctx context.Context, key string, item uuid.UUID, link int64) (ConversationPlace, error)
 }
 
-// ActingExternalConversationsInWork is ActingExternalConversations in a unit of work, with what changes the links.
-type ActingExternalConversationsInWork interface {
+// ActingExternalConversationsInTx is ActingExternalConversations in a unit of work, with what changes the links.
+type ActingExternalConversationsInTx interface {
 	ActingExternalConversations
 	// Link links a conversation to an item that the person may edit, and says whether it did. With updates, the
 	// item's changes are posted there as the person; without, a link that exists keeps its updates.

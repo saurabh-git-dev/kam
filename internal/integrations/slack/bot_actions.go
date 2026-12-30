@@ -153,7 +153,7 @@ func botPriority(priority string) string {
 // part runs fn in a part of the message's unit of work, with the bot in it, so a refused change leaves nothing half
 // saved while the reply is still recorded.
 func (chat Bot) part(ctx context.Context, fn func(saving Bot) error) error {
-	return chat.work.InTx(ctx, func(part host.Work) error {
+	return chat.work.InTx(ctx, func(part host.Tx) error {
 		saving := chat.NewBot(part, chat.Account)
 		saving.actor = chat.actor
 		return fn(saving)
@@ -165,7 +165,7 @@ func (chat Bot) lock(ctx context.Context, selection string) (string, uuid.UUID, 
 	if key == "" {
 		return "", uuid.Nil, pgx.ErrNoRows
 	}
-	id, err := chat.inWork(chat.actor.ID).Items.WritableItem(ctx, key, number)
+	id, err := chat.inTx(chat.actor.ID).Items.WritableItem(ctx, key, number)
 	return key, id, err
 }
 
@@ -176,7 +176,7 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 		if err != nil {
 			return nil, pgx.ErrNoRows
 		}
-		count, err := chat.inWork(actor.ID).Edits.MoveItem(ctx, key, id, state, false)
+		count, err := chat.inTx(actor.ID).Edits.MoveItem(ctx, key, id, state, false)
 		if blocked, ok := errors.AsType[*host.BlockedWork](err); ok {
 			return nil, ItemFieldError{"status", blocked.Error()}
 		}
@@ -206,7 +206,7 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 		if labelID == uuid.Nil {
 			return nil, ItemFieldError{"labels", "That label is unavailable in this project."}
 		}
-		if err = chat.inWork(actor.ID).Edits.AddLabel(ctx, key, id, labelID); err != nil {
+		if err = chat.inTx(actor.ID).Edits.AddLabel(ctx, key, id, labelID); err != nil {
 			return nil, err
 		}
 	}
@@ -230,11 +230,11 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 				return nil, pgx.ErrNoRows
 			}
 			assignee = pgtype.UUID{Bytes: person, Valid: true}
-			if err := slackAssignable(ctx, chat.inWork(actor.ID).People, key, assignee); err != nil {
+			if err := slackAssignable(ctx, chat.inTx(actor.ID).People, key, assignee); err != nil {
 				return nil, err
 			}
 		}
-		count, err := chat.inWork(actor.ID).Edits.BulkEdit(ctx, key, id, change.Priority, change.Assignee != "", assignee, due)
+		count, err := chat.inTx(actor.ID).Edits.BulkEdit(ctx, key, id, change.Priority, change.Assignee != "", assignee, due)
 		if chat.items.WrongDates(err) {
 			return nil, ItemFieldError{"due", "The due date can't be before the start date."}
 		}
@@ -249,7 +249,7 @@ func (chat Bot) save(ctx context.Context, key string, id uuid.UUID, change botCh
 }
 
 func (chat Bot) recorded(ctx context.Context, key string, id uuid.UUID) ([]host.OwnChange, error) {
-	return chat.inWork(chat.actor.ID).Edits.OwnChanges(ctx, key, id)
+	return chat.inTx(chat.actor.ID).Edits.OwnChanges(ctx, key, id)
 }
 
 // refused turns an expected failure into a reply. Anything else is a real error and rolls everything back.
@@ -328,7 +328,7 @@ func (chat Bot) applyComment(ctx context.Context, choice BotChoice) (botReply, e
 	if err != nil {
 		return botReply{}, err
 	}
-	comment, err := chat.inWork(chat.actor.ID).Edits.Comment(ctx, key, id, body)
+	comment, err := chat.inTx(chat.actor.ID).Edits.Comment(ctx, key, id, body)
 	if err != nil {
 		return refused(err)
 	}
@@ -398,7 +398,7 @@ func (chat Bot) undo(ctx context.Context, choice BotChoice) (botReply, error) {
 	var replyErr error
 	err = chat.part(ctx, func(saving Bot) error {
 		var err error
-		changes, err = saving.inWork(chat.actor.ID).Edits.Undo(ctx, key, id, choice.Activity, Now().Add(-undoLimit))
+		changes, err = saving.inTx(chat.actor.ID).Edits.Undo(ctx, key, id, choice.Activity, Now().Add(-undoLimit))
 		if text, ok := undoRefusals[err]; ok {
 			reply, replyErr = chat.savedReply(ctx, choice.Item, strings.ReplaceAll(text, "{item}", choice.Item), "", nil)
 			return errAnswered
@@ -472,7 +472,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 	var reply botReply
 	var replyErr error
 	err = chat.part(ctx, func(saving Bot) error {
-		item, created, err := saving.inWork(actor.ID).Edits.AddItem(ctx, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
+		item, created, err := saving.inTx(actor.ID).Edits.AddItem(ctx, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
 		if err != nil {
 			return err
 		}
@@ -482,7 +482,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 			if err != nil {
 				return err
 			}
-			if err := saving.inWork(actor.ID).Edits.EditItem(ctx, choice.Project, item,
+			if err := saving.inTx(actor.ID).Edits.EditItem(ctx, choice.Project, item,
 				host.ItemEdit{Title: choice.Text, Description: &description, Priority: choice.Priority, Due: &choice.Due}); err != nil {
 				return err
 			}
@@ -493,7 +493,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 				reply, replyErr = refused(pgx.ErrNoRows)
 				return errAnswered
 			}
-			if err := saving.inWork(actor.ID).Edits.AddLabel(ctx, choice.Project, item, id); err != nil {
+			if err := saving.inTx(actor.ID).Edits.AddLabel(ctx, choice.Project, item, id); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					reply = botReply{Text: "One of those labels is no longer available. Nothing was created."}
 					return errAnswered
@@ -559,7 +559,7 @@ func (chat Bot) deleteCreated(ctx context.Context, selection string) (botReply, 
 	if err == nil && tooLateToUndo(item.CreatedAt) {
 		return chat.savedReply(ctx, selection, undoTooLate, "", nil)
 	}
-	deleted, err := chat.inWork(chat.actor.ID).Edits.DeleteUntouched(ctx, key, number)
+	deleted, err := chat.inTx(chat.actor.ID).Edits.DeleteUntouched(ctx, key, number)
 	if err != nil {
 		return botReply{}, err
 	}
@@ -582,7 +582,7 @@ func (chat Bot) linkThread(ctx context.Context, item uuid.UUID, choice BotChoice
 		return nil
 	}
 	// Core links the thread only for who may edit the item.
-	_, err := chat.inWork(chat.actor.ID).ExternalConversations.Link(ctx, item, source.place(), false)
+	_, err := chat.inTx(chat.actor.ID).ExternalConversations.Link(ctx, item, source.place(), false)
 	return err
 }
 
@@ -592,7 +592,7 @@ func (chat Bot) unlink(ctx context.Context, selection string, choice BotChoice) 
 		return refused(err)
 	}
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
-	removed, err := chat.inWork(chat.actor.ID).ExternalConversations.Unlink(ctx, id, source.place())
+	removed, err := chat.inTx(chat.actor.ID).ExternalConversations.Unlink(ctx, id, source.place())
 	if err != nil {
 		return botReply{}, err
 	}
@@ -653,10 +653,10 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
 	var reply botReply
 	var taken, clicked bool
-	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		chat := h.NewBot(work, account)
 		var err error
-		chat.actor, err = h.senderInWork(ctx, work, account.TeamID, account.SlackUserID)
+		chat.actor, err = h.senderInTx(ctx, work, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			reply = botReply{Text: ErrLinkedActor.Error()}
 			return errAnswered

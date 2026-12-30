@@ -13,7 +13,7 @@ import (
 const updateLastField = "due"
 
 // SaveWorkItemUpdate saves what the edit form changes. A nil description keeps it.
-func (h Hub) SaveWorkItemUpdate(ctx context.Context, work host.Work, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
+func (h Hub) SaveWorkItemUpdate(ctx context.Context, work host.Tx, actor uuid.UUID, metadata UpdateMetadata, payload InteractionPayload, description *string) error {
 	key := metadata.Project
 	stateField, assigneeField, moduleField, cycleField := "status_"+key, "assignee_"+key, "module_"+key, "cycle_"+key
 	priority := payload.Input("priority")

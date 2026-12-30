@@ -52,10 +52,10 @@ func TestExternalConversationPosts(t *testing.T) {
 		}
 	})
 	s := externalconversations.NewService(c.s)
-	links := s.InWork(postingKind, nil)
+	links := s.InTx(postingKind, nil)
 	c.links = links
-	c.as = func(person uuid.UUID) host.ActingExternalConversationsInWork {
-		return s.ActingInWork(postingKind, person, nil)
+	c.as = func(person uuid.UUID) host.ActingExternalConversationsInTx {
+		return s.ActingInTx(postingKind, person, nil)
 	}
 	// send runs the job until nothing is due, and says which fields each post carried.
 	send := func() [][]string {

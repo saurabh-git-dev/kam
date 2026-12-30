@@ -35,7 +35,7 @@ type ReplaceWorkspaceInput struct {
 
 // makeRoom readies the unit of work for connecting the bot's workspace. The workspace kept stays when it is the same one. Another one
 // is removed with what was linked to it only when replace is set; otherwise the answer says what that would remove.
-func (s Hub) makeRoom(ctx context.Context, work host.Work, bot kit.BotIdentity, replace bool) (*WorkspaceChange, error) {
+func (s Hub) makeRoom(ctx context.Context, work host.Tx, bot kit.BotIdentity, replace bool) (*WorkspaceChange, error) {
 	tx := work.Tx()
 	q := s.store.WithTx(tx)
 	kept, err := q.LockSlackWorkspace(ctx)
@@ -103,7 +103,7 @@ func (s handlers) DisconnectWorkspace(c *gin.Context) {
 // RemoveWorkspace removes the workspace with everything of it, and forgets the threads linked to work items.
 func (s handlers) RemoveWorkspace(c *gin.Context) {
 	ctx := c.Request.Context()
-	err := s.plug.Host.InTx(ctx, func(work host.Work) error {
+	err := s.plug.Host.InTx(ctx, func(work host.Tx) error {
 		tx := work.Tx()
 		err := s.store.WithTx(tx).DeleteSlackConnectionAndApp(ctx)
 		if err == nil {

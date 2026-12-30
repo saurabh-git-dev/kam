@@ -60,7 +60,7 @@ func uniqueStrings(values []string) []string {
 }
 
 // queueSlackFiles queues the files for the Slack provider's file work, while the person may edit the item.
-func (h Hub) queueSlackFiles(ctx context.Context, work host.Work, actor uuid.UUID, item uuid.UUID, comment int64, files []string) error {
+func (h Hub) queueSlackFiles(ctx context.Context, work host.Tx, actor uuid.UUID, item uuid.UUID, comment int64, files []string) error {
 	tx := work.Tx()
 	if len(files) == 0 {
 		return nil

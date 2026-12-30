@@ -366,11 +366,11 @@ func TestProviderContracts(t *testing.T) {
 // actingServices to a person.
 var hostServices = []string{"People", "Items", "Files", "Brand", "ExternalConversations", "As"}
 
-// actingServices are the fields of host.ActingInWork and host.Acting, the services As binds to a person, in a unit of
-// work or outside one. A provider asks one as As.<field>, from host.Services.As or Work.As.
+// actingServices are the fields of host.PersonServicesInTx and host.PersonServices, the services As binds to a person, in a unit of
+// work or outside one. A provider asks one as As.<field>, from host.Services.As or Tx.As.
 var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "ExternalConversations"}
 
-// workServices are the methods of host.Work that give a service of no person in the unit. A provider asks one as the
+// workServices are the methods of host.Tx that give a service of no person in the unit. A provider asks one as the
 // host service of the same name.
 var workServices = []string{"People", "ExternalConversations"}
 
@@ -508,7 +508,7 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 var actingNames = []string{"person", "actor", "by"}
 
 // TestHostActsOnlyThroughHandle keeps the person whose rights apply out of the methods of contracts/host: no method of
-// its interfaces but As, which binds them, takes one by the names in actingNames, host.Services hands no Acting service, and host.Acting hands only
+// its interfaces but As, which binds them, takes one by the names in actingNames, host.Services hands no Acting service, and host.PersonServices hands only
 // those. A method whose query checks a person's rights therefore lives in an Acting interface, where a provider reaches it
 // only through As.
 func TestHostActsOnlyThroughHandle(t *testing.T) {
@@ -551,19 +551,19 @@ func TestHostActsOnlyThroughHandle(t *testing.T) {
 			return true
 		})
 	}
-	if len(fields["Services"]) == 0 || len(fields["Acting"]) == 0 || len(fields["ActingInWork"]) == 0 {
-		t.Fatal("contracts/host declares no Services, Acting or ActingInWork")
+	if len(fields["Services"]) == 0 || len(fields["PersonServices"]) == 0 || len(fields["PersonServicesInTx"]) == 0 {
+		t.Fatal("contracts/host declares no Services, PersonServices or PersonServicesInTx")
 	}
 	for _, field := range fields["Services"] {
 		if typ, ok := field.Type.(*ast.Ident); ok && strings.HasPrefix(typ.Name, "Acting") {
 			t.Errorf("host.Services hands %s, which only As may give", typ.Name)
 		}
 	}
-	for _, field := range append(slices.Clone(fields["Acting"]), fields["ActingInWork"]...) {
+	for _, field := range append(slices.Clone(fields["PersonServices"]), fields["PersonServicesInTx"]...) {
 		if typ, ok := field.Type.(*ast.Ident); !ok || !strings.HasPrefix(typ.Name, "Acting") {
-			t.Errorf("host.Acting or host.ActingInWork hands %s, which is not an Acting service", field.Names[0].Name)
+			t.Errorf("host.PersonServices or host.PersonServicesInTx hands %s, which is not an Acting service", field.Names[0].Name)
 		} else if !slices.Contains(actingServices, field.Names[0].Name) {
-			t.Errorf("host.Acting.%s or host.ActingInWork.%[1]s is not in actingServices", field.Names[0].Name)
+			t.Errorf("host.PersonServices.%s or host.PersonServicesInTx.%[1]s is not in actingServices", field.Names[0].Name)
 		}
 	}
 	for _, field := range fields["Attachment"] {
@@ -576,7 +576,7 @@ func TestHostActsOnlyThroughHandle(t *testing.T) {
 }
 
 // TestHostWorkOwnsTheTransaction keeps the transaction out of contracts/host: core begins, commits and rolls back a
-// provider's unit of work, so no function or method there takes a pgx.Tx, and only Work.Tx gives one, for the
+// provider's unit of work, so no function or method there takes a pgx.Tx, and only Tx.Tx gives one, for the
 // provider's own queries.
 func TestHostWorkOwnsTheTransaction(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join("contracts", "host", "*.go"))
@@ -637,8 +637,8 @@ func TestHostWorkOwnsTheTransaction(t *testing.T) {
 			return true
 		})
 	}
-	if !slices.Equal(given, []string{"Work.Tx"}) {
-		t.Errorf("contracts/host gives a pgx.Tx from %v; only Work.Tx gives one", given)
+	if !slices.Equal(given, []string{"Tx.Tx"}) {
+		t.Errorf("contracts/host gives a pgx.Tx from %v; only Tx.Tx gives one", given)
 	}
 }
 
@@ -646,7 +646,7 @@ func TestHostWorkOwnsTheTransaction(t *testing.T) {
 var httpRequests = []string{"NewRequest", "NewRequestWithContext", "DefaultClient", "Get", "Head", "Post", "PostForm"}
 
 // TestUnitOfWorkCallsNoService keeps the network out of a provider's unit of work: a function literal that takes a
-// host.Work, as InTx runs, makes no request of net/http and names no Client or Call of a library in internal/libs, which
+// host.Tx, as InTx runs, makes no request of net/http and names no Client or Call of a library in internal/libs, which
 // every call to an outside service goes through, so a unit's transaction is not held open while one answers. The rule reads only the
 // literal itself: it does not see a call made by a function or method that the literal calls (such as a bot's reading
 // a person's name from Slack), a client kept in a variable or a field before the literal, a unit run by a named
@@ -683,7 +683,7 @@ func TestUnitOfWorkCallsNoService(t *testing.T) {
 				return true
 			}
 			typ, ok := lit.Type.Params.List[0].Type.(*ast.SelectorExpr)
-			if !ok || typ.Sel.Name != "Work" {
+			if !ok || typ.Sel.Name != "Tx" {
 				return true
 			}
 			if pkg, ok := typ.X.(*ast.Ident); !ok || pkg.Name != hostName {

@@ -38,7 +38,7 @@ func botHelp(command string) string {
 type Bot struct {
 	Hub
 	// work is the unit of work of the message, and tx its transaction, which every read and change goes through.
-	work    host.Work
+	work    host.Tx
 	tx      pgx.Tx
 	Token   string
 	Account slackAccount
@@ -76,7 +76,7 @@ func (chat Bot) RulesOnly() Bot {
 }
 
 // NewBot sends every read through the unit of work too, so one message never needs a second connection.
-func (h Hub) NewBot(work host.Work, account slackAccount) Bot {
+func (h Hub) NewBot(work host.Tx, account slackAccount) Bot {
 	return Bot{Hub: h, work: work, tx: work.Tx(), Account: account}
 }
 
@@ -86,7 +86,7 @@ func (chat Bot) itemsAs(person uuid.UUID) host.ActingItems {
 	if chat.work == nil {
 		return chat.Hub.as(person).Items
 	}
-	return chat.inWork(person).Items
+	return chat.inTx(person).Items
 }
 
 // directory is the people of kam as the message reads them: in its unit of work, for a bot made by NewBot, and
@@ -98,8 +98,8 @@ func (chat Bot) directory() host.People {
 	return chat.work.People()
 }
 
-// inWork gives the host services bound to person in the message's unit of work, which only a bot made by NewBot has.
-func (chat Bot) inWork(person uuid.UUID) host.ActingInWork {
+// inTx gives the host services bound to person in the message's unit of work, which only a bot made by NewBot has.
+func (chat Bot) inTx(person uuid.UUID) host.PersonServicesInTx {
 	return chat.work.As(person)
 }
 
@@ -116,7 +116,7 @@ func (chat Bot) Reply(ctx context.Context, message string, direct bool) (botRepl
 	if err != nil || text != "" {
 		return botReply{Text: text, Blocks: blocks}, err
 	}
-	if chat.actor, err = chat.senderInWork(ctx, chat.work, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
+	if chat.actor, err = chat.senderInTx(ctx, chat.work, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
 		return botReply{}, err
 	}
 	return chat.answer(ctx, message)
@@ -299,7 +299,7 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
 	conversations := chat.Hub.as(chat.actor.ID).ExternalConversations
 	if chat.work != nil {
-		conversations = chat.inWork(chat.actor.ID).ExternalConversations
+		conversations = chat.inTx(chat.actor.ID).ExternalConversations
 	}
 	return conversations.LinkedItems(ctx, chat.Source.place())
 }

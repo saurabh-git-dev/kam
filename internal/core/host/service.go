@@ -42,7 +42,7 @@ func (s Service) Services(kind string) host.Services {
 
 // runInTx runs fn in a transaction of its own, as host.Services.InTx, whose changes of work items show as made in the
 // provider's service.
-func (c hostCore) runInTx(ctx context.Context, fn func(host.Work) error) error {
+func (c hostCore) runInTx(ctx context.Context, fn func(host.Tx) error) error {
 	tx, err := c.s.DB.Begin(ctx)
 	if err != nil {
 		return err
@@ -65,22 +65,22 @@ func (u unit) Tx() pgx.Tx {
 	return u.tx
 }
 
-func (u unit) As(person uuid.UUID) host.ActingInWork {
+func (u unit) As(person uuid.UUID) host.PersonServicesInTx {
 	a := actingCore{u.hostCore, person, u.tx}
-	return host.ActingInWork{People: a, Items: a, Edits: a, Files: a, Reminders: a,
-		ExternalConversations: u.s.ExternalConversation.ActingInWork(u.kind, person, u.tx)}
+	return host.PersonServicesInTx{People: a, Items: a, Edits: a, Files: a, Reminders: a,
+		ExternalConversations: u.s.ExternalConversation.ActingInTx(u.kind, person, u.tx)}
 }
 
 func (u unit) People() host.People {
 	return people{u.hostCore, u.tx}
 }
 
-func (u unit) ExternalConversations() host.ExternalConversationsInWork {
-	return u.s.ExternalConversation.InWork(u.kind, u.tx)
+func (u unit) ExternalConversations() host.ExternalConversationsInTx {
+	return u.s.ExternalConversation.InTx(u.kind, u.tx)
 }
 
 // InTx runs fn in a savepoint of the unit.
-func (u unit) InTx(ctx context.Context, fn func(host.Work) error) error {
+func (u unit) InTx(ctx context.Context, fn func(host.Tx) error) error {
 	tx, err := u.tx.Begin(ctx)
 	if err != nil {
 		return err
@@ -110,9 +110,9 @@ type hostCore struct {
 }
 
 // bind gives the host services bound to person.
-func (c hostCore) bind(person uuid.UUID) host.Acting {
+func (c hostCore) bind(person uuid.UUID) host.PersonServices {
 	a := actingCore{c, person, nil}
-	return host.Acting{People: a, Items: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
+	return host.PersonServices{People: a, Items: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
 }
 
 // actingCore answers the host services bound to one person for the provider of kind, in tx when it is a unit of

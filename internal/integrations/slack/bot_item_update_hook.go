@@ -55,10 +55,10 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		return
 	}
 	began := false
-	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		began = true
 		tx := work.Tx()
-		actor, err := h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
+		actor, err := h.actorInTx(ctx, work, account.TeamID, account.SlackUserID)
 		if err != nil {
 			slackFormError(c, updateLastField, ErrItemNotAvailable.Error())
 			return errAnswered

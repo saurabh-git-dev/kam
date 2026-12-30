@@ -66,7 +66,7 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   - **Lookups** come from `p.Host.As(actor)` outside any transaction: `People` (what they may do), `Items` (read and
     choose), `Reminders` (read one) and `ExternalConversations` (which conversations are linked). They hold nothing.
   - **Changes and locks** run only in a **unit of work**, which core begins and ends: `p.Host.InTx(ctx, func(work
-    host.Work) error { ... })` commits when the function answers nil and rolls back on an error or a panic.
+    host.Tx) error { ... })` commits when the function answers nil and rolls back on an error or a panic.
     `work.As(actor)` gives every lookup, reading in the unit, and what changes or locks: `Edits` (change and undo),
     `Items.WritableItem` (lock), `Files` (attach), `Reminders` (change) and `ExternalConversations` (link, unlink,
     updates, share). `work.People()` and `work.ExternalConversations()` are the services of no person in the unit

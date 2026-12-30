@@ -61,16 +61,16 @@ func TestHostWork(t *testing.T) {
 		}
 		return got
 	}
-	rename := func(work host.Work, to string) error {
+	rename := func(work host.Tx, to string) error {
 		_, err := work.Tx().Exec(ctx, "UPDATE work_items SET title=$1 WHERE number=1", to)
 		return err
 	}
 	failed := errors.New("refused")
 
-	if err := services.InTx(ctx, func(work host.Work) error { return rename(work, "Committed") }); err != nil || title() != "Committed" {
+	if err := services.InTx(ctx, func(work host.Tx) error { return rename(work, "Committed") }); err != nil || title() != "Committed" {
 		t.Fatalf("a unit that answers nil commits: %v, %s", err, title())
 	}
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		if err := rename(work, "Refused"); err != nil {
 			return err
 		}
@@ -85,7 +85,7 @@ func TestHostWork(t *testing.T) {
 				t.Fatal("a unit that panics panics again")
 			}
 		}()
-		_ = services.InTx(ctx, func(work host.Work) error {
+		_ = services.InTx(ctx, func(work host.Tx) error {
 			if err := rename(work, "Panicked"); err != nil {
 				return err
 			}
@@ -95,7 +95,7 @@ func TestHostWork(t *testing.T) {
 	if title() != "Committed" {
 		t.Fatalf("a unit that panics rolls back: %s", title())
 	}
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		if err := rename(work, "Broken"); err != nil {
 			return err
 		}
@@ -106,11 +106,11 @@ func TestHostWork(t *testing.T) {
 		t.Fatalf("a failed commit is answered: %v, %s", err, title())
 	}
 
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		if err := rename(work, "Outer"); err != nil {
 			return err
 		}
-		inner := work.InTx(ctx, func(part host.Work) error {
+		inner := work.InTx(ctx, func(part host.Tx) error {
 			if err := rename(part, "Inner"); err != nil {
 				return err
 			}
@@ -128,8 +128,8 @@ func TestHostWork(t *testing.T) {
 	if err != nil || title() != "Outer" {
 		t.Fatalf("a failed part leaves the unit's writes, and the unit commits: %v, %s", err, title())
 	}
-	err = services.InTx(ctx, func(work host.Work) error {
-		if err := work.InTx(ctx, func(part host.Work) error { return rename(part, "Part") }); err != nil {
+	err = services.InTx(ctx, func(work host.Tx) error {
+		if err := work.InTx(ctx, func(part host.Tx) error { return rename(part, "Part") }); err != nil {
 			return err
 		}
 		return failed
@@ -138,8 +138,8 @@ func TestHostWork(t *testing.T) {
 		t.Fatalf("a part that succeeded is undone when the unit fails: %v, %s", err, title())
 	}
 
-	err = services.InTx(ctx, func(work host.Work) error {
-		return work.InTx(ctx, func(part host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
+		return work.InTx(ctx, func(part host.Tx) error {
 			var via string
 			if err := part.Tx().QueryRow(ctx, "SELECT current_setting('app.via',true)").Scan(&via); err != nil {
 				return err
@@ -154,7 +154,7 @@ func TestHostWork(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		if _, err := work.People().Sender(ctx, owner); err != nil {
 			return err
 		}
@@ -184,7 +184,7 @@ func TestHostWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		if _, err := work.As(owner).Reminders.CancelReminder(ctx, reminder.ID); err != nil {
 			return err
 		}
@@ -194,14 +194,14 @@ func TestHostWork(t *testing.T) {
 		t.Fatalf("a reminder changed in a unit that fails is kept: %v, %v, %+v", err, getErr, kept)
 	}
 
-	err = services.InTx(ctx, func(work host.Work) error {
+	err = services.InTx(ctx, func(work host.Tx) error {
 		_, err := work.As(uuid.Nil).Items.Item(ctx, "TST", 1)
 		return err
 	})
 	if !errors.Is(err, host.ErrNoActor) {
 		t.Fatalf("services bound to nobody in a unit answer ErrNoActor: %v", err)
 	}
-	if err := (host.Services{}).InTx(context.Background(), func(host.Work) error { return nil }); !errors.Is(err, host.ErrNoHost) {
+	if err := (host.Services{}).InTx(context.Background(), func(host.Tx) error { return nil }); !errors.Is(err, host.ErrNoHost) {
 		t.Fatalf("a Plug without host services runs no unit: %v", err)
 	}
 }

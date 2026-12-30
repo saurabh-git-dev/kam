@@ -218,11 +218,11 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 	var actor, id uuid.UUID
 	var files []string
 	began := false
-	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		began = true
 		tx := work.Tx()
 		var err error
-		actor, err = h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
+		actor, err = h.actorInTx(ctx, work, account.TeamID, account.SlackUserID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			slackFormError(c, field, ErrLinkedActor.Error())
 			return errAnswered
