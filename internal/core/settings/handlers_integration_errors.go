@@ -21,7 +21,7 @@ func rightFor(integration string) string {
 	case "service":
 		return "pilot.manage"
 	case "sign-in":
-		return access.Everything
+		return "signin.manage"
 	}
 	return "integrations.manage"
 }

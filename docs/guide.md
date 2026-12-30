@@ -543,8 +543,8 @@ A role is a set of permissions. Everyone has one role in kam. People also have a
 
 | Role | What it allows |
 | --- | --- |
-| Root | Everything (`*`), now and later. It cannot be changed or removed, and only Root changes sign-in methods and the name of kam |
-| Admin | People, roles, apps, integrations, AI, history, the wiki and every project |
+| Root | Everything (`*`), now and later. It cannot be changed or removed. Only Root has the name and logo, sign-in, backups and background work, unless you give those permissions to a role of your own |
+| Admin | People, roles, external apps, integrations and machine accounts, AI, history, the wiki and every project |
 | Member | Create projects, read and write the wiki, use Pilot, and the projects they are added to |
 | Viewer | Read the wiki, use Pilot, and the projects they are added to |
 | Project admin | Everything in one project. It cannot be changed or removed |
@@ -553,6 +553,7 @@ A role is a set of permissions. Everyone has one role in kam. People also have a
 Under **Roles**, change the others or add your own. Permissions for projects can also be part of a role in kam, where they count in
 every project. Nobody can give, change or take over a role or an account that can do more than they can. The last Root who can sign in
 always stays. Someone who manages people can make a password link for an account, or email it to the person, so give that permission with care.
+Manage sign-in and Manage backups are as strong as Root: a sign-in provider can give people any role, and a restore replaces the whole database.
 
 #### When someone leaves
 

@@ -21,10 +21,7 @@ const rules = {
     emailWorks: false,
     twoStepRequired: false,
     rootTwoStep: true,
-    mcp: true,
-    ownApps: false,
-    calendarLinks: false,
-} as unknown as ShowRulesAnswer
+} satisfies ShowRulesAnswer
 
 const providers = (list: Partial<ListProvidersAnswer["providers"][number]>[]) =>
     ({

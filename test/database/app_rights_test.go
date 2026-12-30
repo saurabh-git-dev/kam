@@ -98,10 +98,10 @@ func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec f
 	api(200, "GET", wiki, token)
 	exec("DELETE FROM roles WHERE id='narrow'")
 
-	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "ownApps": false})
+	owner.call(204, "POST", "/api/settings/external-apps", map[string]any{"ownApps": false})
 	api(403, "GET", wiki, token)
 	person.call(409, "POST", "/api/own-apps", map[string]any{"name": "More", "redirects": []string{"https://app.example.test/"}, "rights": []string{oauth.ReadWiki}})
-	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "ownApps": true})
+	owner.call(204, "POST", "/api/settings/external-apps", map[string]any{"ownApps": true})
 	api(200, "GET", wiki, token)
 	person.call(204, "POST", "/api/own-apps/remove", map[string]any{"id": id})
 	api(401, "GET", wiki, token)

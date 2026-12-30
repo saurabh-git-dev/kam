@@ -401,8 +401,7 @@ func TestOAuth(t *testing.T) {
 	t.Run("an app can describe itself when the rules allow it", func(t *testing.T) {
 		app = "https://outside.example/app.json"
 		published[app] = `{"client_id":"` + app + `","client_name":"Outside","redirect_uris":["` + back + `"]}`
-		rules := object{"passwordLogin": true, "mcp": true}
-		owner.call(204, "POST", instance+"/rules", rules)
+		owner.call(204, "POST", instance+"/external-apps", object{"mcp": true})
 		if got := person.call(200, "GET", "/api/oauth/request?"+query(), nil); field(t, got, "from") != "outside.example" {
 			t.Fatal(got)
 		}
@@ -419,8 +418,7 @@ func TestOAuth(t *testing.T) {
 			published[id] = body
 			person.call(400, "GET", "/api/oauth/request?"+query("client_id", id), nil)
 		}
-		rules["mcp"] = false
-		owner.call(204, "POST", instance+"/rules", rules)
+		owner.call(204, "POST", instance+"/external-apps", object{"mcp": false})
 		person.call(400, "GET", "/api/oauth/request?"+query(), nil)
 		if refused := ask(400, "grant_type", "refresh_token", "client_id", app, "refresh_token", got.Refresh); refused.Error != "unauthorized_client" {
 			t.Fatal(refused)

@@ -1,4 +1,4 @@
-import type { RolesRow, ShowRulesAnswer } from "@kam/api"
+import type { ExternalApps, RolesRow, ShowRulesAnswer } from "@kam/api"
 import type { FormEvent } from "react"
 import {
     useQuery,
@@ -11,8 +11,10 @@ import { authKeys } from "../../../shared/api/hooks/auth"
 import {
     listRolesOptions,
     markedAccountsOptions,
+    saveExternalAppsOptions,
     saveRulesOptions,
     settingsKeys,
+    showExternalAppsOptions,
     showRulesOptions,
 } from "../../../shared/api/hooks/settings"
 import { can, useMe } from "../../../shared/lib/me"
@@ -50,16 +52,23 @@ export function useChanges(
     }
 }
 
-/** Only for people with every permission. */
+/** Only for people who manage sign-in. */
 export function useRules() {
     const me = useMe()
-    const rules = useQuery({ ...showRulesOptions(), enabled: can(me.data, "*") })
+    const rules = useQuery({ ...showRulesOptions(), enabled: can(me.data, "signin.manage") })
     const change = useChange(saveRulesOptions())
     return {
         rules,
         change,
         set: (next: Partial<Rules>) => change.mutate({ ...rules.data, ...next }),
     }
+}
+
+/** The switches for what people may connect themselves; a change saves only the switch it names. */
+export function useExternalApps() {
+    const apps = useQuery(showExternalAppsOptions())
+    const change = useChange(saveExternalAppsOptions())
+    return { apps, change, set: (next: Partial<ExternalApps>) => change.mutate(next) }
 }
 
 export function fieldsOf(event: FormEvent<HTMLFormElement>) {

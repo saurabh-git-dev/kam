@@ -415,13 +415,15 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/settings/providers/:provider/remove` | `internal/core/settings/handlers_providers.go` `RemoveProvider` |  | 204 |
 | GET `/api/settings/rules` | `internal/core/settings/handlers_providers.go` `ShowRules` |  | 200 settings.ShowRulesAnswer |
 | POST `/api/settings/rules` | `internal/core/settings/handlers_providers.go` `SaveRules` | settings.SaveRulesInput | 204 |
+| GET `/api/settings/external-apps` | `internal/core/settings/handlers_external_apps.go` `ShowExternalApps` |  | 200 settings.ExternalApps |
+| POST `/api/settings/external-apps` | `internal/core/settings/handlers_external_apps.go` `SaveExternalApps` | settings.SaveExternalAppsInput | 204 |
 | POST `/api/settings/name` | `internal/core/settings/handlers_providers.go` `RenameKam` | settings.RenameKamInput | 204 |
 | POST `/api/settings/logo` | `internal/core/settings/handlers_logo.go` `UploadLogo` | image/png | 204 |
 | POST `/api/settings/logo/remove` | `internal/core/settings/handlers_logo.go` `RemoveLogo` |  | 204 |
-| GET `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `ShowOnboarding` |  | 200 settings.ShowOnboardingAnswer |
-| POST `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `SetOnboarding` | settings.SetOnboardingInput | 204 |
 | GET `/api/settings/background-work` | `internal/core/settings/handlers_background_work.go` `BackgroundWork` |  | 200 base.Page[core/settings/queries.BackgroundWork] |
 | POST `/api/settings/background-work/clear` | `internal/core/settings/handlers_background_work.go` `ClearWorkError` | settings.ClearWorkErrorInput | 204 |
+| GET `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `ShowOnboarding` |  | 200 settings.ShowOnboardingAnswer |
+| POST `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `SetOnboarding` | settings.SetOnboardingInput | 204 |
 | GET `/api/settings/releases` | `internal/core/settings/handlers_releases.go` `ShowReleases` | settings.ReleasesQuery | 200 settings.ReleasesAnswer |
 | GET `/api/settings/notices` | `internal/core/settings/handlers_notices.go` `AdminNotices` |  | 200 base.Page[core/settings/queries.AdminNoticesRow] |
 | POST `/api/settings/notices/dismiss` | `internal/core/settings/handlers_notices.go` `DismissAdminNotice` | settings.DismissAdminNoticeInput | 204 |

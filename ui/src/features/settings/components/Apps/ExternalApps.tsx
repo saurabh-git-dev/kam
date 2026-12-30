@@ -1,18 +1,18 @@
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { useRules } from "../../hooks/useSettings"
+import { useExternalApps } from "../../hooks/useSettings"
 import { SwitchRow } from "../Kit/Inputs"
 import { Section } from "../Kit/Layout"
 import { Listed, Switches } from "../Kit/Lists"
 import { productName } from "../../../../shared/lib/product"
 
 export function ExternalApps() {
-    const { rules, change, set } = useRules()
+    const { apps, change, set } = useExternalApps()
     return (
         <Section
             title="External apps"
             about={`What people may connect to ${productName}. Each person connects and changes their own apps under Linked apps in their settings.`}
         >
-            <Listed list={rules}>
+            <Listed list={apps}>
                 {(now) => (
                     <Switches>
                         <SwitchRow

@@ -101,7 +101,7 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	for name, input := range map[string]string{"create_items": create, "update_items": change, "comment_on_item": comment, "search_wiki": `{"query":"x"}`} {
 		use(writer, name, input, "-32602", "may not do that")
 	}
-	web.call(403, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": false})
+	web.call(403, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true})
 
 	// Each permission allows one thing only, and works without signing in again.
 	for _, one := range [][2]string{{oauth.WriteItems, "create_items update_items move_item upload_file"}, {oauth.WriteComments, "comment_on_item react_to_comment"}} {
@@ -162,13 +162,13 @@ func testAgentChanges(t *testing.T, handler http.Handler, db *pgxpool.Pool, s ap
 	if got := send(403, "POST", oauth.MCPPath, guest, list).Body.String(); !strings.Contains(got, "role does not allow MCP") {
 		t.Fatal(got)
 	}
-	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": false})
+	owner.call(204, "POST", "/api/settings/external-apps", map[string]any{"mcp": false})
 	if got := send(403, "POST", oauth.MCPPath, writer, list).Body.String(); !strings.Contains(got, "switched off") {
 		t.Fatal(got)
 	}
 	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true})
 	send(403, "POST", oauth.MCPPath, writer, list)
-	owner.call(204, "POST", "/api/settings/rules", map[string]any{"passwordLogin": true, "mcp": true})
+	owner.call(204, "POST", "/api/settings/external-apps", map[string]any{"mcp": true})
 	send(200, "POST", oauth.MCPPath, writer, list)
 
 	exec("DELETE FROM oauth_apps WHERE id='mcp-changes'")

@@ -17,24 +17,24 @@ export const settingsGroups = [
 ] as const
 
 export const settingsSections = [
-    ["general", "General", "*", "People and access"],
+    ["general", "General", "brand.manage", "People and access"],
     ["people", "People", "people.manage", "People and access"],
     ["roles", "Roles", "roles.manage", "People and access"],
-    ["sign-in", "Sign-in & 2FA", "*", "People and access"],
+    ["sign-in", "Sign-in & 2FA", "signin.manage", "People and access"],
     ["pilot", "Pilot settings", "pilot.manage", "Pilot and AI"],
     ["pilot-usage", "Pilot usage", "pilot.manage", "Pilot and AI"],
     ["ai-usage", "AI usage", "ai.manage", "Pilot and AI"],
     ["integrations", "Integrations", "integrations.manage|ai.manage", "Connections"],
     ["webhooks", "Webhooks", "integrations.manage", "Connections"],
-    ["apps", "External apps", "*", "Connections"],
-    ["machines", "Machine accounts", "apps.manage", "Connections"],
-    ["bots", "Bots", "apps.manage", "Connections"],
+    ["apps", "External apps", "apps.manage", "Connections"],
+    ["machines", "Machine accounts", "integrations.manage", "Connections"],
+    ["bots", "Bots", "integrations.manage", "Connections"],
     ["channels", "Channels", "integrations.manage", "Delivery"],
     ["email", "Email", "integrations.manage", "Delivery"],
     ["push", "Web push", "integrations.manage", "Delivery"],
     ["history", "History", "history.read", "Records"],
-    ["backups", "Backups", "*", "Records"],
-    ["background", "Background work", "*", "Records"],
+    ["backups", "Backups", "backups.manage", "Records"],
+    ["background", "Background work", "jobs.manage", "Records"],
 ] as const satisfies readonly (readonly [string, string, string, (typeof settingsGroups)[number]])[]
 
 export type SettingsSection = (typeof settingsSections)[number][0]

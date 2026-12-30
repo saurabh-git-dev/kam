@@ -17,8 +17,8 @@ export const kamPermissions: Permission[] = [
     { id: "roles.manage", name: "Manage roles", about: "Adds, changes and removes roles." },
     {
         id: "apps.manage",
-        name: "Manage machine accounts and bots",
-        about: "Accounts for scripts and other systems.",
+        name: "Manage external apps",
+        about: "Whether people may connect MCP tools, add OAuth apps and make calendar links.",
     },
     {
         id: "mcp.use",
@@ -33,7 +33,27 @@ export const kamPermissions: Permission[] = [
     {
         id: "integrations.manage",
         name: "Manage integrations",
-        about: "GitHub, Slack, web push and email.",
+        about: "GitHub, Slack, web push and email, bots, and machine accounts for scripts and other systems.",
+    },
+    {
+        id: "brand.manage",
+        name: "Manage the name and logo",
+        about: `The name and logo of this ${productName}.`,
+    },
+    {
+        id: "signin.manage",
+        name: "Manage sign-in",
+        about: "Sign-in providers, passwords and two-step sign-in. As strong as Root: a provider can give people any role.",
+    },
+    {
+        id: "backups.manage",
+        name: "Manage backups",
+        about: "Backs up and restores. As strong as Root: a restore replaces the whole database.",
+    },
+    {
+        id: "jobs.manage",
+        name: "See background work",
+        about: "What runs in the background, and its errors.",
     },
     {
         id: "ai.manage",

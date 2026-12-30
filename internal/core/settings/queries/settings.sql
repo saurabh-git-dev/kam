@@ -1,7 +1,10 @@
 -- name: SetRules :exec
 UPDATE instance_settings SET password_login=sqlc.arg(password_login)::boolean,two_step_required=sqlc.arg(two_step_required)::boolean,root_two_step=coalesce(sqlc.narg(root_two_step)::boolean,root_two_step),
- step_app=coalesce(sqlc.narg(step_app)::boolean,step_app),step_passkey=coalesce(sqlc.narg(step_passkey)::boolean,step_passkey),step_email=coalesce(sqlc.narg(step_email)::boolean,step_email),
- mcp=coalesce(sqlc.narg(mcp)::boolean,mcp),own_apps=coalesce(sqlc.narg(own_apps)::boolean,own_apps),calendar_links=coalesce(sqlc.narg(calendar_links)::boolean,calendar_links);
+ step_app=coalesce(sqlc.narg(step_app)::boolean,step_app),step_passkey=coalesce(sqlc.narg(step_passkey)::boolean,step_passkey),step_email=coalesce(sqlc.narg(step_email)::boolean,step_email);
+
+-- name: SetExternalApps :exec
+UPDATE instance_settings SET mcp=coalesce(sqlc.narg(mcp)::boolean,mcp),own_apps=coalesce(sqlc.narg(own_apps)::boolean,own_apps),
+ calendar_links=coalesce(sqlc.narg(calendar_links)::boolean,calendar_links);
 
 -- name: InstanceHistory :many
 SELECT h.id,h.at,coalesce(a.name,h.actor)::text AS actor,h.action,concat_ws(' · ',p.name,nullif(h.detail,''))::text AS detail

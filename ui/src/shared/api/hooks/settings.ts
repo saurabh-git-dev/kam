@@ -17,6 +17,7 @@ import {
     type SaveMachineInput,
     type SaveProviderInput,
     type SaveRoleInput,
+    type SaveExternalAppsInput,
     type SaveRulesInput,
     type SettingsInput,
     type TestBackupStorageInput,
@@ -74,6 +75,12 @@ export const showRulesOptions = () =>
         queryFn: ({ signal }) => settingsApi.showRules({ signal }),
     })
 
+export const showExternalAppsOptions = () =>
+    queryOptions({
+        queryKey: settingsKeys.of("/external-apps"),
+        queryFn: ({ signal }) => settingsApi.showExternalApps({ signal }),
+    })
+
 export const backgroundWorkOptions = () =>
     queryOptions({
         queryKey: settingsKeys.of("/background-work"),
@@ -118,6 +125,11 @@ export const removeRoleOptions = () =>
 
 export const saveRulesOptions = () =>
     mutationOptions({ mutationFn: (body: SaveRulesInput) => settingsApi.saveRules({ body }) })
+
+export const saveExternalAppsOptions = () =>
+    mutationOptions({
+        mutationFn: (body: SaveExternalAppsInput) => settingsApi.saveExternalApps({ body }),
+    })
 
 export const addPersonOptions = () =>
     mutationOptions({ mutationFn: (body: AddPersonInput) => settingsApi.addPerson({ body }) })

@@ -231,15 +231,22 @@ func TestSettings(t *testing.T) {
 		// POST saves the whole set: a field left out is off.
 		delete(rules, "emailWorks")
 		delete(rules, "passkeysWork")
-		was := rules["calendarLinks"] == true
-		rules["calendarLinks"] = !was
 		people.Owner.Post(t, "/api/settings/rules", rules).Want(204)
 		after := people.Owner.Get(t, "/api/settings/rules").Want(200).Map()
-		if after["calendarLinks"] != !was || after["passwordLogin"] != true {
+		if after["passwordLogin"] != true || after["stepApp"] != rules["stepApp"] {
 			t.Errorf("after saving, the rules are %v", after)
 		}
-		rules["calendarLinks"] = was
-		people.Owner.Post(t, "/api/settings/rules", rules).Want(204)
+	})
+
+	t.Run("Root switches external apps one at a time", func(t *testing.T) {
+		apps := people.Owner.Get(t, "/api/settings/external-apps").Want(200).Map()
+		was := apps["calendarLinks"] == true
+		people.Owner.Post(t, "/api/settings/external-apps", map[string]bool{"calendarLinks": !was}).Want(204)
+		after := people.Owner.Get(t, "/api/settings/external-apps").Want(200).Map()
+		if after["calendarLinks"] != !was || after["mcp"] != apps["mcp"] || after["ownApps"] != apps["ownApps"] {
+			t.Errorf("after switching calendar links, the external apps are %v", after)
+		}
+		people.Owner.Post(t, "/api/settings/external-apps", map[string]bool{"calendarLinks": was}).Want(204)
 	})
 
 	t.Run("the rules keep at least one second step", func(t *testing.T) {

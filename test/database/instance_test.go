@@ -401,7 +401,7 @@ func TestInstance(t *testing.T) {
 		}
 		// A machine account's key opens everything its role allows, so it counts the same.
 		strong := field(t, owner.call(201, "POST", instance+"/machines", object{"name": "Strong", "permissions": []string{"people.manage"}}), "id")
-		appsRole := field(t, owner.call(200, "POST", instance+"/roles", object{"kind": "instance", "name": "Apps only", "permissions": []string{"apps.manage"}}), "id")
+		appsRole := field(t, owner.call(200, "POST", instance+"/roles", object{"kind": "instance", "name": "Integrations only", "permissions": []string{"integrations.manage"}}), "id")
 		owner.call(204, "POST", instance+"/people/"+extra+"/role", object{"role": appsRole})
 		apps := signedIn("extra@example.test")
 		apps.call(409, "POST", instance+"/machines/key", object{"id": strong})
@@ -409,7 +409,7 @@ func TestInstance(t *testing.T) {
 		apps.call(409, "POST", instance+"/machines/remove", object{"id": strong})
 		apps.call(409, "POST", instance+"/machines", object{"name": "Mine", "permissions": []string{"wiki.read"}})
 		// One that can do no more than they can, they may make and remove.
-		same := field(t, apps.call(201, "POST", instance+"/machines", object{"name": "Same", "permissions": []string{"apps.manage"}}), "id")
+		same := field(t, apps.call(201, "POST", instance+"/machines", object{"name": "Same", "permissions": []string{"integrations.manage"}}), "id")
 		apps.call(204, "POST", instance+"/machines/remove", object{"id": same})
 		owner.call(422, "POST", instance+"/machines", object{"name": "Root", "permissions": []string{"*"}})
 		owner.call(422, "POST", instance+"/machines", object{"name": " ", "permissions": []string{"wiki.read"}})

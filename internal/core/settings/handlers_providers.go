@@ -239,7 +239,7 @@ func (s Handlers) ShowRules(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	c.JSON(200, ShowRulesAnswer{PasswordLogin: settings.PasswordLogin, TwoStepRequired: settings.TwoStepRequired, RootTwoStep: settings.RootTwoStep, Mcp: settings.Mcp, OwnApps: settings.OwnApps, CalendarLinks: settings.CalendarLinks, StepApp: settings.StepApp, StepPasskey: settings.StepPasskey, StepEmail: settings.StepEmail, PasskeysWork: s.Accounts.PasskeysWork(), EmailWorks: s.EmailOn(c.Request.Context(), app.Transactional)})
+	c.JSON(200, ShowRulesAnswer{PasswordLogin: settings.PasswordLogin, TwoStepRequired: settings.TwoStepRequired, RootTwoStep: settings.RootTwoStep, StepApp: settings.StepApp, StepPasskey: settings.StepPasskey, StepEmail: settings.StepEmail, PasskeysWork: s.Accounts.PasskeysWork(), EmailWorks: s.EmailOn(c.Request.Context(), app.Transactional)})
 }
 
 func (s Handlers) SaveRules(c *gin.Context) {
@@ -255,7 +255,7 @@ func (s Handlers) SaveRules(c *gin.Context) {
 			return "", err
 		}
 		if err := q.SetRules(ctx, queries.SetRulesParams{PasswordLogin: input.PasswordLogin, TwoStepRequired: input.TwoStepRequired, RootTwoStep: input.RootTwoStep,
-			StepApp: input.StepApp, StepPasskey: input.StepPasskey, StepEmail: input.StepEmail, Mcp: input.Mcp, OwnApps: input.OwnApps, CalendarLinks: input.CalendarLinks}); err != nil {
+			StepApp: input.StepApp, StepPasskey: input.StepPasskey, StepEmail: input.StepEmail}); err != nil {
 			return "", err
 		}
 		settings, err := s.Shared().WithTx(tx).InstanceSettings(ctx)
@@ -291,8 +291,7 @@ func (s Handlers) SaveRules(c *gin.Context) {
 		} else {
 			twoStep += ", optional for Root"
 		}
-		onOff := map[bool]string{true: "on", false: "off"}
-		return "Passwords " + password + " · Two-step sign-in " + twoStep + " (" + strings.Join(ways, ", ") + ")" + " · MCP " + onOff[settings.Mcp] + " · OAuth apps " + onOff[settings.OwnApps] + " · Calendar links " + onOff[settings.CalendarLinks], accounts.KeepsSignIn(ctx, tx)
+		return "Passwords " + password + " · Two-step sign-in " + twoStep + " (" + strings.Join(ways, ", ") + ")", accounts.KeepsSignIn(ctx, tx)
 	}) {
 		c.Status(204)
 	}
@@ -388,20 +387,14 @@ type SaveRulesInput struct {
 	PasswordLogin   bool `json:"passwordLogin,omitempty"`
 	TwoStepRequired bool `json:"twoStepRequired,omitempty"`
 	// Stays as it is when a request leaves it out.
-	RootTwoStep   *bool `json:"rootTwoStep,omitempty"`
-	StepApp       *bool `json:"stepApp,omitempty"`
-	StepPasskey   *bool `json:"stepPasskey,omitempty"`
-	StepEmail     *bool `json:"stepEmail,omitempty"`
-	Mcp           *bool `json:"mcp,omitempty"`
-	OwnApps       *bool `json:"ownApps,omitempty"`
-	CalendarLinks *bool `json:"calendarLinks,omitempty"`
+	RootTwoStep *bool `json:"rootTwoStep,omitempty"`
+	StepApp     *bool `json:"stepApp,omitempty"`
+	StepPasskey *bool `json:"stepPasskey,omitempty"`
+	StepEmail   *bool `json:"stepEmail,omitempty"`
 }
 
 type ShowRulesAnswer struct {
-	CalendarLinks   bool `json:"calendarLinks"`
 	EmailWorks      bool `json:"emailWorks"`
-	Mcp             bool `json:"mcp"`
-	OwnApps         bool `json:"ownApps"`
 	PasskeysWork    bool `json:"passkeysWork"`
 	PasswordLogin   bool `json:"passwordLogin"`
 	RootTwoStep     bool `json:"rootTwoStep"`

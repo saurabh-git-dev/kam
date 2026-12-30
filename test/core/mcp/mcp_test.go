@@ -99,15 +99,10 @@ func errorCode(t *testing.T, response *harness.Response) float64 {
 	return code
 }
 
-// allowMCP turns MCP on. The rules are saved whole, so it reads them first.
+// allowMCP turns MCP on.
 func allowMCP(t *testing.T, owner *harness.Client) {
 	t.Helper()
-	rules := owner.Get(t, "/api/settings/rules").Want(200).Map()
-	save := map[string]any{"mcp": true}
-	for _, name := range []string{"passwordLogin", "twoStepRequired", "rootTwoStep", "stepApp", "stepPasskey", "stepEmail", "ownApps", "calendarLinks"} {
-		save[name] = rules[name]
-	}
-	owner.Post(t, "/api/settings/rules", save).Want(204)
+	owner.Post(t, "/api/settings/external-apps", map[string]any{"mcp": true}).Want(204)
 }
 
 // mayConnect gives people a role like Member that may also connect agents.
