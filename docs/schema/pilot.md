@@ -500,7 +500,7 @@ erDiagram
 | tool_title | text |  |  |
 | person_id | uuid | yes |  |
 | outcome | text |  |  |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 
 - CHECK ((char_length(connection_name) <= 40))
 - CHECK ((char_length(tool) <= 4000))

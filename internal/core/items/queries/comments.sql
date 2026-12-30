@@ -8,9 +8,9 @@ WITH asked AS (
  FROM work_items w LEFT JOIN item_comments parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.deleted_at IS NULL
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL)
 ), logged AS (
- INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,mentions) OVERRIDING SYSTEM VALUE
+ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,created_at,mentions) OVERRIDING SYSTEM VALUE
  SELECT id,item_id,sqlc.arg(author)::uuid,'comment','',id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now()),mentions
- FROM asked RETURNING id,item_id,actor,via,mentions,on_behalf_of,at
+ FROM asked RETURNING id,item_id,actor,via,mentions,on_behalf_of,created_at AS at
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM asked
  WHERE f.item_id=asked.item_id AND f.draft AND f.uploaded_by=sqlc.arg(author)::uuid AND f.id=ANY(text_files(sqlc.arg(body)::text))
@@ -99,7 +99,7 @@ WITH was AS (
 ), files AS (
  UPDATE item_attachments f SET deleted_at=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
 ), lost AS (
- INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,at,via,mentions) OVERRIDING SYSTEM VALUE
+ INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,created_at,via,mentions) OVERRIDING SYSTEM VALUE
  SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored r
  WHERE NOT EXISTS(SELECT 1 FROM item_activities a WHERE a.id=r.id)
 ), logged AS (

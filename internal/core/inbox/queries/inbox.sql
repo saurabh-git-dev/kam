@@ -16,7 +16,7 @@ WITH allowed AS MATERIALIZED (
 )
 -- A note of a reaction is about the author's own comment: who reacted, and when, stand in for the comment's.
 -- An edit that newly mentions the person is told as the comment it changed.
-SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,(CASE WHEN a.field='comment edited' THEN 'comment' ELSE a.field END)::text AS field,coalesce(a.comment_id,a.id)::bigint AS comment_id,coalesce(rb.name,u.name)::text AS actor_name,coalesce(e.reacted_by,a.actor)::uuid AS actor_id,coalesce(e.reacted_at,a.at)::timestamptz AS at,(e.read_at IS NOT NULL)::boolean AS seen,p.name AS project_name,
+SELECT e.activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title,(CASE WHEN a.field='comment edited' THEN 'comment' ELSE a.field END)::text AS field,coalesce(a.comment_id,a.id)::bigint AS comment_id,coalesce(rb.name,u.name)::text AS actor_name,coalesce(e.reacted_by,a.actor)::uuid AS actor_id,coalesce(e.reacted_at,a.created_at)::timestamptz AS at,(e.read_at IS NOT NULL)::boolean AS seen,p.name AS project_name,
  (CASE WHEN coalesce(initial.old_value,'')='' THEN ''
   WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=initial.old_value AND x.project_id=p.id),'Deleted status')
   WHEN a.field IN ('assignee','also assigned') AND initial.old_value<>e.recipient::text THEN coalesce((SELECT x.name FROM people x WHERE x.id::text=initial.old_value),'Unknown person')
@@ -38,7 +38,7 @@ LEFT JOIN people rb ON rb.id=e.reacted_by
 JOIN item_activities initial ON initial.id=coalesce(e.first_activity_id,a.id) AND initial.item_id=a.item_id
 LEFT JOIN project_states before_state ON a.field='state' AND before_state.project_id=p.id AND before_state.id::text=initial.old_value
 LEFT JOIN project_states after_state ON a.field='state' AND after_state.project_id=p.id AND after_state.id::text=a.new_value
-ORDER BY coalesce(e.reacted_at,a.at) DESC,e.activity_id DESC;
+ORDER BY coalesce(e.reacted_at,a.created_at) DESC,e.activity_id DESC;
 
 -- name: ReadInbox :execrows
 -- An entry read in the inbox counts as read everywhere: every change it holds stops showing on open boards. Marked

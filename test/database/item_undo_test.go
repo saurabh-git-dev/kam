@@ -85,7 +85,7 @@ func TestItemUndo(t *testing.T) {
 		if err := do(tx); err != nil {
 			t.Fatal(err)
 		}
-		rows, err := tx.Query(ctx, "SELECT id FROM item_activities WHERE item_id=$1 AND actor=$2 AND at=now() ORDER BY id", item, person)
+		rows, err := tx.Query(ctx, "SELECT id FROM item_activities WHERE item_id=$1 AND actor=$2 AND created_at=now() ORDER BY id", item, person)
 		if err != nil {
 			t.Fatal(err)
 		}

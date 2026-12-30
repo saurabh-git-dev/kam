@@ -14,6 +14,7 @@ import (
 	"kam/internal/core/pilot"
 	pilotq "kam/internal/core/pilot/queries"
 	projectsq "kam/internal/core/projects/queries"
+	"kam/internal/core/settings"
 	settingsq "kam/internal/core/settings/queries"
 	"kam/internal/core/spec"
 	wikiq "kam/internal/core/wiki/queries"
@@ -41,7 +42,7 @@ func present(registry *spec.Registry) {
 	registry.Present(projectsq.RecentProjectChangesRow{}, "at")
 	registry.Present(codehosts.DevelopmentEvent{}, "at")
 	registry.Present(settingsq.AdminNoticesRow{}, "at")
-	registry.Present(settingsq.IntegrationError{}, "at")
+	registry.Present(settings.IntegrationError{}, "at")
 	registry.Present(settingsq.InstanceHistoryRow{}, "at")
 	registry.Present(backupsq.PausedSignInRow{}, "pausedAt")
 	registry.Present(settingsq.BackgroundWork{}, "ranAt")

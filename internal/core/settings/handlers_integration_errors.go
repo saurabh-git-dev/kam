@@ -32,10 +32,10 @@ func (s Handlers) IntegrationErrors(c *gin.Context) {
 		base.SettingsError(c, err)
 		return
 	}
-	shown := []queries.IntegrationError{}
+	shown := []IntegrationError{}
 	for _, row := range rows {
 		if access.Can(base.Me(c).Permissions, rightFor(row.Integration)) {
-			shown = append(shown, row)
+			shown = append(shown, IntegrationError(row))
 		}
 	}
 	base.List(c, shown, "")
@@ -56,6 +56,9 @@ func (s Handlers) ClearIntegrationError(c *gin.Context) {
 	}
 	c.Status(204)
 }
+
+// IntegrationError is the last failure of an integration, as the settings show it.
+type IntegrationError queries.IntegrationErrorsRow
 
 type ClearIntegrationErrorInput struct {
 	Integration string `json:"integration,omitempty" check:"max=4000"`

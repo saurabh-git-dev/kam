@@ -9,7 +9,7 @@ import (
 )
 
 func (s Handlers) Routes(api *spec.Group) {
-	api.GET("/integration-errors", s.IntegrationErrors).Returns(200, base.Page[queries.IntegrationError]{})
+	api.GET("/integration-errors", s.IntegrationErrors).Returns(200, base.Page[IntegrationError]{})
 	api.POST("/integration-errors/clear", s.ClearIntegrationError).Reads(ClearIntegrationErrorInput{}).Returns(204, nil).Problems(400, 403, 409)
 	mail := api.Group("/email", middleware.Need("integrations.manage"))
 	mail.GET("", s.ShowEmail).Returns(200, ShowEmailAnswer{})

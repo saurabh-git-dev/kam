@@ -73,19 +73,19 @@ SELECT p.name,
  count(w.id) FILTER (WHERE st.state_group='cancelled')::bigint AS cancelled,
  count(w.id) FILTER (WHERE w.created_at>now()-interval '7 days')::bigint AS created_this_week,
  count(w.id) FILTER (WHERE st.state_group='completed' AND EXISTS(SELECT 1 FROM item_activities a WHERE a.item_id=w.id AND a.field='state'
-  AND a.new_value=w.state_id::text AND a.at>now()-interval '7 days'))::bigint AS completed_this_week
+  AND a.new_value=w.state_id::text AND a.created_at>now()-interval '7 days'))::bigint AS completed_this_week
 FROM projects p LEFT JOIN work_items w ON w.project_id=p.id AND w.archived_at IS NULL LEFT JOIN project_states st ON st.id=w.state_id
 WHERE p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 GROUP BY p.id,p.name;
 
 -- name: ProjectChanges :many
-SELECT w.number,w.title,u.name AS actor,s.name AS state,a.at
+SELECT w.number,w.title,u.name AS actor,s.name AS state,a.created_at AS at
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 JOIN project_states s ON s.project_id=p.id AND s.id::text=a.new_value
-WHERE a.field='state' AND a.at>now()-interval '7 days' AND w.archived_at IS NULL AND p.key=sqlc.arg(key)::text
+WHERE a.field='state' AND a.created_at>now()-interval '7 days' AND w.archived_at IS NULL AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ORDER BY a.at DESC,a.id DESC LIMIT 40;
+ORDER BY a.created_at DESC,a.id DESC LIMIT 40;
 
 -- name: ItemToChange :one
 SELECT w.id,w.number,p.key AS project_key,p.id AS project_id,w.title,w.description,w.priority,w.state_id,st.name AS state,
@@ -138,7 +138,7 @@ SELECT coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN peopl
 WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.field=sqlc.arg(field)::text AND h.actor<>sqlc.arg(actor)::uuid ORDER BY h.id DESC LIMIT 1;
 
 -- name: ActivityJustAdded :many
-SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() ORDER BY id;
+SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND created_at=now() ORDER BY id;
 
 -- name: OthersWorkedOn :one
 SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor<>sqlc.arg(actor)::uuid)::boolean AS others;

@@ -27,7 +27,7 @@ Made from the migrations of `internal/core/migrations/*_health_*.sql`. Written b
 | integration | text |  |  |
 | doing | text |  |  |
 | message | text |  |  |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 
 - CHECK (((length(integration) >= 1) AND (length(integration) <= 80)))
 - PRIMARY KEY (integration)

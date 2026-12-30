@@ -81,7 +81,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | bigint |  | identity |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 | actor | text |  |  |
 | action | text |  |  |
 | detail | text |  | ''::text |

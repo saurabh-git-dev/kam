@@ -70,7 +70,7 @@ WHERE parent.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text
 ORDER BY child.number LIMIT 10;
 
 -- name: RecentItemActivity :many
-SELECT h.field,h.at,u.name,
+SELECT h.field,h.created_at AS at,u.name,
  CASE WHEN h.field='comment' AND c.deleted_at IS NULL THEN left(plain_mentions(coalesce(c.body,'')),361) ELSE '' END::text AS comment,
  coalesce(st.name,'')::text AS changed_state,coalesce(st.icon,'')::text AS changed_icon,
  count(*) OVER ()::int AS total
@@ -80,7 +80,7 @@ JOIN people u ON u.id=h.actor
 LEFT JOIN project_states st ON h.field='state' AND st.project_id=p.id AND st.id::text=h.new_value
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ORDER BY h.at DESC,h.id DESC LIMIT 5;
+ORDER BY h.created_at DESC,h.id DESC LIMIT 5;
 
 -- name: SearchWritableItems :many
 SELECT p.key AS project_key,w.number,w.title,s.name AS state
@@ -127,7 +127,7 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles cycle ON cycle.project_id=p.id AND cycle.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT a.actor,a.field,a.comment_id,a.at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.at DESC,a.id DESC LIMIT 1
+ SELECT a.actor,a.field,a.comment_id,a.created_at AS at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.created_at DESC,a.id DESC LIMIT 1
 ) latest ON true
 LEFT JOIN people author ON author.id=latest.actor
 WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
@@ -197,7 +197,7 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles c ON c.project_id=p.id AND c.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT h.at FROM item_activities h WHERE h.item_id=w.id AND h.field NOT IN ('reminder','code') ORDER BY h.at DESC,h.id DESC LIMIT 1
+ SELECT h.created_at AS at FROM item_activities h WHERE h.item_id=w.id AND h.field NOT IN ('reminder','code') ORDER BY h.created_at DESC,h.id DESC LIMIT 1
 ) latest ON true
 CROSS JOIN LATERAL (SELECT lower(btrim(coalesce(m.name,''))) AS module,lower(btrim(coalesce(c.name,''))) AS cycle) names
 WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
@@ -246,7 +246,7 @@ SELECT h.id,h.field,coalesce(h.old_value,'')::text AS old_value,h.new_value,
   WHEN 'assignee' THEN CASE WHEN EXISTS (
    SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id::text=coalesce(nullif(h.new_value,''),h.old_value)
   ) THEN coalesce(nullif(h.new_value,''),h.old_value) ELSE '' END WHEN 'due date' THEN coalesce(w.due_date::text,'') ELSE h.new_value END)::boolean AS is_current,
- h.at,EXISTS (SELECT 1 FROM item_activities later WHERE later.item_id=w.id AND later.id>h.id AND later.at<>h.at
+ h.created_at AS at,EXISTS (SELECT 1 FROM item_activities later WHERE later.item_id=w.id AND later.id>h.id AND later.created_at<>h.created_at
   AND later.field NOT IN ('comment','reaction','reminder','merge','code','blocked'))::boolean AS changed_since
 FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN project_states old_state ON h.field='state' AND old_state.project_id=p.id AND old_state.id::text=h.old_value
@@ -256,7 +256,7 @@ LEFT JOIN people new_person ON h.field='assignee' AND new_person.id::text=h.new_
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.actor=sqlc.arg(actor)::uuid
  AND h.field IN ('comment','state','priority','label','assignee','due date')
  AND (h.field<>'comment' OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL))
- AND h.at=now()
+ AND h.created_at=now()
 ORDER BY h.id;
 
 -- name: DeleteUntouchedItem :execrows
@@ -266,7 +266,7 @@ DELETE FROM work_items w USING projects p
 WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.arg(item_number)::bigint
  AND w.created_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
  AND w.archived_at IS NULL AND w.updated_at=w.created_at
- AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.at<>w.created_at))
+ AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.created_at<>w.created_at))
  AND NOT EXISTS (SELECT 1 FROM item_relations r WHERE w.id IN (r.source_id,r.target_id))
  AND NOT EXISTS (SELECT 1 FROM item_attachments a WHERE a.item_id=w.id);
 -- name: AttachFetchedFile :one

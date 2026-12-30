@@ -83,7 +83,7 @@ ORDER BY g.source_updated_at DESC,g.repository_id,g.number;
 
 -- name: ItemCodeActivity :many
 -- Branches and commits come with their ref and no number.
-SELECT a.id,a.at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
+SELECT a.id,a.created_at AS at,(a.new_value<>'unlinked')::boolean AS linked,(a.via='mention' OR a.new_value='completed')::boolean AS automatic,
  (a.new_value='completed')::boolean AS completed,g.repository_id,coalesce(g.number,0)::bigint AS number,g.kind,(CASE WHEN g.number IS NULL THEN g.ref ELSE '' END)::text AS ref,
  g.title,h.id AS host_id,(CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
 FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id
@@ -91,17 +91,17 @@ JOIN code_hosts h ON h.id::text=g.host
 JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
 WHERE a.field='code' AND p.key=sqlc.arg(key)::text
  AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ORDER BY a.at DESC,a.id DESC;
+ORDER BY a.created_at DESC,a.id DESC;
 
 -- name: ItemCodeRefs :many
 -- noted says the link has its own history; those linked before it was kept have none.
-SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.at,
+SELECT h.id AS host_id,r.repository_id,r.kind,r.ref,r.title,l.created_at AS at,
  EXISTS(SELECT 1 FROM item_activities a WHERE a.item_id=l.item_id AND a.code_object_id=r.id AND a.field='code')::boolean AS noted
 FROM item_code_links l JOIN code_host_objects r ON r.id=l.object_id AND r.number IS NULL JOIN code_hosts h ON h.id::text=r.host
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND NOT l.dismissed AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
-ORDER BY l.at DESC,r.kind,r.ref LIMIT 100;
+ORDER BY l.created_at DESC,r.kind,r.ref LIMIT 100;
 
 -- name: AddCodeRef :many
 -- Gives back only the links that are new: one already there, or hidden by hand, stays as it is.

@@ -4,7 +4,7 @@ FROM comment_reactions r JOIN item_comments a ON a.id=r.comment_id AND a.deleted
 JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=r.person_id
 WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
  AND (sqlc.narg(comment_id)::bigint IS NULL OR r.comment_id=sqlc.narg(comment_id)::bigint)
-ORDER BY r.comment_id,r.at,r.emoji,u.name LIMIT 2000;
+ORDER BY r.comment_id,r.created_at,r.emoji,u.name LIMIT 2000;
 
 -- name: ReactionTarget :one
 -- A comment that the caller may react to: whoever may read its item. Key and item, when given, must be its own.

@@ -877,7 +877,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	clock(0)
 	click("UOWNER", made, "Undo", fmt.Sprintf("TST-%d was deleted", last+2))
 	made = say("UOWNER", "create an TST task to fix the old page", "Created TST-")
-	exec("INSERT INTO item_activities(item_id,actor,field,new_value,at) SELECT id,created_by,'title','x',now() FROM work_items WHERE title='Fix the old page'")
+	exec("INSERT INTO item_activities(item_id,actor,field,new_value,created_at) SELECT id,created_by,'title','x',now() FROM work_items WHERE title='Fix the old page'")
 	stays(made, "I left TST-")
 	exec("DELETE FROM work_items WHERE title='Fix the old page'")
 	last += 2

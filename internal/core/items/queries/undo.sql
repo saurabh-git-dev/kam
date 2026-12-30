@@ -20,7 +20,7 @@ SELECT h.id,h.actor,h.field,coalesce(h.old_value,'')::text AS old_value,coalesce
   WHEN 'assignee' THEN (coalesce(h.new_value,'')='' OR EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id::text=h.new_value))
    AND (coalesce(h.old_value,'') IN ('',coalesce(h.new_value,'')) OR NOT EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id::text=h.old_value))
   ELSE true END)::boolean AS is_current,
- h.at,EXISTS(SELECT 1 FROM item_activities later WHERE later.item_id=w.id AND later.id>h.id AND later.at<>h.at
+ h.created_at AS at,EXISTS(SELECT 1 FROM item_activities later WHERE later.item_id=w.id AND later.id>h.id AND later.created_at<>h.created_at
   AND later.field NOT IN ('comment','reaction','reminder','merge','code','blocked'))::boolean AS changed_since
 FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN project_states old_state ON h.field='state' AND old_state.project_id=p.id AND old_state.id::text=h.old_value
@@ -36,5 +36,5 @@ SELECT l.id FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key=sqlc.
 -- name: RevertingActivity :many
 -- What the actor just recorded on the item in this transaction, apart from the entries that it undoes.
 SELECT id FROM item_activities
-WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND at=now() AND NOT id=ANY(sqlc.arg(undone)::bigint[])
+WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND created_at=now() AND NOT id=ANY(sqlc.arg(undone)::bigint[])
 ORDER BY id;

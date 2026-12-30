@@ -401,7 +401,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/settings/people/:person/anonymize` | `internal/core/people/handlers_people.go` `AnonymizePerson` |  | 204 |
 | POST `/api/settings/roles` | `internal/core/people/handlers_roles.go` `SaveRole` | people.SaveRoleInput | 200 people.SaveRoleAnswer |
 | POST `/api/settings/roles/remove` | `internal/core/people/handlers_roles.go` `RemoveRole` | people.RemoveRoleInput | 204 |
-| GET `/api/settings/integration-errors` | `internal/core/settings/handlers_integration_errors.go` `IntegrationErrors` |  | 200 base.Page[core/settings/queries.IntegrationError] |
+| GET `/api/settings/integration-errors` | `internal/core/settings/handlers_integration_errors.go` `IntegrationErrors` |  | 200 base.Page[core/settings.IntegrationError] |
 | POST `/api/settings/integration-errors/clear` | `internal/core/settings/handlers_integration_errors.go` `ClearIntegrationError` | settings.ClearIntegrationErrorInput | 204 |
 | GET `/api/settings/email` | `internal/core/settings/handlers_email.go` `ShowEmail` |  | 200 settings.ShowEmailAnswer |
 | POST `/api/settings/email` | `internal/core/settings/handlers_email.go` `SaveEmail` | settings.SaveEmailInput | 204 |

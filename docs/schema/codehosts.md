@@ -133,7 +133,7 @@ END |
 | object_id | bigint |  |  |
 | source | text |  |  |
 | dismissed | boolean |  | false |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (object_id) REFERENCES code_host_objects(id) ON DELETE CASCADE

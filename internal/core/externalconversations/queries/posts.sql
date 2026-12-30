@@ -25,7 +25,7 @@ WITH x AS (
  SELECT unnest(sqlc.arg(activity_ids)::bigint[]) AS activity_id,unnest(sqlc.arg(sharers)::uuid[]) AS sharer_id
 )
 SELECT w.id AS item_id,p.key AS project_key,w.number,w.title,
- h.id AS activity_id,h.field,h.at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
+ h.id AS activity_id,h.field,h.created_at AS at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
  coalesce(old.name,'')::text AS old_state,coalesce(old.state_group,'')::text AS old_group,coalesce(old.icon,'')::text AS old_icon,
  coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor::text)::boolean AS self_assigned,
  CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),'')),2001) ELSE '' END::text AS comment
@@ -38,7 +38,7 @@ LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id 
 LEFT JOIN project_states old ON h.field='state' AND old.project_id=p.id AND old.id::text=h.old_value
 LEFT JOIN people assigned ON h.field='assignee' AND assigned.id::text=h.new_value
 WHERE project_can(p.id,sharer.id,'items.write')
-ORDER BY h.at,h.id;
+ORDER BY h.created_at,h.id;
 
 -- name: FinishExternalConversationPosts :exec
 -- Delivered comments are kept, so the same one is not shared to a conversation twice.

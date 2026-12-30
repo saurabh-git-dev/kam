@@ -7,7 +7,7 @@ UPDATE instance_settings SET mcp=coalesce(sqlc.narg(mcp)::boolean,mcp),own_apps=
  calendar_links=coalesce(sqlc.narg(calendar_links)::boolean,calendar_links);
 
 -- name: InstanceHistory :many
-SELECT h.id,h.at,coalesce(a.name,h.actor)::text AS actor,h.action,concat_ws(' · ',p.name,nullif(h.detail,''))::text AS detail
+SELECT h.id,h.created_at AS at,coalesce(a.name,h.actor)::text AS actor,h.action,concat_ws(' · ',p.name,nullif(h.detail,''))::text AS detail
 FROM instance_history h LEFT JOIN people a ON a.id=h.actor_id LEFT JOIN people p ON p.id=h.subject_id
 WHERE sqlc.narg(before)::bigint IS NULL OR h.id<sqlc.narg(before)::bigint ORDER BY h.id DESC LIMIT 200;
 
@@ -25,7 +25,7 @@ UPDATE background_work SET doing='',error='',error_at=NULL WHERE name=$1;
 SELECT EXISTS(SELECT 1 FROM background_work WHERE ran_at>now()-interval '3 minutes')::boolean;
 
 -- name: IntegrationErrors :many
-SELECT integration,doing,message,at FROM integration_errors ORDER BY integration;
+SELECT integration,doing,message,created_at AS at FROM integration_errors ORDER BY integration;
 
 -- name: ClearIntegrationError :exec
 DELETE FROM integration_errors WHERE integration=$1;
@@ -97,7 +97,7 @@ DELETE FROM sign_in_providers WHERE id=sqlc.arg(id)::uuid RETURNING name;
 DELETE FROM sign_in_roles WHERE provider_id=sqlc.arg(provider_id)::uuid;
 
 -- name: AdminNotices :many
-SELECT id,kind,title,body,link,at FROM admin_notices WHERE dismissed_at IS NULL ORDER BY at DESC LIMIT 20;
+SELECT id,kind,title,body,link,created_at AS at FROM admin_notices WHERE dismissed_at IS NULL ORDER BY created_at DESC LIMIT 20;
 
 -- name: DismissAdminNotice :exec
 UPDATE admin_notices SET dismissed_at=now() WHERE id=$1 AND dismissed_at IS NULL;

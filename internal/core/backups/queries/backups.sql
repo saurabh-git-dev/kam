@@ -85,7 +85,7 @@ SELECT id,name,kind,issuer,(cardinality(required_roles)>0)::boolean AS required 
 
 -- name: PutAdminNotice :exec
 INSERT INTO admin_notices(kind,title,body,link) VALUES($1,$2,$3,$4)
-ON CONFLICT(kind) WHERE dismissed_at IS NULL DO UPDATE SET title=excluded.title,body=excluded.body,link=excluded.link,at=now();
+ON CONFLICT(kind) WHERE dismissed_at IS NULL DO UPDATE SET title=excluded.title,body=excluded.body,link=excluded.link,created_at=now();
 
 -- name: SettleAdminNotice :exec
 -- The problem went away by itself.

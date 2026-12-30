@@ -131,7 +131,7 @@ SELECT jsonb_build_object(
    'attachments',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.file_name,'size',f.size_bytes,'mediaType',f.media_type,'sha256',f.sha256,
      'uploadedBy',(SELECT name FROM name_of WHERE id=a.uploaded_by),'uploadedById',a.uploaded_by,'uploadedAt',a.created_at,'comment',a.comment_id) ORDER BY a.created_at,f.id)
      FROM item_attachments a JOIN files f ON f.id=a.id WHERE a.item_id=w.id AND a.deleted_at IS NULL AND NOT a.draft),'[]'),
-   'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.at,'by',u.name,'byId',u.id,'field',h.field,
+   'activity',coalesce((SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.created_at,'by',u.name,'byId',u.id,'field',h.field,
      'oldId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.old_value END,'newId',CASE WHEN h.field IN ('assignee','also assigned') THEN h.new_value END,'via',h.via,'replyTo',c.reply_to,'editedAt',c.edited_at,
      'old',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.old_value)
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.old_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.old_value)
@@ -140,7 +140,7 @@ SELECT jsonb_build_object(
      'new',CASE h.field WHEN 'state' THEN (SELECT name FROM project_states WHERE id::text=h.new_value)
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
-       WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.at,h.id)
+       WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.created_at,h.id)
      FROM item_activities h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id
      WHERE h.item_id=w.id AND h.field<>'code' AND NOT (h.field='comment' AND c.deleted_at IS NOT NULL)),'[]')
   ) ORDER BY w.number)
@@ -151,7 +151,7 @@ FROM p;
 -- name: UnreadProjectChanges :many
 -- The caller's unread inbox entries about this project, newest first: what an open board highlights. The same entries
 -- as the inbox shows and UnreadProjectCounts counts, so the three always agree.
-SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.at)::timestamptz AS at,coalesce(rb.name,u.name)::text AS actor_name,
+SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.created_at)::timestamptz AS at,coalesce(rb.name,u.name)::text AS actor_name,
  (sqlc.arg(actor)::uuid=ANY(a.mentions) AND e.reaction IS NULL)::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,coalesce(e.reaction,'')::text AS reaction
@@ -180,7 +180,7 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 -- name: RecentProjectChanges :many
 -- What other people changed after the given change, newest first, whether or not it notifies the caller. Imports and
 -- reminders are nobody's change.
-SELECT a.id,w.id AS item_id,w.number,a.field,a.at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
+SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at AS at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,''::text AS reaction
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
@@ -208,4 +208,4 @@ UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=change
 
 -- name: DeleteOldSeenChanges :exec
 -- Only what is still on its way needs the record; a month covers the longest bundle.
-DELETE FROM seen_changes WHERE at<now()-interval '30 days';
+DELETE FROM seen_changes WHERE created_at<now()-interval '30 days';

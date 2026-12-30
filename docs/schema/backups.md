@@ -14,7 +14,7 @@ Made from the migrations of `internal/core/migrations/*_backups_*.sql`. Written 
 | title | text |  |  |
 | body | text |  | ''::text |
 | link | text |  | ''::text |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 | dismissed_at | timestamp with time zone | yes |  |
 
 - CHECK ((length(body) <= 2000))

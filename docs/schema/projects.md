@@ -182,12 +182,12 @@ erDiagram
 |---|---|---|---|
 | person_id | uuid |  |  |
 | activity_id | bigint |  |  |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, activity_id)
-- CREATE INDEX seen_changes_at ON seen_changes (at)
+- CREATE INDEX seen_changes_created_at ON seen_changes (created_at)
 
 ## workflow_label_defaults
 

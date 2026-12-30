@@ -63,7 +63,7 @@ FROM next WHERE d.id=next.id RETURNING d.id,d.attempts;
 
 -- name: WebhookMessage :one
 -- The access of its owner is checked again, because the message can be hours old.
-SELECT d.event,d.created_at,h.id AS webhook_id,h.url,h.sealed_secret,h.texts,a.at,coalesce(a.field,'')::text AS field,coalesce(a.via,'')::text AS via,coalesce(a.id,0)::bigint AS activity_id,
+SELECT d.event,d.created_at,h.id AS webhook_id,h.url,h.sealed_secret,h.texts,a.created_at AS at,coalesce(a.field,'')::text AS field,coalesce(a.via,'')::text AS via,coalesce(a.id,0)::bigint AS activity_id,
  coalesce(u.id::text,'')::text AS actor_id,coalesce(u.name,'')::text AS actor_name,coalesce(u.machine,false)::boolean AS actor_machine,
  coalesce(p.key,'')::text AS project_key,coalesce(p.name,'')::text AS project_name,
  coalesce(w.number,0)::bigint AS number,coalesce(w.title,'')::text AS title,coalesce(w.priority,'')::text AS priority,w.start_date,w.due_date,(w.archived_at IS NOT NULL)::boolean AS archived,

@@ -69,7 +69,7 @@ erDiagram
 | person_id | uuid |  |  |
 | emoji | text |  |  |
 | via | text |  | ''::text |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -113,7 +113,7 @@ erDiagram
 | field | text |  |  |
 | old_value | text | yes |  |
 | new_value | text |  |  |
-| at | timestamp with time zone |  | now() |
+| created_at | timestamp with time zone |  | now() |
 | via | text |  | COALESCE(current_setting('app.via'::text, true), ''::text) |
 | mentions | uuid[] |  | '{}'::uuid[] |
 | on_behalf_of | uuid | yes |  |
@@ -128,11 +128,11 @@ erDiagram
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
-- CREATE INDEX item_activities_at ON item_activities (at)
 - CREATE INDEX item_activities_code_object ON item_activities (code_object_id) WHERE (code_object_id IS NOT NULL)
 - CREATE INDEX item_activities_comment ON item_activities (comment_id) WHERE (comment_id IS NOT NULL)
 - CREATE INDEX item_activities_comments ON item_activities (item_id) WHERE (field = 'comment'::text)
-- CREATE INDEX item_activities_latest ON item_activities (item_id, at DESC, id DESC)
+- CREATE INDEX item_activities_created_at ON item_activities (created_at)
+- CREATE INDEX item_activities_latest ON item_activities (item_id, created_at DESC, id DESC)
 
 ## item_assignees
 

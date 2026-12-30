@@ -284,11 +284,11 @@ INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$member,true FRO
 WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,w.id AS item_id,'Comment '||k||' about the webhook and the release' AS body,w.created_at+make_interval(days=>k) AS at
   FROM work_items w,generate_series(1,3) k WHERE w.project_id=$project AND w.number%2=1),
  c AS (INSERT INTO item_comments(id,item_id,author,body,created_at) SELECT id,item_id,$owner,body,at FROM n)
-INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
-INSERT INTO item_activities(item_id,actor,field,old_value,new_value,at)
+INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,created_at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
+INSERT INTO item_activities(item_id,actor,field,old_value,new_value,created_at)
  SELECT w.id,$owner,'state',$open::text,w.state_id::text,w.created_at FROM work_items w WHERE w.project_id=$project;
 INSERT INTO inbox_entries(activity_id,recipient,read_at,first_activity_id,alerted,shown_at)
- SELECT a.id,$member,CASE WHEN a.id%5<>0 THEN a.at END,a.id,true,a.at
+ SELECT a.id,$member,CASE WHEN a.id%5<>0 THEN a.created_at END,a.id,true,a.created_at
  FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=$project;
 ANALYZE work_items; ANALYZE item_activities; ANALYZE inbox_entries; ANALYZE item_assignees; ANALYZE item_watchers;`)); err != nil {
 		t.Fatal(err)
