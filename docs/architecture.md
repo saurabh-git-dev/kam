@@ -141,8 +141,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     storing files, `host.Brand`, the icon of this kam, and `host.ExternalConversations`, counting the provider's.
     `core/host` answers them, built on the services of items, files, reminders and `core/externalconversations`, with
     the rights checked in SQL as for the web app.
-  - **Units of work** are core's: `Plug.Host.Do` begins one transaction, runs the provider's function with a
-    `host.Work`, and commits when it answers nil or rolls back on an error or a panic; `Work.Do` is a part of it that
+  - **Units of work** are core's: `Plug.Host.InTx` begins one transaction, runs the provider's function with a
+    `host.Work`, and commits when it answers nil or rolls back on an error or a panic; `Work.InTx` is a part of it that
     can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Work.As` gives
     them reading in the unit, with what changes or locks: `Edits`, `Items.WritableItem`, `Files`, the changes of
     `Reminders` and of `ExternalConversations`; `Work.People` keeps a sender as they are until the unit ends, and

@@ -153,7 +153,7 @@ func botPriority(priority string) string {
 // part runs fn in a part of the message's unit of work, with the bot in it, so a refused change leaves nothing half
 // saved while the reply is still recorded.
 func (chat Bot) part(ctx context.Context, fn func(saving Bot) error) error {
-	return chat.work.Do(ctx, func(part host.Work) error {
+	return chat.work.InTx(ctx, func(part host.Work) error {
 		saving := chat.NewBot(part, chat.Account)
 		saving.actor = chat.actor
 		return fn(saving)
@@ -653,7 +653,7 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
 	var reply botReply
 	var taken, clicked bool
-	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 		chat := h.NewBot(work, account)
 		var err error
 		chat.actor, err = h.senderInWork(ctx, work, account.TeamID, account.SlackUserID)

@@ -81,7 +81,7 @@ func (h handlers) SetThreadUpdates(c *gin.Context) {
 	if !ok {
 		return
 	}
-	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 		return work.As(scope.Actor).ExternalConversations.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates)
 	})
 	if err != nil {
@@ -104,7 +104,7 @@ func (h handlers) UnlinkThread(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	removed := false
-	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 		conversations := work.As(scope.Actor).ExternalConversations
 		place, err := conversations.WritableLink(ctx, scope.Key, scope.Item, id)
 		if err == nil {
@@ -138,7 +138,7 @@ func (h handlers) ShareComment(c *gin.Context) {
 		return
 	}
 	var shared bool
-	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 		var err error
 		shared, err = work.As(scope.Actor).ExternalConversations.Share(ctx, scope.Key, scope.Item, thread, input.CommentID)
 		return err

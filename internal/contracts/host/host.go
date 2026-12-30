@@ -21,19 +21,19 @@ type Services struct {
 	ExternalConversations ExternalConversations
 	// Bind gives the services bound to a person, as As does. Core sets it; a provider calls As.
 	Bind func(person uuid.UUID) Acting
-	// Run runs a unit of work, as Do does. Core sets it; a provider calls Do.
-	Run func(ctx context.Context, fn func(Work) error) error
+	// RunInTx runs a unit of work, as InTx does. Core sets it; a provider calls InTx.
+	RunInTx func(ctx context.Context, fn func(Work) error) error
 }
 
-// Do runs fn as one unit of work of core's, in one transaction that core begins: when fn answers nil core commits it,
+// InTx runs fn as one unit of work of core's, in one transaction that core begins: when fn answers nil core commits it,
 // and when fn answers an error or panics core rolls it back and answers that error, or panics again. A failed commit is
-// answered too. What the unit changes in work items shows as made in the provider's service. Without Run, as in a Plug
+// answered too. What the unit changes in work items shows as made in the provider's service. Without RunInTx, as in a Plug
 // that has no host services, it is ErrNoHost.
-func (s Services) Do(ctx context.Context, fn func(Work) error) error {
-	if s.Run == nil {
+func (s Services) InTx(ctx context.Context, fn func(Work) error) error {
+	if s.RunInTx == nil {
 		return ErrNoHost
 	}
-	return s.Run(ctx, fn)
+	return s.RunInTx(ctx, fn)
 }
 
 // Work is one unit of work of core's, one transaction.
@@ -46,9 +46,9 @@ type Work interface {
 	People() People
 	// ExternalConversations is for the providers of the external conversation point, in this unit.
 	ExternalConversations() ExternalConversationsInWork
-	// Do runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
+	// InTx runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
 	// undone and the unit goes on; what fn did is undone too when the unit itself fails.
-	Do(ctx context.Context, fn func(Work) error) error
+	InTx(ctx context.Context, fn func(Work) error) error
 }
 
 // ErrNoHost is a unit of work asked of a Plug without host services.

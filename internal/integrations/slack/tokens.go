@@ -144,7 +144,7 @@ func (s Hub) InstallApp(ctx context.Context) (slackInstallApp, error) {
 // one kept replaces it only with replace; otherwise the install waits, and the change says what replacing removes.
 func (s Hub) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppRow, identity kit.BotIdentity, token []byte, replace bool) (*WorkspaceChange, error) {
 	var held *WorkspaceChange
-	err := s.plug.Host.Do(ctx, func(work host.Work) error {
+	err := s.plug.Host.InTx(ctx, func(work host.Work) error {
 		tx := work.Tx()
 		q := s.store.WithTx(tx)
 		change, err := s.makeRoom(ctx, work, identity, replace)

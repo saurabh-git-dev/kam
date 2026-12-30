@@ -100,7 +100,7 @@ func (h handlers) Events(c *gin.Context) {
 	var reply botReply
 	// The event is recorded with what it saved before anything is sent: a confirmation never describes what was not
 	// stored, and a retry of an event that Slack got no answer for in time never answers the message again.
-	err = h.plug.Host.Do(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
 		chat = h.NewBot(work, slackAccount{TeamID: settings.TeamID, SlackUserID: event.User})
 		chat.Token = string(token)
 		chat.Bot, chat.Until = bot, event.TS
@@ -156,7 +156,7 @@ func (h handlers) Events(c *gin.Context) {
 		byRules := func(ctx context.Context) (botReply, error) {
 			var answer botReply
 			replied := false
-			err := h.plug.Host.Do(ctx, func(work host.Work) error {
+			err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 				rules := chat.RulesOnly()
 				rules.work, rules.tx = work, work.Tx()
 				var err error

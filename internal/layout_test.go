@@ -481,8 +481,8 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 			fromHost := (isIdent && local != "" && id.Name == local) || (isField && inner.Sel.Name == "Host")
 			asked := ""
 			switch {
-			case fromHost && (sel.Sel.Name == "Bind" || sel.Sel.Name == "Run"):
-				t.Errorf("%s: calls host.Services.%s, which core sets; a provider calls As and Do", name, sel.Sel.Name)
+			case fromHost && (sel.Sel.Name == "Bind" || sel.Sel.Name == "RunInTx"):
+				t.Errorf("%s: calls host.Services.%s, which core sets; a provider calls As and InTx", name, sel.Sel.Name)
 			case fromHost && slices.Contains(hostServices, sel.Sel.Name):
 				asked = sel.Sel.Name
 			case isCall && boundBy(call) && slices.Contains(actingServices, sel.Sel.Name):
@@ -646,7 +646,7 @@ func TestHostWorkOwnsTheTransaction(t *testing.T) {
 var httpRequests = []string{"NewRequest", "NewRequestWithContext", "DefaultClient", "Get", "Head", "Post", "PostForm"}
 
 // TestUnitOfWorkCallsNoService keeps the network out of a provider's unit of work: a function literal that takes a
-// host.Work, as Do runs, makes no request of net/http and names no Client or Call of a library in internal/libs, which
+// host.Work, as InTx runs, makes no request of net/http and names no Client or Call of a library in internal/libs, which
 // every call to an outside service goes through, so a unit's transaction is not held open while one answers. The rule reads only the
 // literal itself: it does not see a call made by a function or method that the literal calls (such as a bot's reading
 // a person's name from Slack), a client kept in a variable or a field before the literal, a unit run by a named

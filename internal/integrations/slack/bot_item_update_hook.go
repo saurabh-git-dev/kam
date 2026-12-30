@@ -55,7 +55,7 @@ func (h handlers) submitSlackUpdate(c *gin.Context, ctx context.Context, account
 		return
 	}
 	began := false
-	err = h.plug.Host.Do(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
 		began = true
 		tx := work.Tx()
 		actor, err := h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)

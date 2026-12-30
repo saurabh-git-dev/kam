@@ -68,7 +68,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 	var body string
 	if err == nil {
 		// Reading a comment to edit locks it, so it is a unit of work of its own.
-		err = h.plug.Host.Do(ctx, func(work host.Work) error {
+		err = h.plug.Host.InTx(ctx, func(work host.Work) error {
 			var err error
 			body, err = work.As(actor).Edits.OwnComment(ctx, key, item.ID, ref.Comment)
 			return err
@@ -120,7 +120,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 	var actor uuid.UUID
 	var item host.Item
 	began := false
-	err = h.plug.Host.Do(ctx, func(work host.Work) error {
+	err = h.plug.Host.InTx(ctx, func(work host.Work) error {
 		began = true
 		tx := work.Tx()
 		var err error

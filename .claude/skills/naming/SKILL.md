@@ -13,7 +13,7 @@ code that uses it. Pick it before you write the body: if no plain name fits, the
 - **Use the words of [AGENTS.md](../../../AGENTS.md):** session, not chat; Pilot, not bot; code host, external
   conversation, notification account. One idea has one word everywhere, from the table to the type to the page.
 - **Plain verbs that say the effect:** `Set`, `Remove`, `Add`, `Delete`, `List`, `Get`, `Update`, `Sync`. Not
-  `Know`, `Keep`, `Tell`, `Forget`, `Handle`, `Process`, `Do`, `Manage`, which hide what changes.
+  `Know`, `Keep`, `Tell`, `Forget`, `Handle`, `Process`, `Do`, `Manage`, which hide what changes: `InTx`, not `Do`.
 - **Name the thing, not the caller or the moment:** `SetSite`, not `appToldSite`; `addGitHubCodeHostRows`, not
   `githubToldCore`. Avoid names that tell a story (`whoWeReach`, `whatWaits`).
 - **No vague nouns on their own:** `data`, `info`, `item` (unless it is a work item), `stuff`, `helper`, `util`,

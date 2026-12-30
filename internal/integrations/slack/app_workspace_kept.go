@@ -103,7 +103,7 @@ func (s handlers) DisconnectWorkspace(c *gin.Context) {
 // RemoveWorkspace removes the workspace with everything of it, and forgets the threads linked to work items.
 func (s handlers) RemoveWorkspace(c *gin.Context) {
 	ctx := c.Request.Context()
-	err := s.plug.Host.Do(ctx, func(work host.Work) error {
+	err := s.plug.Host.InTx(ctx, func(work host.Work) error {
 		tx := work.Tx()
 		err := s.store.WithTx(tx).DeleteSlackConnectionAndApp(ctx)
 		if err == nil {

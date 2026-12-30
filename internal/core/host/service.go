@@ -37,12 +37,12 @@ func NewService(a *app.App) Service {
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
 	return host.Services{People: people{c, nil}, Items: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
-		Bind: c.bind, Run: c.run}
+		Bind: c.bind, RunInTx: c.runInTx}
 }
 
-// run runs fn in a transaction of its own, as host.Services.Do, whose changes of work items show as made in the
+// runInTx runs fn in a transaction of its own, as host.Services.InTx, whose changes of work items show as made in the
 // provider's service.
-func (c hostCore) run(ctx context.Context, fn func(host.Work) error) error {
+func (c hostCore) runInTx(ctx context.Context, fn func(host.Work) error) error {
 	tx, err := c.s.DB.Begin(ctx)
 	if err != nil {
 		return err
@@ -79,8 +79,8 @@ func (u unit) ExternalConversations() host.ExternalConversationsInWork {
 	return u.s.ExternalConversation.InWork(u.kind, u.tx)
 }
 
-// Do runs fn in a savepoint of the unit.
-func (u unit) Do(ctx context.Context, fn func(host.Work) error) error {
+// InTx runs fn in a savepoint of the unit.
+func (u unit) InTx(ctx context.Context, fn func(host.Work) error) error {
 	tx, err := u.tx.Begin(ctx)
 	if err != nil {
 		return err

@@ -65,15 +65,15 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   for a person it stored binds that person.
   - **Lookups** come from `p.Host.As(actor)` outside any transaction: `People` (what they may do), `Items` (read and
     choose), `Reminders` (read one) and `ExternalConversations` (which conversations are linked). They hold nothing.
-  - **Changes and locks** run only in a **unit of work**, which core begins and ends: `p.Host.Do(ctx, func(work
+  - **Changes and locks** run only in a **unit of work**, which core begins and ends: `p.Host.InTx(ctx, func(work
     host.Work) error { ... })` commits when the function answers nil and rolls back on an error or a panic.
     `work.As(actor)` gives every lookup, reading in the unit, and what changes or locks: `Edits` (change and undo),
     `Items.WritableItem` (lock), `Files` (attach), `Reminders` (change) and `ExternalConversations` (link, unlink,
     updates, share). `work.People()` and `work.ExternalConversations()` are the services of no person in the unit
-    (a sender kept as they are until it ends; clearing the provider's conversations). `work.Do` is a part that can
+    (a sender kept as they are until it ends; clearing the provider's conversations). `work.InTx` is a part that can
     fail alone, undone with the unit. `work.Tx()` is the one transaction, for the provider's own queries and the point
     contracts that take one. What a unit changes in work items shows as made in the provider's service.
-  - **No network call inside a unit:** read from the outside service before `Do` and answer after it, so the
+  - **No network call inside a unit:** read from the outside service before `InTx` and answer after it, so the
     transaction is not held open while it answers (`TestUnitOfWorkCallsNoService`, which reads only the literal).
   On `Plug.Host` itself is only what applies no one's rights: who people are, an item's key and the validations,
   storing files, the brand, and counting the provider's conversations. A provider asks only those that `hostGrants`

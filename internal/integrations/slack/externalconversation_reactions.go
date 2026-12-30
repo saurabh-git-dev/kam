@@ -70,7 +70,7 @@ func (h handlers) reaction(c *gin.Context, ctx context.Context, r slackReaction)
 		c.Status(http.StatusOK)
 		return
 	}
-	err := h.plug.Host.Do(ctx, func(work host.Work) error {
+	err := h.plug.Host.InTx(ctx, func(work host.Work) error {
 		tx := work.Tx()
 		comment, err := h.store.WithTx(tx).SlackCommentOfMessage(ctx, queries.SlackCommentOfMessageParams{TeamID: r.Team, ChannelID: r.Channel, MessageTs: r.Message})
 		if err == nil {
