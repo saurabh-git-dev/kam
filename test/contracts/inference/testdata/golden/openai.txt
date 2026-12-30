@@ -648,7 +648,7 @@ Content-Type: application/json
                   "type": "array"
                 },
                 "add_relations": {
-                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
+                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. For a part of a larger work item use parent instead. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
                   "items": {
                     "additionalProperties": false,
                     "properties": {
@@ -732,6 +732,7 @@ Content-Type: application/json
                       "cycle",
                       "start_date",
                       "due_date",
+                      "parent",
                       "add_relations",
                       "remove_relations",
                       "files"
@@ -739,6 +740,10 @@ Content-Type: application/json
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "parent": {
+                  "description": "Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent. To make A a child of B, or B the parent of A, give B as the parent of A",
+                  "type": "string"
                 },
                 "priority": {
                   "description": "A new priority",
@@ -2337,7 +2342,7 @@ Content-Type: application/json
                   "type": "array"
                 },
                 "add_relations": {
-                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
+                  "description": "Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. For a part of a larger work item use parent instead. duplicate only links the two, both ways, and also across projects. duplicate_of says that this work item is the duplicate: it links it to the other one of the same project, adds the Duplicate label and sets a cancelled status, so give no status with it",
                   "items": {
                     "additionalProperties": false,
                     "properties": {
@@ -2421,6 +2426,7 @@ Content-Type: application/json
                       "cycle",
                       "start_date",
                       "due_date",
+                      "parent",
                       "add_relations",
                       "remove_relations",
                       "files"
@@ -2428,6 +2434,10 @@ Content-Type: application/json
                     "type": "string"
                   },
                   "type": "array"
+                },
+                "parent": {
+                  "description": "Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent. To make A a child of B, or B the parent of A, give B as the parent of A",
+                  "type": "string"
                 },
                 "priority": {
                   "description": "A new priority",

@@ -892,6 +892,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":2,"teamMonthlyAllowance":50,"archivedDays":0}`, 422)
 	t.Run("relations", func(t *testing.T) {
+		// The relation cases ask more than the small allowance above pays for.
+		call("owner", "POST", "/pilot/settings", `{"enabled":true,"personDailyAllowance":100,"teamMonthlyAllowance":500}`, 204)
 		x := startRelations(t, suggesting)
 		testRelations(t, x)
 		testNewRelations(t, x)

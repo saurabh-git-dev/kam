@@ -65,7 +65,7 @@ func (f Field) RelationText() string {
 
 type relation struct{ Kind, Key string }
 
-// links are how an existing item hangs together with others. Only agents give a parent.
+// links are how an existing item hangs together with others.
 type links struct {
 	Parent          *string
 	AddRelations    []relation `json:"add_relations"`
@@ -138,9 +138,6 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 	if given.Parent == nil && len(given.AddRelations)+len(given.RemoveRelations) == 0 {
 		return nil, nil
 	}
-	if who.Save == nil && given.Parent != nil {
-		return nil, inputError("The parent of an existing work item cannot be suggested here. Tell the person which one to set.")
-	}
 	var fields []Field
 	if given.Parent != nil {
 		old, id, name := Values(item)["parent"], "", ""
@@ -155,7 +152,7 @@ func (t Tools) linkFields(ctx context.Context, who Caller, item queries.ItemToCh
 			id, name = parent.ID.String(), fmt.Sprintf("%s-%d", parent.ProjectKey, parent.Number)
 		}
 		if id != old {
-			fields = append(fields, Field{Name: "parent", Old: old, New: id, NewText: name})
+			fields = append(fields, Field{Name: "parent", Old: old, OldText: item.ParentKey, New: id, NewText: name})
 		}
 	}
 	if len(given.AddRelations)+len(given.RemoveRelations) == 0 {

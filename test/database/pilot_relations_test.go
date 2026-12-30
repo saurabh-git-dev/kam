@@ -151,7 +151,7 @@ func testRelations(t *testing.T, x relationTest) {
 	x.refused("suggest_changes", add("related", "LNK-1"), "itself")
 	x.refused("suggest_changes", add("friend", "LNK-2"), "kinds of relation")
 	x.refused("suggest_changes", `{"changes":[{"key":"LNK-1","remove_relations":[{"kind":"blocks","key":"HID-1"}]}]}`, "no relation")
-	x.refused("suggest_changes", `{"changes":[{"key":"LNK-1","parent":"LNK-2"}]}`, "parent of an existing work item cannot be suggested")
+	testParent(t, x)
 	far := x.suggest("suggest_changes", add("blocks", "FAR-1"))[0]
 	x.exec("UPDATE project_members SET role='viewer' WHERE person_id=$1 AND project_id=(SELECT id FROM projects WHERE key='FAR')", x.member)
 	x.decide("apply", far.ID, "The relation of LNK-1 with FAR-1 can't be changed.")
@@ -272,4 +272,42 @@ func testDuplicateOf(t *testing.T, x relationTest) {
 	x.want("not undone", seen(4), "completed Duplicate duplicate of")
 	x.decide("undo_anyway", one.ID, nothingWrong)
 	x.want("undone anyway", seen(4), "unstarted none alone")
+}
+
+// testParent makes a work item a part of a larger one: the parent is suggested, changed, undone and taken away, in the
+// same project only. It asks in a chat of its own.
+func testParent(t *testing.T, x relationTest) {
+	x.chat = x.start("member", `{"projects":["LNK","FAR","SEE"]}`)
+	parentOf := func(key string) string {
+		return x.text(`SELECT coalesce((SELECT a.key||'-'||g.number FROM item_relations r JOIN work_items s ON s.id=r.source_id JOIN projects a ON a.id=s.project_id
+			JOIN work_items g ON g.id=r.target_id WHERE r.kind='parent' AND a.key||'-'||s.number=$1),'')`, key)
+	}
+	part := func(key, parent string) pilot.ShownAction {
+		return x.suggest("suggest_changes", `{"changes":[{"key":"`+key+`","parent":"`+parent+`"}]}`)[0]
+	}
+	first := part("LNK-1", "lnk-2")
+	if len(first.Fields) != 1 || first.Fields[0].Name != "parent" || first.Fields[0].OldText != "" || first.Fields[0].NewText != "LNK-2" || first.Kind != "update_item" {
+		t.Fatalf("unexpected suggestion %+v", first)
+	}
+	x.want("a parent before Apply", parentOf("LNK-1"), "")
+	x.decide("apply", first.ID, nothingWrong)
+	x.want("a parent", parentOf("LNK-1"), "LNK-2")
+	x.refused("suggest_changes", `{"changes":[{"key":"LNK-1","parent":"LNK-2"}]}`, "Nothing would change")
+	x.refused("suggest_changes", `{"changes":[{"key":"LNK-1","parent":"FAR-1"}]}`, "same project")
+	x.decide("apply", part("LNK-2", "LNK-1").ID, "can't be the parent")
+	x.want("a parent that is a part of it", parentOf("LNK-2"), "")
+	other := part("LNK-1", "LNK-3")
+	if other.Fields[0].OldText != "LNK-2" || other.Fields[0].NewText != "LNK-3" {
+		t.Fatalf("unexpected suggestion %+v", other)
+	}
+	x.decide("apply", other.ID, nothingWrong)
+	x.want("another parent", parentOf("LNK-1"), "LNK-3")
+	x.decide("undo", other.ID, nothingWrong)
+	x.want("the parent before", parentOf("LNK-1"), "LNK-2")
+	none := part("LNK-1", "")
+	if none.Fields[0].OldText != "LNK-2" || none.Fields[0].New != "" {
+		t.Fatalf("unexpected suggestion %+v", none)
+	}
+	x.decide("apply", none.ID, nothingWrong)
+	x.want("no parent", parentOf("LNK-1"), "")
 }

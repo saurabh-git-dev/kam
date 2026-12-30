@@ -90,8 +90,8 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
                 </>
             )}
             <ins className={added}>
-                {field.name === "parent" ? (
-                    <ItemKeyLink label={field.newText!} />
+                {field.name === "parent" && field.newText ? (
+                    <ItemKeyLink label={field.newText} />
                 ) : (
                     shown(field, "new")
                 )}

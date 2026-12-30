@@ -103,7 +103,9 @@ func several(description string, required []string, properties map[string]any) m
 	return map[string]any{"type": "array", "description": description, "items": map[string]any{"type": "object", "properties": properties, "required": required, "additionalProperties": false}}
 }
 
-var optionalFields = []string{"comment", "title", "add_to_description", "description", "status", "priority", "add_assignees", "remove_assignees", "add_labels", "remove_labels", "module", "cycle", "start_date", "due_date", "add_relations", "remove_relations", "files"}
+var optionalFields = []string{"comment", "title", "add_to_description", "description", "status", "priority", "add_assignees", "remove_assignees", "add_labels", "remove_labels", "module", "cycle", "start_date", "due_date", "parent", "add_relations", "remove_relations", "files"}
+
+const parentHelp = "Key of the work item in the same project that this is a part of, or empty for no parent. It replaces the current parent. To make A a child of B, or B the parent of A, give B as the parent of A"
 
 const filesHelp = "IDs of files to attach, from get_item or from the files the person added to this chat. Each is attached as a copy. Only when the person asks for files"
 
@@ -166,7 +168,8 @@ func suggestTools() []Tool {
 					"cycle":              text("Name of a cycle, or empty to clear it"),
 					"start_date":         text("YYYY-MM-DD, or empty to clear it"),
 					"due_date":           text("YYYY-MM-DD, or empty to clear it"),
-					"add_relations":      relationList("Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment"+duplicateHelp, changedKinds),
+					"parent":             text(parentHelp),
+					"add_relations":      relationList("Relations to other work items to add, also of other projects. Use it to link work, instead of saying so in a comment. For a part of a larger work item use parent instead"+duplicateHelp, changedKinds),
 					"remove_relations":   relationList("Relations to remove, as get_item shows them. duplicate also removes a link to a duplicate of this one", changedKinds),
 					"files":              texts(filesHelp + ". With a comment they go on the comment"),
 					"optional": map[string]any{"type": "array", "items": choice("", optionalFields...),
