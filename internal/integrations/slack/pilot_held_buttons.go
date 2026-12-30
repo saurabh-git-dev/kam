@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/pilot"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
 	"kam/internal/platform/support"
@@ -58,9 +59,12 @@ func (h handlers) heldAnswer(c *gin.Context, ctx context.Context, actor slackAcc
 	} else if err == nil {
 		err = h.pilot.Service().Remove(ctx, person, value.Session)
 	}
+	refusal, refused := errors.AsType[pilot.Refusal](err)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		reply(withoutButtons(payload, icon.Problem.Mark("Nothing waits for Pilot there any more.")))
+	case refused:
+		reply(support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark(refusal.Message)})
 	case err != nil:
 		log.Printf("A held Pilot answer could not be run again or removed: %v", err)
 		reply(support.H{"response_type": "ephemeral", "replace_original": false, "text": icon.Problem.Mark(product.Name + " is unavailable. Try again shortly.")})

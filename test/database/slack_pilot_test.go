@@ -1072,6 +1072,33 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		t.Fatalf("the answer was not shared: %v", calls)
 	}
 
+	// Without Pilot in their role, a person still works by the rules, and Pilot is not asked for them.
+	exec("DELETE FROM role_permissions WHERE kind='instance' AND role='member' AND permission='pilot.use'")
+	callsLock.Lock()
+	calledBefore := modelCalls
+	callsLock.Unlock()
+	if shown := say("UOWNER", "TST-1", "TST-1"); strings.Contains(shown.raw, "does not include Pilot") {
+		t.Fatalf("the rules need Pilot: %s", shown.raw)
+	}
+	command := url.Values{"command": {"/pilot"}, "team_id": {"T123"}, "user_id": {"UOWNER"}, "text": {"ask what is open?"}, "response_url": {"https://hooks.slack.com/commands/T123/456/abc"}}.Encode()
+	req := httptest.NewRequest(http.MethodPost, "/api/webhooks/slack/commands", strings.NewReader(command))
+	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+	mac := hmac.New(sha256.New, secret)
+	mac.Write([]byte("v0:" + timestamp + ":" + command))
+	req.Header.Set("X-Slack-Request-Timestamp", timestamp)
+	req.Header.Set("X-Slack-Signature", "v0="+hex.EncodeToString(mac.Sum(nil)))
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, req)
+	if !strings.Contains(res.Body.String(), "does not include Pilot AI") {
+		t.Fatalf("someone without Pilot was not refused it: %d %s", res.Code, res.Body)
+	}
+	callsLock.Lock()
+	if modelCalls != calledBefore {
+		t.Fatalf("Pilot was asked for someone without it: %d model calls", modelCalls-calledBefore)
+	}
+	callsLock.Unlock()
+	exec("INSERT INTO role_permissions(kind,role,permission) VALUES('instance','member','pilot.use')")
+
 	// In a direct message, one message says Pilot is looking into it and becomes the answer.
 	channel = "D123"
 	calls = nil

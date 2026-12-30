@@ -9,6 +9,7 @@ import (
 	"time"
 
 	pilotpoint "kam/internal/contracts/points/pilot"
+	"kam/internal/core/access"
 	"kam/internal/core/app"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
@@ -44,6 +45,9 @@ func (s Service) Ask(ctx context.Context, message pilotpoint.Message) (func(cont
 func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(context.Context), error) {
 	if _, known := pilotpoint.Lookup(message.Surface); !known {
 		return nil, errors.New("pilot: no surface " + message.Surface)
+	}
+	if err := s.requirePilotUse(ctx, message.Asker.ID); err != nil {
+		return nil, err
 	}
 	if ready, err := s.Ready(ctx, nil); err != nil || !ready {
 		if err == nil {
@@ -184,6 +188,12 @@ func (s Service) mark(ctx context.Context, kind string, origin []byte, mark stri
 
 // RunAgain answers the messages held in one of the person's sessions.
 func (s Service) RunAgain(ctx context.Context, person, session uuid.UUID) (func(context.Context), error) {
+	if err := s.requirePilotUse(ctx, person); err != nil {
+		if refusal, ok := errors.AsType[Refusal](err); ok {
+			err = pilotpoint.Refusal{Message: refusal.Message}
+		}
+		return nil, err
+	}
 	n, err := s.Queries.RunHeldAgain(ctx, queries.RunHeldAgainParams{ID: session, Actor: person})
 	if err == nil && n == 0 {
 		err = pgx.ErrNoRows
@@ -657,4 +667,16 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 		return "", err
 	}
 	return engine.CarriedOver(session, engine.Transcript(history), notes), nil
+}
+
+// requirePilotUse refuses someone whose role does not include Pilot, whatever the surface that asks for them knows.
+func (s Service) requirePilotUse(ctx context.Context, person uuid.UUID) error {
+	asker, err := s.Queries.Asker(ctx, person)
+	if err != nil {
+		return err
+	}
+	if !access.Can(asker.Permissions, "pilot.use") {
+		return Refusal{Status: 403, Message: "Your role in " + product.Name + " does not include Pilot AI. Ask an admin for it."}
+	}
+	return nil
 }

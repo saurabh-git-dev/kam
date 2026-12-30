@@ -119,9 +119,6 @@ func (chat Bot) Reply(ctx context.Context, message string, direct bool) (botRepl
 	if chat.actor, err = chat.senderInWork(ctx, chat.work, chat.Account.TeamID, chat.Account.SlackUserID); err != nil {
 		return botReply{}, err
 	}
-	if !chat.actor.MayAsk {
-		return botReply{Text: "Your role in " + product.Name + " does not include Pilot AI, which " + product.Name + " in Slack needs too. Ask an admin for it."}, nil
-	}
 	return chat.answer(ctx, message)
 }
 
