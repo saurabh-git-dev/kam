@@ -192,7 +192,7 @@ func (h Service) AddDiscussion(ctx context.Context, settings queries.GetSlackCom
 	if !source.Valid() || !MessageTS.MatchString(thread.Until) {
 		return failed
 	}
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		return failed
 	}

@@ -63,7 +63,7 @@ func (h handlers) deliverSlackPrivateReply(c *gin.Context, ctx context.Context, 
 		delete(message, "replace_original")
 	}
 	// If Slack supplies no usable response URL, only the linked person receives the new card.
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return

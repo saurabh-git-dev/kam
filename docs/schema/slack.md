@@ -64,8 +64,8 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | one | boolean |  | true |
-| encrypted_access_token | bytea |  |  |
-| encrypted_refresh_token | bytea |  |  |
+| sealed_access_token | bytea |  |  |
+| sealed_refresh_token | bytea |  |  |
 | expires_at | timestamp with time zone |  |  |
 
 - CHECK (one)
@@ -171,12 +171,12 @@ erDiagram
 | config_id | uuid |  | gen_random_uuid() |
 | app_id | text |  |  |
 | client_id | text |  |  |
-| encrypted_client_secret | bytea |  |  |
-| encrypted_signing_secret | bytea |  |  |
+| sealed_client_secret | bytea |  |  |
+| sealed_signing_secret | bytea |  |  |
 | team_id | text | yes |  |
 | team_name | text | yes |  |
 | bot_id | text | yes |  |
-| encrypted_token | bytea | yes |  |
+| sealed_token | bytea | yes |  |
 
 - CHECK (one)
 - PRIMARY KEY (one)
@@ -189,7 +189,7 @@ erDiagram
 | config_id | uuid |  | gen_random_uuid() |
 | team_id | text |  |  |
 | client_id | text |  |  |
-| encrypted_client_secret | bytea |  |  |
+| sealed_client_secret | bytea |  |  |
 
 - CHECK (one)
 - FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE
@@ -221,11 +221,11 @@ erDiagram
 | team_id | text |  |  |
 | team_name | text |  |  |
 | bot_id | text |  |  |
-| encrypted_token | bytea | yes |  |
+| sealed_token | bytea | yes |  |
 | verified_at | timestamp with time zone |  | now() |
-| encrypted_signing_secret | bytea | yes |  |
+| sealed_signing_secret | bytea | yes |  |
 | disconnected_at | timestamp with time zone | yes |  |
 
-- CHECK (((encrypted_token IS NULL) = (disconnected_at IS NOT NULL)))
 - CHECK (one)
+- CHECK (((sealed_token IS NULL) = (disconnected_at IS NOT NULL)))
 - PRIMARY KEY (one)

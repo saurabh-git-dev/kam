@@ -54,9 +54,9 @@ func TestGitHubDevelopment(t *testing.T) {
 		}
 	}
 	secret := []byte("github-webhook-fixture")
-	exec("INSERT INTO github_settings(installation_id,encrypted_secret) VALUES (12,$1)",
+	exec("INSERT INTO github_settings(installation_id,sealed_secret) VALUES (12,$1)",
 		cipher.Seal(nil, nil, secret, github.SecretScope(app.SealScope, 12)))
-	exec("INSERT INTO github_registered_apps(app_id,slug,owner_id,owner_login,owner_type,encrypted_credentials,active_installation_id) VALUES (5,'fixture',6,'example','Organization','x',12)")
+	exec("INSERT INTO github_registered_apps(app_id,slug,owner_id,owner_login,owner_type,sealed_credentials,active_installation_id) VALUES (5,'fixture',6,'example','Organization','x',12)")
 	q := newTestQueries(db)
 	people := map[string]uuid.UUID{}
 	// Owner can read the private repository on GitHub. Colleague has the project but not the repository.
@@ -68,7 +68,7 @@ func TestGitHubDevelopment(t *testing.T) {
 			t.Fatal(err)
 		}
 		if name != "unlinked" {
-			exec("INSERT INTO github_accounts(person_id,github_user_id,login,encrypted_token) VALUES ($1,$2,$3,$4)",
+			exec("INSERT INTO github_accounts(person_id,github_user_id,login,sealed_token) VALUES ($1,$2,$3,$4)",
 				id, len(people), name, cipher.Seal(nil, nil, []byte(`{"access_token":"`+name+`"}`), github.UserTokenScope(app.SealScope, id.String())))
 		}
 	}

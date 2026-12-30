@@ -21,16 +21,16 @@ ON CONFLICT(id) DO NOTHING;
 -- name: LastGitHubDelivery :one
 SELECT received_at,event FROM github_deliveries WHERE installation_id=$1 ORDER BY received_at DESC,id DESC LIMIT 1;
 -- name: GetGitHubWorkspaceSettings :one
-SELECT installation_id,encrypted_secret,revision FROM github_settings;
+SELECT installation_id,sealed_secret,revision FROM github_settings;
 
 -- name: GetGitHubInstallation :one
 SELECT installation_id FROM github_settings;
 
 -- name: SaveGitHubWorkspaceSettings :exec
-INSERT INTO github_settings(installation_id,encrypted_secret)
+INSERT INTO github_settings(installation_id,sealed_secret)
 VALUES ($1,$2)
 ON CONFLICT(one) DO UPDATE SET installation_id=excluded.installation_id,
- encrypted_secret=excluded.encrypted_secret,revision=github_settings.revision+1,
+ sealed_secret=excluded.sealed_secret,revision=github_settings.revision+1,
  last_ping_at=NULL,last_rejected_at=NULL,last_rejection=NULL;
 
 -- name: ObserveGitHubRepositories :exec

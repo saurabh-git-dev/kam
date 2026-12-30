@@ -69,7 +69,7 @@ func TestSlackNotifications(t *testing.T) {
 	if err := startTestSession(ctx, q, "worker", worker); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES ('T123','Test','B123',$1)",
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token) VALUES ('T123','Test','B123',$1)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
 	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U123'),($2,'T123','U456') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", owner, worker)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
@@ -206,12 +206,12 @@ func TestSlackNotifications(t *testing.T) {
 	// again reach Slack.
 	change(items[0], owner, "comment", "Before disconnecting")
 	queued(1)
-	exec("UPDATE slack_workspace_connections SET encrypted_token=NULL,encrypted_signing_secret=NULL,disconnected_at=now()")
+	exec("UPDATE slack_workspace_connections SET sealed_token=NULL,sealed_signing_secret=NULL,disconnected_at=now()")
 	run(0)
 	queued(0)
 	change(items[0], owner, "comment", "While disconnected")
 	queued(0)
-	exec("UPDATE slack_workspace_connections SET encrypted_token=$1,disconnected_at=NULL",
+	exec("UPDATE slack_workspace_connections SET sealed_token=$1,disconnected_at=NULL",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
 	run(0)
 	change(items[0], owner, "comment", "After connecting again")

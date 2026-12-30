@@ -72,7 +72,7 @@ func (s handlers) StartAccountLink(c *gin.Context) {
 		s.itemError(c, err)
 		return
 	}
-	token, err := s.open(connection.EncryptedToken, TokenScope)
+	token, err := s.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		s.web.Problem(c, http.StatusInternalServerError, "")
 		return
@@ -81,7 +81,7 @@ func (s handlers) StartAccountLink(c *gin.Context) {
 	rand.Read(randomCode[:])
 	code := strings.ToUpper(hex.EncodeToString(randomCode[:]))
 	stored, err := s.store.StartSlackAccountChallenge(ctx, queries.StartSlackAccountChallengeParams{
-		PersonID: actor.ID, SlackUserID: member, CodeHash: support.Digest(code), EncryptedToken: connection.EncryptedToken,
+		PersonID: actor.ID, SlackUserID: member, CodeHash: support.Digest(code), SealedToken: connection.SealedToken,
 	})
 	if err != nil {
 		s.itemError(c, err)

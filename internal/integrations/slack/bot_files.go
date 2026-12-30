@@ -44,7 +44,7 @@ func (h Service) FetchFile(ctx context.Context) (bool, error) {
 	if err != nil {
 		return true, err
 	}
-	token, err := h.open(connection.EncryptedToken, TokenScope)
+	token, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return true, err
 	}

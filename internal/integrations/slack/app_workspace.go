@@ -120,7 +120,7 @@ func (s handlers) ConnectWorkspace(c *gin.Context) {
 		if err == nil {
 			err = s.store.WithTx(tx).SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
 				TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID,
-				EncryptedToken: s.seal(token, TokenScope),
+				SealedToken: s.seal(token, TokenScope),
 			})
 		}
 		return err
@@ -142,7 +142,7 @@ func (s handlers) VerifyWorkspace(c *gin.Context) {
 		s.itemError(c, err)
 		return
 	}
-	token, err := s.open(connection.EncryptedToken, TokenScope)
+	token, err := s.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		s.itemError(c, err)
 		return
@@ -157,7 +157,7 @@ func (s handlers) VerifyWorkspace(c *gin.Context) {
 		return
 	}
 	updated, err := s.store.VerifySlackWorkspaceConnection(ctx, queries.VerifySlackWorkspaceConnectionParams{
-		TeamName: identity.TeamName, EncryptedToken: connection.EncryptedToken,
+		TeamName: identity.TeamName, SealedToken: connection.SealedToken,
 	})
 	if err != nil {
 		s.itemError(c, err)

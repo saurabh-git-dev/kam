@@ -66,9 +66,9 @@ func (s Service) RotateAppToken(ctx context.Context, q *queries.Queries, refresh
 		return "", errors.New("Slack returned an incomplete configuration token")
 	}
 	return pair.Token, q.SaveSlackAppConfiguration(ctx, queries.SaveSlackAppConfigurationParams{
-		EncryptedAccessToken:  s.seal(pair.Token, AppAccessScope),
-		EncryptedRefreshToken: s.seal(pair.RefreshToken, AppRefreshScope),
-		ExpiresAt:             pgtype.Timestamptz{Time: time.Unix(pair.ExpiresAt, 0), Valid: true},
+		SealedAccessToken:  s.seal(pair.Token, AppAccessScope),
+		SealedRefreshToken: s.seal(pair.RefreshToken, AppRefreshScope),
+		ExpiresAt:          pgtype.Timestamptz{Time: time.Unix(pair.ExpiresAt, 0), Valid: true},
 	})
 }
 
@@ -91,10 +91,10 @@ func (s Service) AppToken(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if saved.Current {
-		token, err := s.open(saved.EncryptedAccessToken, AppAccessScope)
+		token, err := s.open(saved.SealedAccessToken, AppAccessScope)
 		return string(token), err
 	}
-	refresh, err := s.open(saved.EncryptedRefreshToken, AppRefreshScope)
+	refresh, err := s.open(saved.SealedRefreshToken, AppRefreshScope)
 	if err != nil {
 		return "", err
 	}
@@ -122,22 +122,22 @@ func RefreshRejected(err error) bool {
 
 // slackInstallApp holds the credentials for an install. Pending is set until a new app has been installed once.
 type slackInstallApp struct {
-	ConfigID              uuid.UUID
-	ClientID, TeamID      string
-	EncryptedClientSecret []byte
-	Pending               *queries.GetPendingSlackAppRow
+	ConfigID           uuid.UUID
+	ClientID, TeamID   string
+	SealedClientSecret []byte
+	Pending            *queries.GetPendingSlackAppRow
 }
 
 func (s Service) InstallApp(ctx context.Context) (slackInstallApp, error) {
 	config, err := s.store.GetSlackSignInConfig(ctx)
 	if err == nil {
-		return slackInstallApp{ConfigID: config.ConfigID, ClientID: config.ClientID, TeamID: config.TeamID, EncryptedClientSecret: config.EncryptedClientSecret}, nil
+		return slackInstallApp{ConfigID: config.ConfigID, ClientID: config.ClientID, TeamID: config.TeamID, SealedClientSecret: config.SealedClientSecret}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return slackInstallApp{}, err
 	}
 	pending, err := s.store.GetPendingSlackApp(ctx)
-	return slackInstallApp{ConfigID: pending.ConfigID, ClientID: pending.ClientID, EncryptedClientSecret: pending.EncryptedClientSecret, Pending: &pending}, err
+	return slackInstallApp{ConfigID: pending.ConfigID, ClientID: pending.ClientID, SealedClientSecret: pending.SealedClientSecret, Pending: &pending}, err
 }
 
 // SaveNewApp connects the workspace a new app was installed in, with its sealed bot token. Another workspace than the
@@ -153,21 +153,21 @@ func (s Service) SaveNewApp(ctx context.Context, app queries.GetPendingSlackAppR
 		}
 		if change != nil {
 			if _, err := q.HoldSlackInstall(ctx, queries.HoldSlackInstallParams{TeamID: identity.TeamID, TeamName: identity.TeamName,
-				BotID: identity.BotID, EncryptedToken: token, ConfigID: app.ConfigID}); err != nil {
+				BotID: identity.BotID, SealedToken: token, ConfigID: app.ConfigID}); err != nil {
 				return err
 			}
 			held = change
 			return nil
 		}
 		if err := q.SaveSlackWorkspaceConnection(ctx, queries.SaveSlackWorkspaceConnectionParams{
-			TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID, EncryptedToken: token,
+			TeamID: identity.TeamID, TeamName: identity.TeamName, BotID: identity.BotID, SealedToken: token,
 		}); err != nil {
 			return err
 		}
-		if _, err := q.ConfigureSlackCommands(ctx, app.EncryptedSigningSecret); err != nil {
+		if _, err := q.ConfigureSlackCommands(ctx, app.SealedSigningSecret); err != nil {
 			return err
 		}
-		if _, err := q.SaveSlackSignInConfig(ctx, queries.SaveSlackSignInConfigParams{ClientID: app.ClientID, EncryptedClientSecret: app.EncryptedClientSecret}); err != nil {
+		if _, err := q.SaveSlackSignInConfig(ctx, queries.SaveSlackSignInConfigParams{ClientID: app.ClientID, SealedClientSecret: app.SealedClientSecret}); err != nil {
 			return err
 		}
 		return q.DeletePendingSlackApp(ctx)

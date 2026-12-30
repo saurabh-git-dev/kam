@@ -263,7 +263,7 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 	}
 	app := queries.RegisterGitHubAppParams{
 		AppID: result.ID, Slug: result.Slug, OwnerID: owner.ID, OwnerLogin: owner.Login, OwnerType: owner.Type,
-		EncryptedCredentials: h.plug.Secrets.Seal(credentials, AppScope(h.plug.SealScope)), Address: at.web,
+		SealedCredentials: h.plug.Secrets.Seal(credentials, AppScope(h.plug.SealScope)), Address: at.web,
 	}
 	ctx := c.Request.Context()
 	if registration.ReplaceAppID != nil && result.ID == *registration.ReplaceAppID {
@@ -279,7 +279,7 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 			// The accounts were linked through the app that is replaced, so they go with it.
 			_, err := q.ReplaceGitHubApp(ctx, queries.ReplaceGitHubAppParams{
 				AppID: app.AppID, Slug: app.Slug, OwnerID: app.OwnerID, OwnerLogin: app.OwnerLogin,
-				OwnerType: app.OwnerType, EncryptedCredentials: app.EncryptedCredentials, PreviousAppID: *registration.ReplaceAppID, Address: at.web,
+				OwnerType: app.OwnerType, SealedCredentials: app.SealedCredentials, PreviousAppID: *registration.ReplaceAppID, Address: at.web,
 			})
 			if err == nil {
 				err = h.core.RemoveAllLogins(ctx, tx)
@@ -307,7 +307,7 @@ func (h handlers) updateInstallation(c *gin.Context, body []byte) {
 		h.failed(c, err)
 		return
 	}
-	credentials, err := h.credentials(app.EncryptedCredentials)
+	credentials, err := h.credentials(app.SealedCredentials)
 	if err != nil {
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return
@@ -351,8 +351,8 @@ func (h handlers) updateInstallation(c *gin.Context, body []byte) {
 		err = h.inTx(c.Request.Context(), func(tx pgx.Tx, q *queries.Queries) (err error) {
 			accepted, err = q.AcceptGitHubInstallation(c.Request.Context(), queries.AcceptGitHubInstallationParams{
 				DeliveryID: delivery, AppID: app.AppID, InstallationID: install.ID, Permissions: permissions,
-				CanActivate:     payload.Action != "new_permissions_accepted",
-				EncryptedSecret: h.plug.Secrets.Seal([]byte(credentials.WebhookSecret), SecretScope(h.plug.SealScope, install.ID)),
+				CanActivate:  payload.Action != "new_permissions_accepted",
+				SealedSecret: h.plug.Secrets.Seal([]byte(credentials.WebhookSecret), SecretScope(h.plug.SealScope, install.ID)),
 			})
 			if err != nil {
 				return err

@@ -1,12 +1,12 @@
 -- name: SaveSlackSignInConfig :execrows
-INSERT INTO slack_sign_in_configs(team_id,client_id,encrypted_client_secret)
-SELECT c.team_id,sqlc.arg(client_id)::text,sqlc.arg(encrypted_client_secret)::bytea
+INSERT INTO slack_sign_in_configs(team_id,client_id,sealed_client_secret)
+SELECT c.team_id,sqlc.arg(client_id)::text,sqlc.arg(sealed_client_secret)::bytea
 FROM slack_workspace_connections c WHERE c.disconnected_at IS NULL
 ON CONFLICT(one) DO UPDATE SET config_id=gen_random_uuid(),team_id=excluded.team_id,
- client_id=excluded.client_id,encrypted_client_secret=excluded.encrypted_client_secret;
+ client_id=excluded.client_id,sealed_client_secret=excluded.sealed_client_secret;
 
 -- name: GetSlackSignInConfig :one
-SELECT cfg.config_id,cfg.team_id,cfg.client_id,cfg.encrypted_client_secret
+SELECT cfg.config_id,cfg.team_id,cfg.client_id,cfg.sealed_client_secret
 FROM slack_sign_in_configs cfg JOIN slack_workspace_connections c USING(one)
 WHERE cfg.team_id=c.team_id AND c.disconnected_at IS NULL;
 

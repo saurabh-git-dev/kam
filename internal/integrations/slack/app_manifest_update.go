@@ -49,7 +49,7 @@ func (s handlers) updateApp(c *gin.Context) (ManifestUpdateResult, bool) {
 		s.itemError(c, err)
 		return result, false
 	}
-	botToken, err := s.open(connection.EncryptedToken, TokenScope)
+	botToken, err := s.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		s.itemError(c, err)
 		return result, false

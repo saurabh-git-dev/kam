@@ -125,7 +125,7 @@ func (s Service) addConnectedRepository(ctx context.Context, params queries.AddP
 	hook, added := saved.HookID, false
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		secret, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedSecret, CodeHostSecretScope(row.ID))
+		secret, err := s.IntegrationCipher.Open(nil, nil, row.SealedSecret, CodeHostSecretScope(row.ID))
 		if err != nil {
 			return err
 		}
@@ -200,7 +200,7 @@ func (s Service) personHost(ctx context.Context, person app.Person, row queries.
 	if i < 0 {
 		return nil, ErrNoAccount
 	}
-	token, err := s.IntegrationCipher.Open(nil, nil, accounts[i].EncryptedToken, CodeHostAccountScope(id, person.ID))
+	token, err := s.IntegrationCipher.Open(nil, nil, accounts[i].SealedToken, CodeHostAccountScope(id, person.ID))
 	if err != nil {
 		return nil, ErrNoAccount
 	}

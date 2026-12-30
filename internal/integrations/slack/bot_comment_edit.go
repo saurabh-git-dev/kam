@@ -77,7 +77,7 @@ func (h handlers) commentForm(ctx context.Context, settings queries.GetSlackComm
 	if err != nil {
 		return err
 	}
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		return err
 	}

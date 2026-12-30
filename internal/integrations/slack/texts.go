@@ -44,7 +44,7 @@ func (chat Bot) botToken(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	token, err := chat.open(connection.EncryptedToken, TokenScope)
+	token, err := chat.open(connection.SealedToken, TokenScope)
 	return string(token), err
 }
 

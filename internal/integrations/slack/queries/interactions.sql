@@ -1,6 +1,6 @@
 -- name: GetSlackCommandSettings :one
-SELECT team_id,encrypted_signing_secret,encrypted_token FROM slack_workspace_connections
-WHERE encrypted_signing_secret IS NOT NULL AND disconnected_at IS NULL;
+SELECT team_id,sealed_signing_secret,sealed_token FROM slack_workspace_connections
+WHERE sealed_signing_secret IS NOT NULL AND disconnected_at IS NULL;
 
 -- name: ClaimSlackItemAction :execrows
 -- A form or a click is saved once, however often Slack sends it.

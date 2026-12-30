@@ -57,7 +57,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	q := newTestQueries(db)
 	owner, outsider, viewer := uuid.New(), uuid.New(), uuid.New()
 	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','member'),($2,'outsider@example.test','Robin','member'),($3,'viewer@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, outsider, viewer)
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES ('T123','Test','B123',$1)",
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token) VALUES ('T123','Test','B123',$1)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U1'),($2,'T123','U2'),($3,'T123','U3')", owner, outsider, viewer)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})

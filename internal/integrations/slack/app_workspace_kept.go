@@ -139,8 +139,8 @@ func (s handlers) ReplaceWorkspace(c *gin.Context) {
 	}
 	if err == nil && input.Replace {
 		app := queries.GetPendingSlackAppRow{ConfigID: held.ConfigID, AppID: held.AppID, ClientID: held.ClientID,
-			EncryptedClientSecret: held.EncryptedClientSecret, EncryptedSigningSecret: held.EncryptedSigningSecret}
-		_, err = s.SaveNewApp(ctx, app, kit.BotIdentity{TeamID: held.TeamID, TeamName: held.TeamName, BotID: held.BotID}, held.EncryptedToken, true)
+			SealedClientSecret: held.SealedClientSecret, SealedSigningSecret: held.SealedSigningSecret}
+		_, err = s.SaveNewApp(ctx, app, kit.BotIdentity{TeamID: held.TeamID, TeamName: held.TeamName, BotID: held.BotID}, held.SealedToken, true)
 	}
 	if err != nil {
 		s.itemError(c, err)

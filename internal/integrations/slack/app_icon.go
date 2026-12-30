@@ -116,7 +116,7 @@ func (s handlers) installedApp(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	token, err := s.open(connection.EncryptedToken, TokenScope)
+	token, err := s.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return "", err
 	}

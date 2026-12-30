@@ -64,7 +64,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	if err := startTestSession(ctx, q, "admin", admin); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Acme','B123',$1,$1)", seal("xoxb-acme"))
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Acme','B123',$1,$1)", seal("xoxb-acme"))
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U1'),($2,'T123','U2')", admin, member)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: admin})
 	if err != nil {
@@ -151,7 +151,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 
 	// Disconnecting keeps the workspace, people's accounts and the linked threads, without its secrets.
 	send("/disconnect", "{}", 204)
-	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T123' AND disconnected_at IS NOT NULL AND encrypted_token IS NULL AND encrypted_signing_secret IS NULL", 1)
+	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T123' AND disconnected_at IS NOT NULL AND sealed_token IS NULL AND sealed_signing_secret IS NULL", 1)
 	count("SELECT count(*) FROM slack_account_links", 2)
 	count("SELECT count(*) FROM item_external_conversation_links WHERE updates_by IS NOT NULL", 1)
 	send("", "", 200, `"connected":false`, `"kept":{"teamName":"Acme","threads":1,"accounts":2}`)
@@ -189,17 +189,17 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	// An app installed in another workspace waits, and connects only when the admin says to replace the one kept.
 	send("/disconnect", "{}", 204)
 	hold := func() {
-		exec(`INSERT INTO slack_pending_apps(app_id,client_id,encrypted_client_secret,encrypted_signing_secret,team_id,team_name,bot_id,encrypted_token)
- VALUES ('A1','1.2',$1,$1,'T777','Gamma','B777',$1) ON CONFLICT(one) DO UPDATE SET team_id='T777',team_name='Gamma',bot_id='B777',encrypted_token=$1`, seal("xoxb-gamma"))
+		exec(`INSERT INTO slack_pending_apps(app_id,client_id,sealed_client_secret,sealed_signing_secret,team_id,team_name,bot_id,sealed_token)
+ VALUES ('A1','1.2',$1,$1,'T777','Gamma','B777',$1) ON CONFLICT(one) DO UPDATE SET team_id='T777',team_name='Gamma',bot_id='B777',sealed_token=$1`, seal("xoxb-gamma"))
 	}
 	hold()
 	send("", "", 200, `"held":{"keptTeam":"Beta","newTeam":"Gamma","threads":0,"accounts":0}`)
 	send("/replace", `{"replace":false}`, 204)
-	count("SELECT count(*) FROM slack_pending_apps WHERE encrypted_token IS NULL", 1)
+	count("SELECT count(*) FROM slack_pending_apps WHERE sealed_token IS NULL", 1)
 	send("/replace", `{"replace":true}`, 409)
 	hold()
 	send("/replace", `{"replace":true}`, 204)
-	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T777' AND disconnected_at IS NULL AND encrypted_signing_secret IS NOT NULL", 1)
+	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T777' AND disconnected_at IS NULL AND sealed_signing_secret IS NOT NULL", 1)
 	count("SELECT count(*) FROM slack_sign_in_configs", 1)
 	count("SELECT count(*) FROM slack_pending_apps", 0)
 

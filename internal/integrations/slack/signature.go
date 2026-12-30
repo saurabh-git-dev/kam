@@ -25,7 +25,7 @@ func (h handlers) verifiedSlackBody(c *gin.Context, ctx context.Context, limit i
 		h.web.Problem(c, http.StatusUnauthorized, "")
 		return nil, settings, false
 	}
-	secret, err := h.open(settings.EncryptedSigningSecret, SigningScope)
+	secret, err := h.open(settings.SealedSigningSecret, SigningScope)
 	if err != nil {
 		h.plug.SaveError(ctx, "Checking what Slack sent", err)
 		h.web.Problem(c, http.StatusInternalServerError, "")

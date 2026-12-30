@@ -56,7 +56,7 @@ func (s Handlers) codeHostWebhook(c *gin.Context, repo int64) {
 		}
 		return
 	}
-	secret, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedSecret, CodeHostSecretScope(row.ID))
+	secret, err := s.IntegrationCipher.Open(nil, nil, row.SealedSecret, CodeHostSecretScope(row.ID))
 	host, wrong := codehost.Open(row.Kind, row.Address, "")
 	if err != nil || wrong != nil {
 		s.SaveIntegrationError(ctx, "host:"+row.ID.String(), "Checking what the host sent", err)
@@ -364,7 +364,7 @@ func (s Handlers) linkCodeHostSubject(c *gin.Context, scope items.ItemDetailsPar
 		if account.HostID != row.ID {
 			continue
 		}
-		if token, err := s.IntegrationCipher.Open(nil, nil, account.EncryptedToken, CodeHostAccountScope(row.ID, scope.Actor)); err == nil {
+		if token, err := s.IntegrationCipher.Open(nil, nil, account.SealedToken, CodeHostAccountScope(row.ID, scope.Actor)); err == nil {
 			host, _ = codehost.Open(row.Kind, row.Address, string(token))
 		}
 	}

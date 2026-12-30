@@ -36,7 +36,7 @@ func (h handlers) updateSlackCreateView(c *gin.Context, ctx context.Context, set
 		h.web.Problem(c, http.StatusConflict, "")
 		return
 	}
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return

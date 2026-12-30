@@ -62,7 +62,7 @@ func testArchivedProject(t *testing.T, s suggestionTest) {
 	}
 	s.exec("UPDATE members SET role='admin' WHERE person_id=$1", s.owner)
 	// News of code hosts does not reach it, and takes nothing away.
-	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
+	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,sealed_token,sealed_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
 	var gitHub string
 	if err := s.db.QueryRow(ctx, "SELECT id::text FROM code_hosts WHERE app AND kind='github'").Scan(&gitHub); err != nil {
 		t.Fatal(err)

@@ -90,7 +90,7 @@ func (h handlers) Events(c *gin.Context) {
 	if match := FirstMention.FindStringSubmatch(event.Text); bot == "" && !direct && match != nil {
 		bot = match[1]
 	}
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return

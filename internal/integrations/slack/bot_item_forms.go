@@ -187,7 +187,7 @@ func (h Service) OpenItemModalWith(ctx context.Context, settings queries.GetSlac
 	if err != nil {
 		return err
 	}
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		return err
 	}
@@ -291,7 +291,7 @@ func (h Service) ShortcutError(ctx context.Context, settings queries.GetSlackCom
 }
 
 func (h Service) formProblem(ctx context.Context, settings queries.GetSlackCommandSettingsRow, trigger, message string) {
-	token, err := h.open(settings.EncryptedToken, TokenScope)
+	token, err := h.open(settings.SealedToken, TokenScope)
 	if err != nil {
 		return
 	}

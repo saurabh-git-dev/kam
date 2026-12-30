@@ -107,7 +107,7 @@ func (h handlers) GitHubInstallationRepositories(c *gin.Context) {
 		h.failed(c, err)
 		return
 	}
-	credentials, err := h.credentials(app.EncryptedCredentials)
+	credentials, err := h.credentials(app.SealedCredentials)
 	if err != nil {
 		h.web.Problem(c, http.StatusInternalServerError, "")
 		return
@@ -137,7 +137,7 @@ func (h Service) FollowInstallation(ctx context.Context) (moved, noted int64, er
 	if err != nil {
 		return 0, 0, err
 	}
-	credentials, err := h.credentials(app.EncryptedCredentials)
+	credentials, err := h.credentials(app.SealedCredentials)
 	if err != nil {
 		return 0, 0, errors.New("the credentials of the GitHub App could not be read")
 	}

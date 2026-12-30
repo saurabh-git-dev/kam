@@ -48,7 +48,7 @@ func testGitHubReinstall(t *testing.T, s app.App, people map[string]uuid.UUID, s
 		WebhookSecret: secret, ClientID: "Iv1.fixture",
 		PrivateKey: string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})),
 	})
-	exec("UPDATE github_registered_apps SET encrypted_credentials=$1",
+	exec("UPDATE github_registered_apps SET sealed_credentials=$1",
 		s.IntegrationCipher.Seal(nil, nil, credentials, github.AppScope(app.SealScope)))
 	add := func(repo int64, installation int64) {
 		t.Helper()

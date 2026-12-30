@@ -43,7 +43,7 @@ func (h Service) oauth(ctx context.Context) (oauthConfig, error) {
 	if err != nil {
 		return oauthConfig{}, err
 	}
-	credentials, err := h.credentials(app.EncryptedCredentials)
+	credentials, err := h.credentials(app.SealedCredentials)
 	if err != nil || credentials.ClientID == "" || credentials.ClientSecret == "" {
 		return oauthConfig{}, errors.New("GitHub App OAuth credentials are unavailable")
 	}
@@ -95,7 +95,7 @@ func (h Service) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token
 	if err != nil {
 		return nil, err
 	}
-	current, err := h.openToken(row.EncryptedToken, scope)
+	current, err := h.openToken(row.SealedToken, scope)
 	if err != nil || current.Valid() {
 		return current, err
 	}
@@ -133,9 +133,9 @@ func (h Service) UserToken(ctx context.Context, person uuid.UUID) (*oauth2.Token
 		return nil, err
 	}
 	count, err := q.RefreshGitHubAccount(locked, queries.RefreshGitHubAccountParams{
-		PersonID: person, OldEncryptedToken: saved,
-		EncryptedToken: h.plug.Secrets.Seal(updated, scope),
-		ExpiresAt:      pgtype.Timestamptz{Time: refreshed.Expiry, Valid: !refreshed.Expiry.IsZero()},
+		PersonID: person, OldSealedToken: saved,
+		SealedToken: h.plug.Secrets.Seal(updated, scope),
+		ExpiresAt:   pgtype.Timestamptz{Time: refreshed.Expiry, Valid: !refreshed.Expiry.IsZero()},
 	})
 	if err != nil {
 		return nil, err
@@ -195,7 +195,7 @@ func (h handlers) StartGitHubAccount(c *gin.Context) {
 	state, verifier := h.web.LinkState(support.Token(), input.From), oauth2.GenerateVerifier()
 	stored, err := h.store.PutGitHubAccountState(c.Request.Context(), queries.PutGitHubAccountStateParams{
 		AppID: config.AppID, PersonID: actor.ID, StateHash: support.Digest(state),
-		EncryptedVerifier: h.plug.Secrets.Seal([]byte(verifier), PKCEScope(h.plug.SealScope, actor.ID.String())),
+		SealedVerifier: h.plug.Secrets.Seal([]byte(verifier), PKCEScope(h.plug.SealScope, actor.ID.String())),
 	})
 	if err != nil {
 		h.failed(c, err)
@@ -259,8 +259,8 @@ func (h handlers) FinishGitHubAccount(c *gin.Context) {
 	err = h.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) (err error) {
 		stored, err = q.SaveGitHubAccount(ctx, queries.SaveGitHubAccountParams{
 			AppID: config.AppID, PersonID: actor.ID, GithubUserID: user.ID, Login: user.Login,
-			EncryptedToken: h.plug.Secrets.Seal(encoded, UserTokenScope(h.plug.SealScope, actor.ID.String())),
-			ExpiresAt:      pgtype.Timestamptz{Time: token.Expiry, Valid: !token.Expiry.IsZero()},
+			SealedToken: h.plug.Secrets.Seal(encoded, UserTokenScope(h.plug.SealScope, actor.ID.String())),
+			ExpiresAt:   pgtype.Timestamptz{Time: token.Expiry, Valid: !token.Expiry.IsZero()},
 		})
 		if err != nil || stored == 0 {
 			return err

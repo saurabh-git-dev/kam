@@ -68,7 +68,7 @@ func (h handlers) GitHubWebhook(c *gin.Context) {
 		h.failed(c, err)
 		return
 	}
-	secret, err := h.plug.Secrets.Open(settings.EncryptedSecret, SecretScope(h.plug.SealScope, settings.InstallationID))
+	secret, err := h.plug.Secrets.Open(settings.SealedSecret, SecretScope(h.plug.SealScope, settings.InstallationID))
 	if err != nil {
 		h.plug.SaveError(c.Request.Context(), "Checking what GitHub sent", err)
 		h.web.Problem(c, http.StatusInternalServerError, "")
@@ -187,7 +187,7 @@ func (h handlers) SaveGitHubIntegration(c *gin.Context) {
 	}
 	secret := h.plug.Secrets.Seal([]byte(input.WebhookSecret), SecretScope(h.plug.SealScope, input.InstallationID))
 	err := h.store.SaveGitHubWorkspaceSettings(c.Request.Context(), queries.SaveGitHubWorkspaceSettingsParams{
-		InstallationID: input.InstallationID, EncryptedSecret: secret,
+		InstallationID: input.InstallationID, SealedSecret: secret,
 	})
 	if err != nil {
 		h.web.Problem(c, http.StatusInternalServerError, "")

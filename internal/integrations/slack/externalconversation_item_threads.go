@@ -58,7 +58,7 @@ func (h handlers) ListCommentMessages(c *gin.Context) {
 		c.JSON(http.StatusOK, Page[CommentMessage]{Items: links})
 		return
 	}
-	token, err := h.open(messages[0].EncryptedToken, TokenScope)
+	token, err := h.open(messages[0].SealedToken, TokenScope)
 	if err != nil {
 		h.itemError(c, err)
 		return
@@ -98,7 +98,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 		h.itemError(c, err)
 		return
 	}
-	token, err := h.open(member.EncryptedToken, TokenScope)
+	token, err := h.open(member.SealedToken, TokenScope)
 	if err != nil {
 		h.itemError(c, err)
 		return

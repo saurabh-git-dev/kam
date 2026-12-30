@@ -76,7 +76,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 	seal := func(value string, scope func(string) []byte) []byte {
 		return cipher.Seal(nil, nil, []byte(value), scope(app.SealScope))
 	}
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Acme','B123',$1,$2)", seal("xoxb-acme", slackprovider.TokenScope), seal("signing", slackprovider.SigningScope))
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Acme','B123',$1,$2)", seal("xoxb-acme", slackprovider.TokenScope), seal("signing", slackprovider.SigningScope))
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: admin})
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 
 	// Signing in with Slack links the account as a code does.
 	configID := uuid.New()
-	exec("INSERT INTO slack_sign_in_configs(config_id,team_id,client_id,encrypted_client_secret) VALUES ($1,'T123','1.2',$2)", configID, seal("secret", slackprovider.SignInScope))
+	exec("INSERT INTO slack_sign_in_configs(config_id,team_id,client_id,sealed_client_secret) VALUES ($1,'T123','1.2',$2)", configID, seal("secret", slackprovider.SignInScope))
 	state := strings.Repeat("s", 40)
 	exec("INSERT INTO slack_sign_in_states(person_id,config_id,team_id,state_hash,nonce,expires_at) VALUES ($1,$2,'T123',$3,'n1',now()+interval '10 minutes')", member, configID, support.Digest(state))
 	signedIn = "U0002"

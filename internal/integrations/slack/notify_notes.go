@@ -59,7 +59,7 @@ func (h Service) deliverNote(ctx context.Context, person uuid.UUID, note notific
 	if err != nil {
 		return false, err
 	}
-	token, err := h.open(connection.EncryptedToken, TokenScope)
+	token, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return false, err
 	}

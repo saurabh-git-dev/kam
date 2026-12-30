@@ -25,7 +25,7 @@ import (
 func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent func() []string) {
 	secret := []byte("slack-signing-fixture")
 	cipher := s.server.IntegrationCipher
-	s.exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
+	s.exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
 	s.exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UMEMBER')", s.member)
 	defer s.exec("DELETE FROM slack_workspace_connections")

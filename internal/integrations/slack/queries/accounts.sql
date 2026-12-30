@@ -11,7 +11,7 @@ WHERE conn.disconnected_at IS NULL;
 -- name: StartSlackAccountChallenge :execrows
 INSERT INTO slack_account_challenges(person_id,team_id,slack_user_id,code_hash,expires_at)
 SELECT sqlc.arg(person_id)::uuid,conn.team_id,sqlc.arg(slack_user_id)::text,sqlc.arg(code_hash)::bytea,now()+interval '10 minutes'
-FROM slack_workspace_connections conn WHERE conn.encrypted_token=sqlc.arg(encrypted_token)::bytea AND conn.disconnected_at IS NULL
+FROM slack_workspace_connections conn WHERE conn.sealed_token=sqlc.arg(sealed_token)::bytea AND conn.disconnected_at IS NULL
 ON CONFLICT(person_id) DO UPDATE SET team_id=excluded.team_id,slack_user_id=excluded.slack_user_id,
  code_hash=excluded.code_hash,expires_at=excluded.expires_at,requested_at=now()
 WHERE slack_account_challenges.requested_at<=now()-interval '1 minute';

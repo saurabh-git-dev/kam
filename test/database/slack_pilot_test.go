@@ -76,7 +76,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	owner, viewer, outsider := uuid.New(), uuid.New(), uuid.New()
 	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey Roe','member'),($2,'viewer@example.test','Jordan','member'),($3,'outsider@example.test','Robin','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, viewer, outsider)
 	secret := []byte("slack-signing-fixture")
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
 	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UOWNER'),($2,'T123','UVIEWER'),($3,'T123','UOUTSIDER') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", owner, viewer, outsider)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})

@@ -269,7 +269,7 @@ func (c connectedRemote) As(ctx context.Context, person app.Person) (Account, er
 	if i < 0 {
 		return nil, ErrNoAccount
 	}
-	token, err := c.s.IntegrationCipher.Open(nil, nil, accounts[i].EncryptedToken, CodeHostAccountScope(c.row.ID, person.ID))
+	token, err := c.s.IntegrationCipher.Open(nil, nil, accounts[i].SealedToken, CodeHostAccountScope(c.row.ID, person.ID))
 	if err != nil {
 		return nil, err
 	}

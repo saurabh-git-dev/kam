@@ -27,11 +27,11 @@ func testGitHubTokenRefresh(t *testing.T, s app.App) {
 		}
 	}
 	credentials, _ := json.Marshal(github.AppCredentials{ClientID: "client", ClientSecret: "client-secret"})
-	exec("UPDATE github_registered_apps SET encrypted_credentials=$1", s.IntegrationCipher.Seal(nil, nil, credentials, github.AppScope(app.SealScope)))
+	exec("UPDATE github_registered_apps SET sealed_credentials=$1", s.IntegrationCipher.Seal(nil, nil, credentials, github.AppScope(app.SealScope)))
 	person := uuid.New()
 	exec("INSERT INTO people(id,email,name) VALUES ($1,'refresher@example.test','Refresher')", person)
 	expired, _ := json.Marshal(map[string]any{"access_token": "old", "token_type": "bearer", "refresh_token": "first", "expiry": time.Now().Add(-time.Hour)})
-	exec("INSERT INTO github_accounts(person_id,github_user_id,login,encrypted_token) VALUES ($1,99,'refresher',$2)",
+	exec("INSERT INTO github_accounts(person_id,github_user_id,login,sealed_token) VALUES ($1,99,'refresher',$2)",
 		person, s.IntegrationCipher.Seal(nil, nil, expired, github.UserTokenScope(app.SealScope, person.String())))
 
 	var mu sync.Mutex

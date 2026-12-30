@@ -132,8 +132,8 @@ func (s Handlers) AddCodeHost(c *gin.Context) {
 	if s.SettingsChange(c, "Connected a code host", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		q := s.Queries.WithTx(tx)
 		err := q.AddCodeHost(ctx, queries.AddCodeHostParams{ID: id, Kind: kind, Name: name, Address: address, Login: account.Login,
-			EncryptedToken:  s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostTokenScope(id)),
-			EncryptedSecret: s.IntegrationCipher.Seal(nil, nil, []byte(support.Token()), CodeHostSecretScope(id))})
+			SealedToken:  s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostTokenScope(id)),
+			SealedSecret: s.IntegrationCipher.Seal(nil, nil, []byte(support.Token()), CodeHostSecretScope(id))})
 		if err == nil {
 			err = q.EnsureHostBots(ctx)
 		}
@@ -155,7 +155,7 @@ func (s Handlers) RenewCodeHostToken(c *gin.Context) {
 	if s.SettingsChange(c, "Changed the token of a code host", func(ctx context.Context, tx pgx.Tx) (string, error) {
 		q := s.Queries.WithTx(tx)
 		count, err := q.RenewCodeHostToken(ctx, queries.RenewCodeHostTokenParams{ID: row.ID, Login: account.Login,
-			EncryptedToken: s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostTokenScope(row.ID))})
+			SealedToken: s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostTokenScope(row.ID))})
 		if err == nil && count == 0 {
 			err = pgx.ErrNoRows
 		}
@@ -335,7 +335,7 @@ func (s Handlers) LinkCodeHostAccount(c *gin.Context) {
 	}
 	person := base.Me(c).ID
 	if err := s.Queries.SaveCodeHostAccount(c.Request.Context(), queries.SaveCodeHostAccountParams{HostID: row.ID, PersonID: person, Login: account.Login,
-		EncryptedToken: s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostAccountScope(row.ID, person))}); err != nil {
+		SealedToken: s.IntegrationCipher.Seal(nil, nil, []byte(token), CodeHostAccountScope(row.ID, person))}); err != nil {
 		base.SettingsError(c, err)
 		return
 	}

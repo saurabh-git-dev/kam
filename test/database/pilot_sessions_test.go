@@ -720,9 +720,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		old := server
 		server = core.Handler(s)
 		defer func() { server, s.Attachments, github.UserTransport = old, nil, nil }()
-		exec("INSERT INTO github_settings(installation_id,encrypted_secret) VALUES (12,'x')")
-		exec("INSERT INTO github_registered_apps(app_id,slug,owner_id,owner_login,owner_type,encrypted_credentials,active_installation_id) VALUES (5,'fixture',6,'example','Organization','x',12)")
-		exec("INSERT INTO github_accounts(person_id,github_user_id,login,encrypted_token) VALUES ($1,1,'casey',$2)", owner, cipher.Seal(nil, nil, []byte(`{"access_token":"casey"}`), github.UserTokenScope(app.SealScope, owner.String())))
+		exec("INSERT INTO github_settings(installation_id,sealed_secret) VALUES (12,'x')")
+		exec("INSERT INTO github_registered_apps(app_id,slug,owner_id,owner_login,owner_type,sealed_credentials,active_installation_id) VALUES (5,'fixture',6,'example','Organization','x',12)")
+		exec("INSERT INTO github_accounts(person_id,github_user_id,login,sealed_token) VALUES ($1,1,'casey',$2)", owner, cipher.Seal(nil, nil, []byte(`{"access_token":"casey"}`), github.UserTokenScope(app.SealScope, owner.String())))
 		addGitHubCodeHostRows(ctx, t, db)
 		github.UserTransport = fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 			status, body := 200, ""
@@ -758,7 +758,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	})
 	t.Run("code of repositories", func(t *testing.T) {
 		settings(100)
-		exec("INSERT INTO github_accounts(person_id,github_user_id,login,encrypted_token) VALUES ($1,1,'casey',$2)", owner, cipher.Seal(nil, nil, []byte(`{"access_token":"casey"}`), github.UserTokenScope(app.SealScope, owner.String())))
+		exec("INSERT INTO github_accounts(person_id,github_user_id,login,sealed_token) VALUES ($1,1,'casey',$2)", owner, cipher.Seal(nil, nil, []byte(`{"access_token":"casey"}`), github.UserTokenScope(app.SealScope, owner.String())))
 		addGitHubCodeHostRows(ctx, t, db)
 		testPilotCode(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			func(next ...string) { replies = next }, func() []string { return prompts }, func(next func(*http.Request) io.ReadCloser) { body = next })

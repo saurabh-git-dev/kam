@@ -1,21 +1,21 @@
 -- name: CodeHosts :many
-SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected_at,app
+SELECT id,kind,name,address,login,sealed_token,sealed_secret,last_rejected_at,app
 FROM code_hosts WHERE NOT app ORDER BY lower(name),id;
 
 -- name: CodeHost :one
-SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected_at,app
+SELECT id,kind,name,address,login,sealed_token,sealed_secret,last_rejected_at,app
 FROM code_hosts WHERE id=$1 AND NOT app;
 
 -- name: AppHosts :many
-SELECT id,kind,name,address,login,encrypted_token,encrypted_secret,last_rejected_at,app
+SELECT id,kind,name,address,login,sealed_token,sealed_secret,last_rejected_at,app
 FROM code_hosts WHERE app ORDER BY lower(name),id;
 
 -- name: AddCodeHost :exec
-INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret) VALUES ($1,$2,$3,$4,$5,$6,$7);
+INSERT INTO code_hosts(id,kind,name,address,login,sealed_token,sealed_secret) VALUES ($1,$2,$3,$4,$5,$6,$7);
 
 -- A host reached through an app is its integration's to change.
 -- name: RenewCodeHostToken :execrows
-UPDATE code_hosts SET login=$2,encrypted_token=$3 WHERE id=$1 AND NOT app;
+UPDATE code_hosts SET login=$2,sealed_token=$3 WHERE id=$1 AND NOT app;
 
 -- name: RenameCodeHost :execrows
 UPDATE code_hosts SET name=$2 WHERE id=$1 AND NOT app;
@@ -52,12 +52,12 @@ DELETE FROM code_host_repositories WHERE host_id=$1 AND repository_id=$2;
 UPDATE code_host_repositories SET last_event=$3,last_event_at=now(),name=$4 WHERE host_id=$1 AND repository_id=$2;
 
 -- name: CodeHostAccounts :many
-SELECT a.host_id,a.login,a.encrypted_token FROM code_host_accounts a JOIN code_hosts h ON h.id=a.host_id
+SELECT a.host_id,a.login,a.sealed_token FROM code_host_accounts a JOIN code_hosts h ON h.id=a.host_id
 WHERE a.person_id=$1;
 
 -- name: SaveCodeHostAccount :exec
-INSERT INTO code_host_accounts(host_id,person_id,login,encrypted_token) VALUES ($1,$2,$3,$4)
-ON CONFLICT(host_id,person_id) DO UPDATE SET login=excluded.login,encrypted_token=excluded.encrypted_token;
+INSERT INTO code_host_accounts(host_id,person_id,login,sealed_token) VALUES ($1,$2,$3,$4)
+ON CONFLICT(host_id,person_id) DO UPDATE SET login=excluded.login,sealed_token=excluded.sealed_token;
 
 -- name: RemoveCodeHostAccount :exec
 DELETE FROM code_host_accounts WHERE host_id=$1 AND person_id=$2;
@@ -412,7 +412,7 @@ SELECT set_config('app.via','merge',true);
 SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 
 -- name: SealedCodeHostAccounts :many
-SELECT host_id,person_id,encrypted_token FROM code_host_accounts;
+SELECT host_id,person_id,sealed_token FROM code_host_accounts;
 
 -- name: UpsertCodeHostPerson :exec
 INSERT INTO code_host_people(site,person_id,login) VALUES (sqlc.arg(site)::text,sqlc.arg(person_id)::uuid,sqlc.arg(login)::text)

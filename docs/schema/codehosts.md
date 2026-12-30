@@ -26,7 +26,7 @@ erDiagram
 | host_id | uuid |  |  |
 | person_id | uuid |  |  |
 | login | text |  |  |
-| encrypted_token | bytea |  |  |
+| sealed_token | bytea |  |  |
 
 - FOREIGN KEY (host_id) REFERENCES code_hosts(id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
@@ -116,8 +116,8 @@ END |
 | name | text |  |  |
 | address | text |  |  |
 | login | text |  |  |
-| encrypted_token | bytea |  |  |
-| encrypted_secret | bytea |  |  |
+| sealed_token | bytea |  |  |
+| sealed_secret | bytea |  |  |
 | last_rejected_at | timestamp with time zone | yes |  |
 | app | boolean |  | false |
 

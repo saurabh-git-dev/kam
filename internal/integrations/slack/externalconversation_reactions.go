@@ -44,7 +44,7 @@ func (Provider) Reacted(ctx context.Context, p *provider.Plug, reaction external
 		method = "reactions.remove"
 	}
 	for _, message := range messages {
-		token, err := h.open(message.EncryptedToken, TokenScope)
+		token, err := h.open(message.SealedToken, TokenScope)
 		if err != nil {
 			return err
 		}

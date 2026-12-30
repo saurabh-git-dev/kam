@@ -33,7 +33,7 @@ func (h Service) postSlackThread(ctx context.Context, place host.ConversationPla
 	if err != nil {
 		return externalconversation.Failed, err
 	}
-	token, err := h.open(connection.EncryptedToken, TokenScope)
+	token, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return externalconversation.Failed, err
 	}

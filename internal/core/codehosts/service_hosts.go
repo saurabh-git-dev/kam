@@ -43,12 +43,12 @@ func (s Service) Sealed(ctx context.Context) ([]provider.Sealed, error) {
 	}
 	var sealed []provider.Sealed
 	for _, row := range hosts {
-		sealed = append(sealed, provider.Sealed{What: "The token of the code host " + row.Name, Value: row.EncryptedToken, Scope: CodeHostTokenScope(row.ID)},
-			provider.Sealed{What: "The webhook secret of the code host " + row.Name + " (remove the host and connect it again)", Value: row.EncryptedSecret, Scope: CodeHostSecretScope(row.ID)})
+		sealed = append(sealed, provider.Sealed{What: "The token of the code host " + row.Name, Value: row.SealedToken, Scope: CodeHostTokenScope(row.ID)},
+			provider.Sealed{What: "The webhook secret of the code host " + row.Name + " (remove the host and connect it again)", Value: row.SealedSecret, Scope: CodeHostSecretScope(row.ID)})
 	}
 	accounts, err := s.Queries.SealedCodeHostAccounts(ctx)
 	for _, row := range accounts {
-		sealed = append(sealed, provider.Sealed{What: "People's own tokens for code hosts", Value: row.EncryptedToken, Scope: CodeHostAccountScope(row.HostID, row.PersonID)})
+		sealed = append(sealed, provider.Sealed{What: "People's own tokens for code hosts", Value: row.SealedToken, Scope: CodeHostAccountScope(row.HostID, row.PersonID)})
 	}
 	return sealed, err
 }
@@ -59,7 +59,7 @@ func CodeHostContext(ctx context.Context) (context.Context, context.CancelFunc) 
 
 // OpenCodeHost uses the token of the admin, which is only for setup. It never shows anything to other people.
 func (s Service) OpenCodeHost(row queries.CodeHost) (codehost.Host, error) {
-	token, err := s.IntegrationCipher.Open(nil, nil, row.EncryptedToken, CodeHostTokenScope(row.ID))
+	token, err := s.IntegrationCipher.Open(nil, nil, row.SealedToken, CodeHostTokenScope(row.ID))
 	if err != nil {
 		return nil, err
 	}

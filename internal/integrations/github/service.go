@@ -203,7 +203,7 @@ func (Provider) Sealed(ctx context.Context, p *provider.Plug) ([]provider.Sealed
 	}
 	accounts, err := h.store.SealedAccounts(ctx)
 	for _, row := range accounts {
-		sealed = append(sealed, provider.Sealed{What: "People's linked GitHub accounts", Value: row.EncryptedToken, Scope: UserTokenScope(p.SealScope, row.PersonID.String())})
+		sealed = append(sealed, provider.Sealed{What: "People's linked GitHub accounts", Value: row.SealedToken, Scope: UserTokenScope(p.SealScope, row.PersonID.String())})
 	}
 	return sealed, err
 }

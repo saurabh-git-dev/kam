@@ -22,7 +22,7 @@ erDiagram
 | one | boolean |  | true |
 | person_id | uuid |  |  |
 | state_hash | bytea |  |  |
-| encrypted_verifier | bytea |  |  |
+| sealed_verifier | bytea |  |  |
 | expires_at | timestamp with time zone |  |  |
 
 - CHECK (one)
@@ -38,7 +38,7 @@ erDiagram
 | person_id | uuid |  |  |
 | github_user_id | bigint |  |  |
 | login | text |  |  |
-| encrypted_token | bytea |  |  |
+| sealed_token | bytea |  |  |
 | expires_at | timestamp with time zone | yes |  |
 
 - CHECK ((github_user_id > 0))
@@ -109,7 +109,7 @@ erDiagram
 | owner_id | bigint |  |  |
 | owner_login | text |  |  |
 | owner_type | text |  |  |
-| encrypted_credentials | bytea |  |  |
+| sealed_credentials | bytea |  |  |
 | approved_permissions | jsonb | yes |  |
 | active_installation_id | bigint | yes |  |
 | address | text |  | 'https://github.com'::text |
@@ -124,7 +124,7 @@ erDiagram
 |---|---|---|---|
 | one | boolean |  | true |
 | installation_id | bigint |  |  |
-| encrypted_secret | bytea |  |  |
+| sealed_secret | bytea |  |  |
 | revision | bigint |  | 1 |
 | last_ping_at | timestamp with time zone | yes |  |
 | last_rejected_at | timestamp with time zone | yes |  |

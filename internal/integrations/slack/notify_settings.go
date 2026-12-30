@@ -66,7 +66,7 @@ func (s handlers) TestNotification(c *gin.Context) {
 		s.itemError(c, err)
 		return
 	}
-	token, err := s.open(connection.EncryptedToken, TokenScope)
+	token, err := s.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		s.web.Problem(c, http.StatusInternalServerError, "")
 		return

@@ -41,8 +41,8 @@ func (s handlers) ConfigureSignIn(c *gin.Context) {
 		return
 	}
 	updated, err := s.store.SaveSlackSignInConfig(c.Request.Context(), queries.SaveSlackSignInConfigParams{
-		ClientID:              client,
-		EncryptedClientSecret: s.seal(secret, SignInScope),
+		ClientID:           client,
+		SealedClientSecret: s.seal(secret, SignInScope),
 	})
 	if err != nil {
 		s.itemError(c, err)
@@ -127,7 +127,7 @@ func (s handlers) FinishSignIn(c *gin.Context) {
 		fail("sign-in configuration changed")
 		return
 	}
-	secret, err := s.open(config.EncryptedClientSecret, SignInScope)
+	secret, err := s.open(config.SealedClientSecret, SignInScope)
 	if err != nil {
 		fail("sign-in credentials unavailable")
 		return

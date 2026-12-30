@@ -59,7 +59,7 @@ func testHostBots(t *testing.T, db *pgxpool.Pool, handler http.Handler, people m
 	}
 	connect := func(id string) string {
 		t.Helper()
-		exec("INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret) VALUES ($1,'gitea','Bots','https://bots.example.test','kam','\\x','\\x')", id)
+		exec("INSERT INTO code_hosts(id,kind,name,address,login,sealed_token,sealed_secret) VALUES ($1,'gitea','Bots','https://bots.example.test','kam','\\x','\\x')", id)
 		return text("SELECT host_bot($1)", id)
 	}
 

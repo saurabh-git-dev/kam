@@ -41,7 +41,7 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 		h.itemError(c, err)
 		return id, false
 	}
-	token, err := h.open(member.EncryptedToken, TokenScope)
+	token, err := h.open(member.SealedToken, TokenScope)
 	if err != nil {
 		h.itemError(c, err)
 		return id, false

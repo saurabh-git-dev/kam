@@ -178,7 +178,7 @@ func testPilotSources(t *testing.T, s suggestionTest, store func(id uuid.UUID, t
 	s.exec("INSERT INTO item_attachments(id,item_id,uploaded_by) VALUES($1,$3,$4),($2,$3,$4)", file, picture, item, s.owner)
 	store(picture, "\x89PNG\r\n\x1a\n"+strings.Repeat("p", 32))
 	store(file, "Export failed at 12:04.\npassword=hunter2hunter2\nDB_PASSWORD=correcthorse\n{\"apiKey\": \"battery staple\"}\n"+strings.Repeat("more ", 2500)+"\nLAST LINE")
-	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,encrypted_token,encrypted_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
+	s.exec("INSERT INTO code_hosts(id,kind,name,address,login,sealed_token,sealed_secret,app) VALUES (gen_random_uuid(),'github','GitHub','https://github.com','','\\x','\\x',true) ON CONFLICT DO NOTHING")
 	for number, repo := range map[int]int{7: 71, 8: 72, 9: 73} {
 		s.exec("INSERT INTO code_host_objects(host,repository_id,ref,kind,title,state,source_updated_at) VALUES((SELECT id::text FROM code_hosts WHERE app AND kind='github'),$1,$2::bigint::text,'pull_request',$3,'open',now())", repo, number, fmt.Sprintf("Title of %d", number))
 		s.exec("INSERT INTO item_code_links(item_id,object_id,source) SELECT $1,id,'manual' FROM code_host_objects WHERE host=(SELECT id::text FROM code_hosts WHERE app AND kind='github') AND repository_id=$2 AND number=$3", item, repo, number)

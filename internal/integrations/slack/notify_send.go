@@ -91,7 +91,7 @@ func (h Service) deliverSlackNotifications(ctx context.Context, person uuid.UUID
 	if err != nil {
 		return err
 	}
-	raw, err := h.open(connection.EncryptedToken, TokenScope)
+	raw, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return err
 	}
@@ -218,7 +218,7 @@ func (h Service) deliverBundle(ctx context.Context, person uuid.UUID, changes []
 	if err != nil {
 		return err
 	}
-	token, err := h.open(connection.EncryptedToken, TokenScope)
+	token, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
 		return err
 	}

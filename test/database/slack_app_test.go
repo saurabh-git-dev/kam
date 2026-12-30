@@ -66,9 +66,9 @@ func TestSlackAppManagement(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-old"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, []byte("signing"), slackprovider.SigningScope(app.SealScope)))
-	exec("INSERT INTO slack_sign_in_configs(team_id,client_id,encrypted_client_secret) VALUES ('T123','1.2',$1)",
+	exec("INSERT INTO slack_sign_in_configs(team_id,client_id,sealed_client_secret) VALUES ('T123','1.2',$1)",
 		cipher.Seal(nil, nil, []byte("client-secret"), slackprovider.SignInScope(app.SealScope)))
 
 	var mu sync.Mutex
@@ -278,7 +278,7 @@ func TestSlackAppManagement(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		raw, err := cipher.Open(nil, nil, connection.EncryptedToken, slackprovider.TokenScope(app.SealScope))
+		raw, err := cipher.Open(nil, nil, connection.SealedToken, slackprovider.TokenScope(app.SealScope))
 		if err != nil {
 			t.Fatal(err)
 		}

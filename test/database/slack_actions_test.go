@@ -58,7 +58,7 @@ func TestSlackCollaboration(t *testing.T) {
 	owner, viewer := uuid.New(), uuid.New()
 	exec("WITH x(id,email,name,role) AS (VALUES ($1::uuid,'owner@example.test','Casey','admin'),($2,'viewer@example.test','Jordan','member')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,role FROM x", owner, viewer)
 	secret := []byte("slack-signing-fixture")
-	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
+	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,sealed_token,sealed_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U123'),($2,'T123','U456')", owner, viewer)
 	q := newTestQueries(db)
@@ -586,7 +586,7 @@ func TestSlackCollaboration(t *testing.T) {
 		t.Fatalf("expected only the direct connect reply, got %d", directReplies)
 	}
 	own := slackstore.New(db)
-	if _, err := own.SaveSlackSignInConfig(ctx, slackstore.SaveSlackSignInConfigParams{ClientID: "1.2", EncryptedClientSecret: []byte("fixture")}); err != nil {
+	if _, err := own.SaveSlackSignInConfig(ctx, slackstore.SaveSlackSignInConfigParams{ClientID: "1.2", SealedClientSecret: []byte("fixture")}); err != nil {
 		t.Fatal(err)
 	}
 	config, err := own.GetSlackSignInConfig(ctx)

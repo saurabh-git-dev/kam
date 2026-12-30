@@ -121,8 +121,8 @@ func (s handlers) slackAppMissing(c *gin.Context, ctx context.Context) bool {
 func (s handlers) savePendingSlackApp(c *gin.Context, ctx context.Context, appID, clientID, clientSecret, signingSecret string) {
 	if err := s.store.SavePendingSlackApp(ctx, queries.SavePendingSlackAppParams{
 		AppID: appID, ClientID: clientID,
-		EncryptedClientSecret:  s.seal(clientSecret, SignInScope),
-		EncryptedSigningSecret: s.seal(signingSecret, SigningScope),
+		SealedClientSecret:  s.seal(clientSecret, SignInScope),
+		SealedSigningSecret: s.seal(signingSecret, SigningScope),
 	}); err != nil {
 		s.itemError(c, err)
 		return
@@ -212,7 +212,7 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 	if err != nil || app.ConfigID != configID {
 		return finish("failed", "app credentials changed")
 	}
-	secret, err := s.open(app.EncryptedClientSecret, SignInScope)
+	secret, err := s.open(app.SealedClientSecret, SignInScope)
 	if err != nil {
 		return finish("failed", "app credentials unavailable")
 	}
@@ -247,7 +247,7 @@ func (s handlers) finishSlackInstall(c *gin.Context) bool {
 	}
 	saved, err := s.store.SaveReinstalledSlackBot(ctx, queries.SaveReinstalledSlackBotParams{
 		TeamID: identity.TeamID, BotID: identity.BotID, TeamName: identity.TeamName,
-		EncryptedToken: s.seal(installed.AccessToken, TokenScope),
+		SealedToken: s.seal(installed.AccessToken, TokenScope),
 	})
 	if err != nil {
 		return finish("failed", "could not save the bot token")
