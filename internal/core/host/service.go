@@ -36,17 +36,23 @@ func NewService(a *app.App) Service {
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: people{c, nil}, Items: c, Edits: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
+	return host.Services{People: people{c, nil}, Items: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
 		Bind: c.bind, Run: c.run}
 }
 
-// run runs fn in a transaction of its own, as host.Services.Do.
+// run runs fn in a transaction of its own, as host.Services.Do, whose changes of work items show as made in the
+// provider's service.
 func (c hostCore) run(ctx context.Context, fn func(host.Work) error) error {
 	tx, err := c.s.DB.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	return finish(ctx, tx, func() error { return fn(unit{c, tx}) })
+	return finish(ctx, tx, func() error {
+		if err := c.s.Queries.WithTx(tx).MarkProviderSource(ctx, c.kind); err != nil {
+			return err
+		}
+		return fn(unit{c, tx})
+	})
 }
 
 // unit is a unit of work of the provider of kind, in tx.

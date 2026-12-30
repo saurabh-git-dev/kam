@@ -341,10 +341,6 @@ func (c actingCore) ListItems(ctx context.Context, query host.ListQuery) ([]host
 	return found, err
 }
 
-func (c hostCore) MarkChange(ctx context.Context, tx pgx.Tx) error {
-	return c.queries(tx).MarkProviderSource(ctx, c.kind)
-}
-
 func (c actingCore) AddItem(ctx context.Context, item host.NewItem) (uuid.UUID, int64, error) {
 	person, nobody := c.acting()
 	if nobody != nil {

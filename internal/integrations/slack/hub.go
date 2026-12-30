@@ -27,7 +27,6 @@ type Hub struct {
 	pilot  pilot.Core
 	people host.People
 	items  host.Items
-	edits  host.Edits
 	files  host.Files
 	brand  host.Brand
 	// threads are the Slack threads linked to work items, which core keeps.
@@ -36,7 +35,7 @@ type Hub struct {
 
 func Bind(p *provider.Plug) Hub {
 	return Hub{plug: p, store: queries.New(p.DB), pilot: provider.CoreOf[pilot.Core](p), people: p.Host.People, items: p.Host.Items,
-		edits: p.Host.Edits, files: p.Host.Files, brand: p.Host.Brand, threads: p.Host.ExternalConversations}
+		files: p.Host.Files, brand: p.Host.Brand, threads: p.Host.ExternalConversations}
 }
 
 // as gives the host services bound to person, the person of kam whose rights apply to every call of them.

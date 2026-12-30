@@ -15,7 +15,6 @@ import (
 type Services struct {
 	People People
 	Items  Items
-	Edits  Edits
 	Files  Files
 	Brand  Brand
 	// ExternalConversations is for the providers of the external conversation point.
@@ -28,7 +27,8 @@ type Services struct {
 
 // Do runs fn as one unit of work of core's, in one transaction that core begins: when fn answers nil core commits it,
 // and when fn answers an error or panics core rolls it back and answers that error, or panics again. A failed commit is
-// answered too. Without Run, as in a Plug that has no host services, it is ErrNoHost.
+// answered too. What the unit changes in work items shows as made in the provider's service. Without Run, as in a Plug
+// that has no host services, it is ErrNoHost.
 func (s Services) Do(ctx context.Context, fn func(Work) error) error {
 	if s.Run == nil {
 		return ErrNoHost

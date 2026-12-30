@@ -653,7 +653,7 @@ func (chat Bot) moveToDone(ctx context.Context, selection string) (botReply, err
 func (h Hub) SaveBotClick(ctx context.Context, account slackAccount, timestamp, action string, choice BotChoice) (botReply, bool, error) {
 	var reply botReply
 	var taken, clicked bool
-	err := h.slackChange(ctx, func(work host.Work) error {
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
 		chat := h.NewBot(work, account)
 		var err error
 		chat.actor, err = h.senderInWork(ctx, work, account.TeamID, account.SlackUserID)

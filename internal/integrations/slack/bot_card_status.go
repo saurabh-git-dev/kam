@@ -24,7 +24,7 @@ func slackStatusSelect(key string, states []host.State) support.H {
 }
 
 func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key string, number int64, state uuid.UUID, timestamp string, anyway bool) error {
-	err := h.slackChange(ctx, func(work host.Work) error {
+	err := h.plug.Host.Do(ctx, func(work host.Work) error {
 		tx := work.Tx()
 		actor, err := h.actorInWork(ctx, work, account.TeamID, account.SlackUserID)
 		if err != nil {
@@ -54,16 +54,6 @@ func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key strin
 		return nil
 	}
 	return err
-}
-
-// slackChange runs fn as one unit of work whose changes show as made in Slack.
-func (h Hub) slackChange(ctx context.Context, fn func(work host.Work) error) error {
-	return h.plug.Host.Do(ctx, func(work host.Work) error {
-		if err := h.edits.MarkChange(ctx, work.Tx()); err != nil {
-			return err
-		}
-		return fn(work)
-	})
 }
 
 // errAnswered rolls a unit of work back whose answer is already chosen, and is not a failure.

@@ -364,7 +364,7 @@ func TestProviderContracts(t *testing.T) {
 
 // hostServices are the fields of host.Services, which every Plug hands, and As, which binds the services of
 // actingServices to a person.
-var hostServices = []string{"People", "Items", "Edits", "Files", "Brand", "ExternalConversations", "As"}
+var hostServices = []string{"People", "Items", "Files", "Brand", "ExternalConversations", "As"}
 
 // actingServices are the fields of host.Acting, the services As binds to a person. A provider asks one as As.<field>.
 var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "ExternalConversations"}
@@ -372,7 +372,7 @@ var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", 
 // hostGrants are the host services each provider may ask, by its folder, the bound ones as As.<field>. Every other
 // provider asks none.
 var hostGrants = map[string][]string{
-	"integrations/slack": {"People", "Items", "Edits", "Files", "Brand", "ExternalConversations", "As",
+	"integrations/slack": {"People", "Items", "Files", "Brand", "ExternalConversations", "As",
 		"As.People", "As.Items", "As.Edits", "As.Files", "As.Reminders", "As.ExternalConversations"},
 }
 

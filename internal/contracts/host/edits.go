@@ -6,15 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-// Edits is what changes of work items need of no person.
-type Edits interface {
-	// MarkChange marks the changes made in tx as made in the provider's service, as their activity shows.
-	MarkChange(ctx context.Context, tx pgx.Tx) error
-}
 
 // ActingEdits changes work items as the acting person may, and undoes their own changes, in the unit of work.
 type ActingEdits interface {

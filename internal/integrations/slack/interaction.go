@@ -218,7 +218,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 	var actor, id uuid.UUID
 	var files []string
 	began := false
-	err = h.slackChange(ctx, func(work host.Work) error {
+	err = h.plug.Host.Do(ctx, func(work host.Work) error {
 		began = true
 		tx := work.Tx()
 		var err error

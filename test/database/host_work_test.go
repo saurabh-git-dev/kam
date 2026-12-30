@@ -139,6 +139,22 @@ func TestHostWork(t *testing.T) {
 	}
 
 	err = services.Do(ctx, func(work host.Work) error {
+		return work.Do(ctx, func(part host.Work) error {
+			var via string
+			if err := part.Tx().QueryRow(ctx, "SELECT current_setting('app.via',true)").Scan(&via); err != nil {
+				return err
+			}
+			if via != "chat:chatkind" {
+				t.Errorf("what a unit changes shows as made in the provider's service, also in a part: %q", via)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = services.Do(ctx, func(work host.Work) error {
 		if _, err := work.People().Sender(ctx, owner); err != nil {
 			return err
 		}

@@ -120,7 +120,7 @@ func (h handlers) submitCommentEdit(c *gin.Context, ctx context.Context, account
 	var actor uuid.UUID
 	var item host.Item
 	began := false
-	err = h.slackChange(ctx, func(work host.Work) error {
+	err = h.plug.Host.Do(ctx, func(work host.Work) error {
 		began = true
 		tx := work.Tx()
 		var err error
