@@ -413,3 +413,18 @@ SELECT host_bot(sqlc.arg(host)::text)::uuid AS person_id;
 
 -- name: SealedCodeHostAccounts :many
 SELECT host_id,person_id,encrypted_token FROM code_host_accounts;
+
+-- name: UpsertCodeHostPerson :exec
+INSERT INTO code_host_people(site,person_id,login) VALUES (sqlc.arg(site)::text,sqlc.arg(person_id)::uuid,sqlc.arg(login)::text)
+ON CONFLICT (site,person_id) DO UPDATE SET login=EXCLUDED.login;
+
+-- name: DeleteCodeHostPerson :exec
+DELETE FROM code_host_people WHERE site=sqlc.arg(site)::text AND person_id=sqlc.arg(person_id)::uuid;
+
+-- name: DeleteCodeHostPeople :exec
+DELETE FROM code_host_people WHERE site=sqlc.arg(site)::text;
+
+-- name: UpsertCodeHostSite :exec
+INSERT INTO code_host_sites(kind,name,installation_id,address)
+VALUES (sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.narg(installation_id)::bigint,sqlc.arg(address)::text)
+ON CONFLICT (kind) DO UPDATE SET installation_id=EXCLUDED.installation_id,address=EXCLUDED.address;

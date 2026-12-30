@@ -52,6 +52,14 @@ type Core interface {
 	// Follow moves the repositories of projects at the host to the installation, with the names it gives. Those it
 	// cannot reach are noted as unreachable, and those it reaches again are connected again.
 	Follow(ctx context.Context, tx pgx.Tx, kind string, installation int64, reachable []Repository) (moved, noted int64, err error)
+	// SetPersonLogin records, in tx, the person's login at the app's site.
+	SetPersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID, login string) error
+	// RemovePersonLogin removes, in tx, the person's login at the app's site.
+	RemovePersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
+	// RemoveAllLogins removes, in tx, every login at the app's site.
+	RemoveAllLogins(ctx context.Context, tx pgx.Tx) error
+	// SetSite records, in tx, the app's site: its address and the installation kam reaches it through, 0 for none.
+	SetSite(ctx context.Context, tx pgx.Tx, installation int64, address string) error
 }
 
 // Visible gives the names of the repositories that look finds, each asked once, a few at a time. verified is false

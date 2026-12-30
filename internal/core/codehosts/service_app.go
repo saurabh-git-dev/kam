@@ -8,6 +8,7 @@ import (
 	"kam/internal/contracts/provider"
 	"kam/internal/core/codehosts/queries"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -53,10 +54,13 @@ func (s Service) Plug(kind string) *provider.Plug {
 	return s.PlugOn(codehost.Families.Name, kind, s.Core(kind))
 }
 
-// Core is what codehost.Core answers a code-host provider.
-func (s Service) Core(string) any { return appCore{s} }
+// Core is what codehost.Core answers the code-host provider of kind.
+func (s Service) Core(kind string) any { return appCore{s, kind} }
 
-type appCore struct{ s Service }
+type appCore struct {
+	s    Service
+	kind string
+}
 
 func (c appCore) key(ctx context.Context, tx pgx.Tx, kind string) (string, error) {
 	id, err := c.s.Queries.WithTx(tx).AppHost(ctx, kind)
@@ -75,6 +79,35 @@ func (c appCore) Record(ctx context.Context, tx pgx.Tx, kind string, repositoryI
 }
 
 func (c appCore) EnsureBots(ctx context.Context) error { return c.s.Queries.EnsureHostBots(ctx) }
+
+func (c appCore) SetPersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID, login string) error {
+	return c.s.Queries.WithTx(tx).UpsertCodeHostPerson(ctx, queries.UpsertCodeHostPersonParams{Site: c.kind, PersonID: person, Login: login})
+}
+
+func (c appCore) RemovePersonLogin(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
+	return c.s.Queries.WithTx(tx).DeleteCodeHostPerson(ctx, queries.DeleteCodeHostPersonParams{Site: c.kind, PersonID: person})
+}
+
+func (c appCore) RemoveAllLogins(ctx context.Context, tx pgx.Tx) error {
+	return c.s.Queries.WithTx(tx).DeleteCodeHostPeople(ctx, c.kind)
+}
+
+// SetSite names the site as the kind's family does, such as GitHub.
+func (c appCore) SetSite(ctx context.Context, tx pgx.Tx, installation int64, address string) error {
+	name := c.kind
+	if family, ok := codehost.Lookup(c.kind); ok {
+		for _, kind := range family.Kinds {
+			if kind.ID == c.kind {
+				name = kind.Name
+			}
+		}
+	}
+	var installed *int64
+	if installation > 0 {
+		installed = &installation
+	}
+	return c.s.Queries.WithTx(tx).UpsertCodeHostSite(ctx, queries.UpsertCodeHostSiteParams{Kind: c.kind, Name: name, InstallationID: installed, Address: address})
+}
 
 func (c appCore) ToFollow(ctx context.Context, kind string, installation int64) (bool, error) {
 	id, err := c.s.Queries.AppHost(ctx, kind)
