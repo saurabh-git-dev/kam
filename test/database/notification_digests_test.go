@@ -94,9 +94,9 @@ func TestNotificationDigests(t *testing.T) {
 	// rule makes the worker's email one digest rule of comments.
 	rule := func(schedule string, day *int, at string) {
 		t.Helper()
-		exec("DELETE FROM notification_places WHERE person_id=$1", worker)
+		exec("DELETE FROM notification_channel_settings WHERE person_id=$1", worker)
 		exec("DELETE FROM notification_deliveries")
-		exec(`WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'email') RETURNING id)
+		exec(`WITH p AS (INSERT INTO notification_channel_settings(person_id,provider) VALUES($1,'email') RETURNING id)
  INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,events) SELECT id,0,$2,NULL,$3,$4::time,'{comment}' FROM p`, worker, schedule, day, at)
 	}
 	// expect is when a digest should go, worked out here in the person's time zone.

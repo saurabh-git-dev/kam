@@ -89,13 +89,13 @@ RETURNING id;
 
 -- name: ShownChannels :many
 -- Of these channels, those this kam shows, whether or not the person can use them now, and whether they are switched on.
-SELECT provider,enabled FROM notification_providers WHERE NOT hidden AND NOT keeps AND provider=ANY(sqlc.arg(kinds)::text[]) ORDER BY provider;
+SELECT provider,enabled FROM notification_channels WHERE NOT hidden AND NOT keeps AND provider=ANY(sqlc.arg(kinds)::text[]) ORDER BY provider;
 
 -- name: UsableChannels :many
 -- Of these channels, those the person can get messages in now: switched on, and with their account where the channel
 -- needs one. With none named, their default reminder channels: their own place's choice, else everyone's.
-SELECT c.provider FROM notification_providers c
-LEFT JOIN LATERAL (SELECT p.reminders FROM notification_places p WHERE p.provider=c.provider
+SELECT c.provider FROM notification_channels c
+LEFT JOIN LATERAL (SELECT p.reminders FROM notification_channel_settings p WHERE p.provider=c.provider
  AND (p.person_id=sqlc.arg(person)::uuid OR p.person_id IS NULL) ORDER BY p.person_id NULLS LAST LIMIT 1) pl ON true
 WHERE c.enabled AND NOT c.hidden AND NOT c.keeps AND c.provider=ANY(sqlc.arg(kinds)::text[])
  AND (NOT c.needs_account OR EXISTS(SELECT 1 FROM notification_accounts a WHERE a.person_id=sqlc.arg(person)::uuid AND a.provider=c.provider))

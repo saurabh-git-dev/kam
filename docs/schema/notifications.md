@@ -13,17 +13,17 @@ erDiagram
     item_activities }o--|| inbox_queue : "activity_id"
     item_activities }o--|| inbox_queue : "first_activity_id"
     item_activities }o--|| notification_queue : "activity_id"
-    notification_places }o--|| notification_rules : "place_id"
-    notification_providers }o--|| notification_deliveries : "provider"
-    notification_providers }o--|| notification_places : "provider"
+    notification_channel_settings }o--|| notification_rules : "place_id"
+    notification_channels }o--|| notification_channel_settings : "provider"
+    notification_channels }o--|| notification_deliveries : "provider"
     oauth_grants }o--|| push_devices : "grant_id"
     people }o--|| inbox_entries : "reacted_by"
     people }o--|| inbox_entries : "recipient_id"
     people }o--|| inbox_queue : "recipient_id"
     people }o--|| notification_accounts : "person_id"
     person_roles }o--|| browser_notification_windows : "person_id"
+    person_roles }o--|| notification_channel_settings : "person_id"
     person_roles }o--|| notification_deliveries : "person_id"
-    person_roles }o--|| notification_places : "person_id"
     person_roles }o--|| push_devices : "person_id"
     person_roles }o--|| quiet_hours : "person_id"
 ```
@@ -98,6 +98,37 @@ erDiagram
 - FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (person_id, provider)
 
+## notification_channel_settings
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| person_id | uuid | yes |  |
+| provider | text |  |  |
+| reminders | boolean |  | false |
+
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
+- FOREIGN KEY (provider) REFERENCES notification_channels(provider)
+- PRIMARY KEY (id)
+- UNIQUE NULLS NOT DISTINCT (person_id, provider)
+
+## notification_channels
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| provider | text |  |  |
+| enabled | boolean |  | true |
+| hidden | boolean |  | false |
+| keeps | boolean |  | false |
+| needs_account | boolean |  | false |
+| least_minutes | integer |  | 0 |
+| gather_seconds | integer |  | 0 |
+| bundle | text |  | ''::text |
+| digests | text[] |  | '{}'::text[] |
+| ready | boolean |  | true |
+
+- PRIMARY KEY (provider)
+
 ## notification_deliveries
 
 | Column | Type | Null | Default |
@@ -115,42 +146,11 @@ erDiagram
 
 - FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, activity_id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
-- FOREIGN KEY (provider) REFERENCES notification_providers(provider)
+- FOREIGN KEY (provider) REFERENCES notification_channels(provider)
 - PRIMARY KEY (person_id, provider, activity_id)
 - CREATE INDEX notification_deliveries_due ON notification_deliveries (due_at)
 - CREATE INDEX notification_deliveries_entry ON notification_deliveries (person_id, activity_id)
 - CREATE INDEX notification_due ON notification_deliveries (provider, due_at)
-
-## notification_places
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| id | bigint |  | identity |
-| person_id | uuid | yes |  |
-| provider | text |  |  |
-| reminders | boolean |  | false |
-
-- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
-- FOREIGN KEY (provider) REFERENCES notification_providers(provider)
-- PRIMARY KEY (id)
-- UNIQUE NULLS NOT DISTINCT (person_id, provider)
-
-## notification_providers
-
-| Column | Type | Null | Default |
-|---|---|---|---|
-| provider | text |  |  |
-| enabled | boolean |  | true |
-| hidden | boolean |  | false |
-| keeps | boolean |  | false |
-| needs_account | boolean |  | false |
-| least_minutes | integer |  | 0 |
-| gather_seconds | integer |  | 0 |
-| bundle | text |  | ''::text |
-| digests | text[] |  | '{}'::text[] |
-| ready | boolean |  | true |
-
-- PRIMARY KEY (provider)
 
 ## notification_queue
 
@@ -182,7 +182,7 @@ erDiagram
 | at | time without time zone | yes |  |
 
 - CHECK ((events <> '{}'::text[]))
-- FOREIGN KEY (place_id) REFERENCES notification_places(id) ON DELETE CASCADE
+- FOREIGN KEY (place_id) REFERENCES notification_channel_settings(id) ON DELETE CASCADE
 - PRIMARY KEY (place_id, "position")
 
 ## push_devices

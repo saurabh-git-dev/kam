@@ -24,7 +24,7 @@ type Rule struct {
 	Projects   []uuid.UUID
 }
 
-// Channel is a row of notification_providers: what the channel declares, and Root's switch.
+// Channel is a row of notification_channels: what the channel declares, and Root's switch.
 type Channel struct {
 	Kind         string
 	Enabled      bool

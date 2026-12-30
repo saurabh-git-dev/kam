@@ -96,18 +96,18 @@ func TestNotificationRules(t *testing.T) {
 	// given ones.
 	set := func(provider string, events string, rules ...string) {
 		t.Helper()
-		exec("DELETE FROM notification_places WHERE person_id=$1 AND provider=$2", worker, provider)
-		exec("INSERT INTO notification_places(person_id,provider) VALUES($1,$2)", worker, provider)
+		exec("DELETE FROM notification_channel_settings WHERE person_id=$1 AND provider=$2", worker, provider)
+		exec("INSERT INTO notification_channel_settings(person_id,provider) VALUES($1,$2)", worker, provider)
 		for i, r := range rules {
 			f := append(strings.Split(r, "|"), "", "", "", "")
 			schedule, minutes, day, at := digestOf(f[0])
 			exec(`INSERT INTO notification_rules(place_id,position,schedule,minutes,day,at,priorities,relations,events,projects,scope)
  SELECT id,$3,$10,$4,$11,$12::time,('{'||$5||'}')::text[],('{'||$6||'}')::text[],CASE WHEN $7='' THEN $9::text[] ELSE ('{'||$7||'}')::text[] END,('{'||$8||'}')::uuid[],
   CASE WHEN $8='' THEN 'all' ELSE 'chosen' END
- FROM notification_places WHERE person_id=$1 AND provider=$2`, worker, provider, i, minutes, f[1], f[2], f[3], f[4], events, schedule, day, at)
+ FROM notification_channel_settings WHERE person_id=$1 AND provider=$2`, worker, provider, i, minutes, f[1], f[2], f[3], f[4], events, schedule, day, at)
 		}
 	}
-	reset := func() { exec("DELETE FROM notification_places WHERE person_id=$1", worker); clear() }
+	reset := func() { exec("DELETE FROM notification_channel_settings WHERE person_id=$1", worker); clear() }
 
 	// Defaults: a comment on assigned work reaches the inbox at once, and email in the hourly summary.
 	change(mine, "comment", "Hi")
@@ -434,19 +434,19 @@ func TestNotificationRules(t *testing.T) {
 	reset()
 	set("email", "{}")
 	set("web", "{comment}", "0")
-	webRules := "FROM notification_places pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='web'"
+	webRules := "FROM notification_channel_settings pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='web'"
 	for _, off := range []string{
 		"UPDATE notification_rules r SET scope='chosen' " + webRules,
 		"UPDATE notification_rules r SET enabled=false " + webRules,
-		"UPDATE notification_providers SET enabled=false WHERE provider='web' AND $1::uuid IS NOT NULL",
-		"UPDATE notification_providers SET hidden=true WHERE provider='web' AND $1::uuid IS NOT NULL",
+		"UPDATE notification_channels SET enabled=false WHERE provider='web' AND $1::uuid IS NOT NULL",
+		"UPDATE notification_channels SET hidden=true WHERE provider='web' AND $1::uuid IS NOT NULL",
 	} {
 		exec(off, worker)
 		change(mine, "comment", "Off")
 		if got := waiting(); got != "" {
 			t.Fatal(off, got)
 		}
-		exec("UPDATE notification_providers SET enabled=true,hidden=false")
+		exec("UPDATE notification_channels SET enabled=true,hidden=false")
 		set("web", "{comment}", "0")
 		clear()
 	}
@@ -477,7 +477,7 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 	if _, err := q.RemoveProjectMember(ctx, projectsq.RemoveProjectMemberParams{Key: "TST", Email: "worker@example.test", Actor: owner}); err != nil {
 		t.Fatal(err)
 	}
-	if got := text("SELECT r.scope||':'||cardinality(r.projects) FROM notification_rules r JOIN notification_places pl ON pl.id=r.place_id WHERE pl.person_id=$1 AND pl.provider='web'", worker); got != "chosen:0" {
+	if got := text("SELECT r.scope||':'||cardinality(r.projects) FROM notification_rules r JOIN notification_channel_settings pl ON pl.id=r.place_id WHERE pl.person_id=$1 AND pl.provider='web'", worker); got != "chosen:0" {
 		t.Fatal("left the project:", got)
 	}
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES($1,$2,'member')", project.ID, worker)
@@ -488,21 +488,21 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 
 	// Slack's migration makes its channel. At start-up a channel whose provider is gone is hidden, and one that comes
 	// back starts afresh with its defaults.
-	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_providers WHERE provider='slack'"); got != "item30true" {
+	if got := text("SELECT bundle||gather_seconds||needs_account::text FROM notification_channels WHERE provider='slack'"); got != "item30true" {
 		t.Fatal("Slack's channel:", got)
 	}
 	if err := all.Register(); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO notification_providers(provider) VALUES ('gone')")
-	exec("UPDATE notification_providers SET hidden=true WHERE provider='slack'")
-	exec("INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')", worker)
+	exec("INSERT INTO notification_channels(provider) VALUES ('gone')")
+	exec("UPDATE notification_channels SET hidden=true WHERE provider='slack'")
+	exec("INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'slack')", worker)
 	if err := notifications.NewService(&s).SyncChannels(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if got := text(`SELECT string_agg(c.provider||':'||c.hidden::text||':'||(SELECT count(*) FROM notification_places pl JOIN notification_rules r ON r.place_id=pl.id
- WHERE pl.provider=c.provider AND pl.person_id IS NULL),' ' ORDER BY c.provider)||' '||(SELECT count(*) FROM notification_places WHERE person_id IS NOT NULL AND provider='slack')
- FROM notification_providers c`); got != "email:false:2 gone:true:0 inbox:false:1 slack:false:1 web:false:1 0" {
+	if got := text(`SELECT string_agg(c.provider||':'||c.hidden::text||':'||(SELECT count(*) FROM notification_channel_settings pl JOIN notification_rules r ON r.place_id=pl.id
+ WHERE pl.provider=c.provider AND pl.person_id IS NULL),' ' ORDER BY c.provider)||' '||(SELECT count(*) FROM notification_channel_settings WHERE person_id IS NOT NULL AND provider='slack')
+ FROM notification_channels c`); got != "email:false:2 gone:true:0 inbox:false:1 slack:false:1 web:false:1 0" {
 		t.Fatal("start-up:", got)
 	}
 
@@ -516,7 +516,7 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "email", Enabled: false}); err != nil || n != 1 {
 		t.Fatal("switch email:", n, err)
 	}
-	if got := text("SELECT count(*)||(SELECT enabled::text FROM notification_providers WHERE provider='email') FROM notification_deliveries WHERE provider='email'"); got != "0false" {
+	if got := text("SELECT count(*)||(SELECT enabled::text FROM notification_channels WHERE provider='email') FROM notification_deliveries WHERE provider='email'"); got != "0false" {
 		t.Fatal("email off:", got)
 	}
 

@@ -136,7 +136,7 @@ inbox, email and web push are channels of core in `internal/core/notifications/c
 - **What it declares:** its `Name`, `NeedsAccount` (a linked account of the person), its `Timing` (`LeastMinutes` of a
   bundle, 0 to allow right away; `Gather`, how long it waits for more; `Bundle`, per item or all together; the
   `Digests` it offers; `Expire`), its `Defaults` (the rules everyone starts with) and `Ready` (whether it is set up, such
-  as Slack connected). Core copies the timing into the channel's row of `notification_providers` at start-up; nothing
+  as Slack connected). Core copies the timing into the channel's row of `notification_channels` at start-up; nothing
   else of the channel is in core's code.
 - **Its rows:** a channel of an integration makes its row, default place and default rules in its own migration, with
   `-- needs: core/<the core migration it relies on>` (`internal/integrations/slack/migrations`); the notification

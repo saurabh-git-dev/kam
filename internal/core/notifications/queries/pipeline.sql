@@ -85,12 +85,12 @@ SELECT EXISTS(SELECT 1 FROM item_comments reply JOIN item_comments x ON x.item_i
  coalesce((SELECT array_agg(n.provider) FROM notification_accounts n WHERE n.person_id=sqlc.arg(person)::uuid),'{}')::text[] AS accounts;
 
 -- name: Channels :many
-SELECT provider,enabled,ready,hidden,keeps,needs_account,least_minutes,gather_seconds,bundle,digests FROM notification_providers;
+SELECT provider,enabled,ready,hidden,keeps,needs_account,least_minutes,gather_seconds,bundle,digests FROM notification_channels;
 
 -- name: PersonRules :many
 -- The rules of each channel's place for the person: their own, else everyone's.
 SELECT pl.provider,r.position,r.enabled,r.schedule,r.minutes,r.day,r.at,r.events,r.priorities,r.relations,r.scope,r.projects
-FROM (SELECT DISTINCT ON (provider) id,provider FROM notification_places
+FROM (SELECT DISTINCT ON (provider) id,provider FROM notification_channel_settings
  WHERE person_id=sqlc.arg(person)::uuid OR person_id IS NULL ORDER BY provider,person_id NULLS LAST) pl
 JOIN notification_rules r ON r.place_id=pl.id
 ORDER BY pl.provider,r.position;

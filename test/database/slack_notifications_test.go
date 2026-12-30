@@ -181,7 +181,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Web Push and email start as they were before places had rules: off. Email without rules sends nothing.
-	exec(`INSERT INTO notification_places(person_id,provider)
+	exec(`INSERT INTO notification_channel_settings(person_id,provider)
  SELECT m.person_id,x.provider FROM person_roles m CROSS JOIN (VALUES('web'),('email')) x(provider)`)
 	change(items[0], owner, "priority", "high")
 	change(items[0], owner, "assignee", owner.String())
@@ -266,9 +266,9 @@ func TestSlackNotifications(t *testing.T) {
 	fail = ""
 
 	// A rule's bundle goes in one message that lists every item.
-	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, worker)
+	exec(`INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'slack')`, worker)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
- SELECT id,0,30,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='slack'`, worker)
+ SELECT id,0,30,'{comment}' FROM notification_channel_settings WHERE person_id=$1 AND provider='slack'`, worker)
 	change(items[1], owner, "comment", "First of the bundle")
 	change(items[2], owner, "comment", "Second of the bundle")
 	due()
@@ -277,7 +277,7 @@ func TestSlackNotifications(t *testing.T) {
 	if strings.Contains(bundle, "of the bundle") {
 		t.Fatal("a bundle shows what a comment says:", bundle)
 	}
-	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, worker)
+	exec(`DELETE FROM notification_channel_settings WHERE person_id=$1 AND provider='slack'`, worker)
 
 	var mails []string
 	s.Email = testMailer(func(m email.Message) error { mails = append(mails, m.To+" "+m.Text); return nil })
@@ -553,9 +553,9 @@ func TestSlackNotifications(t *testing.T) {
 	short(refused[2], `"blocks"`)
 	refuseBlocks = false
 	// A reaction to your comment also replies in the thread.
-	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'slack')`, owner)
+	exec(`INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'slack')`, owner)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
- SELECT id,0,0,'{comment,reaction}' FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
+ SELECT id,0,0,'{comment,reaction}' FROM notification_channel_settings WHERE person_id=$1 AND provider='slack'`, owner)
 	var mine int64
 	if err := db.QueryRow(ctx, addComment, items[3], owner, "Mine").Scan(&mine); err != nil {
 		t.Fatal(err)
@@ -572,7 +572,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	due()
 	contains(run(1)[0], `"thread_ts":"1700000000.000001"`, `*\u003c@U123\u003e Jordan reacted 🎉 to your comment*\nMine`, `{"text":"Mine","type":"text"}`)
-	exec(`DELETE FROM notification_places WHERE person_id=$1 AND provider='slack'`, owner)
+	exec(`DELETE FROM notification_channel_settings WHERE person_id=$1 AND provider='slack'`, owner)
 	// A week later the next change starts a new message, and so does one whose edit fails.
 	exec("UPDATE slack_item_messages SET posted_at=now()-interval '8 days'")
 	change(items[3], worker, "comment", "Next week")

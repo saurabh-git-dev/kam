@@ -69,7 +69,7 @@ WITH gone AS (
   AND NOT EXISTS(SELECT 1 FROM role_permissions r WHERE r.kind='project' AND r.role=m.role AND NOT project_can(p.id,sqlc.arg(actor)::uuid,r.permission,false))
  RETURNING m.person_id,m.project_id
 ), rules AS (
- UPDATE notification_rules r SET projects=array_remove(r.projects,g.project_id) FROM gone g,notification_places pl
+ UPDATE notification_rules r SET projects=array_remove(r.projects,g.project_id) FROM gone g,notification_channel_settings pl
  WHERE pl.id=r.place_id AND pl.person_id=g.person_id AND g.project_id=ANY(r.projects)
 )
 SELECT person_id FROM gone;

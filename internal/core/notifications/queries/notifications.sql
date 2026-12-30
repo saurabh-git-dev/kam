@@ -9,16 +9,16 @@ SELECT c.provider,(pl.person_id IS NOT NULL)::boolean AS customized,pl.reminders
  coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('schedule',r.schedule,'minutes',r.minutes,'day',r.day,
   'at',to_char(r.at,'HH24:MI'),'events',r.events,'priorities',r.priorities,'relations',r.relations,'projects',r.projects,
   'scope',r.scope,'enabled',r.enabled)) ORDER BY r.position) FROM notification_rules r WHERE r.place_id=d.id),'[]')::jsonb AS default_rules
-FROM person_roles m JOIN notification_providers c ON NOT c.hidden
-CROSS JOIN LATERAL (SELECT p.id,p.person_id,p.reminders FROM notification_places p WHERE p.provider=c.provider
+FROM person_roles m JOIN notification_channels c ON NOT c.hidden
+CROSS JOIN LATERAL (SELECT p.id,p.person_id,p.reminders FROM notification_channel_settings p WHERE p.provider=c.provider
  AND (p.person_id=m.person_id OR p.person_id IS NULL) ORDER BY p.person_id NULLS LAST LIMIT 1) pl
-JOIN notification_places d ON d.person_id IS NULL AND d.provider=c.provider
+JOIN notification_channel_settings d ON d.person_id IS NULL AND d.provider=c.provider
 WHERE m.person_id=sqlc.arg(person_id)::uuid
 ORDER BY c.keeps DESC,c.provider;
 
 -- name: SaveNotificationPlace :one
 WITH place AS (
- INSERT INTO notification_places(person_id,provider)
+ INSERT INTO notification_channel_settings(person_id,provider)
  SELECT m.person_id,sqlc.arg(provider)::text FROM person_roles m
  WHERE m.person_id=sqlc.arg(person_id)::uuid
  ON CONFLICT(person_id,provider) DO UPDATE SET provider=excluded.provider RETURNING id
@@ -37,9 +37,9 @@ VALUES(sqlc.arg(place_id)::bigint,sqlc.arg(position)::int,sqlc.arg(schedule)::te
 -- Whether the person's reminders that name no channels go to this place. A person who had no place of their own gets
 -- one with everyone's rules, so their other notifications stay as they were.
 WITH team AS (
- SELECT id FROM notification_places WHERE person_id IS NULL AND provider=sqlc.arg(provider)::text
+ SELECT id FROM notification_channel_settings WHERE person_id IS NULL AND provider=sqlc.arg(provider)::text
 ), place AS (
- INSERT INTO notification_places(person_id,provider,reminders)
+ INSERT INTO notification_channel_settings(person_id,provider,reminders)
  SELECT m.person_id,sqlc.arg(provider)::text,sqlc.arg(reminders)::boolean FROM person_roles m WHERE m.person_id=sqlc.arg(person_id)::uuid
  ON CONFLICT(person_id,provider) DO UPDATE SET reminders=excluded.reminders RETURNING id,(xmax=0) AS fresh
 ), copied AS (
@@ -50,7 +50,7 @@ WITH team AS (
 SELECT 1 FROM place;
 
 -- name: ResetNotificationPlace :exec
-DELETE FROM notification_places WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;
+DELETE FROM notification_channel_settings WHERE person_id=sqlc.arg(person_id)::uuid AND provider=sqlc.arg(provider)::text;
 
 -- name: ClaimWebNotifications :many
 -- Claim in the same transaction as ListInbox and FinishWebNotifications.
@@ -115,7 +115,7 @@ ON CONFLICT(person_id) DO UPDATE SET snoozed_until=excluded.snoozed_until;
 -- name: DeliveryStatus :one
 SELECT
  -- Push: web push is on and has its keys, so it, not the open pages, shows what comes.
- (coalesce(d.public_key,'')<>'' AND EXISTS(SELECT FROM notification_providers c WHERE c.provider='web' AND c.enabled AND NOT c.hidden))::boolean AS push,
+ (coalesce(d.public_key,'')<>'' AND EXISTS(SELECT FROM notification_channels c WHERE c.provider='web' AND c.enabled AND NOT c.hidden))::boolean AS push,
  coalesce(d.contact,'')::text AS contact, coalesce(d.public_key,'')::text AS public_key,
  EXISTS(SELECT FROM push_devices WHERE grant_id=sqlc.arg(grant_id)) AS registered
 FROM instance_settings i LEFT JOIN delivery_settings d ON true;
@@ -132,7 +132,7 @@ ON CONFLICT(one) DO UPDATE SET contact=excluded.contact,
 INSERT INTO push_devices(person_id,grant_id,endpoint_hash,subscription)
 SELECT s.person_id,s.id,sqlc.arg(endpoint_hash),sqlc.arg(subscription)
 FROM delivery_settings d CROSS JOIN oauth_grants s
-JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
+JOIN notification_channels c ON c.provider='web' AND c.enabled AND NOT c.hidden
 WHERE d.public_key=sqlc.arg(public_key)
  AND s.id=sqlc.arg(grant_id) AND s.person_id=sqlc.arg(person_id)
 ON CONFLICT(grant_id) DO UPDATE SET endpoint_hash=excluded.endpoint_hash, subscription=excluded.subscription;
@@ -145,7 +145,7 @@ DELETE FROM push_devices WHERE endpoint_hash=$1 AND subscription=$2;
 
 -- name: DuePush :many
 SELECT n.person_id,min(n.due_at) AS due
-FROM notification_deliveries n JOIN notification_providers c ON c.provider=n.provider AND c.enabled AND NOT c.hidden
+FROM notification_deliveries n JOIN notification_channels c ON c.provider=n.provider AND c.enabled AND NOT c.hidden
 LEFT JOIN browser_notification_windows b ON b.person_id=n.person_id
 WHERE n.provider='web' AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
 AND (b.next_at IS NULL OR b.next_at<=now()) AND EXISTS(
@@ -158,7 +158,7 @@ SELECT p.endpoint_hash,p.subscription,d.contact,d.sealed_key,d.public_key
 FROM push_devices p JOIN oauth_grants s ON s.id=p.grant_id AND s.person_id=p.person_id
 JOIN people u ON u.id=p.person_id AND u.active
 JOIN person_roles m ON m.person_id=p.person_id
-CROSS JOIN delivery_settings d JOIN notification_providers c ON c.provider='web' AND c.enabled AND NOT c.hidden
+CROSS JOIN delivery_settings d JOIN notification_channels c ON c.provider='web' AND c.enabled AND NOT c.hidden
 WHERE p.person_id=$1 AND s.idle_until>now() AND s.expires_at>now()
  AND (sqlc.narg(grant_id)::uuid IS NULL OR p.grant_id=sqlc.narg(grant_id));
 -- name: ReminderCandidates :many
@@ -246,7 +246,7 @@ WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid 
 WITH dropped AS (
  DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND NOT sqlc.arg(ready)::boolean
 )
-UPDATE notification_providers SET ready=sqlc.arg(ready)::boolean WHERE provider=sqlc.arg(provider)::text AND ready<>sqlc.arg(ready)::boolean;
+UPDATE notification_channels SET ready=sqlc.arg(ready)::boolean WHERE provider=sqlc.arg(provider)::text AND ready<>sqlc.arg(ready)::boolean;
 
 -- name: AddChannelAccount :exec
 -- The channel can reach the person.
@@ -303,15 +303,15 @@ ORDER BY h.created_at,h.id;
 -- The channel as it stands for one person: switched on, shown, and whether they have their account there.
 SELECT c.enabled,c.hidden,c.needs_account,
  EXISTS(SELECT 1 FROM notification_accounts a WHERE a.person_id=sqlc.arg(person)::uuid AND a.provider=c.provider)::boolean AS has_account
-FROM notification_providers c WHERE c.provider=sqlc.arg(provider)::text;
+FROM notification_channels c WHERE c.provider=sqlc.arg(provider)::text;
 
 -- name: ChannelRows :many
-SELECT provider,hidden,enabled FROM notification_providers;
+SELECT provider,hidden,enabled FROM notification_channels;
 
 -- name: SwitchChannel :execrows
 -- Root's switch of a channel. Off, what waits in it is dropped.
 WITH switched AS (
- UPDATE notification_providers SET enabled=sqlc.arg(enabled)::boolean
+ UPDATE notification_channels SET enabled=sqlc.arg(enabled)::boolean
  WHERE provider=sqlc.arg(provider)::text AND NOT keeps AND NOT hidden RETURNING provider
 ), dropped AS (
  DELETE FROM notification_deliveries n USING switched s WHERE n.provider=s.provider AND NOT sqlc.arg(enabled)::boolean
@@ -320,7 +320,7 @@ SELECT provider FROM switched;
 
 -- name: SaveChannel :exec
 -- What the channel declares in code. A channel that comes back is shown again.
-INSERT INTO notification_providers(provider,hidden,keeps,needs_account,least_minutes,gather_seconds,bundle,digests)
+INSERT INTO notification_channels(provider,hidden,keeps,needs_account,least_minutes,gather_seconds,bundle,digests)
 VALUES(sqlc.arg(provider)::text,false,sqlc.arg(keeps)::boolean,sqlc.arg(needs_account)::boolean,sqlc.arg(least_minutes)::int,
  sqlc.arg(gather_seconds)::int,sqlc.arg(bundle)::text,sqlc.arg(digests)::text[])
 ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_account=excluded.needs_account,
@@ -328,15 +328,15 @@ ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_acco
 
 -- name: HideChannels :exec
 -- Channels whose provider is gone: not shown, nothing sent.
-UPDATE notification_providers SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]);
+UPDATE notification_channels SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]);
 
 -- name: ResetChannel :exec
 -- A channel that starts afresh loses what people set and what waited in it.
 WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
-DELETE FROM notification_places WHERE provider=sqlc.arg(provider)::text;
+DELETE FROM notification_channel_settings WHERE provider=sqlc.arg(provider)::text;
 
 -- name: AddDefaultPlace :one
-INSERT INTO notification_places(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;
+INSERT INTO notification_channel_settings(person_id,provider) VALUES(NULL,sqlc.arg(provider)::text) RETURNING id;
 
 -- name: CancelUndoneMessages :exec
 -- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.

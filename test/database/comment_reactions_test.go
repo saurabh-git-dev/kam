@@ -117,14 +117,14 @@ func TestCommentReactions(t *testing.T) {
 	}
 
 	// A rule of their own without reactions: the author is not told.
-	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'inbox')`, author)
+	exec(`INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'inbox')`, author)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
- SELECT id,0,0,'{comment}' FROM notification_places WHERE person_id=$1 AND provider='inbox'`, author)
+ SELECT id,0,0,'{comment}' FROM notification_channel_settings WHERE person_id=$1 AND provider='inbox'`, author)
 	want(react(reader, "🚀", true, ""))(true, 1)
 	if notes() != 0 {
 		t.Fatal("the author was told though their rules leave reactions out")
 	}
-	exec(`UPDATE notification_rules r SET events='{comment,reaction}' FROM notification_places pl
+	exec(`UPDATE notification_rules r SET events='{comment,reaction}' FROM notification_channel_settings pl
  WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='inbox'`, author)
 	want(react(reader, "😕", true, ""))(true, 1)
 	if notes() != 1 {
@@ -140,9 +140,9 @@ func TestCommentReactions(t *testing.T) {
 
 	// A channel whose rule asks for reactions gets one, told as the reaction by whoever made it, and another reaction
 	// after it was sent goes out again.
-	exec(`INSERT INTO notification_places(person_id,provider) VALUES ($1,'email')`, author)
+	exec(`INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'email')`, author)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
- SELECT id,0,60,'{reaction}' FROM notification_places WHERE person_id=$1 AND provider='email'`, author)
+ SELECT id,0,60,'{reaction}' FROM notification_channel_settings WHERE person_id=$1 AND provider='email'`, author)
 	emails := func() int {
 		t.Helper()
 		return count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1 AND provider='email' AND activity_id=$2", author, comment)
@@ -160,7 +160,7 @@ func TestCommentReactions(t *testing.T) {
 	if emails() != 1 {
 		t.Fatal("a later reaction did not go out again")
 	}
-	exec("DELETE FROM notification_rules r USING notification_places pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='email'", author)
+	exec("DELETE FROM notification_rules r USING notification_channel_settings pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='email'", author)
 
 	// A reaction from a chat service does not count as made in kam, so it is not sent back.
 	want(react(viewer, "🚀", true, "slack"))(true, 1)

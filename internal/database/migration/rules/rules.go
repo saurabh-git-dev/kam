@@ -118,6 +118,8 @@ func Names(sql string) []string {
 // a notification channel with its places and default rules, which its way down removes with what waits in it, and the
 // conversations of a conversation service linked to work items with their posts, which a migration moved from the
 // integration's own tables. Everything else an integration changes in core's tables goes through core's contracts.
+// notification_providers and notification_places are notification_channels and notification_channel_settings since
+// core 0064, under the names the applied migrations use.
 var Shared = []string{"notification_providers", "notification_places", "notification_rules", "notification_deliveries",
 	"external_conversation_objects", "item_external_conversation_links", "external_conversation_posts"}
 

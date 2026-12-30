@@ -148,7 +148,7 @@ func TestScale(t *testing.T) {
  + (SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
 		}
 		// The member wants to hear of module changes, so a deleted module would tell them of each of its items.
-		if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox')
+		if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO notification_channel_settings(person_id,provider) VALUES($1,'inbox')
  ON CONFLICT (person_id,provider) DO UPDATE SET provider=excluded.provider RETURNING id)
  INSERT INTO notification_rules(place_id,position,minutes,events) SELECT id,9,0,'{module}' FROM p ON CONFLICT DO NOTHING`, s.member); err != nil {
 			t.Fatal(err)
