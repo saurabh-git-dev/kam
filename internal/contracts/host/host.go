@@ -77,7 +77,7 @@ type ActingInWork struct {
 	Items     ActingItemsInWork
 	Edits     ActingEdits
 	Files     ActingFiles
-	Reminders ActingReminders
+	Reminders ActingRemindersInWork
 	// ExternalConversations is for the providers of the external conversation point.
 	ExternalConversations ActingExternalConversations
 }

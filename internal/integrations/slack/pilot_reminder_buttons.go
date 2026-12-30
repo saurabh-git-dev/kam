@@ -195,39 +195,52 @@ func (h handlers) changeReminder(ctx context.Context, actor slackAccount, action
 	if err != nil {
 		return "", nil, changed, err
 	}
+	var place json.RawMessage
+	if action == "place" && value.Place != nil && value.Choice != directChoice && ChannelID.MatchString(value.Place.Channel) {
+		if value.Place.Name == "" {
+			value.Place.Name = h.channelName(ctx, value.Place.Channel)
+		}
+		if place, err = json.Marshal(value.Place); err != nil {
+			return "", nil, changed, err
+		}
+	}
 	var r host.Reminder
+	err = h.plug.Host.Do(ctx, func(work host.Work) error {
+		var err error
+		reminders := work.As(person).Reminders
+		switch action {
+		case "snooze":
+			_, err = reminders.SnoozeRun(ctx, value.Run, value.Choice)
+		case "move":
+			r, err = reminders.MoveReminder(ctx, value.Reminder, value.Choice)
+		case "cancel":
+			r, err = reminders.CancelReminder(ctx, value.Reminder)
+		case "item":
+			r, err = reminders.SetReminderItem(ctx, value.Reminder, value.Item)
+		case "place":
+			r, err = reminders.SetReminderPlace(ctx, value.Reminder, place, value.Choice == onlyMeChoice)
+		default:
+			err = host.ReminderRefusal{Message: "That button is no longer used."}
+		}
+		return err
+	})
 	var done string
 	switch action {
 	case "snooze":
-		_, err := h.as(person).Reminders.SnoozeRun(ctx, value.Run, value.Choice)
 		return icon.Reminder.Mark("Snoozed. It comes back " + strings.ToLower(snoozeWords[value.Choice][:1]) + snoozeWords[value.Choice][1:] + "."), nil, changed, err
 	case "move":
-		r, err = h.as(person).Reminders.MoveReminder(ctx, value.Reminder, value.Choice)
 		done = "Moved to " + r.When + "."
 	case "cancel":
-		if r, err = h.as(person).Reminders.CancelReminder(ctx, value.Reminder); err != nil {
+		if err != nil {
 			return "", nil, changed, err
 		}
 		changed.Reminder, changed.Removed = r, true
 		text := icon.Done.Mark("Cancelled “" + r.Title + "”. You can restore it on the Reminders page in " + product.Name + ".")
 		return text, []support.H{{"type": "section", "text": support.H{"type": "mrkdwn", "text": slackEscape(text)}}}, changed, nil
 	case "item":
-		r, err = h.as(person).Reminders.SetReminderItem(ctx, value.Reminder, value.Item)
 		done = "It is about " + r.Item + " now."
 	case "place":
-		var place json.RawMessage
-		if value.Place != nil && value.Choice != directChoice && ChannelID.MatchString(value.Place.Channel) {
-			if value.Place.Name == "" {
-				value.Place.Name = h.channelName(ctx, value.Place.Channel)
-			}
-			if place, err = json.Marshal(value.Place); err != nil {
-				return "", nil, changed, err
-			}
-		}
-		r, err = h.as(person).Reminders.SetReminderPlace(ctx, value.Reminder, place, value.Choice == onlyMeChoice)
 		done = placeWords(r)
-	default:
-		return "", nil, changed, host.ReminderRefusal{Message: "That button is no longer used."}
 	}
 	if err != nil {
 		return "", nil, changed, err

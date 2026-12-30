@@ -9,12 +9,17 @@ import (
 	"github.com/google/uuid"
 )
 
-// ActingReminders is what a provider does with the acting person's own reminders, such as from the buttons under a
-// reminder or under Pilot's answer. Each acts only on a reminder of theirs: anyone else's is ErrNoReminder, as one that
-// does not exist.
+// ActingReminders reads the acting person's own reminders. Each reads only a reminder of theirs: anyone else's is
+// ErrNoReminder, as one that does not exist.
 type ActingReminders interface {
 	// Reminder is one of the person's reminders as it is now, such as to draw an answer that made it again.
 	Reminder(ctx context.Context, reminder uuid.UUID) (Reminder, error)
+}
+
+// ActingRemindersInWork is what a provider does with the acting person's own reminders in a unit of work, such as from
+// the buttons under a reminder or under Pilot's answer. Each acts only on a reminder of theirs.
+type ActingRemindersInWork interface {
+	ActingReminders
 	// SnoozeRun puts a run of a reminder away until later, by one of Snoozes, and says until when.
 	SnoozeRun(ctx context.Context, run int64, choice string) (time.Time, error)
 	// MoveReminder moves a one-time reminder to later from now, by one of Snoozes.

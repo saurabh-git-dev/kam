@@ -16,12 +16,22 @@ import (
 // A person's own reminders, from the buttons of a provider. The reminders service takes the person on every call
 // and finds only their own, so a button pressed by anyone else finds nothing.
 
+// reminders is the reminders service, in the unit of work when there is one.
+func (c actingCore) reminders() *reminders.Service {
+	if c.tx == nil {
+		return c.s.Reminders
+	}
+	in := *c.s.Reminders
+	in.Queries = in.Queries.WithTx(c.tx)
+	return &in
+}
+
 func (c actingCore) SnoozeRun(ctx context.Context, run int64, choice string) (time.Time, error) {
 	person, nobody := c.acting()
 	if nobody != nil {
 		return time.Time{}, nobody
 	}
-	until, err := c.s.Reminders.SnoozeRun(ctx, person, run, choice)
+	until, err := c.reminders().SnoozeRun(ctx, person, run, choice)
 	return until, reminderError(err)
 }
 
@@ -30,7 +40,7 @@ func (c actingCore) Reminder(ctx context.Context, reminder uuid.UUID) (host.Remi
 	if nobody != nil {
 		return host.Reminder{}, nobody
 	}
-	return c.reminder(c.s.Reminders.Get(ctx, person, reminder))
+	return c.reminder(c.reminders().Get(ctx, person, reminder))
 }
 
 func (c actingCore) MoveReminder(ctx context.Context, reminder uuid.UUID, choice string) (host.Reminder, error) {
@@ -38,7 +48,7 @@ func (c actingCore) MoveReminder(ctx context.Context, reminder uuid.UUID, choice
 	if nobody != nil {
 		return host.Reminder{}, nobody
 	}
-	return c.reminder(c.s.Reminders.Move(ctx, person, reminder, choice))
+	return c.reminder(c.reminders().Move(ctx, person, reminder, choice))
 }
 
 func (c actingCore) CancelReminder(ctx context.Context, reminder uuid.UUID) (host.Reminder, error) {
@@ -46,7 +56,7 @@ func (c actingCore) CancelReminder(ctx context.Context, reminder uuid.UUID) (hos
 	if nobody != nil {
 		return host.Reminder{}, nobody
 	}
-	return c.reminder(c.s.Reminders.Remove(ctx, person, reminder))
+	return c.reminder(c.reminders().Remove(ctx, person, reminder))
 }
 
 func (c actingCore) SetReminderItem(ctx context.Context, reminder uuid.UUID, key string) (host.Reminder, error) {
@@ -54,7 +64,7 @@ func (c actingCore) SetReminderItem(ctx context.Context, reminder uuid.UUID, key
 	if nobody != nil {
 		return host.Reminder{}, nobody
 	}
-	return c.reminder(c.s.Reminders.Edit(ctx, person, reminder, reminders.Change{Item: &key}))
+	return c.reminder(c.reminders().Edit(ctx, person, reminder, reminders.Change{Item: &key}))
 }
 
 // SetReminderPlace sets the place of this provider's channel only; another channel's stays as it is.
@@ -63,7 +73,7 @@ func (c actingCore) SetReminderPlace(ctx context.Context, reminder uuid.UUID, pl
 	if nobody != nil {
 		return host.Reminder{}, nobody
 	}
-	places, err := c.s.Reminders.Places(ctx, person, reminder)
+	places, err := c.reminders().Places(ctx, person, reminder)
 	if err != nil {
 		return host.Reminder{}, reminderError(err)
 	}
@@ -71,7 +81,7 @@ func (c actingCore) SetReminderPlace(ctx context.Context, reminder uuid.UUID, pl
 	if place != nil {
 		places[c.kind] = reminders.PostedAt(place, nil, false, onlyMe)
 	}
-	return c.reminder(c.s.Reminders.Edit(ctx, person, reminder, reminders.Change{Places: &places}))
+	return c.reminder(c.reminders().Edit(ctx, person, reminder, reminders.Change{Places: &places}))
 }
 
 func (c hostCore) reminder(r reminders.Reminder, err error) (host.Reminder, error) {

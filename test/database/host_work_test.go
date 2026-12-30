@@ -5,11 +5,13 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"kam/internal/contracts/host"
 	"kam/internal/core/app"
 	hostservice "kam/internal/core/host"
 	projectsq "kam/internal/core/projects/queries"
+	"kam/internal/core/reminders"
 	"kam/internal/database/migration"
 
 	"github.com/google/uuid"
@@ -49,7 +51,8 @@ func TestHostWork(t *testing.T) {
 		uuid.New(), project.ID, owner); err != nil {
 		t.Fatal(err)
 	}
-	services := hostservice.NewService(&app.App{DB: db}).Services("chatkind")
+	core := hostservice.NewService(&app.App{DB: db})
+	services := core.Services("chatkind")
 	title := func() string {
 		t.Helper()
 		var got string
@@ -133,6 +136,22 @@ func TestHostWork(t *testing.T) {
 	})
 	if !errors.Is(err, failed) || title() != "Outer" {
 		t.Fatalf("a part that succeeded is undone when the unit fails: %v, %s", err, title())
+	}
+
+	later := time.Now().UTC().Add(48 * time.Hour).Format("2006-01-02T15:04")
+	reminder, err := core.Reminders.Create(ctx, owner, reminders.Input{Kind: reminders.Note, Title: "Water the plants", Body: "Water them.",
+		Schedule: reminders.Schedule{Kind: "once", Every: 1, At: later}, TimeZone: "UTC"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = services.Do(ctx, func(work host.Work) error {
+		if _, err := work.As(owner).Reminders.CancelReminder(ctx, reminder.ID); err != nil {
+			return err
+		}
+		return failed
+	})
+	if kept, getErr := services.As(owner).Reminders.Reminder(ctx, reminder.ID); !errors.Is(err, failed) || getErr != nil || kept.Removed {
+		t.Fatalf("a reminder changed in a unit that fails is kept: %v, %v, %+v", err, getErr, kept)
 	}
 
 	err = services.Do(ctx, func(work host.Work) error {
