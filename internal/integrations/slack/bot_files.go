@@ -165,7 +165,7 @@ func (h Service) attach(ctx context.Context, job int64, file host.Attachment) (b
 			return err
 		}
 		file.Item, file.Comment = taken.ItemID, taken.CommentID
-		attached, err = work.As(taken.Actor).Files.Attach(ctx, file)
+		attached, err = work.As(taken.ActorID).Files.Attach(ctx, file)
 		return err
 	})
 	if errors.Is(err, errAnswered) {

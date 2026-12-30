@@ -503,7 +503,7 @@ func TestOAuth(t *testing.T) {
 			t.Fatal("a machine was assigned")
 		}
 		addEntries(t, db, uuid.MustParse(machine), "SELECT id FROM item_activities WHERE item_id=$1", item)
-		if text("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", machine) != "0" {
+		if text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1", machine) != "0" {
 			t.Fatal("a bot got something that was not for it")
 		}
 		// Nobody can mention a machine account. A bot hears of a mention, but only when a person writes it.
@@ -514,7 +514,7 @@ func TestOAuth(t *testing.T) {
 		}
 		heard := func() string {
 			notifyNow(t, db)
-			return text("SELECT count(*) FILTER (WHERE recipient=$1)||' '||count(*) FILTER (WHERE recipient=$2) FROM inbox_entries", machine, bot)
+			return text("SELECT count(*) FILTER (WHERE recipient_id=$1)||' '||count(*) FILTER (WHERE recipient_id=$2) FROM inbox_entries", machine, bot)
 		}
 		if say(machine); heard() != "0 0" {
 			t.Fatal("a machine account woke a bot", heard())

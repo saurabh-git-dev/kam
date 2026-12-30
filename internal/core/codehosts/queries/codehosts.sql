@@ -88,7 +88,7 @@ SELECT a.id,a.created_at AS at,(a.new_value<>'unlinked')::boolean AS linked,(a.v
  g.title,h.id AS host_id,(CASE WHEN a.via='mention' OR a.new_value='completed' THEN h.name ELSE u.name END)::text AS name,u.id::text AS person
 FROM item_activities a JOIN code_host_objects g ON g.id=a.code_object_id
 JOIN code_hosts h ON h.id::text=g.host
-JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 WHERE a.field='code' AND p.key=sqlc.arg(key)::text
  AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.created_at DESC,a.id DESC;

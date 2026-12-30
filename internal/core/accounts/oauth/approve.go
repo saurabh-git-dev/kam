@@ -48,7 +48,7 @@ func (s Service) ReadAuthorization(ctx context.Context, query url.Values, person
 	if a.App, err = s.appToApprove(ctx, query.Get("client_id")); err != nil {
 		return a, err
 	}
-	if a.App.Owner.Valid && a.App.Owner.Bytes != person.ID {
+	if a.App.OwnerID.Valid && a.App.OwnerID.Bytes != person.ID {
 		return a, Shown("This app belongs to someone else, and only they can sign in with it. You can add your own under Linked Apps in your settings, if your role allows it.")
 	}
 	a.Redirect = query.Get("redirect_uri")

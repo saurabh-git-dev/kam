@@ -68,7 +68,7 @@ func TestSlackThreadsMove(t *testing.T) {
 	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES ('T1','Test','B1','\\x00')")
 	exec("INSERT INTO slack_item_threads(team_id,channel_id,thread_ts,item_id,linked_by,linked_at,updates_by) VALUES ('T1','C1','100.1',$1,$2,'2026-12-01T10:00:00Z',$2)", item, owner)
 	var comment int64
-	if err := db.QueryRow(ctx, addComment, item, sharer, "A note").Scan(&comment); err != nil {
+	if err := db.QueryRow(ctx, addCommentBefore, item, sharer, "A note").Scan(&comment); err != nil {
 		t.Fatal(err)
 	}
 	// The trigger of Slack's queues the state change; the comment was shared and sent.
@@ -109,3 +109,8 @@ func TestSlackThreadsMove(t *testing.T) {
 		t.Fatal("Slack's trigger queues changes again")
 	}
 }
+
+// addCommentBefore is addComment on the schema this test goes back to, before person columns ended in _id.
+const addCommentBefore = `WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,text_mentions($1,$2,$3,'','{}') AS mentions),
+ c AS (INSERT INTO item_comments(id,item_id,author,body,mentions) SELECT id,$1,$2,$3,mentions FROM n)
+INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,mentions) OVERRIDING SYSTEM VALUE SELECT id,$1,$2,'comment','',id,mentions FROM n RETURNING id`

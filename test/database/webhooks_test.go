@@ -51,7 +51,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 		if field == "comment" {
 			s.exec(addComment, item, s.member, next)
 		} else {
-			s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
+			s.exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, s.member, field, old, next)
 		}
 		notifyNow(t, s.server.DB)
 	}
@@ -104,7 +104,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 
 	// Names instead of IDs, no comment text unless it was asked for, and no credentials.
-	s.exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',a.id::text,b.id::text FROM project_states a,project_states b WHERE a.project_id=$3 AND a.name='Todo' AND b.project_id=$3 AND b.name='Done'", item, s.member, project)
+	s.exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT $1,$2,'state',a.id::text,b.id::text FROM project_states a,project_states b WHERE a.project_id=$3 AND a.name='Todo' AND b.project_id=$3 AND b.name='Done'", item, s.member, project)
 	s.check(send()[0].body, true, `"from":"Todo"`, `"to":"Done"`, `"field":"state"`)
 	change(item, "description", "before", "a long secret plan")
 	s.check(send()[0].body, false, "secret plan")
@@ -123,7 +123,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 
 	// It goes by what its owner can open, also for what already waits.
-	s.exec("UPDATE webhooks SET owner=$1,all_projects=true WHERE id=$2", s.member, made.ID)
+	s.exec("UPDATE webhooks SET owner_id=$1,all_projects=true WHERE id=$2", s.member, made.ID)
 	change(secretItem, "comment", "", "one")
 	if len(send()) != 1 {
 		t.Fatal("its owner can open this project")
@@ -152,7 +152,7 @@ func testWebhooks(t *testing.T, s suggestionTest) {
 	}
 
 	// Failing: it waits longer each time, gives up, and after three days it turns itself off.
-	s.exec("UPDATE webhooks SET owner=$1 WHERE id=$2", s.owner, made.ID)
+	s.exec("UPDATE webhooks SET owner_id=$1 WHERE id=$2", s.owner, made.ID)
 	s.call("owner", "POST", hook, `{"name":"Automation","events":["comment.created"],"enabled":true,"allProjects":true}`, 204)
 	s.exec("DELETE FROM webhook_deliveries")
 	answer = 500

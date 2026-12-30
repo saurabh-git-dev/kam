@@ -111,7 +111,7 @@ type waited struct {
 }
 
 func (t *notifier) notify(row queries.ClaimQueuedRow) error {
-	t.change = decide.Change{ID: row.ActivityID, Item: row.ItemID, Actor: row.Actor, Field: row.Field, Old: row.OldValue,
+	t.change = decide.Change{ID: row.ActivityID, Item: row.ItemID, Actor: row.ActorID, Field: row.Field, Old: row.OldValue,
 		New: row.NewValue, Via: row.Via, Mentions: row.Mentions}
 	t.comment = row.CommentID
 	if row.Recipients == nil {
@@ -216,17 +216,17 @@ func (t *notifier) takeWaiting() (map[uuid.UUID]waited, []uuid.UUID, error) {
 	var undone []uuid.UUID
 	for _, r := range rows {
 		prev := decide.Change{ID: r.ID, Item: t.change.Item, Field: r.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions}
-		if !decide.Carries(prev, t.change, r.Recipient) {
+		if !decide.Carries(prev, t.change, r.RecipientID) {
 			continue
 		}
-		if err := t.q.DropWaiting(t.ctx, queries.DropWaitingParams{Recipient: r.Recipient, ActivityID: r.ID}); err != nil {
+		if err := t.q.DropWaiting(t.ctx, queries.DropWaitingParams{Recipient: r.RecipientID, ActivityID: r.ID}); err != nil {
 			return nil, nil, err
 		}
 		first := decide.Change{ID: r.FirstID, Old: r.FirstOld}
-		if decide.Undoes(first, prev, t.change, r.Recipient) {
-			undone = append(undone, r.Recipient)
-		} else if _, seen := carried[r.Recipient]; !seen {
-			carried[r.Recipient] = waited{first: r.FirstID, since: r.StartedAt.Time}
+		if decide.Undoes(first, prev, t.change, r.RecipientID) {
+			undone = append(undone, r.RecipientID)
+		} else if _, seen := carried[r.RecipientID]; !seen {
+			carried[r.RecipientID] = waited{first: r.FirstID, since: r.StartedAt.Time}
 		}
 	}
 	return carried, undone, nil
@@ -242,16 +242,16 @@ func (t *notifier) takeUndoneEntries(undone *[]uuid.UUID) ([]uuid.UUID, error) {
 	var told []uuid.UUID
 	for _, r := range rows {
 		prev := decide.Change{ID: r.ID, Item: t.change.Item, Field: r.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions}
-		if !decide.Undoes(decide.Change{ID: r.FirstID, Old: r.FirstOld}, prev, t.change, r.Recipient) {
+		if !decide.Undoes(decide.Change{ID: r.FirstID, Old: r.FirstOld}, prev, t.change, r.RecipientID) {
 			continue
 		}
-		if err := t.q.DropEntry(t.ctx, queries.DropEntryParams{Recipient: r.Recipient, ActivityID: r.ID}); err != nil {
+		if err := t.q.DropEntry(t.ctx, queries.DropEntryParams{Recipient: r.RecipientID, ActivityID: r.ID}); err != nil {
 			return nil, err
 		}
 		if r.Alerted {
-			told = append(told, r.Recipient)
+			told = append(told, r.RecipientID)
 		} else {
-			*undone = append(*undone, r.Recipient)
+			*undone = append(*undone, r.RecipientID)
 		}
 	}
 	return told, nil

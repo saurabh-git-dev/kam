@@ -39,4 +39,4 @@ DELETE FROM github_accounts a WHERE a.person_id=sqlc.arg(person_id)::uuid;
 -- name: DeleteGitHubPerson :exec
 WITH accounts AS (DELETE FROM github_accounts WHERE person_id=sqlc.arg(person_id)::uuid),
  states AS (DELETE FROM github_account_states WHERE person_id=sqlc.arg(person_id)::uuid)
-DELETE FROM github_app_registration_states WHERE actor=sqlc.arg(person_id)::uuid;
+DELETE FROM github_app_registration_states WHERE actor_id=sqlc.arg(person_id)::uuid;

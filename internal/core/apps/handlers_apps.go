@@ -39,7 +39,7 @@ func (s Handlers) ShowAuthorization(c *gin.Context) {
 		return
 	}
 	to, _ := url.Parse(a.Redirect)
-	c.JSON(200, ShowAuthorizationAnswer{Name: a.App.Name, From: oauth.AppHost(a.App.Kind, a.App.ID), To: to.Host, Local: oauth.LoopbackHost(to.Hostname()), Own: a.App.Owner.Valid, Agent: a.Agent, Can: a.Can})
+	c.JSON(200, ShowAuthorizationAnswer{Name: a.App.Name, From: oauth.AppHost(a.App.Kind, a.App.ID), To: to.Host, Local: oauth.LoopbackHost(to.Hostname()), Own: a.App.OwnerID.Valid, Agent: a.Agent, Can: a.Can})
 }
 
 func (s Handlers) ApproveApp(c *gin.Context) {

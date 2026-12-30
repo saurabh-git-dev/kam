@@ -447,7 +447,7 @@ func Undo(ctx context.Context, tx pgx.Tx, p UndoParams) ([]UndoneChange, error) 
 		return nil, err
 	}
 	switch {
-	case slices.ContainsFunc(changes, func(c UndoneChange) bool { return c.Actor != p.Actor }):
+	case slices.ContainsFunc(changes, func(c UndoneChange) bool { return c.ActorID != p.Actor }):
 		return nil, ErrNotTheirs
 	case len(changes) != len(ids) || slices.ContainsFunc(changes, func(c UndoneChange) bool { return !c.Present }):
 		return nil, ErrUndoneAlready

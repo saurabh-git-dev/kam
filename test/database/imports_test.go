@@ -150,7 +150,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	}
 	// A comment whose author is not in kam is by Imported, so the person who ran the import cannot edit it as theirs.
 	comment := `FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id AND p.key='IMP' WHERE a.field='comment'`
-	check("Imported", `SELECT u.name `+comment[:strings.Index(comment, " WHERE")]+` JOIN people u ON u.id=a.actor WHERE a.field='comment'`)
+	check("Imported", `SELECT u.name `+comment[:strings.Index(comment, " WHERE")]+` JOIN people u ON u.id=a.actor_id WHERE a.field='comment'`)
 	commentPath := "/api/v1/projects/IMP/items/" + text(`SELECT w.id::text `+comment) + "/comments/" + text(`SELECT a.id::text `+comment)
 	if res := owner.send("POST", commentPath, map[string]any{"body": "Mine now"}); res.Code != 404 {
 		t.Fatal("an imported comment was edited", res.Code, res.Body)

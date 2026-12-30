@@ -3,7 +3,7 @@
 -- name: ClaimQueued :many
 -- The oldest queued change of each item, so that one item's changes are told of in order also with several kam
 -- processes: a later one waits while an earlier one is claimed elsewhere.
-SELECT q.id,q.recipients,a.id AS activity_id,a.item_id,a.actor,a.field,coalesce(a.old_value,'')::text AS old_value,
+SELECT q.id,q.recipients,a.id AS activity_id,a.item_id,a.actor_id,a.field,coalesce(a.old_value,'')::text AS old_value,
  a.new_value,a.via,a.mentions,a.comment_id
 FROM notification_queue q JOIN item_activities a ON a.id=q.activity_id
 WHERE NOT EXISTS(SELECT 1 FROM notification_queue o JOIN item_activities b ON b.id=o.activity_id
@@ -30,7 +30,7 @@ SELECT project_id,priority,created_by FROM work_items WHERE id=sqlc.arg(id)::uui
 
 -- name: WaitingOnItem :many
 -- What waits to enter an inbox for earlier changes of the same field of the item, with the change its run started at.
-SELECT w.recipient,w.started_at,a.id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions,
+SELECT w.recipient_id,w.started_at,a.id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions,
  f.id AS first_id,coalesce(f.old_value,'')::text AS first_old
 FROM inbox_queue w JOIN item_activities a ON a.id=w.activity_id
 JOIN item_activities f ON f.id=coalesce(w.first_activity_id,w.activity_id)
@@ -39,19 +39,19 @@ ORDER BY a.id;
 
 -- name: UnreadOnItem :many
 -- Unread inbox entries for earlier changes of the same field of the item, with the change their run started at.
-SELECT e.recipient,e.alerted,a.id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions,
+SELECT e.recipient_id,e.alerted,a.id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions,
  f.id AS first_id,coalesce(f.old_value,'')::text AS first_old
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id
 JOIN item_activities f ON f.id=coalesce(e.first_activity_id,e.activity_id)
 WHERE e.read_at IS NULL AND a.item_id=sqlc.arg(item_id)::uuid AND a.field=sqlc.arg(field)::text
- AND a.id<sqlc.arg(before)::bigint AND (sqlc.narg(recipient)::uuid IS NULL OR e.recipient=sqlc.narg(recipient)::uuid)
+ AND a.id<sqlc.arg(before)::bigint AND (sqlc.narg(recipient)::uuid IS NULL OR e.recipient_id=sqlc.narg(recipient)::uuid)
 ORDER BY a.id DESC;
 
 -- name: DropWaiting :exec
-DELETE FROM inbox_queue WHERE recipient=sqlc.arg(recipient)::uuid AND activity_id=sqlc.arg(activity_id)::bigint;
+DELETE FROM inbox_queue WHERE recipient_id=sqlc.arg(recipient)::uuid AND activity_id=sqlc.arg(activity_id)::bigint;
 
 -- name: DropEntry :exec
-DELETE FROM inbox_entries WHERE recipient=sqlc.arg(recipient)::uuid AND activity_id=sqlc.arg(activity_id)::bigint;
+DELETE FROM inbox_entries WHERE recipient_id=sqlc.arg(recipient)::uuid AND activity_id=sqlc.arg(activity_id)::bigint;
 
 -- name: Followers :many
 -- The assignees and watchers of the item, and whether each watches it, as item_followers says.
@@ -69,18 +69,18 @@ ORDER BY id DESC;
 
 -- name: ThreadAuthors :many
 -- Who wrote in the thread a comment answers, other than its author, while they may read the item.
-SELECT DISTINCT x.author FROM item_comments reply
+SELECT DISTINCT x.author_id FROM item_comments reply
 JOIN item_comments x ON x.item_id=reply.item_id AND (x.id=reply.reply_to OR x.reply_to=reply.reply_to)
-JOIN people who ON who.id=x.author AND who.active AND who.kind='person' AND NOT who.machine
+JOIN people who ON who.id=x.author_id AND who.active AND who.kind='person' AND NOT who.machine
 JOIN work_items w ON w.id=x.item_id
-WHERE reply.id=sqlc.arg(comment_id)::bigint AND x.deleted_at IS NULL AND x.author<>sqlc.arg(actor)::uuid
- AND project_can(w.project_id,x.author,'project.read');
+WHERE reply.id=sqlc.arg(comment_id)::bigint AND x.deleted_at IS NULL AND x.author_id<>sqlc.arg(actor)::uuid
+ AND project_can(w.project_id,x.author_id,'project.read');
 
 -- name: PersonTies :one
 -- Whether the change is a comment in a thread where the person wrote, and the time zone and channel accounts the rules read.
 SELECT EXISTS(SELECT 1 FROM item_comments reply JOIN item_comments x ON x.item_id=reply.item_id
   AND (x.id=reply.reply_to OR x.reply_to=reply.reply_to)
-  WHERE reply.id=sqlc.narg(comment_id)::bigint AND x.author=sqlc.arg(person)::uuid AND x.deleted_at IS NULL) AS in_thread,
+  WHERE reply.id=sqlc.narg(comment_id)::bigint AND x.author_id=sqlc.arg(person)::uuid AND x.deleted_at IS NULL) AS in_thread,
  coalesce((SELECT p.time_zone FROM people p WHERE p.id=sqlc.arg(person)::uuid),'')::text AS time_zone,
  coalesce((SELECT array_agg(n.provider) FROM notification_accounts n WHERE n.person_id=sqlc.arg(person)::uuid),'{}')::text[] AS accounts;
 
@@ -97,14 +97,14 @@ ORDER BY pl.provider,r.position;
 
 -- name: EarliestWaiting :one
 SELECT min(w.started_at)::timestamptz FROM inbox_queue w JOIN item_activities a ON a.id=w.activity_id
-WHERE w.recipient=sqlc.arg(recipient)::uuid AND a.item_id=sqlc.arg(item_id)::uuid;
+WHERE w.recipient_id=sqlc.arg(recipient)::uuid AND a.item_id=sqlc.arg(item_id)::uuid;
 
 -- name: ReadyOnItem :exec
 UPDATE inbox_queue w SET ready_at=sqlc.arg(ready)::timestamptz FROM item_activities a
-WHERE a.id=w.activity_id AND w.recipient=sqlc.arg(recipient)::uuid AND a.item_id=sqlc.arg(item_id)::uuid;
+WHERE a.id=w.activity_id AND w.recipient_id=sqlc.arg(recipient)::uuid AND a.item_id=sqlc.arg(item_id)::uuid;
 
 -- name: Enqueue :exec
-INSERT INTO inbox_queue(recipient,activity_id,first_activity_id,started_at,ready_at)
+INSERT INTO inbox_queue(recipient_id,activity_id,first_activity_id,started_at,ready_at)
 VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(first_activity_id)::bigint,
  sqlc.arg(started_at)::timestamptz,sqlc.arg(ready_at)::timestamptz)
 ON CONFLICT DO NOTHING;
@@ -112,11 +112,11 @@ ON CONFLICT DO NOTHING;
 -- name: ClaimReady :many
 -- What waited long enough to enter the inbox, taken out of the queue, with its change.
 WITH due AS (
- SELECT recipient,activity_id FROM inbox_queue WHERE ready_at<=now()
- ORDER BY activity_id,recipient LIMIT 500 FOR UPDATE SKIP LOCKED
+ SELECT recipient_id,activity_id FROM inbox_queue WHERE ready_at<=now()
+ ORDER BY activity_id,recipient_id LIMIT 500 FOR UPDATE SKIP LOCKED
 ), gone AS (
- DELETE FROM inbox_queue w USING due WHERE w.recipient=due.recipient AND w.activity_id=due.activity_id RETURNING w.*
+ DELETE FROM inbox_queue w USING due WHERE w.recipient_id=due.recipient_id AND w.activity_id=due.activity_id RETURNING w.*
 )
-SELECT g.recipient,g.first_activity_id,a.id,a.item_id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions
+SELECT g.recipient_id AS recipient,g.first_activity_id,a.id,a.item_id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.mentions
 FROM gone g JOIN item_activities a ON a.id=g.activity_id
-ORDER BY a.id,g.recipient;
+ORDER BY a.id,g.recipient_id;

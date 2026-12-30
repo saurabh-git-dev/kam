@@ -23,8 +23,8 @@ erDiagram
     notification_providers }o--|| notification_places : "provider"
     oauth_grants }o--|| push_devices : "grant_id"
     people }o--|| inbox_entries : "reacted_by"
-    people }o--|| inbox_entries : "recipient"
-    people }o--|| inbox_queue : "recipient"
+    people }o--|| inbox_entries : "recipient_id"
+    people }o--|| inbox_queue : "recipient_id"
     people }o--|| notification_accounts : "person_id"
 ```
 
@@ -55,7 +55,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | activity_id | bigint |  |  |
-| recipient | uuid |  |  |
+| recipient_id | uuid |  |  |
 | read_at | timestamp with time zone | yes |  |
 | first_activity_id | bigint | yes |  |
 | alerted | boolean |  | false |
@@ -67,8 +67,8 @@ erDiagram
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
 - FOREIGN KEY (reacted_by) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (recipient) REFERENCES people(id)
-- PRIMARY KEY (recipient, activity_id)
+- FOREIGN KEY (recipient_id) REFERENCES people(id)
+- PRIMARY KEY (recipient_id, activity_id)
 - CREATE INDEX inbox_entries_activity ON inbox_entries (activity_id)
 - CREATE INDEX inbox_entries_first_activity ON inbox_entries (first_activity_id) WHERE (first_activity_id IS NOT NULL)
 
@@ -76,7 +76,7 @@ erDiagram
 
 | Column | Type | Null | Default |
 |---|---|---|---|
-| recipient | uuid |  |  |
+| recipient_id | uuid |  |  |
 | activity_id | bigint |  |  |
 | first_activity_id | bigint | yes |  |
 | started_at | timestamp with time zone |  | now() |
@@ -84,8 +84,8 @@ erDiagram
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
-- FOREIGN KEY (recipient) REFERENCES people(id) ON DELETE CASCADE
-- PRIMARY KEY (recipient, activity_id)
+- FOREIGN KEY (recipient_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (recipient_id, activity_id)
 - CREATE INDEX inbox_queue_ready ON inbox_queue (ready_at)
 
 ## notification_accounts
@@ -113,7 +113,7 @@ erDiagram
 | day | smallint | yes |  |
 | at | time without time zone | yes |  |
 
-- FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient, activity_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, activity_id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES members(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_providers(provider)
 - PRIMARY KEY (person_id, provider, activity_id)

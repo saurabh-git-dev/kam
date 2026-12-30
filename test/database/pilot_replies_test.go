@@ -34,7 +34,7 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 		}
 		return one(`SELECT (CASE WHEN r.answer_id IS NOT NULL OR q.status='done' THEN 'done' WHEN q.status='running' THEN 'running' ELSE 'failed' END)||' '||coalesce(q.failure,'')
 			FROM pilot_replies r LEFT JOIN pilot_requests q ON q.id=r.request_id ORDER BY r.question_id DESC LIMIT 1`),
-			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author=pilot()),'') FROM pilot_replies r ORDER BY question_id DESC LIMIT 1")
+			one("SELECT coalesce((SELECT c.body FROM item_comments c WHERE c.id=r.answer_id AND c.author_id=pilot()),'') FROM pilot_replies r ORDER BY question_id DESC LIMIT 1")
 	}
 	ask := func(as, text string) (string, string) {
 		t.Helper()
@@ -79,11 +79,11 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(others, false, chat, "about the checkout too")
 	s.call("member", "GET", "/pilot/sessions/"+chat+"/actions", "", 404)
 	s.check(s.call("owner", "GET", "/pilot/sessions/"+chat+"/actions", "", 200), true, `"priority"`, `"open"`)
-	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1", s.owner); n != 1 {
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient_id=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
 	// It shows in their inbox by their rules, which take a comment right away.
-	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient=$1 AND e.shown_at<=now()", s.owner); n != 1 {
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient_id=$1 AND e.shown_at<=now()", s.owner); n != 1 {
 		t.Fatalf("the answer should show in the inbox of the person who asked, got %d", n)
 	}
 

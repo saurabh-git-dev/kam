@@ -216,7 +216,7 @@ func (s Handlers) SyncWikiDraft(c *gin.Context) {
 		}
 		for _, one := range people {
 			if one.Client != input.Client {
-				out.People = append(out.People, DraftPerson{one.Client, one.Person, one.Name, one.Place})
+				out.People = append(out.People, DraftPerson{one.Client, one.PersonID, one.Name, one.Place})
 			}
 		}
 		steps, err := q.WikiDraftSteps(ctx, queries.WikiDraftStepsParams{Draft: draft.ID, After: input.After})

@@ -56,7 +56,7 @@ WITH allowed AS MATERIALIZED (
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id
  WHERE sqlc.arg(unread)::boolean AND EXISTS(SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.activity_id=a.id
-  WHERE a.item_id=w.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
+  WHERE a.item_id=w.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now()
    AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL))
  UNION
  SELECT w.id FROM project p JOIN work_items w ON w.project_id=p.id WHERE w.number=sqlc.arg(include_number)::bigint
@@ -316,7 +316,7 @@ WITH prior AS (
  FROM prior WHERE w.id=prior.id AND (SELECT count(*) FROM prior)=cardinality(sqlc.arg(item_ids)::uuid[])
  RETURNING w.id,w.cycle_id
 ), history AS (
- INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value)
  SELECT c.id,sqlc.arg(actor)::uuid,'cycle',p.cycle_id::text,coalesce(c.cycle_id::text,'')
  FROM changed c JOIN prior p USING(id)
  WHERE p.cycle_id IS DISTINCT FROM c.cycle_id
@@ -352,7 +352,7 @@ WITH prior AS (
  FROM prior WHERE w.id=prior.id AND (SELECT count(*) FROM prior)=cardinality(sqlc.arg(item_ids)::uuid[])
  RETURNING w.id,w.module_id
 ), history AS (
- INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value)
  SELECT c.id,sqlc.arg(actor)::uuid,'module',p.module_id::text,coalesce(c.module_id::text,'')
  FROM changed c JOIN prior p USING(id)
  WHERE p.module_id IS DISTINCT FROM c.module_id
@@ -367,7 +367,7 @@ WITH target AS (
 ), released AS (
  UPDATE work_items w SET cycle_id=NULL FROM target t WHERE w.project_id=t.project_id AND w.cycle_id=t.id RETURNING w.id,t.id AS cycle_id
 ), history AS (
- INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value)
  SELECT r.id,sqlc.arg(actor)::uuid,'cycle',r.cycle_id::text,'' FROM released r
 )
 DELETE FROM cycles x USING target t WHERE x.id=t.id AND (SELECT count(*) FROM released)>=0 RETURNING x.id;
@@ -380,7 +380,7 @@ WITH target AS (
 ), released AS (
  UPDATE work_items w SET module_id=NULL FROM target t WHERE w.project_id=t.project_id AND w.module_id=t.id RETURNING w.id,t.id AS module_id
 ), history AS (
- INSERT INTO item_activities(item_id,actor,field,old_value,new_value)
+ INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value)
  SELECT r.id,sqlc.arg(actor)::uuid,'module',r.module_id::text,'' FROM released r
 )
 DELETE FROM modules x USING target t WHERE x.id=t.id AND (SELECT count(*) FROM released)>=0 RETURNING x.id;

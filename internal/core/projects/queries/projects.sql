@@ -141,7 +141,7 @@ SELECT jsonb_build_object(
        WHEN 'module' THEN (SELECT name FROM modules WHERE id::text=h.new_value) WHEN 'cycle' THEN (SELECT name FROM cycles WHERE id::text=h.new_value)
        WHEN 'assignee' THEN (SELECT name FROM name_of WHERE id::text=h.new_value) WHEN 'also assigned' THEN (SELECT name FROM name_of WHERE id::text=h.new_value)
        WHEN 'comment' THEN c.body ELSE h.new_value END) ORDER BY h.created_at,h.id)
-     FROM item_activities h JOIN people u ON u.id=h.actor LEFT JOIN item_comments c ON c.id=h.comment_id
+     FROM item_activities h JOIN people u ON u.id=h.actor_id LEFT JOIN item_comments c ON c.id=h.comment_id
      WHERE h.item_id=w.id AND h.field<>'code' AND NOT (h.field='comment' AND c.deleted_at IS NOT NULL)),'[]')
   ) ORDER BY w.number)
   FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.project_id=p.id),'[]')
@@ -156,8 +156,8 @@ SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.created_at)
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,coalesce(e.reaction,'')::text AS reaction
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-JOIN people u ON u.id=a.actor LEFT JOIN people rb ON rb.id=e.reacted_by
-WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
+JOIN people u ON u.id=a.actor_id LEFT JOIN people rb ON rb.id=e.reacted_by
+WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ORDER BY a.id DESC LIMIT 5000;
 
@@ -169,7 +169,7 @@ WITH allowed AS MATERIALIZED (
 )
 SELECT p.key,count(*)::int AS unread
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
-WHERE e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
+WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
 GROUP BY p.key;
 
 -- name: NewestChange :one
@@ -183,9 +183,9 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at AS at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,''::text AS reaction
-FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 WHERE a.id>sqlc.arg(after)::bigint AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
- AND a.actor<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import'
+ AND a.actor_id<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import'
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
 ORDER BY a.id DESC LIMIT 200;
 
@@ -193,18 +193,18 @@ ORDER BY a.id DESC LIMIT 200;
 -- Changes the caller opened or read one by one: they leave the inbox, and no other place sends them.
 -- A note of a reaction goes the same way, though the comment it is about is the caller's own.
 WITH changes AS (
- SELECT a.id,a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+ SELECT a.id,a.actor_id FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
 ), saved AS (
  INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
- WHERE changes.actor<>sqlc.arg(actor)::uuid ON CONFLICT DO NOTHING
+ WHERE changes.actor_id<>sqlc.arg(actor)::uuid ON CONFLICT DO NOTHING
 ), waiting AS (
- DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient=sqlc.arg(actor)::uuid
+ DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient_id=sqlc.arg(actor)::uuid
 ), alerts AS (
  DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
 )
-UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
+UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 
 -- name: DeleteOldSeenChanges :exec
 -- Only what is still on its way needs the record; a month covers the longest bundle.

@@ -11,7 +11,7 @@ UPDATE slack_files SET due_at=now()+attempts*interval '30 seconds' WHERE id=sqlc
 
 -- name: TakeSlackFile :one
 -- The file is no longer waiting: core attaches it in the same transaction, or drops it without access.
-DELETE FROM slack_files f WHERE f.id=sqlc.arg(id)::bigint RETURNING f.item_id,f.comment_id,f.actor;
+DELETE FROM slack_files f WHERE f.id=sqlc.arg(id)::bigint RETURNING f.item_id,f.comment_id,f.actor_id;
 
 -- name: GiveUpSlackFiles :one
 -- Returns who to tell. A missing permission stops every file waiting for the same person and item.
@@ -19,7 +19,7 @@ WITH failed AS (
  SELECT f.* FROM slack_files f WHERE f.id=sqlc.arg(id)::bigint
 ), gone AS (
  DELETE FROM slack_files f USING failed x
- WHERE f.id=x.id OR (sqlc.arg(whole_item)::boolean AND f.item_id=x.item_id AND f.actor=x.actor) RETURNING f.id
+ WHERE f.id=x.id OR (sqlc.arg(whole_item)::boolean AND f.item_id=x.item_id AND f.actor_id=x.actor_id) RETURNING f.id
 )
 SELECT x.item_id,l.slack_user_id,(SELECT count(*) FROM gone)::int AS files
-FROM failed x JOIN slack_account_links l ON l.person_id=x.actor;
+FROM failed x JOIN slack_account_links l ON l.person_id=x.actor_id;

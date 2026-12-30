@@ -8,7 +8,7 @@ FOR UPDATE OF w;
 -- Entries of an item's log by their ids, whoever made them, with what an undo checks: whether a comment is still there,
 -- whether the item still has what each set, and whether the item changed after it. The labels name a status or a
 -- person as people read them.
-SELECT h.id,h.actor,h.field,coalesce(h.old_value,'')::text AS old_value,coalesce(h.new_value,'')::text AS new_value,
+SELECT h.id,h.actor_id,h.field,coalesce(h.old_value,'')::text AS old_value,coalesce(h.new_value,'')::text AS new_value,
  coalesce(old_state.name,old_person.name,h.old_value,'')::text AS old_label,coalesce(new_state.name,new_person.name,h.new_value,'')::text AS new_label,
  (h.field<>'comment' OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL))::boolean AS present,
  (CASE h.field
@@ -36,5 +36,5 @@ SELECT l.id FROM labels l JOIN projects p ON p.id=l.project_id WHERE p.key=sqlc.
 -- name: RevertingActivity :many
 -- What the actor just recorded on the item in this transaction, apart from the entries that it undoes.
 SELECT id FROM item_activities
-WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND created_at=now() AND NOT id=ANY(sqlc.arg(undone)::bigint[])
+WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id=sqlc.arg(actor)::uuid AND created_at=now() AND NOT id=ANY(sqlc.arg(undone)::bigint[])
 ORDER BY id;

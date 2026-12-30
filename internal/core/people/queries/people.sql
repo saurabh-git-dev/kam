@@ -44,8 +44,8 @@ WITH open AS (
  WHERE a.person_id=sqlc.arg(from_person)::uuid AND EXISTS(SELECT 1 FROM project_members m JOIN people u ON u.id=m.person_id AND u.active AND NOT u.machine WHERE m.project_id=w.project_id AND m.person_id=sqlc.arg(to_person)::uuid)
 ), added AS (INSERT INTO item_assignees(item_id,person_id) SELECT item_id,sqlc.arg(to_person)::uuid FROM open ON CONFLICT DO NOTHING RETURNING item_id),
  gone AS (DELETE FROM item_assignees a USING open WHERE a.item_id=open.item_id AND a.person_id=sqlc.arg(from_person)::uuid),
- left_log AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee',sqlc.arg(from_person)::uuid::text,'' FROM open),
- new_log AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',sqlc.arg(to_person)::uuid::text FROM added)
+ left_log AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee',sqlc.arg(from_person)::uuid::text,'' FROM open),
+ new_log AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT item_id,sqlc.arg(actor)::uuid,'assignee','',sqlc.arg(to_person)::uuid::text FROM added)
 SELECT count(*)::int FROM open;
 
 -- name: DeletePerson :execrows
@@ -64,13 +64,13 @@ WITH a AS (DELETE FROM sign_in_identities WHERE person_id=sqlc.arg(id)::uuid),
  code_accounts AS (DELETE FROM code_host_accounts WHERE person_id=sqlc.arg(id)::uuid),
  m AS (DELETE FROM pilot_connection_accounts WHERE person_id=sqlc.arg(id)::uuid),
  o AS (DELETE FROM pilot_connection_access WHERE person_id=sqlc.arg(id)::uuid),
- own_apps AS (DELETE FROM oauth_apps WHERE owner=sqlc.arg(id)::uuid),
- q AS (UPDATE webhooks SET enabled=false WHERE owner=sqlc.arg(id)::uuid)
+ own_apps AS (DELETE FROM oauth_apps WHERE owner_id=sqlc.arg(id)::uuid),
+ q AS (UPDATE webhooks SET enabled=false WHERE owner_id=sqlc.arg(id)::uuid)
 DELETE FROM pilot_connection_states WHERE person_id=sqlc.arg(id)::uuid;
 
 -- name: DeletePersonalData :exec
 -- Notification settings go with the membership. What Pilot cost stays, without the chats.
-WITH a AS (DELETE FROM inbox_entries WHERE recipient=sqlc.arg(id)::uuid), waiting AS (DELETE FROM inbox_queue WHERE recipient=sqlc.arg(id)::uuid),
+WITH a AS (DELETE FROM inbox_entries WHERE recipient_id=sqlc.arg(id)::uuid), waiting AS (DELETE FROM inbox_queue WHERE recipient_id=sqlc.arg(id)::uuid),
  b AS (DELETE FROM pilot_sessions WHERE person_id=sqlc.arg(id)::uuid),
  c AS (DELETE FROM saved_views WHERE owner_id=sqlc.arg(id)::uuid AND visibility='private'),
  d AS (DELETE FROM item_watchers WHERE person_id=sqlc.arg(id)::uuid),

@@ -81,7 +81,7 @@ func TestCommentReactions(t *testing.T) {
 	}
 	notes := func() int {
 		t.Helper()
-		return count("SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND activity_id=$2 AND reaction IS NOT NULL", author, comment)
+		return count("SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND activity_id=$2 AND reaction IS NOT NULL", author, comment)
 	}
 
 	want(react(reader, "👍", true, ""))(true, 1)
@@ -134,7 +134,7 @@ func TestCommentReactions(t *testing.T) {
 	if err := projectsq.New(db).MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "RCT", Actor: author, Ids: []int64{comment}}); err != nil {
 		t.Fatal(err)
 	}
-	if n := count("SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", author); n != 0 {
+	if n := count("SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", author); n != 0 {
 		t.Fatal("the note stayed unread after its comment was read")
 	}
 

@@ -54,7 +54,7 @@ func TestInboxPipeline(t *testing.T) {
 		if field == "comment" {
 			exec(addComment, item, actor, next)
 		} else {
-			exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
+			exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", item, actor, field, old, next)
 		}
 		notifyNow(t, db)
 	}
@@ -65,7 +65,7 @@ func TestInboxPipeline(t *testing.T) {
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(f.old_value,'')||'>'||coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),' ' ORDER BY a.id),'')
  FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN item_activities f ON f.id=coalesce(e.first_activity_id,a.id)
- WHERE e.recipient=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
+ WHERE e.recipient_id=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if got != want {
@@ -153,7 +153,7 @@ func TestInboxPipeline(t *testing.T) {
 	fill()
 	expect("seen in the item, except the comment, which counts once it is read", "comment:>Seen")
 	var waiting int
-	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM inbox_queue WHERE recipient=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
+	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM inbox_queue WHERE recipient_id=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
 		t.Fatalf("%d still waiting %v", waiting, err)
 	}
 	clear()
@@ -235,7 +235,7 @@ func TestInboxPipeline(t *testing.T) {
 	}
 	other := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,2,'Two',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", other, project.ID, owner)
-	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,'priority','low','high')", other, owner)
+	exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,'priority','low','high')", other, owner)
 	by(worker, "priority", "low", "high")
 	if got := unread(worker); got != "" {
 		t.Fatalf("a change of an item the person does not follow notifies them: %q", got)
@@ -269,7 +269,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec("DELETE FROM inbox_queue")
-	exec("INSERT INTO inbox_queue(activity_id,recipient,ready_at) VALUES($1,$3,now()+interval '1 hour'),($2,$3,now()+interval '1 hour')", stateID, commentID, worker)
+	exec("INSERT INTO inbox_queue(activity_id,recipient_id,ready_at) VALUES($1,$3,now()+interval '1 hour'),($2,$3,now()+interval '1 hour')", stateID, commentID, worker)
 	seen := func(why, want string) {
 		t.Helper()
 		var got string
@@ -296,12 +296,12 @@ func TestInboxPipeline(t *testing.T) {
 	if got := unread(worker); got != "comment by Casey" {
 		t.Fatalf("someone else read it: %q", got)
 	}
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient_id=$1", worker).Scan(&waiting); err != nil || waiting != 1 {
 		t.Fatalf("%d waiting after opening, want the comment only %v", waiting, err)
 	}
 	read(worker, commentID)
 	seen("opened, then the comment read", "state comment")
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient=$1", worker).Scan(&waiting); err != nil || waiting != 0 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_queue WHERE recipient_id=$1", worker).Scan(&waiting); err != nil || waiting != 0 {
 		t.Fatalf("%d waiting after reading %v", waiting, err)
 	}
 
@@ -326,7 +326,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatalf("marked unread in the inbox: %q", got)
 	}
 	// The entry of a comment that is deleted can't be read, so opening the item clears it.
-	exec("UPDATE item_comments SET deleted_at=now(),deleted_by=author WHERE id=(SELECT comment_id FROM item_activities WHERE id=$1)", commentID)
+	exec("UPDATE item_comments SET deleted_at=now(),deleted_by=author_id WHERE id=(SELECT comment_id FROM item_activities WHERE id=$1)", commentID)
 	if err := q.MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: item, Key: "TST", Actor: worker}); err != nil {
 		t.Fatal(err)
 	}
@@ -349,16 +349,16 @@ func TestInboxPipeline(t *testing.T) {
 	// Older entries are read page by page, unread ones on their own too, and all of them can be marked read at once.
 	exec("DELETE FROM inbox_entries")
 	exec("DELETE FROM seen_changes")
-	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'priority','low','high' FROM generate_series(1,150) RETURNING id)
-		INSERT INTO inbox_entries(activity_id,recipient,shown_at,read_at) SELECT id,$3,now(),CASE WHEN id%3=0 THEN now() END FROM a`, item, owner, worker)
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT $1,$2,'priority','low','high' FROM generate_series(1,150) RETURNING id)
+		INSERT INTO inbox_entries(activity_id,recipient_id,shown_at,read_at) SELECT id,$3,now(),CASE WHEN id%3=0 THEN now() END FROM a`, item, owner, worker)
 	hidden, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "HID", Name: "Hidden", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
 	}
 	elsewhere := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Hidden',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", elsewhere, hidden.ID, owner)
-	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,'priority','low','high') RETURNING id)
-		INSERT INTO inbox_entries(activity_id,recipient,shown_at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,'priority','low','high') RETURNING id)
+		INSERT INTO inbox_entries(activity_id,recipient_id,shown_at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
 	pages := func(unreadOnly bool) (all, unseen int) {
 		t.Helper()
 		var before *int64
@@ -394,7 +394,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatalf("%d entries unread after marking all read", all)
 	}
 	var left int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", worker).Scan(&left); err != nil || left != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", worker).Scan(&left); err != nil || left != 1 {
 		t.Fatalf("%d entries unread, want the one about a project the worker can't read %v", left, err)
 	}
 	if got := unread(worker); got != "" {

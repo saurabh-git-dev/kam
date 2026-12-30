@@ -109,10 +109,10 @@ INSERT INTO password_links(token_hash,person_id,expires_at,by_email) VALUES(sqlc
 
 -- name: OAuthApp :one
 -- A stopped app is one that the rules, or the role of its owner, do not allow now.
-SELECT a.id,a.kind,a.name,a.redirects,a.rights,a.machine_id,a.owner,
+SELECT a.id,a.kind,a.name,a.redirects,a.rights,a.machine_id,a.owner_id,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
- WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
-  JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner AND o.active) ELSE false END)::boolean AS stopped,
+ WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
+  JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner_id AND o.active) ELSE false END)::boolean AS stopped,
  EXISTS(SELECT 1 FROM oauth_secrets s WHERE s.app_id=a.id)::boolean AS has_secret,
  EXISTS(SELECT 1 FROM oauth_secrets s WHERE s.app_id=a.id AND s.hash=sqlc.arg(secret_hash)::bytea AND (s.expires_at IS NULL OR s.expires_at>now()))::boolean AS secret_right
 FROM oauth_apps a WHERE a.id=sqlc.arg(id)::text AND (a.ends_at IS NULL OR a.ends_at>now());
@@ -179,7 +179,7 @@ WHERE c.code_hash=sqlc.arg(code_hash)::bytea AND c.app_id=sqlc.arg(app_id)::text
 UPDATE oauth_codes SET used=true,grant_id=sqlc.narg(grant_id)::uuid WHERE code_hash=sqlc.arg(code_hash)::bytea;
 
 -- name: CreateApp :exec
-INSERT INTO oauth_apps(id,kind,name,redirects,rights,machine_id,ends_at,owner)
+INSERT INTO oauth_apps(id,kind,name,redirects,rights,machine_id,ends_at,owner_id)
 VALUES(sqlc.arg(id)::text,sqlc.arg(kind)::text,sqlc.arg(name)::text,sqlc.arg(redirects)::text[],sqlc.arg(rights)::text[],sqlc.narg(machine_id)::uuid,sqlc.narg(ends_at)::timestamptz,sqlc.narg(owner)::uuid);
 
 -- name: ChangeApp :one

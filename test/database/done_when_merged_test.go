@@ -83,7 +83,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	// said checks the bot's comments on the item, one per merged pull request, each linked to it on GitHub.
 	said := func(id, why string, prs ...int) {
 		t.Helper()
-		got := text("SELECT string_agg(p.name||': '||c.body,E'\\n' ORDER BY c.id) FROM item_comments c JOIN people p ON p.id=c.author WHERE c.item_id=$1 AND p.machine", id)
+		got := text("SELECT string_agg(p.name||': '||c.body,E'\\n' ORDER BY c.id) FROM item_comments c JOIN people p ON p.id=c.author_id WHERE c.item_id=$1 AND p.machine", id)
 		var lines []string
 		for _, pr := range prs {
 			lines = append(lines, fmt.Sprintf(`GitHub: PR merged: \[#%d\]\(https?://[^)]+/acme/shop/pull/%d\)`, pr, pr))
@@ -161,7 +161,7 @@ func testDoneWhenMerged(t *testing.T, db *pgxpool.Pool, handler http.Handler, pe
 	said(one, "both are merged", 102, 103)
 	commentFirst(one)
 	// GitHub's bot did it, with its own role, for nobody else.
-	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for -" {
+	if got := text("SELECT string_agg(p.name||' '||p.kind||' '||a.via||' for '||coalesce(o.name,'-'),',') FROM item_activities a JOIN people p ON p.id=a.actor_id LEFT JOIN people o ON o.id=a.on_behalf_of WHERE a.item_id=$1 AND a.field='state'", one); got != "GitHub bot merge for -" {
 		t.Fatalf("history %s", got)
 	}
 	if got := send("owner", "GET", path(one), "").Body.String(); !strings.Contains(got, `"name":"GitHub","person":"`+bot+`"`) {

@@ -1,12 +1,12 @@
 -- name: StoreGitHubRegistrationState :exec
-INSERT INTO github_app_registration_states(actor,state_hash,organization,replace_app_id,address,expires_at)
+INSERT INTO github_app_registration_states(actor_id,state_hash,organization,replace_app_id,address,expires_at)
 VALUES ($1,$2,$3,$4,$5,now()+interval '10 minutes')
-ON CONFLICT(one) DO UPDATE SET actor=excluded.actor,state_hash=excluded.state_hash,
+ON CONFLICT(one) DO UPDATE SET actor_id=excluded.actor_id,state_hash=excluded.state_hash,
  organization=excluded.organization,replace_app_id=excluded.replace_app_id,address=excluded.address,expires_at=excluded.expires_at;
 
 -- name: ConsumeGitHubRegistrationState :one
 DELETE FROM github_app_registration_states
-WHERE actor=$1 AND state_hash=$2 AND expires_at>now()
+WHERE actor_id=$1 AND state_hash=$2 AND expires_at>now()
 RETURNING organization,replace_app_id,address;
 
 -- name: GetRegisteredGitHubApp :one

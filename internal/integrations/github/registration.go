@@ -204,7 +204,7 @@ func (h handlers) StartGitHubRegistration(c *gin.Context) {
 	state := support.Token()
 	actor := h.web.Me(c)
 	err = h.store.StoreGitHubRegistrationState(c.Request.Context(), queries.StoreGitHubRegistrationStateParams{
-		Actor: actor.ID, StateHash: support.Digest(state), Organization: owner.Login, ReplaceAppID: replaceAppID, Address: at.web,
+		ActorID: actor.ID, StateHash: support.Digest(state), Organization: owner.Login, ReplaceAppID: replaceAppID, Address: at.web,
 	})
 	if err != nil {
 		h.failed(c, err)
@@ -235,7 +235,7 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 	}
 	actor := h.web.Me(c)
 	registration, err := h.store.ConsumeGitHubRegistrationState(c.Request.Context(), queries.ConsumeGitHubRegistrationStateParams{
-		Actor: actor.ID, StateHash: support.Digest(state),
+		ActorID: actor.ID, StateHash: support.Digest(state),
 	})
 	if err != nil {
 		c.Redirect(http.StatusSeeOther, redirect+"?githubSetup=expired_state")

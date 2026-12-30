@@ -20,11 +20,11 @@ erDiagram
     modules }o--|| work_items : "project_id, module_id"
     people }o--|| comment_reactions : "person_id"
     people }o--|| files : "uploaded_by"
-    people }o--|| item_activities : "actor"
+    people }o--|| item_activities : "actor_id"
     people }o--|| item_activities : "on_behalf_of"
     people }o--|| item_assignees : "person_id"
     people }o--|| item_attachments : "uploaded_by"
-    people }o--|| item_comments : "author"
+    people }o--|| item_comments : "author_id"
     people }o--|| item_comments : "deleted_by"
     people }o--|| item_comments : "on_behalf_of"
     people }o--|| item_links : "added_by"
@@ -109,7 +109,7 @@ erDiagram
 |---|---|---|---|
 | id | bigint |  | identity |
 | item_id | uuid |  |  |
-| actor | uuid |  |  |
+| actor_id | uuid |  |  |
 | field | text |  |  |
 | old_value | text | yes |  |
 | new_value | text |  |  |
@@ -122,7 +122,7 @@ erDiagram
 
 - CHECK (((field <> 'comment'::text) OR (comment_id IS NOT NULL)))
 - CHECK (((via = ANY (ARRAY[''::text, 'pilot'::text, 'merge'::text, 'import'::text, 'mention'::text, 'restore'::text])) OR (via ~~ 'app:_%'::text) OR (via ~~ 'conversation:_%'::text)))
-- FOREIGN KEY (actor) REFERENCES people(id)
+- FOREIGN KEY (actor_id) REFERENCES people(id)
 - FOREIGN KEY (code_object_id) REFERENCES code_host_objects(id) ON DELETE SET NULL
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
@@ -173,7 +173,7 @@ erDiagram
 |---|---|---|---|
 | id | bigint |  |  |
 | item_id | uuid |  |  |
-| author | uuid |  |  |
+| author_id | uuid |  |  |
 | body | text |  |  |
 | reply_to | bigint | yes |  |
 | answers | bigint | yes |  |
@@ -187,7 +187,7 @@ erDiagram
 
 - CHECK (((answers IS NULL) OR (reply_to IS NOT NULL)))
 - FOREIGN KEY (answers) REFERENCES item_comments(id) ON DELETE SET NULL
-- FOREIGN KEY (author) REFERENCES people(id)
+- FOREIGN KEY (author_id) REFERENCES people(id)
 - FOREIGN KEY (deleted_by) REFERENCES people(id) ON DELETE SET NULL
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (on_behalf_of) REFERENCES people(id) ON DELETE SET NULL

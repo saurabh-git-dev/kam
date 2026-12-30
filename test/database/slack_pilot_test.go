@@ -637,13 +637,13 @@ func TestSlackPilotMessages(t *testing.T) {
 	if got := query("SELECT count(*)::text FROM item_activities WHERE via<>'conversation:slack'"); got != "0" {
 		t.Fatalf("%s changes miss their source", got)
 	}
-	exec("INSERT INTO item_activities(item_id,actor,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
+	exec("INSERT INTO item_activities(item_id,actor_id,field,new_value) SELECT id,$1,'title','x' FROM work_items WHERE number=1", owner)
 	if got := query("SELECT via FROM item_activities WHERE field='title'"); got != "" {
 		t.Fatalf("a web change is marked %q", got)
 	}
 
 	// The history shown in kam has names, not the stored IDs.
-	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT id,$1,'state',gen_random_uuid()::text,state_id::text FROM work_items WHERE number=1", owner)
+	exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT id,$1,'state',gen_random_uuid()::text,state_id::text FROM work_items WHERE number=1", owner)
 	rows, err := q.ItemHistory(ctx, itemsq.ItemHistoryParams{Key: "TST", ItemID: uuid.MustParse(query("SELECT id::text FROM work_items WHERE number=1")), Actor: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -877,7 +877,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	clock(0)
 	click("UOWNER", made, "Undo", fmt.Sprintf("TST-%d was deleted", last+2))
 	made = say("UOWNER", "create an TST task to fix the old page", "Created TST-")
-	exec("INSERT INTO item_activities(item_id,actor,field,new_value,created_at) SELECT id,created_by,'title','x',now() FROM work_items WHERE title='Fix the old page'")
+	exec("INSERT INTO item_activities(item_id,actor_id,field,new_value,created_at) SELECT id,created_by,'title','x',now() FROM work_items WHERE title='Fix the old page'")
 	stays(made, "I left TST-")
 	exec("DELETE FROM work_items WHERE title='Fix the old page'")
 	last += 2

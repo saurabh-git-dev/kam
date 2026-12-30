@@ -1,6 +1,6 @@
 -- name: EntryFacts :one
 -- What deciding an inbox entry reads: the change, its item, and how the person stands to them now.
-SELECT a.item_id,a.actor,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.via,a.mentions,a.comment_id,
+SELECT a.item_id,a.actor_id,a.field,coalesce(a.old_value,'')::text AS old_value,a.new_value,a.via,a.mentions,a.comment_id,
  w.project_id,w.priority,(w.created_by=p.id)::boolean AS created,p.machine,p.kind,coalesce(p.time_zone,'')::text AS time_zone,
  EXISTS(SELECT 1 FROM members m WHERE m.person_id=p.id)::boolean AS member,
  EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=p.id AND s.activity_id=a.id)::boolean AS seen,
@@ -10,7 +10,7 @@ SELECT a.item_id,a.actor,a.field,coalesce(a.old_value,'')::text AS old_value,a.n
   AND coalesce((SELECT k.watching FROM item_watchers k WHERE k.item_id=a.item_id AND k.person_id=p.id),true))::boolean AS watching,
  EXISTS(SELECT 1 FROM item_comments reply JOIN item_comments x ON x.item_id=reply.item_id
   AND (x.id=reply.reply_to OR x.reply_to=reply.reply_to)
-  WHERE reply.id=a.comment_id AND x.author=p.id AND x.deleted_at IS NULL)::boolean AS in_thread,
+  WHERE reply.id=a.comment_id AND x.author_id=p.id AND x.deleted_at IS NULL)::boolean AS in_thread,
  coalesce((SELECT array_agg(n.provider) FROM notification_accounts n WHERE n.person_id=p.id),'{}')::text[] AS accounts,
  now()::timestamptz AS now
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN people p ON p.id=sqlc.arg(person)::uuid
@@ -19,11 +19,11 @@ WHERE a.id=sqlc.arg(activity_id)::bigint;
 -- name: InsertEntry :many
 -- A note of a reaction replaces the earlier note of the change, unread and shown again; anything else is added once.
 -- Returns whether the entry is new.
-INSERT INTO inbox_entries(recipient,activity_id,first_activity_id,alerted,shown_at,read_at,reaction,reacted_by,reacted_at)
+INSERT INTO inbox_entries(recipient_id,activity_id,first_activity_id,alerted,shown_at,read_at,reaction,reacted_by,reacted_at)
 VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(first_activity_id)::bigint,sqlc.arg(alerted)::boolean,
  sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz,sqlc.narg(reaction)::text,sqlc.narg(reacted_by)::uuid,
  CASE WHEN sqlc.narg(reaction)::text IS NOT NULL THEN now() END)
-ON CONFLICT(recipient,activity_id) DO UPDATE SET reaction=excluded.reaction,reacted_by=excluded.reacted_by,
+ON CONFLICT(recipient_id,activity_id) DO UPDATE SET reaction=excluded.reaction,reacted_by=excluded.reacted_by,
  reacted_at=excluded.reacted_at,read_at=NULL,shown_at=excluded.shown_at
  WHERE excluded.reaction IS NOT NULL
 RETURNING (xmax=0)::boolean AS added;

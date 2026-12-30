@@ -9,7 +9,7 @@ ON CONFLICT DO NOTHING;
 
 -- name: QueueSlackFiles :exec
 -- Core said that the person may edit the item.
-INSERT INTO slack_files(item_id,comment_id,actor,file_id)
+INSERT INTO slack_files(item_id,comment_id,actor_id,file_id)
 SELECT sqlc.arg(item_id)::uuid,sqlc.narg(comment_id)::bigint,sqlc.arg(actor)::uuid,f
 FROM unnest(sqlc.arg(files)::text[]) f;
 

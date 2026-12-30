@@ -176,7 +176,7 @@ func TestScale(t *testing.T) {
 			t.Fatalf("a deleted module should tell nobody of each item, told %d", n)
 		}
 		// Taking one item out of a module that stays is still news for those who follow it.
-		if _, err := db.Exec(ctx, "WITH w AS (UPDATE work_items SET module_id=NULL WHERE project_id=$1 AND number=2 RETURNING id) INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT id,$2,'module',$3::text,'' FROM w", s.project, s.owner, kept); err != nil {
+		if _, err := db.Exec(ctx, "WITH w AS (UPDATE work_items SET module_id=NULL WHERE project_id=$1 AND number=2 RETURNING id) INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT id,$2,'module',$3::text,'' FROM w", s.project, s.owner, kept); err != nil {
 			t.Fatal(err)
 		}
 		if n := told(kept); n != 1 {
@@ -283,11 +283,11 @@ INSERT INTO item_assignees(item_id,person_id) SELECT id,$member FROM work_items 
 INSERT INTO item_watchers(item_id,person_id,watching) SELECT id,$member,true FROM work_items WHERE project_id=$project;
 WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,w.id AS item_id,'Comment '||k||' about the webhook and the release' AS body,w.created_at+make_interval(days=>k) AS at
   FROM work_items w,generate_series(1,3) k WHERE w.project_id=$project AND w.number%2=1),
- c AS (INSERT INTO item_comments(id,item_id,author,body,created_at) SELECT id,item_id,$owner,body,at FROM n)
-INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,created_at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
-INSERT INTO item_activities(item_id,actor,field,old_value,new_value,created_at)
+ c AS (INSERT INTO item_comments(id,item_id,author_id,body,created_at) SELECT id,item_id,$owner,body,at FROM n)
+INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id,created_at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
+INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value,created_at)
  SELECT w.id,$owner,'state',$open::text,w.state_id::text,w.created_at FROM work_items w WHERE w.project_id=$project;
-INSERT INTO inbox_entries(activity_id,recipient,read_at,first_activity_id,alerted,shown_at)
+INSERT INTO inbox_entries(activity_id,recipient_id,read_at,first_activity_id,alerted,shown_at)
  SELECT a.id,$member,CASE WHEN a.id%5<>0 THEN a.created_at END,a.id,true,a.created_at
  FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=$project;
 ANALYZE work_items; ANALYZE item_activities; ANALYZE inbox_entries; ANALYZE item_assignees; ANALYZE item_watchers;`)); err != nil {

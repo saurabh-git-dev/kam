@@ -89,7 +89,7 @@ func TestSlackNotifications(t *testing.T) {
 			exec(addComment, item, actor, value)
 			return
 		}
-		exec("INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
+		exec("INSERT INTO item_activities(item_id,actor_id,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
 	}
 	arrive := func() { notifyNow(t, db); exec("UPDATE inbox_queue SET ready_at=now()"); notifyNow(t, db) }
 	due := func() { arrive(); exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='slack'") }
@@ -328,7 +328,7 @@ func TestSlackNotifications(t *testing.T) {
 	place("email", `{"rules":[]}`, 204)
 	preferences("POST", "/places/slack/reset", "{}", 204)
 	place("web", `{"rules":[{"events":["state"]}]}`, 204)
-	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) SELECT $1,$2,'state',id::text,$3 FROM project_states WHERE project_id=$4 AND state_group='unstarted'", items[0], owner, done, project.ID)
+	exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT $1,$2,'state',id::text,$3 FROM project_states WHERE project_id=$4 AND state_group='unstarted'", items[0], owner, done, project.ID)
 	webDue()
 	contains(preferences("POST", "/web", "{}", 200), `"actorName":"Casey"`, `"field":"state"`)
 	due()
@@ -342,7 +342,7 @@ func TestSlackNotifications(t *testing.T) {
 	place("web", `{"rules":[{"events":["state","assignment","comment"]}]}`, 204)
 	place("email", `{"rules":[{"minutes":60,"events":["comment"]}]}`, 204)
 	delta := func(field, old, next string) {
-		exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", items[0], owner, field, old, next)
+		exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,$3,$4,$5)", items[0], owner, field, old, next)
 	}
 	delta("assignee", "", worker.String())
 	delta("assignee", worker.String(), "")
@@ -370,7 +370,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("intermediate priority escaped")
 	}
 	var history int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient=$1 AND a.field='priority' AND e.first_activity_id<>a.id", worker).Scan(&history); err != nil || history != 1 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1 AND a.field='priority' AND e.first_activity_id<>a.id", worker).Scan(&history); err != nil || history != 1 {
 		t.Fatal("two changes are one entry")
 	}
 	change(items[0], owner, "comment", "Mistake")
@@ -396,7 +396,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("early email", err)
 	}
 	var found bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient AND n.activity_id=e.activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient_id AND n.activity_id=e.activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
 		t.Fatalf("missing inbox entry: %v", err)
 	}
 	webDue()
@@ -422,7 +422,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("POST", "/web", "{}", 200), `"field":"comment"`)
 	change(items[0], owner, "comment", "Muted on Slack")
 	queued(0)
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.activity_id=a.id WHERE e.recipient=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.activity_id=a.id WHERE e.recipient_id=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
 		t.Fatal("mute removed inbox notification")
 	}
 	change(items[0], worker, "comment", "Owner still receives this")

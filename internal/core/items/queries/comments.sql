@@ -8,9 +8,9 @@ WITH asked AS (
  FROM work_items w LEFT JOIN item_comments parent ON parent.id=sqlc.narg(reply_to)::bigint AND parent.item_id=w.id AND parent.deleted_at IS NULL
  WHERE w.id=sqlc.arg(item_id)::uuid AND (sqlc.narg(reply_to)::bigint IS NULL OR parent.id IS NOT NULL)
 ), logged AS (
- INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,created_at,mentions) OVERRIDING SYSTEM VALUE
+ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id,on_behalf_of,created_at,mentions) OVERRIDING SYSTEM VALUE
  SELECT id,item_id,sqlc.arg(author)::uuid,'comment','',id,sqlc.narg(on_behalf_of)::uuid,coalesce(sqlc.narg(at)::timestamptz,now()),mentions
- FROM asked RETURNING id,item_id,actor,via,mentions,on_behalf_of,created_at AS at
+ FROM asked RETURNING id,item_id,actor_id,via,mentions,on_behalf_of,created_at AS at
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM asked
  WHERE f.item_id=asked.item_id AND f.draft AND f.uploaded_by=sqlc.arg(author)::uuid AND f.id=ANY(text_files(sqlc.arg(body)::text))
@@ -21,8 +21,8 @@ WITH asked AS (
  WHERE file_usable(sqlc.arg(author)::uuid,t.id)
  ON CONFLICT DO NOTHING
 )
-INSERT INTO item_comments(id,item_id,author,body,reply_to,answers,via,mentions,on_behalf_of,created_at)
-SELECT l.id,l.item_id,l.actor,sqlc.arg(body)::text,a.reply_to,a.answers,l.via,l.mentions,l.on_behalf_of,l.at FROM logged l JOIN asked a ON a.id=l.id
+INSERT INTO item_comments(id,item_id,author_id,body,reply_to,answers,via,mentions,on_behalf_of,created_at)
+SELECT l.id,l.item_id,l.actor_id,sqlc.arg(body)::text,a.reply_to,a.answers,l.via,l.mentions,l.on_behalf_of,l.at FROM logged l JOIN asked a ON a.id=l.id
 RETURNING id;
 
 -- name: MayComment :one
@@ -32,29 +32,29 @@ SELECT EXISTS(SELECT 1 FROM work_items w JOIN projects p ON p.id=w.project_id
 
 -- name: OwnComment :one
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
- WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND c.author=sqlc.arg(actor)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
+ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND c.author_id=sqlc.arg(actor)::uuid AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
   AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean;
 
 -- name: MayDeleteComment :one
 -- People delete their own comments. Whoever manages the project can delete anyone's.
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND ((c.author=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
+  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
    OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')))::boolean;
 
 -- name: EditComment :execrows
 -- The caller has checked who may edit, and saves the next version, whose row in the log tells whom the text newly
 -- mentions. The author's drafts that the text shows are kept.
 WITH found AS (
- SELECT c.id,text_mentions(c.item_id,c.author,sqlc.arg(body)::text,c.body,c.mentions) AS mentions FROM item_comments c
+ SELECT c.id,text_mentions(c.item_id,c.author_id,sqlc.arg(body)::text,c.body,c.mentions) AS mentions FROM item_comments c
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL
 ), kept AS (
  UPDATE item_attachments f SET draft=false FROM item_comments c
- WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author AND f.id=ANY(text_files(sqlc.arg(body)::text))
+ WHERE c.id=sqlc.arg(id)::bigint AND f.item_id=c.item_id AND f.draft AND f.uploaded_by=c.author_id AND f.id=ANY(text_files(sqlc.arg(body)::text))
 ), linked AS (
  INSERT INTO item_attachments(item_id,id,uploaded_by)
- SELECT c.item_id,t.id,c.author FROM item_comments c CROSS JOIN unnest(text_files(sqlc.arg(body)::text)) t(id)
- WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND file_usable(c.author,t.id)
+ SELECT c.item_id,t.id,c.author_id FROM item_comments c CROSS JOIN unnest(text_files(sqlc.arg(body)::text)) t(id)
+ WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NULL AND file_usable(c.author_id,t.id)
  ON CONFLICT DO NOTHING
 )
 UPDATE item_comments c SET body=sqlc.arg(body)::text,mentions=coalesce((SELECT mentions FROM found),c.mentions),
@@ -80,7 +80,7 @@ WITH marked AS (
 ), hooks AS (
  DELETE FROM webhook_deliveries d USING events e WHERE d.activity_id=e.id AND d.sent_at IS NULL
 ), logged AS (
- INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
+ INSERT INTO item_activities(item_id,actor_id,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment deleted','',id FROM marked
 )
 SELECT count(*) FROM marked;
 
@@ -91,19 +91,19 @@ SELECT count(*) FROM marked;
 WITH was AS (
  SELECT c.id,c.deleted_at FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
  WHERE c.id=sqlc.arg(id)::bigint AND c.deleted_at IS NOT NULL AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
-  AND ((c.author=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
+  AND ((c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))
    OR project_can(p.id,sqlc.arg(actor)::uuid,'project.manage'))
 ), restored AS (
  UPDATE item_comments c SET deleted_at=NULL,deleted_by=NULL FROM was WHERE c.id=was.id
- RETURNING c.id,c.item_id,c.author,c.mentions,c.on_behalf_of,c.created_at
+ RETURNING c.id,c.item_id,c.author_id,c.mentions,c.on_behalf_of,c.created_at
 ), files AS (
  UPDATE item_attachments f SET deleted_at=NULL FROM was WHERE f.comment_id=was.id AND f.deleted_at=was.deleted_at
 ), lost AS (
- INSERT INTO item_activities(id,item_id,actor,field,new_value,comment_id,on_behalf_of,created_at,via,mentions) OVERRIDING SYSTEM VALUE
- SELECT id,item_id,author,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored r
+ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id,on_behalf_of,created_at,via,mentions) OVERRIDING SYSTEM VALUE
+ SELECT id,item_id,author_id,'comment','',id,on_behalf_of,created_at,'restore',mentions FROM restored r
  WHERE NOT EXISTS(SELECT 1 FROM item_activities a WHERE a.id=r.id)
 ), logged AS (
- INSERT INTO item_activities(item_id,actor,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment restored','',id FROM restored
+ INSERT INTO item_activities(item_id,actor_id,field,new_value,comment_id) SELECT item_id,sqlc.arg(actor)::uuid,'comment restored','',id FROM restored
 )
 SELECT id FROM restored;
 
@@ -128,7 +128,7 @@ ORDER BY c.id;
 -- Only files the author just uploaded to this item, so a comment cannot claim someone else's. They are drafts no more.
 -- The caller refuses the save when fewer than it named are linked.
 UPDATE item_attachments a SET comment_id=sqlc.arg(comment_id)::bigint,draft=false FROM item_comments c
-WHERE c.id=sqlc.arg(comment_id)::bigint AND c.deleted_at IS NULL AND a.item_id=c.item_id AND a.uploaded_by=c.author
+WHERE c.id=sqlc.arg(comment_id)::bigint AND c.deleted_at IS NULL AND a.item_id=c.item_id AND a.uploaded_by=c.author_id
  AND a.id=ANY(sqlc.arg(files)::uuid[]) AND a.comment_id IS NULL AND a.deleted_at IS NULL;
 
 -- name: DeleteCommentFiles :execrows
@@ -147,13 +147,13 @@ WHERE c.id=sqlc.arg(id)::bigint AND w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.
 -- name: ThreadComments :many
 -- The comments of the threads `roots`, deleted ones too, oldest first, with what the caller may do to each. A deleted
 -- comment's text stays out of the answer.
-SELECT c.id,c.reply_to,c.answers,c.author AS author_id,au.name AS author,(c.author=pilot())::boolean AS from_pilot,c.body,
+SELECT c.id,c.reply_to,c.answers,c.author_id AS author_id,au.name AS author,(c.author_id=pilot())::boolean AS from_pilot,c.body,
  c.via,c.on_behalf_of AS on_behalf_of_id,coalesce(ob.name,'')::text AS on_behalf_of,c.created_at,c.edited_at,
  c.deleted_at,c.deleted_by AS deleted_by_id,coalesce(db.name,'')::text AS deleted_by,
  greatest((SELECT count(*) FROM item_text_versions v WHERE v.comment_id=c.id),1)::int AS versions,
- (c.author=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean AS own,
+ (c.author_id=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write'))::boolean AS own,
  project_can(p.id,sqlc.arg(actor)::uuid,'project.manage')::boolean AS manage
-FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id JOIN people au ON au.id=c.author
+FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id JOIN people au ON au.id=c.author_id
 LEFT JOIN people ob ON ob.id=c.on_behalf_of LEFT JOIN people db ON db.id=c.deleted_by
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
@@ -161,5 +161,5 @@ ORDER BY c.id;
 
 -- name: MayDeleteOwnComment :one
 SELECT EXISTS(SELECT 1 FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
- WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
+ WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author_id=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
   AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write'))::boolean;

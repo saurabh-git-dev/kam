@@ -87,7 +87,7 @@ func (c externalConversationTest) count(sql string, args ...any) int {
 func (c externalConversationTest) change(field, via string) int64 {
 	c.t.Helper()
 	var id int64
-	if err := c.db.QueryRow(c.t.Context(), "INSERT INTO item_activities(item_id,actor,field,new_value,via) VALUES ($1,$2,$3,'x',$4) RETURNING id", c.item, c.owner, field, via).Scan(&id); err != nil {
+	if err := c.db.QueryRow(c.t.Context(), "INSERT INTO item_activities(item_id,actor_id,field,new_value,via) VALUES ($1,$2,$3,'x',$4) RETURNING id", c.item, c.owner, field, via).Scan(&id); err != nil {
 		c.t.Fatal(err)
 	}
 	return id

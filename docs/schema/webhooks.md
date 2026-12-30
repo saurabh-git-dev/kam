@@ -8,7 +8,7 @@ Made from the migrations of `internal/core/migrations/*_webhooks_*.sql`. Written
 ```mermaid
 erDiagram
     item_activities }o--|| webhook_deliveries : "activity_id"
-    people }o--|| webhooks : "owner"
+    people }o--|| webhooks : "owner_id"
     projects }o--|| webhook_projects : "project_id"
     webhooks }o--|| webhook_deliveries : "webhook_id"
     webhooks }o--|| webhook_projects : "webhook_id"
@@ -52,7 +52,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | id | uuid |  | gen_random_uuid() |
-| owner | uuid |  |  |
+| owner_id | uuid |  |  |
 | name | text |  |  |
 | url | text |  |  |
 | sealed_secret | bytea |  |  |
@@ -68,5 +68,5 @@ erDiagram
 - CHECK ((char_length(url) <= 500))
 - CHECK (((events <@ ARRAY['item.created'::text, 'item.changed'::text, 'comment.created'::text]) AND (cardinality(events) > 0)))
 - CHECK ((stopped = ANY (ARRAY[''::text, 'gone'::text, 'failing'::text])))
-- FOREIGN KEY (owner) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (owner_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)

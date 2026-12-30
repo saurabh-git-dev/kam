@@ -93,7 +93,7 @@ func TestSlackThreadPosts(t *testing.T) {
 			}
 			return id
 		}
-		if err := db.QueryRow(ctx, "INSERT INTO item_activities(item_id,actor,field,new_value,old_value) VALUES ($1,$2,$3,$4,(SELECT new_value FROM item_activities WHERE item_id=$1 AND field=$3 ORDER BY id DESC LIMIT 1)) RETURNING id", item, owner, field, value).Scan(&id); err != nil {
+		if err := db.QueryRow(ctx, "INSERT INTO item_activities(item_id,actor_id,field,new_value,old_value) VALUES ($1,$2,$3,$4,(SELECT new_value FROM item_activities WHERE item_id=$1 AND field=$3 ORDER BY id DESC LIMIT 1)) RETURNING id", item, owner, field, value).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		return id
@@ -267,8 +267,8 @@ func TestSlackThreadPosts(t *testing.T) {
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,2,'Other work',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", other, project.ID, owner)
 	exec("UPDATE item_activities SET created_at=now()-interval '2 hours' WHERE item_id=$1", item)
 	exec(addComments("SELECT $1::uuid AS item_id,$2::uuid AS author,'Latest work' AS body,now()-interval '1 hour' AS at"), item, owner)
-	exec("INSERT INTO item_activities(item_id,actor,field,new_value,created_at) VALUES ($1,$2,'state',$3,now()-interval '30 minutes')", other, owner, state("started"))
-	exec("INSERT INTO item_activities(item_id,actor,field,old_value,new_value,created_at) VALUES ($1,pilot(),'reminder','due','2026-01-01',now())", item)
+	exec("INSERT INTO item_activities(item_id,actor_id,field,new_value,created_at) VALUES ($1,$2,'state',$3,now()-interval '30 minutes')", other, owner, state("started"))
+	exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value,created_at) VALUES ($1,pilot(),'reminder','due','2026-01-01',now())", item)
 	found, err := q.SearchItems(ctx, hostq.SearchItemsParams{Actor: owner, Search: "TST-1"})
 	if err != nil || len(found) != 1 || found[0].ActivityField != "comment" || found[0].ActivityAuthor != "Casey" {
 		t.Fatalf("the latest activity is the comment before the reminder: %v %+v", err, found)

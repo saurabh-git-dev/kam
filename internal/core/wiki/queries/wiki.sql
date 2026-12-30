@@ -160,7 +160,7 @@ WHERE v.page_id=sqlc.arg(page_id)::uuid AND v.revision=sqlc.arg(revision)::int A
 
 -- name: WikiWriters :many
 -- Who has the page open for writing now. Everyone who can read the page may know.
-SELECT DISTINCT p.id,p.name FROM wiki_drafts d JOIN wiki_draft_people x ON x.draft=d.id AND x.seen_at>now()-interval '45 seconds' JOIN people p ON p.id=x.person
+SELECT DISTINCT p.id,p.name FROM wiki_drafts d JOIN wiki_draft_people x ON x.draft=d.id AND x.seen_at>now()-interval '45 seconds' JOIN people p ON p.id=x.person_id
 JOIN wiki_pages w ON w.id=d.page_id AND w.deleted_at IS NULL AND (w.private_to IS NULL OR w.private_to=sqlc.arg(actor)::uuid)
 JOIN members m ON m.person_id=sqlc.arg(actor)::uuid AND can(m.person_id,'wiki.read')
 WHERE d.page_id=sqlc.arg(page_id)::uuid AND p.id<>sqlc.arg(actor)::uuid ORDER BY p.name,p.id;
@@ -203,14 +203,14 @@ UPDATE wiki_drafts SET published=greatest(published,sqlc.arg(step)::bigint),revi
 
 -- name: SeeWikiDraft :exec
 -- A number that belongs to someone else stays theirs.
-INSERT INTO wiki_draft_people(draft,client,person,place) VALUES(sqlc.arg(draft)::uuid,sqlc.arg(client)::bigint,sqlc.arg(actor)::uuid,sqlc.arg(place)::text)
-ON CONFLICT(draft,client) DO UPDATE SET place=excluded.place,seen_at=now() WHERE wiki_draft_people.person=excluded.person;
+INSERT INTO wiki_draft_people(draft,client,person_id,place) VALUES(sqlc.arg(draft)::uuid,sqlc.arg(client)::bigint,sqlc.arg(actor)::uuid,sqlc.arg(place)::text)
+ON CONFLICT(draft,client) DO UPDATE SET place=excluded.place,seen_at=now() WHERE wiki_draft_people.person_id=excluded.person_id;
 
 -- name: LeaveWikiDraft :exec
-DELETE FROM wiki_draft_people WHERE draft=sqlc.arg(draft)::uuid AND (client=sqlc.arg(client)::bigint AND person=sqlc.arg(actor)::uuid OR seen_at<now()-interval '1 hour');
+DELETE FROM wiki_draft_people WHERE draft=sqlc.arg(draft)::uuid AND (client=sqlc.arg(client)::bigint AND person_id=sqlc.arg(actor)::uuid OR seen_at<now()-interval '1 hour');
 
 -- name: WikiDraftPeople :many
-SELECT x.client,x.person,p.name,x.place FROM wiki_draft_people x JOIN people p ON p.id=x.person WHERE x.draft=sqlc.arg(draft)::uuid AND x.seen_at>now()-interval '45 seconds' ORDER BY p.name,x.client;
+SELECT x.client,x.person_id,p.name,x.place FROM wiki_draft_people x JOIN people p ON p.id=x.person_id WHERE x.draft=sqlc.arg(draft)::uuid AND x.seen_at>now()-interval '45 seconds' ORDER BY p.name,x.client;
 
 -- name: DeleteWikiDraft :exec
 DELETE FROM wiki_drafts WHERE id=sqlc.arg(draft)::uuid;

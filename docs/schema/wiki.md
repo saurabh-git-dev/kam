@@ -8,7 +8,7 @@ Made from the migrations of `internal/core/migrations/*_wiki_*.sql`. Written by
 ```mermaid
 erDiagram
     files }o--|| wiki_files : "id"
-    people }o--|| wiki_draft_people : "person"
+    people }o--|| wiki_draft_people : "person_id"
     people }o--|| wiki_files : "uploaded_by"
     people }o--|| wiki_pages : "created_by"
     people }o--|| wiki_pages : "deleted_by"
@@ -29,13 +29,13 @@ erDiagram
 |---|---|---|---|
 | draft | uuid |  |  |
 | client | bigint |  |  |
-| person | uuid |  |  |
+| person_id | uuid |  |  |
 | place | text |  | ''::text |
 | seen_at | timestamp with time zone |  | now() |
 
 - CHECK ((length(place) <= 2000))
 - FOREIGN KEY (draft) REFERENCES wiki_drafts(id) ON DELETE CASCADE
-- FOREIGN KEY (person) REFERENCES people(id)
+- FOREIGN KEY (person_id) REFERENCES people(id)
 - PRIMARY KEY (draft, client)
 
 ## wiki_draft_steps

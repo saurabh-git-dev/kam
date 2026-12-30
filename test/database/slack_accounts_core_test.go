@@ -157,8 +157,8 @@ func TestSlackAccountsInCore(t *testing.T) {
 	// wait leaves a change waiting to be sent to the person in Slack.
 	wait := func(person uuid.UUID) {
 		t.Helper()
-		exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,'priority','high') RETURNING id),
- e AS (INSERT INTO inbox_entries(activity_id,recipient,shown_at) SELECT id,$3,now() FROM a ON CONFLICT DO NOTHING)
+		exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,new_value) VALUES ($1,$2,'priority','high') RETURNING id),
+ e AS (INSERT INTO inbox_entries(activity_id,recipient_id,shown_at) SELECT id,$3,now() FROM a ON CONFLICT DO NOTHING)
  INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) SELECT $3,id,'slack',now() FROM a`, item, admin, person)
 		count(waitingFor(person), 1)
 	}

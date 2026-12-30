@@ -112,7 +112,7 @@ func testSuggestions(t *testing.T, x suggestionTest) {
 	want(item("(SELECT name FROM project_states s WHERE s.id=w.state_id)"), status)
 	want(item("priority||' '||due_date||' '||(SELECT name FROM modules m WHERE m.id=w.module_id)||' '||assignee_names(w.id)"), "high 2031-02-03 Payments Jordan")
 	want(item("description"), "First line\n\nSecond line")
-	if n := x.number("SELECT count(*) FROM item_activities WHERE via='pilot' AND actor=$1", x.member); n != 8 {
+	if n := x.number("SELECT count(*) FROM item_activities WHERE via='pilot' AND actor_id=$1", x.member); n != 8 {
 		t.Fatalf("want 8 history entries, got %d", n)
 	}
 

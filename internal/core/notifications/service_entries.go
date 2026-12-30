@@ -114,7 +114,7 @@ func weigh(ctx context.Context, q *queries.Queries, person uuid.UUID, activity i
 	}
 	return &weighed{
 		person: person, activity: activity, facts: f,
-		change: decide.Change{ID: activity, Item: f.ItemID, Actor: f.Actor, Field: f.Field, Old: f.OldValue, New: f.NewValue,
+		change: decide.Change{ID: activity, Item: f.ItemID, Actor: f.ActorID, Field: f.Field, Old: f.OldValue, New: f.NewValue,
 			Via: f.Via, Mentions: f.Mentions},
 		ties:     decide.Ties{Assigned: f.Assigned, Watching: f.Watching, Created: f.Created, InThread: f.InThread},
 		item:     decide.Item{Project: f.ProjectID, Priority: f.Priority},

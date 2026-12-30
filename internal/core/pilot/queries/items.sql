@@ -81,7 +81,7 @@ GROUP BY p.id,p.name;
 
 -- name: ProjectChanges :many
 SELECT w.number,w.title,u.name AS actor,s.name AS state,a.created_at AS at
-FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor
+FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 JOIN project_states s ON s.project_id=p.id AND s.id::text=a.new_value
 WHERE a.field='state' AND a.created_at>now()-interval '7 days' AND w.archived_at IS NULL AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
@@ -129,19 +129,19 @@ ORDER BY similarity(lower(w.title),lower(sqlc.arg(title)::text)) DESC,w.number L
 
 -- name: ChangesSince :many
 -- What others did to a work item after the person's own entries, for an undo that asks first.
-SELECT h.field,coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor
-WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.actor<>sqlc.arg(actor)::uuid AND h.id>sqlc.arg(after)::bigint ORDER BY h.id LIMIT 20;
+SELECT h.field,coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor_id
+WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.actor_id<>sqlc.arg(actor)::uuid AND h.id>sqlc.arg(after)::bigint ORDER BY h.id LIMIT 20;
 
 -- name: ChangedBy :one
 -- Who last changed a field of a work item, other than the person.
-SELECT coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor
-WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.field=sqlc.arg(field)::text AND h.actor<>sqlc.arg(actor)::uuid ORDER BY h.id DESC LIMIT 1;
+SELECT coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor_id
+WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.field=sqlc.arg(field)::text AND h.actor_id<>sqlc.arg(actor)::uuid ORDER BY h.id DESC LIMIT 1;
 
 -- name: ActivityJustAdded :many
-SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor=sqlc.arg(actor)::uuid AND created_at=now() ORDER BY id;
+SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id=sqlc.arg(actor)::uuid AND created_at=now() ORDER BY id;
 
 -- name: OthersWorkedOn :one
-SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor<>sqlc.arg(actor)::uuid)::boolean AS others;
+SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id<>sqlc.arg(actor)::uuid)::boolean AS others;
 
 -- name: MarkPilotSource :exec
 SELECT set_config('app.via','pilot',true);

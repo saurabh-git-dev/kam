@@ -70,14 +70,14 @@ func TestDueReminders(t *testing.T) {
 		notifyNow(t, db)
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(w.title||':'||a.new_value,' ' ORDER BY w.title),'') FROM inbox_entries e
- JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {
+ JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient_id=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		return got
 	}
 
 	// A webhook for every change in the project: a reminder is not one.
-	exec(`INSERT INTO webhooks(owner,name,url,sealed_secret,events,all_projects) VALUES($1,'All','https://hooks.example.test/x','\x00',ARRAY['item.changed'],true)`, owner)
+	exec(`INSERT INTO webhooks(owner_id,name,url,sealed_secret,events,all_projects) VALUES($1,'All','https://hooks.example.test/x','\x00',ARRAY['item.changed'],true)`, owner)
 	tomorrow := add("A tomorrow", "1", "started", doer)
 	add("B yesterday", "-1", "unstarted", doer)
 	add("C long ago", "-30", "started", doer)
@@ -98,10 +98,10 @@ func TestDueReminders(t *testing.T) {
 	}
 	// kam reminds by a rule, without the AI: the history names the system account, never Pilot.
 	var senders string
-	if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(DISTINCT u.name||':'||u.kind,' '),'') FROM item_activities a JOIN people u ON u.id=a.actor WHERE a.field='reminder' AND a.actor=$1", notifications.SystemSender).Scan(&senders); err != nil || senders != "kam:system" {
+	if err := db.QueryRow(ctx, "SELECT coalesce(string_agg(DISTINCT u.name||':'||u.kind,' '),'') FROM item_activities a JOIN people u ON u.id=a.actor_id WHERE a.field='reminder' AND a.actor_id=$1", notifications.SystemSender).Scan(&senders); err != nil || senders != "kam:system" {
 		t.Fatal("reminders are sent by:", senders, err)
 	}
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_activities WHERE field='reminder' AND actor<>$1", notifications.SystemSender).Scan(&calls); err != nil || calls != 0 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_activities WHERE field='reminder' AND actor_id<>$1", notifications.SystemSender).Scan(&calls); err != nil || calls != 0 {
 		t.Fatal("a reminder by someone else", calls, err)
 	}
 	// The creator follows every item, but only the people assigned are reminded.
@@ -114,7 +114,7 @@ func TestDueReminders(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM webhook_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE a.field='reminder'").Scan(&calls); err != nil || calls != 0 {
 		t.Fatal("a reminder called a webhook", calls, err)
 	}
-	exec("DELETE FROM webhooks WHERE name='All' AND owner=$1", owner)
+	exec("DELETE FROM webhooks WHERE name='All' AND owner_id=$1", owner)
 	var touched bool
 	if err := db.QueryRow(ctx, "SELECT updated_at>now()-interval '1 hour' FROM work_items WHERE id=$1", tomorrow).Scan(&touched); err != nil || touched {
 		t.Fatal("a reminder changed the updated time", err)
@@ -163,7 +163,7 @@ func TestDueReminders(t *testing.T) {
 	// Someone who switched reminders off in the inbox hears nothing there.
 	exec("WITH p AS (INSERT INTO notification_places(person_id,provider) VALUES($1,'inbox') RETURNING id) INSERT INTO notification_rules(place_id,position,minutes,events) SELECT id,0,0,'{state}' FROM p", doer)
 	inbox(doer)
-	exec("DELETE FROM inbox_entries WHERE recipient=$1", doer)
+	exec("DELETE FROM inbox_entries WHERE recipient_id=$1", doer)
 	add("I off", "1", "started", doer)
 	send(1)
 	if got := inbox(doer); got != "" {

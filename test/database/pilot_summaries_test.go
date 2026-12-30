@@ -374,9 +374,9 @@ func TestPilotSummaries(t *testing.T) {
 	}
 	_ = elsewhere.Rollback(ctx)
 	// The inbox comes newest first, in pages that follow on from the before value, and only from the chat's projects.
-	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor,field,new_value) SELECT w.id,$2,'priority',v FROM work_items w
+	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,new_value) SELECT w.id,$2,'priority',v FROM work_items w
 		JOIN projects p ON p.id=w.project_id, unnest(array['inbox-old','inbox-mid','inbox-new']) v WHERE p.key='TST' AND w.number=1 ORDER BY v DESC RETURNING id)
-		INSERT INTO inbox_entries(activity_id,recipient,shown_at) SELECT id,$1,now() FROM a`, member, owner)
+		INSERT INTO inbox_entries(activity_id,recipient_id,shown_at) SELECT id,$1,now() FROM a`, member, owner)
 	first := tool(who, "list_inbox", `{"unread":true,"limit":2}`, false)
 	has(first, "TST-1", "inbox-new", "inbox-mid", "More: call again with before=")
 	hasNot(first, "inbox-old")

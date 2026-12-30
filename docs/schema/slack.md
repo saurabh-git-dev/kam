@@ -12,7 +12,7 @@ erDiagram
     members }o--|| slack_item_messages : "person_id"
     people }o--|| slack_account_challenges : "person_id"
     people }o--|| slack_account_links : "person_id"
-    people }o--|| slack_files : "actor"
+    people }o--|| slack_files : "actor_id"
     people }o--|| slack_install_states : "person_id"
     people }o--|| slack_sign_in_states : "person_id"
     slack_sign_in_configs }o--|| slack_sign_in_states : "one"
@@ -108,14 +108,14 @@ erDiagram
 | one | boolean |  | true |
 | item_id | uuid |  |  |
 | comment_id | bigint | yes |  |
-| actor | uuid |  |  |
+| actor_id | uuid |  |  |
 | file_id | text |  |  |
 | attempts | integer |  | 0 |
 | due_at | timestamp with time zone |  | now() |
 
 - CHECK ((file_id ~ '^F[A-Z0-9]{3,31}$'::text))
 - CHECK (one)
-- FOREIGN KEY (actor) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (actor_id) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (comment_id) REFERENCES item_comments(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
 - FOREIGN KEY (one) REFERENCES slack_workspace_connections(one) ON DELETE CASCADE

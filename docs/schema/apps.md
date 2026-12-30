@@ -13,7 +13,7 @@ erDiagram
     oauth_grants }o--|| oauth_codes : "grant_id"
     oauth_grants }o--|| oauth_tokens : "grant_id"
     people }o--|| oauth_apps : "machine_id"
-    people }o--|| oauth_apps : "owner"
+    people }o--|| oauth_apps : "owner_id"
     people }o--|| oauth_codes : "person_id"
     people }o--|| oauth_grants : "person_id"
     sign_in_providers }o--|| oauth_grants : "provider_id"
@@ -31,15 +31,15 @@ erDiagram
 | ends_at | timestamp with time zone | yes |  |
 | created_at | timestamp with time zone |  | now() |
 | rights | text[] |  | '{}'::text[] |
-| owner | uuid | yes |  |
+| owner_id | uuid | yes |  |
 
 - CHECK ((kind = ANY (ARRAY['web'::text, 'registered'::text, 'address'::text, 'machine'::text])))
 - CHECK (((kind = 'machine'::text) = (machine_id IS NOT NULL)))
 - FOREIGN KEY (machine_id) REFERENCES people(id) ON DELETE CASCADE
-- FOREIGN KEY (owner) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (owner_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
 - UNIQUE (machine_id)
-- CREATE INDEX oauth_apps_owner ON oauth_apps (owner)
+- CREATE INDEX oauth_apps_owner_id ON oauth_apps (owner_id)
 
 ## oauth_codes
 

@@ -76,7 +76,7 @@ SELECT h.field,h.created_at AS at,u.name,
  count(*) OVER ()::int AS total
 FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 LEFT JOIN item_comments c ON c.id=h.comment_id
-JOIN people u ON u.id=h.actor
+JOIN people u ON u.id=h.actor_id
 LEFT JOIN project_states st ON h.field='state' AND st.project_id=p.id AND st.id::text=h.new_value
 WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read')
@@ -127,9 +127,9 @@ LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles cycle ON cycle.project_id=p.id AND cycle.id=w.cycle_id
 -- A reminder is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT a.actor,a.field,a.comment_id,a.created_at AS at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.created_at DESC,a.id DESC LIMIT 1
+ SELECT a.actor_id,a.field,a.comment_id,a.created_at AS at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.created_at DESC,a.id DESC LIMIT 1
 ) latest ON true
-LEFT JOIN people author ON author.id=latest.actor
+LEFT JOIN people author ON author.id=latest.actor_id
 WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
  AND project_can(p.id,actor.id,'project.read')
  AND (upper(p.key || '-' || w.number::text)=upper(sqlc.arg(search)::text)
@@ -253,7 +253,7 @@ LEFT JOIN project_states old_state ON h.field='state' AND old_state.project_id=p
 LEFT JOIN project_states new_state ON h.field='state' AND new_state.project_id=p.id AND new_state.id::text=h.new_value
 LEFT JOIN people old_person ON h.field='assignee' AND old_person.id::text=h.old_value
 LEFT JOIN people new_person ON h.field='assignee' AND new_person.id::text=h.new_value
-WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.actor=sqlc.arg(actor)::uuid
+WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.actor_id=sqlc.arg(actor)::uuid
  AND h.field IN ('comment','state','priority','label','assignee','due date')
  AND (h.field<>'comment' OR EXISTS(SELECT 1 FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL))
  AND h.created_at=now()
@@ -266,7 +266,7 @@ DELETE FROM work_items w USING projects p
 WHERE p.id=w.project_id AND p.key=sqlc.arg(project_key)::text AND w.number=sqlc.arg(item_number)::bigint
  AND w.created_by=sqlc.arg(actor)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write')
  AND w.archived_at IS NULL AND w.updated_at=w.created_at
- AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor<>w.created_by OR h.created_at<>w.created_at))
+ AND NOT EXISTS (SELECT 1 FROM item_activities h WHERE h.item_id=w.id AND (h.actor_id<>w.created_by OR h.created_at<>w.created_at))
  AND NOT EXISTS (SELECT 1 FROM item_relations r WHERE w.id IN (r.source_id,r.target_id))
  AND NOT EXISTS (SELECT 1 FROM item_attachments a WHERE a.item_id=w.id);
 -- name: AttachFetchedFile :one
@@ -294,6 +294,6 @@ SELECT image FROM workspace_logos WHERE name=sqlc.arg(name)::text;
 -- A comment of the person on the item, while they may still write comments in its project. With a change it is locked
 -- until the transaction ends.
 SELECT c.body FROM item_comments c JOIN work_items w ON w.id=c.item_id JOIN projects p ON p.id=w.project_id
-WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
+WHERE c.id=sqlc.arg(id)::bigint AND c.item_id=sqlc.arg(item_id)::uuid AND c.author_id=sqlc.arg(actor)::uuid AND c.deleted_at IS NULL
  AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'comments.write')
 FOR UPDATE OF c;

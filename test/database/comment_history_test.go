@@ -141,7 +141,7 @@ func TestCommentHistory(t *testing.T) {
 	want("the comment keeps its row", text("SELECT count(*)::text FROM item_activities WHERE id=$1 AND field='comment'", id), "1")
 	want("a deletion tells nobody", queued(), "")
 	want("the inbox hides what is about a deleted comment", inbox(cat), "")
-	want("the entry itself stays", text("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1 AND read_at IS NULL", cat), "1")
+	want("the entry itself stays", text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", cat), "1")
 	history, err := items.ItemHistory(ctx, db, items.ItemHistoryParams{Key: "CMH", ItemID: item, Actor: author})
 	if err != nil {
 		t.Fatal(err)

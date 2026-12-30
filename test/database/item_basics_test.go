@@ -609,7 +609,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		heard := func(email, comment string) bool {
 			t.Helper()
 			notifyNow(t, db)
-			return query("SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN people p ON p.id=e.recipient WHERE p.email=$1 AND e.activity_id=$2)::text", email, comment) == "true"
+			return query("SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN people p ON p.id=e.recipient_id WHERE p.email=$1 AND e.activity_id=$2)::text", email, comment) == "true"
 		}
 		post(204, "member", "/items/"+a+"/watch", object{"watching": false})
 		first, _, _ := strings.Cut(say(201, "member", "Which colour?", ""), " ")
@@ -894,7 +894,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 
 	inbox := func(name string) string {
 		notifyNow(t, db)
-		return query("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", people[name])
+		return query("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1", people[name])
 	}
 	assign := func(want int, actor, name string, selected bool) {
 		t.Helper()
@@ -1010,7 +1010,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	if n := query("SELECT count(*)::text FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1 AND n.provider='email' AND a.field='description'", people["member"]); n != "1" {
 		t.Fatalf("a later edit must not drop the mention, got %s", n)
 	}
-	if n := query("SELECT count(*)::text FROM inbox_entries WHERE recipient=$1", people["outsider"]); n != "0" {
+	if n := query("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1", people["outsider"]); n != "0" {
 		t.Fatal("mentioned someone without access")
 	}
 
@@ -1443,7 +1443,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		call(404, "viewer", http.MethodPost, "/projects/TST/cycles/"+cycle+"/remove", nil)
 		call(204, "member", http.MethodPost, "/projects/TST/cycles/"+cycle+"/remove", nil)
 		call(204, "member", http.MethodPost, "/projects/TST/modules/"+module+"/remove", nil)
-		if got := query("SELECT string_agg(field||':'||old_value||'>'||new_value||':'||(actor=$4)::text,',' ORDER BY id) FROM item_activities WHERE item_id=$1 AND field IN ('cycle','module') AND old_value IN ($2,$3)", a, cycle, module, people["member"]); got != "cycle:"+cycle+">:true,module:"+module+">:true" {
+		if got := query("SELECT string_agg(field||':'||old_value||'>'||new_value||':'||(actor_id=$4)::text,',' ORDER BY id) FROM item_activities WHERE item_id=$1 AND field IN ('cycle','module') AND old_value IN ($2,$3)", a, cycle, module, people["member"]); got != "cycle:"+cycle+">:true,module:"+module+">:true" {
 			t.Fatalf("history of a deleted cycle and module: %q", got)
 		}
 		if got := query("SELECT (cycle_id IS NULL AND module_id IS NULL)::text FROM work_items WHERE id=$1", a); got != "true" {

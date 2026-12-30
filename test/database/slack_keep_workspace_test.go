@@ -128,7 +128,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	change := func() {
 		t.Helper()
 		var activity int64
-		if err := db.QueryRow(ctx, "INSERT INTO item_activities(item_id,actor,field,new_value) VALUES ($1,$2,'priority','high') RETURNING id", item, admin).Scan(&activity); err != nil {
+		if err := db.QueryRow(ctx, "INSERT INTO item_activities(item_id,actor_id,field,new_value) VALUES ($1,$2,'priority','high') RETURNING id", item, admin).Scan(&activity); err != nil {
 			t.Fatal(err)
 		}
 		exec("INSERT INTO external_conversation_posts(item_id,object_id,activity_id,due_at) VALUES ($1,$2,$3,now()) ON CONFLICT (item_id,object_id,activity_id) DO UPDATE SET due_at=now()", item, thread, activity)

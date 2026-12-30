@@ -66,8 +66,8 @@ SELECT p.id,p.email,p.name,coalesce(m.role,'')::text AS role,coalesce((SELECT ar
  -- Less access for the app counts at once, for tokens that are out already as well.
  (CASE WHEN a.kind='address' THEN g.rights ELSE ARRAY(SELECT one FROM unnest(g.rights) one WHERE one=ANY(a.rights)) END)::text[] AS rights,
  (CASE a.kind WHEN 'address' THEN NOT (SELECT mcp FROM instance_settings)
- WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
-  JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner AND o.active) ELSE false END)::boolean AS stopped,
+ WHEN 'registered' THEN NOT (SELECT own_apps FROM instance_settings) OR a.owner_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM people o JOIN members w ON w.person_id=o.id
+  JOIN role_permissions r ON r.kind='instance' AND r.role=w.role AND r.permission IN ('*','apps.create') WHERE o.id=a.owner_id AND o.active) ELSE false END)::boolean AS stopped,
  -- The providers that the role has to link come before anything else.
  EXISTS(SELECT 1 FROM sign_in_providers o WHERE must_link(o.id,p.id)
   AND NOT EXISTS(SELECT 1 FROM sign_in_identities i WHERE i.issuer=o.issuer AND i.person_id=p.id))::boolean AS must_link

@@ -331,7 +331,7 @@ func testCodeHosts(t *testing.T, s app.App, handler http.Handler, people map[str
 	call(204, "owner", "POST", item, `{"url":"`+panel+`"}`)
 	want("owner", 2, "commit open Add the panel", "branch open feature/panel")
 	if n := count(`SELECT count(*) FROM item_activities a JOIN code_host_objects o ON o.id=a.code_object_id
-		WHERE a.item_id=$1 AND a.via='' AND a.actor=$2 AND o.host=$3 AND o.ref IN ('feature/panel',$4)`, items[2], people["owner"], made.ID, full); n != 4 {
+		WHERE a.item_id=$1 AND a.via='' AND a.actor_id=$2 AND o.host=$3 AND o.ref IN ('feature/panel',$4)`, items[2], people["owner"], made.ID, full); n != 4 {
 		t.Fatalf("refs by hand are in the history %d times, want 4", n)
 	}
 	call(204, "owner", "POST", item+"/remove", branchRef)

@@ -27,10 +27,10 @@ WITH x AS (
 SELECT w.id AS item_id,p.key AS project_key,w.number,w.title,
  h.id AS activity_id,h.field,h.created_at AS at,u.name AS actor_name,coalesce(changed.name,'')::text AS changed_state,coalesce(changed.state_group,'')::text AS changed_group,coalesce(changed.icon,'')::text AS changed_icon,
  coalesce(old.name,'')::text AS old_state,coalesce(old.state_group,'')::text AS old_group,coalesce(old.icon,'')::text AS old_icon,
- coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor::text)::boolean AS self_assigned,
+ coalesce(assigned.name,'')::text AS changed_assignee,(h.field='assignee' AND h.new_value=h.actor_id::text)::boolean AS self_assigned,
  CASE WHEN h.field='comment' THEN left(plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=h.comment_id AND c.deleted_at IS NULL),'')),2001) ELSE '' END::text AS comment
 FROM x
-JOIN item_activities h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor
+JOIN item_activities h ON h.id=x.activity_id AND h.item_id=sqlc.arg(item_id)::uuid JOIN people u ON u.id=h.actor_id
 JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 JOIN people sharer ON sharer.id=x.sharer_id AND sharer.active
 JOIN members wm ON wm.person_id=sharer.id

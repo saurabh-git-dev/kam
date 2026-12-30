@@ -1,13 +1,13 @@
 -- name: Webhooks :many
 -- Projects are only named to the person who chose them.
 SELECT h.id,h.name,h.url,h.events,h.texts,h.enabled,h.all_projects,h.stopped,h.failing_since,h.created_at,
- (h.owner=sqlc.arg(actor)::uuid)::boolean AS mine,p.name AS owner_name,(p.active AND p.deleted_at IS NULL)::boolean AS owner_active,
- ARRAY(SELECT x.key FROM webhook_projects w JOIN projects x ON x.id=w.project_id WHERE w.webhook_id=h.id AND h.owner=sqlc.arg(actor)::uuid
+ (h.owner_id=sqlc.arg(actor)::uuid)::boolean AS mine,p.name AS owner_name,(p.active AND p.deleted_at IS NULL)::boolean AS owner_active,
+ ARRAY(SELECT x.key FROM webhook_projects w JOIN projects x ON x.id=w.project_id WHERE w.webhook_id=h.id AND h.owner_id=sqlc.arg(actor)::uuid
   AND project_can(x.id,sqlc.arg(actor)::uuid,'project.read') ORDER BY x.key)::text[] AS project_keys
-FROM webhooks h JOIN people p ON p.id=h.owner ORDER BY lower(h.name),h.id;
+FROM webhooks h JOIN people p ON p.id=h.owner_id ORDER BY lower(h.name),h.id;
 
 -- name: AddWebhook :exec
-INSERT INTO webhooks(id,owner,name,url,sealed_secret,events,texts,all_projects)
+INSERT INTO webhooks(id,owner_id,name,url,sealed_secret,events,texts,all_projects)
 VALUES(sqlc.arg(id)::uuid,sqlc.arg(owner)::uuid,sqlc.arg(name)::text,sqlc.arg(url)::text,sqlc.arg(sealed_secret)::bytea,
  sqlc.arg(events)::text[],sqlc.arg(texts)::boolean,sqlc.arg(all_projects)::boolean);
 
@@ -16,7 +16,7 @@ VALUES(sqlc.arg(id)::uuid,sqlc.arg(owner)::uuid,sqlc.arg(name)::text,sqlc.arg(ur
 UPDATE webhooks SET name=sqlc.arg(name)::text,events=sqlc.arg(events)::text[],texts=sqlc.arg(texts)::boolean,all_projects=sqlc.arg(all_projects)::boolean,
  enabled=sqlc.arg(enabled)::boolean,stopped=CASE WHEN sqlc.arg(enabled)::boolean THEN '' ELSE stopped END,
  failing_since=CASE WHEN sqlc.arg(enabled)::boolean AND NOT enabled THEN NULL ELSE failing_since END
-WHERE id=sqlc.arg(id)::uuid AND owner=sqlc.arg(owner)::uuid;
+WHERE id=sqlc.arg(id)::uuid AND owner_id=sqlc.arg(owner)::uuid;
 
 -- name: ClearWebhookProjects :exec
 DELETE FROM webhook_projects WHERE webhook_id=sqlc.arg(id)::uuid;
@@ -24,10 +24,10 @@ DELETE FROM webhook_projects WHERE webhook_id=sqlc.arg(id)::uuid;
 -- name: AddWebhookProjects :execrows
 INSERT INTO webhook_projects(webhook_id,project_id)
 SELECT h.id,p.id FROM webhooks h JOIN projects p ON p.key=ANY(sqlc.arg(keys)::text[])
-WHERE h.id=sqlc.arg(id)::uuid AND project_can(p.id,h.owner,'project.read');
+WHERE h.id=sqlc.arg(id)::uuid AND project_can(p.id,h.owner_id,'project.read');
 
 -- name: SetWebhookSecret :one
-UPDATE webhooks SET sealed_secret=sqlc.arg(sealed_secret)::bytea WHERE id=sqlc.arg(id)::uuid AND owner=sqlc.arg(owner)::uuid RETURNING name;
+UPDATE webhooks SET sealed_secret=sqlc.arg(sealed_secret)::bytea WHERE id=sqlc.arg(id)::uuid AND owner_id=sqlc.arg(owner)::uuid RETURNING name;
 
 -- name: StopWebhook :one
 WITH stopped AS (UPDATE webhooks SET enabled=false WHERE id=sqlc.arg(id)::uuid RETURNING id,name
@@ -40,18 +40,18 @@ DELETE FROM webhooks WHERE id=sqlc.arg(id)::uuid RETURNING name;
 -- name: WebhookDeliveries :many
 SELECT d.id,d.event,d.created_at,d.due_at,d.attempts,d.status,d.problem,d.sent_at,coalesce(p.key||'-'||w.number,'')::text AS item
 FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id
-WHERE h.id=sqlc.arg(id)::uuid AND h.owner=sqlc.arg(owner)::uuid AND (p.id IS NULL OR project_can(p.id,h.owner,'project.read'))
+WHERE h.id=sqlc.arg(id)::uuid AND h.owner_id=sqlc.arg(owner)::uuid AND (p.id IS NULL OR project_can(p.id,h.owner_id,'project.read'))
  AND (sqlc.narg(created_before)::timestamptz IS NULL OR d.created_at<sqlc.narg(created_before)::timestamptz
   OR d.created_at=sqlc.narg(created_before)::timestamptz AND d.id>sqlc.narg(after_id)::uuid)
 ORDER BY d.created_at DESC,d.id LIMIT 20;
 
 -- name: TestWebhook :execrows
 INSERT INTO webhook_deliveries(webhook_id,event) SELECT h.id,'test' FROM webhooks h
-WHERE h.id=sqlc.arg(id)::uuid AND h.owner=sqlc.arg(owner)::uuid;
+WHERE h.id=sqlc.arg(id)::uuid AND h.owner_id=sqlc.arg(owner)::uuid;
 
 -- name: RepeatWebhookDelivery :execrows
 UPDATE webhook_deliveries d SET due_at=now(),attempts=0,problem='',sent_at=NULL,status=0 FROM webhooks h
-WHERE d.id=sqlc.arg(delivery)::uuid AND d.due_at IS NULL AND h.id=d.webhook_id AND h.id=sqlc.arg(id)::uuid AND h.owner=sqlc.arg(owner)::uuid;
+WHERE d.id=sqlc.arg(delivery)::uuid AND d.due_at IS NULL AND h.id=d.webhook_id AND h.id=sqlc.arg(id)::uuid AND h.owner_id=sqlc.arg(owner)::uuid;
 
 -- name: LeaseWebhookDeliveries :many
 -- A copy of kam that stops in the middle does not lose a message: it is due again later.
@@ -73,7 +73,7 @@ SELECT d.event,d.created_at,h.id AS webhook_id,h.url,h.sealed_secret,h.texts,a.c
  (CASE WHEN a.field='comment' AND h.texts THEN plain_mentions(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL),'')) ELSE '' END)::text AS comment,
  coalesce(change_text(a.field,a.old_value),'')::text AS changed_from,coalesce(change_text(a.field,a.new_value),'')::text AS changed_to
 FROM webhook_deliveries d JOIN webhooks h ON h.id=d.webhook_id
-LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN people u ON u.id=a.actor
+LEFT JOIN item_activities a ON a.id=d.activity_id LEFT JOIN people u ON u.id=a.actor_id
 LEFT JOIN work_items w ON w.id=a.item_id LEFT JOIN projects p ON p.id=w.project_id LEFT JOIN project_states s ON s.id=w.state_id
 WHERE d.id=sqlc.arg(id)::uuid AND (d.activity_id IS NULL OR h.enabled AND webhook_reads(h,p.id));
 

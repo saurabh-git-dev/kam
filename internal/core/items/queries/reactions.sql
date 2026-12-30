@@ -8,7 +8,7 @@ ORDER BY r.comment_id,r.created_at,r.emoji,u.name LIMIT 2000;
 
 -- name: ReactionTarget :one
 -- A comment that the caller may react to: whoever may read its item. Key and item, when given, must be its own.
-SELECT a.id,a.author,w.id AS item_id,p.key FROM item_comments a JOIN work_items w ON w.id=a.item_id
+SELECT a.id,a.author_id,w.id AS item_id,p.key FROM item_comments a JOIN work_items w ON w.id=a.item_id
 JOIN projects p ON p.id=w.project_id
 WHERE a.id=sqlc.arg(comment_id)::bigint AND a.deleted_at IS NULL
  AND (sqlc.narg(key)::text IS NULL OR p.key=sqlc.narg(key)::text)
@@ -32,14 +32,14 @@ SELECT count(*)::int FROM comment_reactions WHERE comment_id=sqlc.arg(comment_id
 -- name: DeleteEarlierReactionEntry :exec
 -- The note of an earlier reaction to the comment, which the next one replaces, so that the channels tell of it again.
 DELETE FROM inbox_entries e USING item_activities a
-WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient=a.actor AND e.activity_id=a.id AND e.reaction IS NOT NULL
- AND a.actor<>sqlc.arg(actor)::uuid;
+WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient_id=a.actor_id AND e.activity_id=a.id AND e.reaction IS NOT NULL
+ AND a.actor_id<>sqlc.arg(actor)::uuid;
 
 -- name: ReactionAuthor :many
 -- The author to tell of a reaction, unless they reacted themselves, are not a person, or may no longer read the item.
-SELECT a.actor FROM item_activities a JOIN work_items w ON w.id=a.item_id
-JOIN people u ON u.id=a.actor AND u.active AND u.kind='person' AND NOT u.machine
-WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor,'project.read');
+SELECT a.actor_id FROM item_activities a JOIN work_items w ON w.id=a.item_id
+JOIN people u ON u.id=a.actor_id AND u.active AND u.kind='person' AND NOT u.machine
+WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor_id<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor_id,'project.read');
 
 -- name: DeleteReactionEntry :execrows
 -- A note not read yet goes when the reaction it tells of is taken back.

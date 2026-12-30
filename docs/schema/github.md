@@ -12,7 +12,7 @@ erDiagram
     github_registered_apps }o--|| github_installation_deliveries : "one"
     people }o--|| github_account_states : "person_id"
     people }o--|| github_accounts : "person_id"
-    people }o--|| github_app_registration_states : "actor"
+    people }o--|| github_app_registration_states : "actor_id"
 ```
 
 ## github_account_states
@@ -52,7 +52,7 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | one | boolean |  | true |
-| actor | uuid |  |  |
+| actor_id | uuid |  |  |
 | state_hash | bytea |  |  |
 | organization | text |  |  |
 | expires_at | timestamp with time zone |  |  |
@@ -61,7 +61,7 @@ erDiagram
 
 - CHECK (one)
 - CHECK ((replace_app_id > 0))
-- FOREIGN KEY (actor) REFERENCES people(id) ON DELETE CASCADE
+- FOREIGN KEY (actor_id) REFERENCES people(id) ON DELETE CASCADE
 - PRIMARY KEY (one)
 
 ## github_deliveries
