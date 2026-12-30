@@ -2,6 +2,7 @@ package slack
 
 import (
 	"context"
+	"errors"
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/kit/icon"
 	"kam/internal/integrations/slack/queries"
@@ -23,31 +24,46 @@ func slackStatusSelect(key string, states []host.State) support.H {
 }
 
 func (h Hub) SaveCardStatus(ctx context.Context, account slackAccount, key string, number int64, state uuid.UUID, timestamp string, anyway bool) error {
-	tx, err := h.BeginChange(ctx)
-	if err != nil {
-		return err
+	err := h.slackChange(ctx, func(work host.Work) error {
+		tx := work.Tx()
+		actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
+		if err != nil {
+			return err
+		}
+		item, err := h.as(actor).Items.WritableItem(ctx, tx, key, number)
+		if err != nil {
+			return err
+		}
+		claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: "status:" + account.SlackUserID + ":" + item.String() + ":" + timestamp})
+		if err != nil {
+			return err
+		}
+		if claimed == 0 {
+			return errAnswered
+		}
+		count, err := h.as(actor).Edits.MoveItem(ctx, tx, key, item, state, anyway)
+		if err != nil {
+			return err
+		}
+		if count != 1 {
+			return pgx.ErrNoRows
+		}
+		return nil
+	})
+	if errors.Is(err, errAnswered) {
+		return nil
 	}
-	defer tx.Rollback(context.WithoutCancel(ctx))
-	actor, err := h.actor(ctx, tx, account.TeamID, account.SlackUserID)
-	if err != nil {
-		return err
-	}
-	item, err := h.as(actor).Items.WritableItem(ctx, tx, key, number)
-	if err != nil {
-		return err
-	}
-	claimed, err := h.store.WithTx(tx).ClaimSlackItemAction(ctx, queries.ClaimSlackItemActionParams{TeamID: account.TeamID, ViewID: "status:" + account.SlackUserID + ":" + item.String() + ":" + timestamp})
-	if err != nil || claimed == 0 {
-		return err
-	}
-	count, err := h.as(actor).Edits.MoveItem(ctx, tx, key, item, state, anyway)
-	if err != nil {
-		return err
-	}
-	if count != 1 {
-		return pgx.ErrNoRows
-	}
-	return tx.Commit(ctx)
+	return err
+}
+
+// slackChange runs fn as one unit of work whose changes show as made in Slack.
+func (h Hub) slackChange(ctx context.Context, fn func(work host.Work) error) error {
+	return h.plug.Host.Do(ctx, func(work host.Work) error {
+		if err := h.edits.MarkChange(ctx, work.Tx()); err != nil {
+			return err
+		}
+		return fn(work)
+	})
 }
 
 // BeginChange starts a transaction whose changes show as made in Slack.
@@ -62,3 +78,6 @@ func (h Hub) BeginChange(ctx context.Context) (pgx.Tx, error) {
 	}
 	return tx, nil
 }
+
+// errAnswered rolls a unit of work back whose answer is already chosen, and is not a failure.
+var errAnswered = errors.New("answered without saving")
