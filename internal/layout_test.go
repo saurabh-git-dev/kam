@@ -476,8 +476,8 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 			fromHost := (isIdent && local != "" && id.Name == local) || (isField && inner.Sel.Name == "Host")
 			asked := ""
 			switch {
-			case fromHost && sel.Sel.Name == "Bind":
-				t.Errorf("%s: calls host.Services.Bind; a provider binds the host services with As", name)
+			case fromHost && (sel.Sel.Name == "Bind" || sel.Sel.Name == "Run"):
+				t.Errorf("%s: calls host.Services.%s, which core sets; a provider calls As and Do", name, sel.Sel.Name)
 			case fromHost && slices.Contains(hostServices, sel.Sel.Name):
 				asked = sel.Sel.Name
 			case isCall && boundBy(call) && slices.Contains(actingServices, sel.Sel.Name):
@@ -501,7 +501,7 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 var actingNames = []string{"person", "actor", "by"}
 
 // TestHostActsOnlyThroughHandle keeps the person whose rights apply out of the methods of contracts/host: no method of
-// its interfaces takes one by the names in actingNames, host.Services hands no Acting service, and host.Acting hands only
+// its interfaces but As, which binds them, takes one by the names in actingNames, host.Services hands no Acting service, and host.Acting hands only
 // those. A method whose query checks a person's rights therefore lives in an Acting interface, where a provider reaches it
 // only through As.
 func TestHostActsOnlyThroughHandle(t *testing.T) {
@@ -527,7 +527,7 @@ func TestHostActsOnlyThroughHandle(t *testing.T) {
 			case *ast.InterfaceType:
 				for _, method := range typ.Methods.List {
 					fn, ok := method.Type.(*ast.FuncType)
-					if !ok {
+					if !ok || method.Names[0].Name == "As" {
 						continue
 					}
 					for _, param := range fn.Params.List {

@@ -22,7 +22,33 @@ type Services struct {
 	ExternalConversations ExternalConversations
 	// Bind gives the services bound to a person, as As does. Core sets it; a provider calls As.
 	Bind func(person uuid.UUID) Acting
+	// Run runs a unit of work, as Do does. Core sets it; a provider calls Do.
+	Run func(ctx context.Context, fn func(Work) error) error
 }
+
+// Do runs fn as one unit of work of core's, in one transaction that core begins: when fn answers nil core commits it,
+// and when fn answers an error or panics core rolls it back and answers that error, or panics again. A failed commit is
+// answered too. Without Run, as in a Plug that has no host services, it is ErrNoHost.
+func (s Services) Do(ctx context.Context, fn func(Work) error) error {
+	if s.Run == nil {
+		return ErrNoHost
+	}
+	return s.Run(ctx, fn)
+}
+
+// Work is one unit of work of core's, one transaction.
+type Work interface {
+	// Tx is the unit's transaction, for the provider's own queries and the calls of point contracts that take one.
+	Tx() pgx.Tx
+	// As gives the services bound to person, the person of kam behind the request, in this unit.
+	As(person uuid.UUID) Acting
+	// Do runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
+	// undone and the unit goes on; what fn did is undone too when the unit itself fails.
+	Do(ctx context.Context, fn func(Work) error) error
+}
+
+// ErrNoHost is a unit of work asked of a Plug without host services.
+var ErrNoHost = errors.New("no host services")
 
 // As gives the services that act with the rights of person, the person of kam behind the request. Every call of them
 // applies that person's rights, and with uuid.Nil every one is ErrNoActor. Without Bind, as in a Plug that has no host

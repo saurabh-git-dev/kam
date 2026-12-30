@@ -16,6 +16,7 @@ import (
 	"kam/internal/core/reminders"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type Service struct {
@@ -36,7 +37,54 @@ func NewService(a *app.App) Service {
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
 	return host.Services{People: c, Items: c, Edits: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
-		Bind: c.bind}
+		Bind: c.bind, Run: c.run}
+}
+
+// run runs fn in a transaction of its own, as host.Services.Do.
+func (c hostCore) run(ctx context.Context, fn func(host.Work) error) error {
+	tx, err := c.s.DB.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	return finish(ctx, tx, func() error { return fn(unit{c, tx}) })
+}
+
+// unit is a unit of work of the provider of kind, in tx.
+type unit struct {
+	hostCore
+	tx pgx.Tx
+}
+
+func (u unit) Tx() pgx.Tx {
+	return u.tx
+}
+
+func (u unit) As(person uuid.UUID) host.Acting {
+	return u.bind(person)
+}
+
+// Do runs fn in a savepoint of the unit.
+func (u unit) Do(ctx context.Context, fn func(host.Work) error) error {
+	tx, err := u.tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	return finish(ctx, tx, func() error { return fn(unit{u.hostCore, tx}) })
+}
+
+// finish commits tx when work answers nil, and otherwise rolls it back, also when work panics, which then goes on.
+func finish(ctx context.Context, tx pgx.Tx, work func() error) error {
+	defer func() {
+		if p := recover(); p != nil {
+			_ = tx.Rollback(context.WithoutCancel(ctx))
+			panic(p)
+		}
+	}()
+	if err := work(); err != nil {
+		_ = tx.Rollback(context.WithoutCancel(ctx))
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // hostCore answers every host service for the provider of kind.
