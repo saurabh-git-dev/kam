@@ -248,9 +248,6 @@ WITH dropped AS (
 )
 UPDATE notification_providers SET ready=sqlc.arg(ready)::boolean WHERE provider=sqlc.arg(provider)::text AND ready<>sqlc.arg(ready)::boolean;
 
--- name: DropChannel :exec
-DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
-
 -- name: AddChannelAccount :exec
 -- The channel can reach the person.
 INSERT INTO notification_accounts(person_id,provider) VALUES (sqlc.arg(person_id)::uuid,sqlc.arg(provider)::text) ON CONFLICT DO NOTHING;

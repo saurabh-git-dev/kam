@@ -27,7 +27,7 @@ WITH consumed AS (
 INSERT INTO slack_account_links(person_id,team_id,slack_user_id)
 SELECT person_id,team_id,slack_user_id FROM consumed
 ON CONFLICT(person_id) DO UPDATE SET team_id=excluded.team_id,slack_user_id=excluded.slack_user_id
-RETURNING slack_user_id;
+RETURNING slack_user_id,notify;
 
 -- name: UnlinkSlackAccount :exec
 WITH discarded AS (

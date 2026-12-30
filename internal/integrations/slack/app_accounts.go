@@ -21,11 +21,13 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// forget removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
+// Forget removes, in core's transaction, the Slack account of a person whose account is deleted, and what they had
 // started: linking an account, signing in and installing the app.
-// Forget removes a deleted person's Slack account and what they had started.
 func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
-	return queries.New(tx).ForgetSlackPerson(ctx, person)
+	if err := queries.New(tx).ForgetSlackPerson(ctx, person); err != nil {
+		return err
+	}
+	return notificationCore(p).SetAccount(ctx, tx, person, false)
 }
 
 func (s handlers) AccountStatus(c *gin.Context) {
@@ -118,8 +120,13 @@ func (s handlers) ConfirmAccountLink(c *gin.Context) {
 		return
 	}
 	actor := s.web.Me(c)
-	_, err := s.store.LinkSlackAccount(c.Request.Context(), queries.LinkSlackAccountParams{
-		PersonID: actor.ID, CodeHash: support.Digest(code),
+	ctx := c.Request.Context()
+	err := inTx(ctx, s.plug, func(tx pgx.Tx) error {
+		link, err := s.store.WithTx(tx).LinkSlackAccount(ctx, queries.LinkSlackAccountParams{PersonID: actor.ID, CodeHash: support.Digest(code)})
+		if err != nil {
+			return err
+		}
+		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, link.Notify)
 	})
 	var conflict *pgconn.PgError
 	switch {
@@ -136,7 +143,14 @@ func (s handlers) ConfirmAccountLink(c *gin.Context) {
 
 func (s handlers) UnlinkAccount(c *gin.Context) {
 	actor := s.web.Me(c)
-	if err := s.store.UnlinkSlackAccount(c.Request.Context(), actor.ID); err != nil {
+	ctx := c.Request.Context()
+	err := inTx(ctx, s.plug, func(tx pgx.Tx) error {
+		if err := s.store.WithTx(tx).UnlinkSlackAccount(ctx, actor.ID); err != nil {
+			return err
+		}
+		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, false)
+	})
+	if err != nil {
 		s.itemError(c, err)
 		return
 	}

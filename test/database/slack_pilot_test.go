@@ -78,7 +78,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	secret := []byte("slack-signing-fixture")
 	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token,encrypted_signing_secret) VALUES ('T123','Test','B123',$1,$2)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)), cipher.Seal(nil, nil, secret, slackprovider.SigningScope(app.SealScope)))
-	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UOWNER'),($2,'T123','UVIEWER'),($3,'T123','UOUTSIDER')", owner, viewer, outsider)
+	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UOWNER'),($2,'T123','UVIEWER'),($3,'T123','UOUTSIDER') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", owner, viewer, outsider)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -835,7 +835,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	// A message that names the project, and a status, label and assignee that each match one thing, creates the item at once.
 	nora, quinn := uuid.New(), uuid.New()
 	exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'nora@example.test','Nora Diaz'),($2,'quinn@example.test','Nora Quinn')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO members(person_id,role) SELECT id,'member' FROM x", nora, quinn)
-	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UNORA')", nora)
+	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','UNORA') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", nora)
 	exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'member'),($1,$3,'member')", project.ID, nora, quinn)
 	newest := func() int {
 		number, _ := strconv.Atoi(query("SELECT coalesce(max(w.number),0)::text FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key='TST'"))

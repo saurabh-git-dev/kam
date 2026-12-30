@@ -71,7 +71,7 @@ func TestSlackNotifications(t *testing.T) {
 	}
 	exec("INSERT INTO slack_workspace_connections(team_id,team_name,bot_id,encrypted_token) VALUES ('T123','Test','B123',$1)",
 		cipher.Seal(nil, nil, []byte("xoxb-fixture"), slackprovider.TokenScope(app.SealScope)))
-	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U123'),($2,'T123','U456')", owner, worker)
+	exec("WITH l AS (INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U123'),($2,'T123','U456') RETURNING person_id) INSERT INTO notification_accounts(person_id,provider) SELECT person_id,'slack' FROM l", owner, worker)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -482,7 +482,14 @@ func TestSlackNotifications(t *testing.T) {
 	set(`{"enabled":true}`, 204)
 	change(items[0], owner, "comment", "Back")
 	queued(1)
-	exec("DELETE FROM slack_account_links WHERE person_id=$1", worker)
+	unlink := httptest.NewRequest("POST", "/api/v1/integrations/slack/account/unlink", nil)
+	unlink.Header.Set("Origin", s.Origin)
+	unlink.AddCookie(&http.Cookie{Name: "kam_access", Value: "worker"})
+	unlinked := httptest.NewRecorder()
+	handler.ServeHTTP(unlinked, unlink)
+	if unlinked.Code != 204 {
+		t.Fatalf("unlink: want 204, got %d %s", unlinked.Code, unlinked.Body)
+	}
 	queued(0)
 	test(409, 0)
 

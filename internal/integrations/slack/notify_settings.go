@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"kam/internal/contracts/points/notification"
-	"kam/internal/contracts/provider"
 	"kam/internal/integrations/slack/queries"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/product"
@@ -36,24 +34,17 @@ func (s handlers) SetNotifications(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// setNotifications turns a person's Slack messages on or off, and counts the accounts it changed. Off, core drops what
-// waits to be sent to them, in the same transaction.
-func (h Hub) setNotifications(ctx context.Context, person uuid.UUID, enabled bool) (int64, error) {
-	tx, err := h.plug.DB.Begin(ctx)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback(ctx)
-	if !enabled {
-		if err := provider.CoreOf[notification.Core](h.plug).Drop(ctx, tx, person); err != nil {
-			return 0, err
+// setNotifications turns a person's Slack messages on or off, and counts the accounts it changed. Core hears of it in
+// the same transaction; off, it drops what waits to be sent to them.
+func (h Hub) setNotifications(ctx context.Context, person uuid.UUID, enabled bool) (updated int64, err error) {
+	err = inTx(ctx, h.plug, func(tx pgx.Tx) error {
+		updated, err = h.store.WithTx(tx).SetSlackNotifications(ctx, queries.SetSlackNotificationsParams{PersonID: person, Enabled: enabled})
+		if err != nil || updated == 0 {
+			return err
 		}
-	}
-	updated, err := h.store.WithTx(tx).SetSlackNotifications(ctx, queries.SetSlackNotificationsParams{PersonID: person, Enabled: enabled})
-	if err != nil {
-		return 0, err
-	}
-	return updated, tx.Commit(ctx)
+		return notificationCore(h.plug).SetAccount(ctx, tx, person, enabled)
+	})
+	return updated, err
 }
 
 // A manual test goes only to the caller's linked account and never touches the notification queue.

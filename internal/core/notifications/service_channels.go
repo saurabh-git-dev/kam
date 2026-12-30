@@ -210,10 +210,6 @@ func (c channelCore) Notices(ctx context.Context, person uuid.UUID, activities [
 	return c.s.notices(ctx, "", person, activities)
 }
 
-func (c channelCore) Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) error {
-	return c.s.Queries.WithTx(tx).DropChannel(ctx, queries.DropChannelParams{Provider: c.kind, PersonID: person})
-}
-
 func (c channelCore) SetAccount(ctx context.Context, tx pgx.Tx, person uuid.UUID, reachable bool) error {
 	q := c.s.Queries.WithTx(tx)
 	if reachable {

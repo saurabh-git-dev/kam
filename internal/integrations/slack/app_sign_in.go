@@ -18,6 +18,7 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/oauth2"
 )
@@ -148,8 +149,14 @@ func (s handlers) FinishSignIn(c *gin.Context) {
 		c.Redirect(http.StatusSeeOther, redirect+"?slackSignIn=mismatch#slack-account")
 		return
 	}
-	_, err = s.store.FinishSlackSignIn(ctx, queries.FinishSlackSignInParams{
-		PersonID: actor.ID, StateHash: stateHash, ConfigID: flow.ConfigID, SlackUserID: member,
+	err = inTx(ctx, s.plug, func(tx pgx.Tx) error {
+		link, err := s.store.WithTx(tx).FinishSlackSignIn(ctx, queries.FinishSlackSignInParams{
+			PersonID: actor.ID, StateHash: stateHash, ConfigID: flow.ConfigID, SlackUserID: member,
+		})
+		if err != nil {
+			return err
+		}
+		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, link.Notify)
 	})
 	var conflict *pgconn.PgError
 	switch {

@@ -186,8 +186,6 @@ type Core interface {
 	// Notices are the changes of these activities as the person may read them now, such as those a message already
 	// showed, to show them again.
 	Notices(ctx context.Context, person uuid.UUID, activities []int64) ([]Notice, error)
-	// Drop drops, in tx, everything waiting for the person in the channel: they turned its messages off.
-	Drop(ctx context.Context, tx pgx.Tx, person uuid.UUID) error
 	// SetAccount says, in tx, whether the channel can reach the person: they have an account in it that takes
 	// messages. Without one, what waits for them in the channel goes too.
 	SetAccount(ctx context.Context, tx pgx.Tx, person uuid.UUID, reachable bool) error

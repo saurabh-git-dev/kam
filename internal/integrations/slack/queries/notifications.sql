@@ -1,5 +1,4 @@
 -- name: SetSlackNotifications :execrows
--- Core drops what waits for the person first, in the same transaction, when they turn messages off.
 UPDATE slack_account_links link SET notify=sqlc.arg(enabled)::boolean
 WHERE link.person_id=sqlc.arg(person_id)::uuid;
 
