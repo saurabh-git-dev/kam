@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"kam/internal/contracts/points/codehost"
 	"kam/internal/contracts/provider"
 	"kam/internal/integrations/github/queries"
 	"kam/internal/platform/support"
@@ -25,7 +26,10 @@ var UserTransport http.RoundTripper
 
 // Forget removes a deleted person's GitHub account and what they had started: linking it, or registering the app.
 func (Provider) Forget(ctx context.Context, p *provider.Plug, tx pgx.Tx, person uuid.UUID) error {
-	return queries.New(tx).ForgetGitHubPerson(ctx, person)
+	if err := queries.New(tx).ForgetGitHubPerson(ctx, person); err != nil {
+		return err
+	}
+	return provider.CoreOf[codehost.Core](p).RemovePersonLogin(ctx, tx, person)
 }
 
 type oauthConfig struct {
@@ -251,10 +255,17 @@ func (h handlers) FinishGitHubAccount(c *gin.Context) {
 		failed()
 		return
 	}
-	stored, err := h.store.SaveGitHubAccount(ctx, queries.SaveGitHubAccountParams{
-		AppID: config.AppID, PersonID: actor.ID, GithubUserID: user.ID, Login: user.Login,
-		EncryptedToken: h.plug.Secrets.Seal(encoded, UserTokenScope(h.plug.SealScope, actor.ID.String())),
-		ExpiresAt:      pgtype.Timestamptz{Time: token.Expiry, Valid: !token.Expiry.IsZero()},
+	var stored int64
+	err = h.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) (err error) {
+		stored, err = q.SaveGitHubAccount(ctx, queries.SaveGitHubAccountParams{
+			AppID: config.AppID, PersonID: actor.ID, GithubUserID: user.ID, Login: user.Login,
+			EncryptedToken: h.plug.Secrets.Seal(encoded, UserTokenScope(h.plug.SealScope, actor.ID.String())),
+			ExpiresAt:      pgtype.Timestamptz{Time: token.Expiry, Valid: !token.Expiry.IsZero()},
+		})
+		if err != nil || stored == 0 {
+			return err
+		}
+		return h.core.SetPersonLogin(ctx, tx, actor.ID, user.Login)
 	})
 	if err != nil || stored == 0 {
 		failed()
@@ -313,7 +324,13 @@ func (h handlers) GitHubUserRepositories(c *gin.Context) {
 
 func (h handlers) UnlinkGitHubAccount(c *gin.Context) {
 	actor := h.web.Me(c)
-	err := h.store.DeleteGitHubAccount(c.Request.Context(), actor.ID)
+	ctx := c.Request.Context()
+	err := h.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+		if err := q.DeleteGitHubAccount(ctx, actor.ID); err != nil {
+			return err
+		}
+		return h.core.RemovePersonLogin(ctx, tx, actor.ID)
+	})
 	if err != nil {
 		h.failed(c, err)
 		return

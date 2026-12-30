@@ -72,6 +72,7 @@ func TestGitHubDevelopment(t *testing.T) {
 				id, len(people), name, cipher.Seal(nil, nil, []byte(`{"access_token":"`+name+`"}`), github.UserTokenScope(app.SealScope, id.String())))
 		}
 	}
+	addGitHubCodeHostRows(ctx, t, db)
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: people["owner"]})
 	if err != nil {
 		t.Fatal(err)

@@ -265,14 +265,29 @@ func (h handlers) FinishGitHubRegistration(c *gin.Context) {
 		AppID: result.ID, Slug: result.Slug, OwnerID: owner.ID, OwnerLogin: owner.Login, OwnerType: owner.Type,
 		EncryptedCredentials: h.plug.Secrets.Seal(credentials, AppScope(h.plug.SealScope)), Address: at.web,
 	}
-	if registration.ReplaceAppID == nil {
-		_, err = h.store.RegisterGitHubApp(c.Request.Context(), app)
-	} else if result.ID == *registration.ReplaceAppID {
+	ctx := c.Request.Context()
+	if registration.ReplaceAppID != nil && result.ID == *registration.ReplaceAppID {
 		err = errors.New("replacement must have a new GitHub App ID")
 	} else {
-		_, err = h.store.ReplaceGitHubApp(c.Request.Context(), queries.ReplaceGitHubAppParams{
-			AppID: app.AppID, Slug: app.Slug, OwnerID: app.OwnerID, OwnerLogin: app.OwnerLogin,
-			OwnerType: app.OwnerType, EncryptedCredentials: app.EncryptedCredentials, PreviousAppID: *registration.ReplaceAppID, Address: at.web,
+		err = h.inTx(ctx, func(tx pgx.Tx, q *queries.Queries) error {
+			if registration.ReplaceAppID == nil {
+				if _, err := q.RegisterGitHubApp(ctx, app); err != nil {
+					return err
+				}
+				return h.syncSite(ctx, tx, q)
+			}
+			// The accounts were linked through the app that is replaced, so they go with it.
+			_, err := q.ReplaceGitHubApp(ctx, queries.ReplaceGitHubAppParams{
+				AppID: app.AppID, Slug: app.Slug, OwnerID: app.OwnerID, OwnerLogin: app.OwnerLogin,
+				OwnerType: app.OwnerType, EncryptedCredentials: app.EncryptedCredentials, PreviousAppID: *registration.ReplaceAppID, Address: at.web,
+			})
+			if err == nil {
+				err = h.core.RemoveAllLogins(ctx, tx)
+			}
+			if err != nil {
+				return err
+			}
+			return h.syncSite(ctx, tx, q)
 		})
 	}
 	if err != nil {
@@ -332,10 +347,17 @@ func (h handlers) processInstallation(c *gin.Context, body []byte) {
 			h.web.Problem(c, http.StatusBadRequest, "")
 			return
 		}
-		accepted, err := h.store.AcceptGitHubInstallation(c.Request.Context(), queries.AcceptGitHubInstallationParams{
-			DeliveryID: delivery, AppID: app.AppID, InstallationID: install.ID, Permissions: permissions,
-			CanActivate:     payload.Action != "new_permissions_accepted",
-			EncryptedSecret: h.plug.Secrets.Seal([]byte(credentials.WebhookSecret), SecretScope(h.plug.SealScope, install.ID)),
+		var accepted int64
+		err = h.inTx(c.Request.Context(), func(tx pgx.Tx, q *queries.Queries) (err error) {
+			accepted, err = q.AcceptGitHubInstallation(c.Request.Context(), queries.AcceptGitHubInstallationParams{
+				DeliveryID: delivery, AppID: app.AppID, InstallationID: install.ID, Permissions: permissions,
+				CanActivate:     payload.Action != "new_permissions_accepted",
+				EncryptedSecret: h.plug.Secrets.Seal([]byte(credentials.WebhookSecret), SecretScope(h.plug.SealScope, install.ID)),
+			})
+			if err != nil {
+				return err
+			}
+			return h.syncSite(c.Request.Context(), tx, q)
 		})
 		if err == nil && accepted > 0 {
 			err = h.core.EnsureBots(c.Request.Context()) // GitHub's own bot.
@@ -371,7 +393,12 @@ func (h handlers) processInstallation(c *gin.Context, body []byte) {
 			}
 		}
 	case "deleted", "suspend":
-		_, err = h.store.RemoveGitHubInstallation(c.Request.Context(), queries.RemoveGitHubInstallationParams{DeliveryID: delivery, AppID: app.AppID, InstallationID: install.ID})
+		err = h.inTx(c.Request.Context(), func(tx pgx.Tx, q *queries.Queries) error {
+			if _, err := q.RemoveGitHubInstallation(c.Request.Context(), queries.RemoveGitHubInstallationParams{DeliveryID: delivery, AppID: app.AppID, InstallationID: install.ID}); err != nil {
+				return err
+			}
+			return h.syncSite(c.Request.Context(), tx, q)
+		})
 		if err != nil {
 			h.failed(c, err)
 			return
