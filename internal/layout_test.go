@@ -366,8 +366,13 @@ func TestProviderContracts(t *testing.T) {
 // actingServices to a person.
 var hostServices = []string{"People", "Items", "Files", "Brand", "ExternalConversations", "As"}
 
-// actingServices are the fields of host.Acting, the services As binds to a person. A provider asks one as As.<field>.
+// actingServices are the fields of host.ActingInWork and host.Acting, the services As binds to a person, in a unit of
+// work or outside one. A provider asks one as As.<field>, from host.Services.As or Work.As.
 var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "ExternalConversations"}
+
+// workServices are the methods of host.Work that give a service of no person in the unit. A provider asks one as the
+// host service of the same name.
+var workServices = []string{"People", "ExternalConversations"}
 
 // hostGrants are the host services each provider may ask, by its folder, the bound ones as As.<field>. Every other
 // provider asks none.
@@ -482,6 +487,8 @@ func TestProviderAsksGrantedHosts(t *testing.T) {
 				asked = sel.Sel.Name
 			case isCall && boundBy(call) && slices.Contains(actingServices, sel.Sel.Name):
 				asked = "As." + sel.Sel.Name
+			case isCall && len(call.Args) == 0 && slices.Contains(workServices, sel.Sel.Name):
+				asked = sel.Sel.Name
 			}
 			if asked != "" && !slices.Contains(hostGrants[owner], asked) {
 				t.Errorf("%s: asks the host service %s, which hostGrants does not give %s", name, asked, owner)
@@ -544,19 +551,19 @@ func TestHostActsOnlyThroughHandle(t *testing.T) {
 			return true
 		})
 	}
-	if len(fields["Services"]) == 0 || len(fields["Acting"]) == 0 {
-		t.Fatal("contracts/host declares no Services or no Acting")
+	if len(fields["Services"]) == 0 || len(fields["Acting"]) == 0 || len(fields["ActingInWork"]) == 0 {
+		t.Fatal("contracts/host declares no Services, Acting or ActingInWork")
 	}
 	for _, field := range fields["Services"] {
 		if typ, ok := field.Type.(*ast.Ident); ok && strings.HasPrefix(typ.Name, "Acting") {
 			t.Errorf("host.Services hands %s, which only As may give", typ.Name)
 		}
 	}
-	for _, field := range fields["Acting"] {
+	for _, field := range append(slices.Clone(fields["Acting"]), fields["ActingInWork"]...) {
 		if typ, ok := field.Type.(*ast.Ident); !ok || !strings.HasPrefix(typ.Name, "Acting") {
-			t.Errorf("host.Acting hands %s, which is not an Acting service", field.Names[0].Name)
+			t.Errorf("host.Acting or host.ActingInWork hands %s, which is not an Acting service", field.Names[0].Name)
 		} else if !slices.Contains(actingServices, field.Names[0].Name) {
-			t.Errorf("host.Acting.%s is not in actingServices", field.Names[0].Name)
+			t.Errorf("host.Acting.%s or host.ActingInWork.%[1]s is not in actingServices", field.Names[0].Name)
 		}
 	}
 	for _, field := range fields["Attachment"] {
@@ -565,6 +572,144 @@ func TestHostActsOnlyThroughHandle(t *testing.T) {
 				t.Errorf("host.Attachment names the acting person in %s", named.Name)
 			}
 		}
+	}
+}
+
+// TestHostWorkOwnsTheTransaction keeps the transaction out of contracts/host: core begins, commits and rolls back a
+// provider's unit of work, so no function or method there takes a pgx.Tx, and only Work.Tx gives one, for the
+// provider's own queries.
+func TestHostWorkOwnsTheTransaction(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("contracts", "host", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var given []string
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		isTx := func(expr ast.Expr) bool {
+			sel, ok := expr.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "Tx" {
+				return false
+			}
+			pkg, ok := sel.X.(*ast.Ident)
+			return ok && pkg.Name == "pgx"
+		}
+		check := func(where string, fn *ast.FuncType) {
+			for _, param := range fn.Params.List {
+				if isTx(param.Type) {
+					t.Errorf("%s: %s takes a pgx.Tx; core owns the unit of work's transaction", file, where)
+				}
+			}
+			if fn.Results == nil {
+				return
+			}
+			for _, result := range fn.Results.List {
+				if isTx(result.Type) {
+					given = append(given, where)
+				}
+			}
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.TypeSpec:
+				if iface, ok := node.Type.(*ast.InterfaceType); ok {
+					for _, method := range iface.Methods.List {
+						if fn, ok := method.Type.(*ast.FuncType); ok {
+							check(node.Name.Name+"."+method.Names[0].Name, fn)
+						}
+					}
+					return false
+				}
+			case *ast.FuncDecl:
+				check(node.Name.Name, node.Type)
+				return false
+			case *ast.Field:
+				if fn, ok := node.Type.(*ast.FuncType); ok && len(node.Names) > 0 {
+					check(node.Names[0].Name, fn)
+				}
+			}
+			return true
+		})
+	}
+	if !slices.Equal(given, []string{"Work.Tx"}) {
+		t.Errorf("contracts/host gives a pgx.Tx from %v; only Work.Tx gives one", given)
+	}
+}
+
+// httpRequests are what in net/http sends a request.
+var httpRequests = []string{"NewRequest", "NewRequestWithContext", "DefaultClient", "Get", "Head", "Post", "PostForm"}
+
+// TestUnitOfWorkCallsNoService keeps the network out of a provider's unit of work: a function literal that takes a
+// host.Work, as Do runs, makes no request of net/http and names no Client or Call of a library in internal/libs, which
+// every call to an outside service goes through, so a unit's transaction is not held open while one answers. The rule reads only the
+// literal itself: it does not see a call made by a function or method that the literal calls (such as a bot's reading
+// a person's name from Slack), a client kept in a variable or a field before the literal, a unit run by a named
+// function instead of a literal, or a library outside internal/libs.
+func TestUnitOfWorkCallsNoService(t *testing.T) {
+	err := walkGo(func(name, file string) error {
+		if _, _, _, ok := providerOf(path.Dir(name)); !ok || strings.HasSuffix(name, "_test.go") {
+			return nil
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		hostName, network := "", map[string]bool{}
+		for _, one := range parsed.Imports {
+			used, _ := strconv.Unquote(one.Path.Value)
+			local := path.Base(used)
+			if one.Name != nil {
+				local = one.Name.Name
+			}
+			switch {
+			case used == "kam/internal/contracts/host":
+				hostName = local
+			case used == "net/http" || strings.HasPrefix(used, "kam/internal/libs/"):
+				network[local] = used == "net/http"
+			}
+		}
+		if hostName == "" {
+			return nil
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			lit, ok := n.(*ast.FuncLit)
+			if !ok || len(lit.Type.Params.List) != 1 {
+				return true
+			}
+			typ, ok := lit.Type.Params.List[0].Type.(*ast.SelectorExpr)
+			if !ok || typ.Sel.Name != "Work" {
+				return true
+			}
+			if pkg, ok := typ.X.(*ast.Ident); !ok || pkg.Name != hostName {
+				return true
+			}
+			ast.Inspect(lit.Body, func(inner ast.Node) bool {
+				sel, ok := inner.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				pkg, ok := sel.X.(*ast.Ident)
+				if !ok {
+					return true
+				}
+				isHTTP, found := network[pkg.Name]
+				if found && (isHTTP && slices.Contains(httpRequests, sel.Sel.Name) || !isHTTP && (sel.Sel.Name == "Client" || sel.Sel.Name == "Call")) {
+					t.Errorf("%s: a unit of work names %s.%s; call the outside service before or after the unit", name, pkg.Name, sel.Sel.Name)
+				}
+				return true
+			})
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
