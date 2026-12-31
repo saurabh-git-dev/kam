@@ -319,7 +319,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			} else if !full() || a.Research && strings.HasPrefix(call.Name, "suggest_") {
 				var known bool
 				if result.Text, result.Failed, known = a.Outside.use(ctx, call); !known {
-					result.Text, result.Failed = engine.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders, Inbox: a.Service.Inbox}.Run(ctx, who, call.Name, call.Input)
+					result.Text, result.Failed = engine.Tools{Queries: a.Service.Queries, DB: a.Service.DB, Sources: a.Sources, Reminders: a.Service.Reminders, Inbox: a.Service.Inbox, Discussions: a.Service.Discussions}.Run(ctx, who, call.Name, call.Input)
 				}
 				result.Text, result.Media = engine.Clip(result.Text), media
 			}

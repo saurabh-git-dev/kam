@@ -101,3 +101,19 @@ WHERE c.id=m.channel_id AND c.keep_days IS NOT NULL AND m.sent_at<now()-make_int
 
 -- name: CountChannelMessages :one
 SELECT count(*) FROM discussion_messages WHERE channel_id=sqlc.arg(channel_id)::uuid;
+
+-- name: ReadDiscussionMessages :many
+-- The messages of one channel that the person may read, oldest first: one thread of it, or those of a period.
+SELECT c.id AS channel_id,c.name AS channel_name,c.source,c.key AS channel_key,coalesce(m.key,'')::text AS key,coalesce(m.thread_key,'')::text AS thread_key,
+ m.text,m.sent_at,m.edited_at,coalesce(u.name,a.person_name,a.name,'')::text AS author_name,coalesce(a.kind,'')::text AS author_kind
+FROM discussion_messages m JOIN discussion_channels c ON c.id=m.channel_id
+LEFT JOIN discussion_people a ON a.id=m.author_id LEFT JOIN people u ON u.id=a.person_id
+WHERE c.id=sqlc.arg(channel_id)::uuid
+ AND (sqlc.arg(thread)::text='' OR m.thread_key=sqlc.arg(thread)::text)
+ AND (sqlc.narg(sent_from)::timestamptz IS NULL OR m.sent_at>=sqlc.narg(sent_from)::timestamptz)
+ AND (sqlc.narg(sent_to)::timestamptz IS NULL OR m.sent_at<sqlc.narg(sent_to)::timestamptz)
+ AND EXISTS(SELECT 1 FROM discussion_members dm JOIN people me ON me.id=sqlc.arg(actor)::uuid AND me.active
+  LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id
+  WHERE dm.channel_id=c.id AND (dm.person_id=me.id OR dp.person_id=me.id
+   AND (c.archived_at IS NOT NULL OR NOT c.source=ANY(sqlc.arg(connected)::text[]) OR c.members_synced_at>now()-interval '24 hours')))
+ORDER BY m.sent_at,m.id LIMIT sqlc.arg(max_rows)::int;

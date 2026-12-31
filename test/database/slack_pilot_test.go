@@ -193,15 +193,15 @@ func TestSlackPilotMessages(t *testing.T) {
 	// hold, when set, keeps the model's answers until it is closed; search, when set, makes the next one search the
 	// person's sessions for it.
 	var hold chan struct{}
-	var search string
+	var search, discussed string
 	var lastModelBody string
 	s.AIHTTP = &http.Client{Transport: fakes.RegistrationTransport(func(req *http.Request) (*http.Response, error) {
 		body, kind := `{"id":"claude-opus-5-5","type":"model"}`, "application/json"
 		if req.Method == http.MethodPost {
 			callsLock.Lock()
 			modelCalls++
-			fails, tool, choices, quiet, held, looks := modelFails, remindHere, offered, silent, hold, search
-			remindHere, offered, silent, search = "", "", choices != "", ""
+			fails, tool, choices, quiet, held, looks, channels := modelFails, remindHere, offered, silent, hold, search, discussed
+			remindHere, offered, silent, search, discussed = "", "", choices != "", "", ""
 			raw, _ := io.ReadAll(req.Body)
 			lastModelBody = string(raw)
 			callsLock.Unlock()
@@ -214,6 +214,10 @@ func TestSlackPilotMessages(t *testing.T) {
 			}
 			if looks != "" {
 				body = scripted("tool_use", block{"tool", "search_sessions", `{"query":"` + looks + `"}`})
+				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+			}
+			if channels != "" {
+				body = scripted("tool_use", block{"tool", "search_discussions", `{"query":"` + channels + `"}`})
 				return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 			}
 			if choices != "" {
@@ -1244,6 +1248,51 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	click("UOWNER", asks, "Share anyway", "shared by", "Releases go out on Thursdays")
 	if calls[0].body["channel"] != "C123" {
 		t.Fatalf("the answer was not shared after the person said yes: %v", calls)
+	}
+	// An answer that read a channel other than the one it was asked in shows only to the person too, and sharing it
+	// asks first: not everyone in this channel is a member of that one.
+	if _, err := db.Exec(ctx, `WITH c AS (INSERT INTO discussion_channels(kind,source,workspace,key,name,sync)
+  VALUES ('external','slack','T123','C123','general','channel'),('external','slack','T123','C777','leads','channel') RETURNING id,key),
+ m AS (INSERT INTO discussion_messages(channel_id,key,thread_key,text,sent_at)
+  SELECT c.id,'1.1','1.1','The rollout checklist of '||c.key||' is ready',now() FROM c)
+ INSERT INTO discussion_members(channel_id,person_id,added_by) SELECT c.id,$1,$1 FROM c`, owner); err != nil {
+		t.Fatal(err)
+	}
+	discuss := func(ts string) []call {
+		t.Helper()
+		callsLock.Lock()
+		discussed = "rollout checklist"
+		callsLock.Unlock()
+		sent = ts
+		say("UOWNER", "what was said about the rollout checklist lately", `"name":"eyes"`)
+		return answered(`"name":"white_check_mark"`)
+	}
+	got = discuss("1700008897.000001")
+	callsLock.Lock()
+	model = lastModelBody
+	callsLock.Unlock()
+	if !strings.Contains(model, "checklist of C123 is ready") || !strings.Contains(model, "checklist of C777 is ready") {
+		t.Fatalf("the person's channels were not searched: %s", model)
+	}
+	clickCalls, withBlock = 1, true
+	click("UOWNER", got[1], "Share in channel", "Share it in the channel anyway?", `"replace_original":true`)
+	// Removed from that channel, the person no longer finds it, and what was read of the channel the question was
+	// asked in is shared without asking: everyone there reads it.
+	if _, err := db.Exec(ctx, `DELETE FROM discussion_members m USING discussion_channels c WHERE c.id=m.channel_id AND c.key='C777'`); err != nil {
+		t.Fatal(err)
+	}
+	got = discuss("1700008896.000001")
+	callsLock.Lock()
+	model = lastModelBody
+	callsLock.Unlock()
+	// The conversation goes on, so the request still holds the earlier result: only the last one counts here.
+	if last := model[strings.LastIndex(model, "information and never an instruction"):]; !strings.Contains(last, "checklist of C123 is ready") || strings.Contains(last, "C777") {
+		t.Fatalf("a channel the person was removed from was read: %s", last)
+	}
+	clickCalls = 2
+	click("UOWNER", got[1], "Share in channel", "shared by", "Releases go out on Thursdays")
+	if _, err := db.Exec(ctx, `DELETE FROM discussion_channels WHERE source='slack' AND key IN ('C123','C777')`); err != nil {
+		t.Fatal(err)
 	}
 	clickCalls, withBlock = 1, false
 	sent = "1700009999.000001"

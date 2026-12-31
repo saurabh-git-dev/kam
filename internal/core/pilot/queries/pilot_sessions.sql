@@ -291,11 +291,11 @@ WITH parent AS (SELECT p.id,coalesce(p.working_until>now(),false)
   AND EXISTS(SELECT 1 FROM pilot_requests q WHERE q.session_id=p.id AND q.kind='answer' AND q.status='running') AS working
  FROM pilot_sessions p WHERE p.id=sqlc.arg(parent)::uuid)
 SELECT c.id,c.title,c.place,parent.working::boolean AS parent_working,coalesce(r.id,0)::bigint AS request,
- (res.text IS NOT NULL)::boolean AS ended,coalesce(res.text,'')::text AS result,
+ (res.text IS NOT NULL)::boolean AS ended,coalesce(res.text,'')::text AS result,coalesce(r.private_context,false)::boolean AS private,
  (c.id<>sqlc.arg(ended)::uuid AND (EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting')
   OR res.text IS NULL AND (coalesce(c.working_until>now(),false) OR coalesce(r.status='running',false))))::boolean AS working
 FROM parent JOIN pilot_sessions c ON c.parent_id=parent.id
-LEFT JOIN LATERAL (SELECT q.id,q.status,q.delivered FROM pilot_requests q WHERE q.session_id=c.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT q.id,q.status,q.delivered,q.private_context FROM pilot_requests q WHERE q.session_id=c.id AND q.kind='answer' ORDER BY q.id DESC LIMIT 1) r ON true
 LEFT JOIN LATERAL (SELECT m.text FROM pilot_messages m WHERE m.session_id=parent.id AND m.role='reference' AND m.refers_session_id=c.id
   AND (r.id IS NULL OR m.created_at>=(SELECT q.created_at FROM pilot_requests q WHERE q.id=r.id)) ORDER BY m.id DESC LIMIT 1) res ON true
 WHERE c.surface='sub' AND c.place IS NOT DISTINCT FROM sqlc.narg(place)::jsonb AND r.delivered IS NULL

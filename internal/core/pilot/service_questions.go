@@ -498,6 +498,9 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		asking[i] = one.Text
 	}
 	who.Private = &engine.Privately{Asked: strings.Join(asking, "\n")}
+	if who.AskedIn, err = s.askedIn(ctx, session); err != nil {
+		return nil, err
+	}
 	a := &Answer{Service: s, Who: who, Chat: session.ID, Sources: &Sources{Service: s, Person: person}, Emit: func(any) {},
 		Origin: taken[len(taken)-1].Origin, Trigger: trigger, Sub: session.ParentID.Valid}
 	if session.ModelID.Valid {

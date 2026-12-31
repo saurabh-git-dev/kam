@@ -35,10 +35,12 @@ type Collectors interface {
 	Collect(ctx context.Context, briefs []Brief) ([]Found, error)
 }
 
-// Found is what one collector returned, and the sub session it worked in.
+// Found is what one collector returned, and the sub session it worked in. Private says it read what was said in a
+// private place, so the answer that sent it did too.
 type Found struct {
 	Session uuid.UUID
 	Text    string
+	Private bool
 }
 
 // collectorID finds the sub session of each collector in the result of collect.
@@ -89,6 +91,9 @@ func collect(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (str
 	var out strings.Builder
 	for i, one := range found {
 		text := one.Text
+		if one.Private {
+			who.Private.Read(text)
+		}
 		if len(text) > share {
 			text = strings.ToValidUTF8(text[:share], "") + "\n[Shortened. Its notes in the sub session have the rest]"
 		}

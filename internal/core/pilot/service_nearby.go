@@ -53,6 +53,20 @@ func nearPlaces(key string) []string {
 	return near
 }
 
+// askedIn is the channel of a chat service that a session's question was asked in, and for a sub session the one its
+// parent's was. A surface of a chat service has the kind of its provider, and its place key starts with the channel.
+func (s Service) askedIn(ctx context.Context, session queries.AnsweringSessionRow) (engine.AskedIn, error) {
+	if session.ParentID.Valid {
+		parent, err := s.Queries.AnsweringSession(ctx, session.ParentID.Bytes)
+		if err != nil {
+			return engine.AskedIn{}, err
+		}
+		session = parent
+	}
+	channel, _, _ := strings.Cut(session.PlaceKey, "/")
+	return engine.AskedIn{Source: session.Surface, Channel: channel}, nil
+}
+
 // reachOf is how far a session of a surface looks into the person's other sessions, as its surface declares.
 func reachOf(surface, placeKey string) engine.Reach {
 	declared, _ := pilotpoint.Lookup(surface)

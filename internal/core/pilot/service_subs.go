@@ -177,22 +177,23 @@ func (s Service) subFinished(ctx context.Context, session queries.AnsweringSessi
 		return
 	}
 	s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: session.Place, Place: parent.Place,
-		Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true}})
+		Answer: pilotpoint.Answer{Session: parent.ID, Asked: session.Title, Text: text, Failed: answer.Failed, After: true, Private: answer.Private}})
 }
 
 // postEndResult posts the end result of the sub sessions asked for at a place, when it is ready. A sub session calls
 // it as it ends, and their parent as its answer ends, because that answer may still open more of them: ended is the
 // sub session that ends, or none.
 func (s Service) postEndResult(ctx context.Context, parent queries.AnsweringSessionRow, ended uuid.UUID, place []byte) {
-	if text, failed, asked, ready := s.endResult(ctx, parent.ID, ended, place); ready {
-		s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: place, Place: parent.Place,
-			Answer: pilotpoint.Answer{Session: parent.ID, Asked: asked, Text: text, Failed: failed, After: true}})
+	if result, ready := s.endResult(ctx, parent.ID, ended, place); ready {
+		result.Session, result.After = parent.ID, true
+		s.Post(ctx, parent.Surface, 0, pilotpoint.Post{Session: parent.ID, Person: parent.PersonID, Origin: place, Place: parent.Place, Answer: result})
 	}
 }
 
 // endResult is the one message a place gets for the sub sessions of a question, once the last of them has ended: it
-// is not ready while another still works, nor while their parent's answer runs. Each result is posted once.
-func (s Service) endResult(ctx context.Context, parent, ended uuid.UUID, place []byte) (text string, failed bool, asked string, ready bool) {
+// is not ready while another still works, nor while their parent's answer runs. Each result is posted once. It is
+// private when one of them read what was said in a private place.
+func (s Service) endResult(ctx context.Context, parent, ended uuid.UUID, place []byte) (result pilotpoint.Answer, ready bool) {
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if err := q.LockSubResults(ctx, parent); err != nil {
@@ -212,6 +213,7 @@ func (s Service) endResult(ctx context.Context, parent, ended uuid.UUID, place [
 				continue
 			}
 			ends = append(ends, engine.SubEnd{Task: sub.Title, Kept: sub.Result})
+			result.Private = result.Private || sub.Private
 			if sub.Request != 0 {
 				requests = append(requests, sub.Request)
 			}
@@ -220,15 +222,15 @@ func (s Service) endResult(ctx context.Context, parent, ended uuid.UUID, place [
 			return nil
 		}
 		// Nothing is posted when the person stopped them all; they still count as done with.
-		text, failed = engine.EndResult(ends)
-		asked, ready = ends[0].Task, text != ""
+		result.Text, result.Failed = engine.EndResult(ends)
+		result.Asked, ready = ends[0].Task, result.Text != ""
 		return q.SubResultsPosted(ctx, requests)
 	})
 	if err != nil {
 		log.Printf("The results of sub sessions could not be put together: %v", err)
-		return "", false, "", false
+		return pilotpoint.Answer{}, false
 	}
-	return text, failed, asked, ready
+	return result, ready
 }
 
 // progress says where the person asked that a sub session still works, every so often until it ends, in a place that

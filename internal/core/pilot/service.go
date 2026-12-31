@@ -25,6 +25,8 @@ type Service struct {
 	Reminders *reminders.Service
 	// Inbox is the person's own inbox, which Pilot reads.
 	Inbox *inbox.Service
+	// Discussions are the stored messages of chat channels, which Pilot reads as the asker.
+	Discussions engine.Discussions
 }
 
 func NewService(a *app.App) Service {

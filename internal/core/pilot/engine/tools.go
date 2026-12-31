@@ -105,6 +105,9 @@ type Caller struct {
 	Reach Reach
 	// Private keeps what the answer read that was said in a private place. Nil where nothing private is read.
 	Private *Privately
+	// AskedIn is the channel of a chat service that the question was asked in. What is read of that channel is not
+	// private there: everyone who reads the answer reads the channel.
+	AskedIn AskedIn
 	// Subs opens and runs sub sessions. Nil in a sub session, where others read the answer, or where the team turned
 	// sub sessions off.
 	Subs SubSessions
@@ -185,6 +188,8 @@ type Tools struct {
 	Reminders *reminders.Service
 	// Inbox may be nil, where the inbox is not read.
 	Inbox *inbox.Service
+	// Discussions may be nil, where the messages of chat channels are not read.
+	Discussions Discussions
 }
 
 // inputError is safe to show to the model, so it can correct its request.
@@ -244,7 +249,7 @@ var lookups = []Tool{
 }
 
 // List is what Pilot can do. It is fixed, so requests that offer the tools stay cacheable.
-var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{questionKind, collectTool, askAdvisor}, memoryTools, noteTools))
+var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, discussionTools, subTools, []Tool{questionKind, collectTool, askAdvisor}, memoryTools, noteTools))
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
 var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders, listInbox}, MemoryLookups)

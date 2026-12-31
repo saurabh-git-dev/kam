@@ -40,7 +40,7 @@ func withText(message Message, text string) Message {
 var readOnly = func() []string {
 	var names []string
 	// Notes are the session's own working state.
-	for _, tool := range slices.Concat(lookups, []Tool{listComments, getComment, listActivities, listReminders, listInbox, worldTime}, sourceTools, sessionTools, noteTools) {
+	for _, tool := range slices.Concat(lookups, []Tool{listComments, getComment, listActivities, listReminders, listInbox, worldTime}, sourceTools, sessionTools, discussionTools, noteTools) {
 		names = append(names, tool.Name)
 	}
 	return append(names, "search_memories", "list_sub_sessions", "check_sub_session", "read_sub_session", "collect", kindTool)

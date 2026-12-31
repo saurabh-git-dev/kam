@@ -73,7 +73,8 @@ func (x collectors) Collect(ctx context.Context, briefs []engine.Brief) ([]engin
 	var wait sync.WaitGroup
 	for i, session := range sessions {
 		wait.Go(func() {
-			found[i] = engine.Found{Session: session, Text: x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute)}
+			found[i] = engine.Found{Session: session}
+			found[i].Text, found[i].Private = x.s.runCollector(ctx, session, time.Duration(limits.CollectorMinutes)*time.Minute)
 		})
 	}
 	wait.Wait()
@@ -100,8 +101,8 @@ func (x collectors) start(ctx context.Context, brief engine.Brief) (child uuid.U
 }
 
 // runCollector answers a collector's brief and returns what it found: its answer, or why it has none and the notes it
-// kept on the way.
-func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Duration) string {
+// kept on the way. private says it read what was said in a private place.
+func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Duration) (found string, private bool) {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	defer func() {
@@ -113,11 +114,11 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 	}()
 	taken, err := s.Queries.ClaimSession(ctx, id)
 	if err != nil || len(taken) == 0 {
-		return "It could not start."
+		return "It could not start.", false
 	}
 	session, err := s.Queries.AnsweringSession(ctx, id)
 	if err != nil {
-		return "It could not start."
+		return "It could not start.", false
 	}
 	go s.renewSessionLease(ctx, id, cancel)
 	var answer pilotpoint.Answer
@@ -125,8 +126,11 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 	if err == nil {
 		defer a.Outside.Close()
 		a.Collector = true
-		if err = a.Once(ctx, SubSurface); err == nil {
-			return a.Final
+		err = a.Once(ctx, SubSurface)
+		// Its notes may hold what it read, also when it ends without an answer.
+		private = a.Who.Private.Used()
+		if err == nil {
+			return a.Final, private
 		}
 	}
 	late, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
@@ -150,7 +154,7 @@ func (s Service) runCollector(ctx context.Context, id uuid.UUID, limit time.Dura
 	if notes, err := s.Queries.SessionNotes(late, id); err == nil && len(notes) > 0 {
 		text += "\n\n" + NotesAnswer(notes)
 	}
-	return text
+	return text, private
 }
 
 // helpersLeft refuses another collector or question to the advisor once the helpers of a request used the tokens
