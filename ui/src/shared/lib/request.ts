@@ -1,3 +1,5 @@
+import { productName } from "./product"
+
 /** A field that kam refused, as a JSON pointer into what was sent ("#/title") and what to change. */
 type FieldError = { pointer: string; detail: string }
 
@@ -40,6 +42,14 @@ export class Refused extends Error {
         return fields
     }
 }
+
+/** kam could not be reached or is busy, so the same request may work a moment later. */
+export const mayPass = (problem: unknown) =>
+    problem instanceof Refused &&
+    (problem.status === 0 || problem.status === 429 || problem.status >= 500)
+
+export const unreachable = () =>
+    new Refused(0, `${productName} cannot be reached. Check your connection and try again.`)
 
 function problemText(problem: unknown, fallback: string): string {
     const p = problem as (Problem & { message?: string }) | null

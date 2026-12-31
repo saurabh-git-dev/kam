@@ -2,8 +2,7 @@
 // a refusal throws a Refused with kam's words and its field errors, as request() does, and a call that can't reach
 // kam throws a Refused with status 0.
 import { Configuration, type Middleware } from "@kam/api"
-import { Refused, refusal } from "../lib/request"
-import { productName } from "../lib/product"
+import { refusal, unreachable } from "../lib/request"
 
 /** How long a call waits for kam, and how long Pilot's calls wait: longer than the server waits for the model.
  *  An item's summary can take up to ten calls of the model, one after the other. */
@@ -33,10 +32,7 @@ const problems: Middleware = {
     },
     async onError({ error }) {
         if (error instanceof DOMException && error.name === "AbortError") throw error
-        throw new Refused(
-            0,
-            `${productName} cannot be reached. Check your connection and try again.`,
-        )
+        throw unreachable()
     },
     async post({ response }) {
         if (!response.ok) throw await refusal(response)

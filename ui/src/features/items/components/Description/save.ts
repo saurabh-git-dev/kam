@@ -1,4 +1,5 @@
 import { itemAt, itemsApi } from "../../../../shared/api/hooks/items"
+import { filesShown } from "../../../../shared/editor/filesText"
 import { Refused } from "../../../../shared/lib/request"
 import { productName } from "../../../../shared/lib/product"
 
@@ -8,11 +9,6 @@ export class Conflict extends Error {
         super("Someone else changed this description. Copy your text, then open it again.")
     }
 }
-
-/** The files a text shows, as links to file:<id>. */
-export const filesShown = (text: string) => [
-    ...new Set(Array.from(text.matchAll(/\]\(file:([0-9a-f-]{36})\)/g), (m) => m[1])),
-]
 
 /** Saves the description, with the files it shows, if it is still `was`; the error says what the person can do. */
 export async function saveDescription(itemURL: string, description: string, was: string) {

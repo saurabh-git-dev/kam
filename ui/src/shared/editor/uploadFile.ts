@@ -1,3 +1,5 @@
+import { Refused, refusal, unreachable } from "../lib/request"
+
 /** A draft is only listed once text that shows it is saved. */
 export const uploadFile = (base: string, file: File, options: Record<string, string> = {}) =>
     send(base + "/attachments", file, options)
@@ -12,12 +14,19 @@ async function send(address: string, file: File, options: Record<string, string>
         name: file.name,
         modified: String(file.lastModified),
     })
-    const response = await fetch(address + "?" + query, { method: "POST", body: file })
-    if (!response.ok)
-        throw new Error(
-            response.status === 413
-                ? file.name + " is larger than 200 MB."
-                : "Could not upload " + file.name + ". Check its name and your project access.",
+    const response = await fetch(address + "?" + query, { method: "POST", body: file }).catch(
+        () => {
+            throw unreachable()
+        },
+    )
+    if (response.status === 413) throw new Refused(413, file.name + " is larger than 200 MB.")
+    if (!response.ok) {
+        const refused = await refusal(response)
+        throw new Refused(
+            refused.status,
+            "Could not upload " + file.name + ". " + refused.message,
+            refused.problem,
         )
+    }
     return ((await response.json()) as { id: string }).id
 }
