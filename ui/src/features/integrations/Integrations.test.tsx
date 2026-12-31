@@ -56,6 +56,7 @@ describe("the integrations", () => {
         for (const [name, kind] of [
             ["Anthropic", "anthropic"],
             ["OpenAI", "openai"],
+            ["Google Gemini", "gemini"],
         ]) {
             const link = within(list).getByRole("link", { name: new RegExp(name) })
             expect(link.getAttribute("href")).toBe("/settings/integrations/" + kind)
@@ -65,7 +66,7 @@ describe("the integrations", () => {
     it("leaves AI providers out for someone who may not manage AI", async () => {
         renderPage(<Integrations workspace="default" me={me([])} />)
         const list = await screen.findByRole("list", { name: "Integrations" })
-        expect(within(list).queryByRole("link", { name: /Anthropic|OpenAI/ })).toBeNull()
+        expect(within(list).queryByRole("link", { name: /Anthropic|OpenAI|Gemini/ })).toBeNull()
     })
 })
 

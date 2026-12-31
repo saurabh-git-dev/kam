@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+    aiModels,
     conversationSource,
     codeHost,
     codeHostFamilies,
@@ -30,6 +31,14 @@ describe("the provider registry", () => {
         expect(familyOf("github")?.app).toBe(true)
         expect(familyOf("gitlab")?.mergeRequests).toBe(true)
         expect(codeHostFamilies.filter((one) => !one.app).every((one) => one.token)).toBe(true)
+    })
+
+    it("knows the AI providers the server has, in the order of the integrations page", () => {
+        expect(aiModels.map((one) => [one.id, one.label])).toEqual([
+            ["anthropic", "Anthropic"],
+            ["openai", "OpenAI"],
+            ["gemini", "Google Gemini"],
+        ])
     })
 
     it("knows the sign-in providers in the order of the menu, with the open one for the rest", () => {
