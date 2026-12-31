@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { slackApi } from "../../shared/api/hooks/slack"
+import { discussionsApi } from "../../shared/api/hooks/subscriptions"
 import { SlackThreads } from "./SlackThreads"
 
 const thread = {
@@ -24,9 +25,34 @@ function show(canEdit: boolean) {
     )
 }
 
+beforeEach(() => {
+    vi.spyOn(discussionsApi, "listItemSubscriptions").mockResolvedValue({
+        connected: true,
+        items: [],
+    } as never)
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe("The Slack threads of an item", () => {
+    it("turns a thread's updates on and off as a subscription of the item", async () => {
+        const subscription = { id: 8, linkId: 3 }
+        vi.spyOn(slackApi, "listItemThreads")
+            .mockResolvedValueOnce({ items: [thread] } as never)
+            .mockResolvedValue({ items: [{ ...thread, updates: true }] } as never)
+        vi.spyOn(discussionsApi, "listItemSubscriptions")
+            .mockResolvedValueOnce({ connected: true, items: [] } as never)
+            .mockResolvedValue({ connected: true, items: [subscription] } as never)
+        const add = vi.spyOn(discussionsApi, "subscribeItem").mockResolvedValue(undefined as never)
+        const remove = vi
+            .spyOn(discussionsApi, "unsubscribeItem")
+            .mockResolvedValue(undefined as never)
+        show(true)
+        await userEvent.click(await screen.findByRole("checkbox", { checked: false }))
+        expect(add.mock.calls[0][0]).toMatchObject({ item: "i1", body: { linkId: 3 } })
+        await userEvent.click(await screen.findByRole("checkbox", { checked: true }))
+        expect(remove.mock.calls[0][0]).toMatchObject({ item: "i1", subscription: "8" })
+    })
+
     it("unlinks a thread and reads the threads again", async () => {
         const list = vi
             .spyOn(slackApi, "listItemThreads")

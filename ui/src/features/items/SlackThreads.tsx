@@ -7,7 +7,12 @@ import { useQuery } from "@tanstack/react-query"
 import type { ItemThread } from "@kam/api"
 import { listItemThreadsOptions, slackApi } from "../../shared/api/hooks/slack"
 import { useSlackMessages } from "../../providers/discussion/slack/Source"
-import { itemAt } from "../../shared/api/hooks/items"
+import { itemAt, itemKeys } from "../../shared/api/hooks/items"
+import {
+    subscribeItemOptions,
+    listItemSubscriptionsOptions,
+    unsubscribeItemOptions,
+} from "../../shared/api/hooks/subscriptions"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
 
@@ -24,6 +29,28 @@ function useSlackThreads(itemURL: string) {
     return { threads: threads.data ?? [], change }
 }
 
+/** The switch of a linked thread that posts the item's status and assignee changes there: a subscription of the item. */
+function useThreadUpdates(itemURL: string) {
+    const subscriptions = listItemSubscriptionsOptions(itemURL)
+    const refresh = [
+        subscriptions.queryKey,
+        listItemThreadsOptions(itemURL, itemAt(itemURL)).queryKey,
+        itemKeys.detail(itemURL),
+    ]
+    const listed = useQuery({ ...subscriptions, retry: false })
+    const turnOn = useAction(subscribeItemOptions(itemURL), refresh)
+    const turnOff = useAction(unsubscribeItemOptions(itemURL), refresh)
+    return {
+        isPending: turnOn.isPending || turnOff.isPending,
+        error: listed.error ?? turnOn.error ?? turnOff.error,
+        set(thread: ItemThread, on: boolean) {
+            const subscription = listed.data?.items.find((one) => one.linkId === thread.id)
+            if (on) turnOn.mutate({ linkId: thread.id })
+            else if (subscription) turnOff.mutate(subscription.id)
+        },
+    }
+}
+
 /** The Slack message a comment came from, or its shared copies. Empty for people who are not in the channel. */
 const threadName = (threads: ItemThread[], index: number) =>
     (threads[index].channel ? "#" + threads[index].channel : "Slack thread") +
@@ -31,6 +58,7 @@ const threadName = (threads: ItemThread[], index: number) =>
 
 export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: boolean }) {
     const { threads, change } = useSlackThreads(itemURL)
+    const updates = useThreadUpdates(itemURL)
     if (!threads.length) return null
     return (
         <section
@@ -97,16 +125,8 @@ export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: b
                                     type="checkbox"
                                     className="w-auto"
                                     checked={thread.updates}
-                                    disabled={change.isPending}
-                                    onChange={(event) =>
-                                        change.mutate((at) =>
-                                            slackApi.setThreadUpdates({
-                                                ...at,
-                                                thread: String(thread.id),
-                                                body: { updates: event.target.checked },
-                                            }),
-                                        )
-                                    }
+                                    disabled={updates.isPending}
+                                    onChange={(event) => updates.set(thread, event.target.checked)}
                                 />
                                 Post status and assignee changes there
                             </label>
@@ -119,7 +139,7 @@ export function SlackThreads({ itemURL, canEdit }: { itemURL: string; canEdit: b
                     Everyone in the channel can read what {productName} posts.
                 </p>
             )}
-            <ErrorText error={change.error} />
+            <ErrorText error={change.error ?? updates.error} />
         </section>
     )
 }

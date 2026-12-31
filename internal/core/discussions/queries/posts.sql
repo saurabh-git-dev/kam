@@ -12,8 +12,11 @@ FROM next WHERE x.item_id=next.item_id AND x.channel_id=next.channel_id AND x.th
 RETURNING x.item_id,x.channel_id,x.thread_key,x.activity_id,x.attempts;
 
 -- name: ListDiscussionPosts :many
--- Where the posts of an item for one place go, and who subscribed the item or shared each one.
-SELECT c.source,c.key AS channel,x.activity_id,coalesce(x.shared_by,s.subscribed_by)::uuid AS sharer_id
+-- Where the posts of an item for one place go, and who subscribed the item or shared each one. card_only: it asks
+-- for the item's card, not for a reply about its change.
+SELECT c.source,c.key AS channel,x.activity_id,coalesce(x.shared_by,s.subscribed_by)::uuid AS sharer_id,
+ coalesce(x.subscription_id,0)::bigint AS subscription_id,coalesce(s.card_key,'')::text AS card_key,
+ (x.subscription_id IS NOT NULL AND x.shared_by IS NOT NULL)::boolean AS card_only
 FROM discussion_posts x JOIN discussion_channels c ON c.id=x.channel_id
 LEFT JOIN item_subscriptions s ON s.id=x.subscription_id
 WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text
@@ -47,17 +50,17 @@ ORDER BY h.created_at,h.id;
 WITH kept AS (
  UPDATE discussion_posts x SET sent_at=now()
  WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text
-  AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND x.shared_by IS NOT NULL AND sqlc.arg(delivered)::boolean
+  AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND x.shared_by IS NOT NULL AND x.subscription_id IS NULL AND sqlc.arg(delivered)::boolean
 )
 DELETE FROM discussion_posts d
 WHERE d.item_id=sqlc.arg(item_id)::uuid AND d.channel_id=sqlc.arg(channel_id)::uuid AND d.thread_key=sqlc.arg(thread_key)::text
- AND d.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND (d.shared_by IS NULL OR NOT sqlc.arg(delivered)::boolean);
+ AND d.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND (d.subscription_id IS NOT NULL OR NOT sqlc.arg(delivered)::boolean);
 
 -- name: StopSubscription :exec
 -- The provider can no longer post there: the subscription stops, and the changes that wait for it are dropped.
 WITH dropped AS (
  DELETE FROM discussion_posts x
- WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text AND x.shared_by IS NULL
+ WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text AND x.subscription_id IS NOT NULL
 )
 UPDATE item_subscriptions s SET stopped_at=now()
 WHERE s.item_id=sqlc.arg(item_id)::uuid AND s.channel_id=sqlc.arg(channel_id)::uuid AND s.thread_key=sqlc.arg(thread_key)::text AND s.stopped_at IS NULL;

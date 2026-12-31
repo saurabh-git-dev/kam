@@ -1,7 +1,8 @@
-// Package discussions is what core answers the providers of discussions, such as Slack. It keeps the channels of a
-// provider that it knows of, what of them is linked to work items, and the subscriptions that post an item's changes
-// into a linked thread: the provider only links them and delivers. It also passes a reaction made in kam on, and says
-// whether a provider is connected. It has no routes: a provider answers for its own, through host.Discussions.
+// Package discussions is what core keeps of the chat services outside kam, such as Slack: the channels of a provider
+// that it knows of, what of them is linked to work items, and the subscriptions that post an item's changes in a
+// channel or a thread, through the provider, with what kam posted kept as messages of the channel. It answers the
+// providers through host.Discussions, and the web app for an item's subscriptions. It also passes a reaction made in
+// kam on, and says whether a provider is connected.
 package discussions
 
 import (

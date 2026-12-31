@@ -23,8 +23,12 @@ type Driver struct {
 	// Plug of this kam, and answers the key of the message it posted. Core decides what to post and when, tries again
 	// after a failure and stops the subscription when the place is gone. An error is noted in the integration's errors.
 	Post func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, changes []Change) (key string, delivery Delivery, err error)
-	// Update changes a work item's card in place: place.Message is the key that Post answered for it.
+	// PostCard posts a work item's card in a channel that the item is subscribed to, and answers its key.
+	PostCard func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, card Card) (key string, delivery Delivery, err error)
+	// Update changes a work item's card in place: place.Message is the key that PostCard answered for it.
 	Update func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, card Card) (Delivery, error)
+	// Self is kam's own app in the service, the author of what kam posts there.
+	Self func(p *provider.Plug) func(ctx context.Context) (host.DiscussionPerson, error)
 	// Places are the channels the provider can post in and the person can see, for choosing where to subscribe an item.
 	Places func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) ([]Channel, error)
 	// Announce posts the notice that a channel's sync or an item's subscription was turned on or off.
@@ -59,7 +63,8 @@ type Card struct {
 	Assignee                     string
 	// SubscribedBy is the name of who subscribed the item.
 	SubscribedBy string
-	// Recent are the item's latest changes, oldest first.
+	// Recent are the item's latest changes, oldest first: who did what, as Field names it. A comment is among them only
+	// while the subscription posts comments, and never with its text.
 	Recent []Change
 }
 
@@ -107,7 +112,7 @@ type Change struct {
 	Number     int64
 	Title      string
 	ActivityID int64
-	// Field is state, assignee or comment.
+	// Field is state, assignee or comment for a change to post, and any field of the item's activity on a card.
 	Field     string
 	At        time.Time
 	ActorName string

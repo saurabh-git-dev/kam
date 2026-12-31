@@ -146,10 +146,11 @@ func TestDiscussions(t *testing.T) {
 	if c.waiting() != 0 {
 		t.Fatal("updates are off")
 	}
-	if err := c.as(c.viewer).SetUpdates(ctx, "TST", c.item, link, true); !errors.Is(err, pgx.ErrNoRows) {
+	updates := discussions.NewSubscription{LinkID: link}
+	if err := discussions.NewService(c.s).AddSubscription(ctx, c.viewer, "TST", c.item, updates); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatalf("a viewer may not turn updates on: %v", err)
 	}
-	if err := c.as(c.owner).SetUpdates(ctx, "TST", c.item, link, true); err != nil {
+	if err := discussions.NewService(c.s).AddSubscription(ctx, c.owner, "TST", c.item, updates); err != nil {
 		t.Fatal(err)
 	}
 	// A state or assignee change waits for the conversation; other fields and imports do not.
@@ -187,8 +188,8 @@ func TestDiscussions(t *testing.T) {
 	}
 
 	// Turning updates off drops the changes that wait, and keeps the shared comment.
-	if err := c.as(c.owner).SetUpdates(ctx, "TST", c.item, link, false); err != nil {
-		t.Fatal(err)
+	if removed, err := c.as(c.owner).Unsubscribe(ctx, c.item, c.place); err != nil || !removed {
+		t.Fatalf("the owner turns updates off: %v %v", removed, err)
 	}
 	if c.waiting() != 1 || c.count("SELECT count(*) FROM discussion_posts WHERE shared_by IS NOT NULL") != 1 {
 		t.Fatalf("only the shared comment waits, got %d", c.waiting())

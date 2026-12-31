@@ -120,6 +120,7 @@ func (s controllers) projectRoutes(g *spec.Group) {
 	g.Use(s.Middleware.RefuseArchivedChanges, s.Middleware.NotifyWrites)
 	s.providerItemRoutes(g)
 	s.CodeHosts.ProjectRoutes(g)
+	s.Discussions.ItemRoutes(g)
 	s.Projects.Routes(g)
 	s.Imports.Routes(g)
 	s.Board.Routes(g)

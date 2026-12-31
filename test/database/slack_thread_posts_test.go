@@ -145,7 +145,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	handler := core.Handler(s)
 	send := func(session, method, path, body string, status int, fragment string) {
 		t.Helper()
-		req := httptest.NewRequest(method, "/api/v1/projects/TST/items/"+item.String()+strings.Replace("/slack-threads"+path, "/slack-threads/../", "/", 1), strings.NewReader(body))
+		req := httptest.NewRequest(method, "/api/v1/projects/TST/items/"+item.String()+strings.Replace("/slack-threads"+path, "/slack-threads/..", "", 1), strings.NewReader(body))
 		req.Header.Set("Origin", s.Origin)
 		req.Header.Set("Content-Type", "application/json")
 		req.AddCookie(&http.Cookie{Name: "kam_access", Value: session})
@@ -174,17 +174,29 @@ func TestSlackThreadPosts(t *testing.T) {
 		return strings.Join(posts, "\n")
 	}
 	one := "/" + strconv.FormatInt(thread, 10)
+	// The thread's updates are a subscription of the item, which core keeps.
+	subscriptions := "/../subscriptions"
+	updatesOn := `{"linkId":` + strconv.FormatInt(thread, 10) + `}`
+	updatesOff := func() {
+		t.Helper()
+		var id int64
+		if err := db.QueryRow(ctx, "SELECT id FROM item_subscriptions WHERE item_id=$1", item).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		send("owner", "POST", subscriptions+"/"+strconv.FormatInt(id, 10)+"/remove", `{}`, 204, "")
+	}
 
 	// Nothing is posted until someone who can edit and is in the channel turns it on.
 	change("state", state("started"))
 	run(0)
-	send("viewer", "POST", one, `{"updates":true}`, 404, "")
-	send("outsider", "POST", one, `{"updates":true}`, 404, "")
-	send("owner", "POST", one, `{"updates":true}`, 409, "/invite")
+	send("viewer", "POST", subscriptions, updatesOn, 404, "")
+	send("owner", "POST", subscriptions, `{}`, 422, "")
+	send("owner", "POST", subscriptions, `{"linkId":999999}`, 404, "")
+	send("owner", "POST", subscriptions, updatesOn, 204, "")
 	member = "true"
-	send("owner", "POST", one, `{}`, 422, "")
-	send("owner", "POST", one, `{"updates":true}`, 204, "")
 	send("owner", "GET", "", "", 200, `"updates":true`)
+	send("owner", "GET", subscriptions, "", 200, `"thread":true,"linkId":`+strconv.FormatInt(thread, 10)+`,"comments":false,"subscribedBy":"Casey"`)
+	send("owner", "GET", "/..", "", 200, `"subscriptions":1`)
 	send("owner", "GET", "", "", 200, `"channel":"general"`)
 	send("owner", "GET", "", "", 200, `"linkedBy":"Casey"`)
 	// The thread is in a private channel: who is not in it sees no link, though they may read the item.
@@ -240,13 +252,13 @@ func TestSlackThreadPosts(t *testing.T) {
 	change("state", state("started"))
 	run(0)
 
-	send("owner", "POST", one, `{"updates":true}`, 204, "")
+	send("owner", "POST", subscriptions, updatesOn, 204, "")
 	change("state", state("completed"))
-	send("owner", "POST", one, `{"updates":false}`, 204, "")
+	updatesOff()
 	run(0)
 
 	// A layout Slack refuses still arrives as plain text.
-	send("owner", "POST", one, `{"updates":true}`, 204, "")
+	send("owner", "POST", subscriptions, updatesOn, 204, "")
 	change("assignee", owner.String())
 	fail = "invalid_blocks"
 	if !strings.Contains(run(1), "Casey took this on") {

@@ -120,7 +120,7 @@ export function detailOf(change: Fixture = {}, item: Partial<Detail> = {}) {
         deletedComments: [],
         reactions: [],
         revised: false,
-        counts: { comments: 0, activities: 0, relations: 0, attachments: 0 },
+        counts: { comments: 0, activities: 0, relations: 0, attachments: 0, subscriptions: 0 },
         can: { edit: true, comment: true, manage: false },
         attachments: [],
         attachmentsEnabled: true,

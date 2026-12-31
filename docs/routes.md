@@ -152,6 +152,17 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/items/:item/development/remove` | `internal/core/codehosts/handlers_development.go` `UnlinkItemDevelopment` | codehosts.UnlinkItemDevelopmentInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/development/done-when-merged` | `internal/core/codehosts/handlers_development.go` `CompleteWhenMerged` | codehosts.CompleteWhenMergedInput | 204 |
 
+## discussions
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `ListItemSubscriptions` |  | 200 discussions.ItemSubscriptions |
+| GET `/api/v1/projects/:key/items/:item/subscription-places` | `internal/core/discussions/handlers_subscriptions.go` `ListSubscriptionPlaces` |  | 200 discussions.SubscriptionPlaces |
+| POST `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `SubscribeItem` | discussions.SubscribeItemInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription` | `internal/core/discussions/handlers_subscriptions.go` `SetSubscriptionComments` | discussions.SubscriptionComments | 204 |
+| POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/take-over` | `internal/core/discussions/handlers_subscriptions.go` `TakeOverSubscription` |  | 204 |
+| POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/remove` | `internal/core/discussions/handlers_subscriptions.go` `UnsubscribeItem` |  | 204 |
+
 ## inbox
 
 | Route | Handler | Reads | Answers |
@@ -477,7 +488,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/slack/replace` | `internal/integrations/slack/app_workspace_kept.go` `ReplaceWorkspace` | slack.ReplaceWorkspaceInput | 204 |
 | GET `/api/v1/projects/:key/items/:item/slack-threads` | `internal/integrations/slack/discussion_item_threads.go` `ListItemThreads` |  | 200 slack.Page[integrations/slack.ItemThread] |
 | GET `/api/v1/projects/:key/items/:item/slack-messages` | `internal/integrations/slack/discussion_item_threads.go` `ListCommentMessages` |  | 200 slack.Page[integrations/slack.CommentMessage] |
-| POST `/api/v1/projects/:key/items/:item/slack-threads/:thread` | `internal/integrations/slack/discussion_thread_links.go` `SetThreadUpdates` | slack.SetThreadUpdatesInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/share` | `internal/integrations/slack/discussion_thread_links.go` `ShareComment` | slack.ShareCommentInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/slack-threads/:thread/remove` | `internal/integrations/slack/discussion_thread_links.go` `UnlinkThread` |  | 204 |
 

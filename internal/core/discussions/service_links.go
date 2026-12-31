@@ -93,25 +93,6 @@ func (l actingLinks) WritableLink(ctx context.Context, key string, item uuid.UUI
 	return host.DiscussionPlace{Channel: row.Channel, Thread: row.ThreadKey, Message: row.MessageKey}, err
 }
 
-func (l actingLinks) SetUpdates(ctx context.Context, key string, item uuid.UUID, link int64, on bool) error {
-	person, nobody := l.acting()
-	if nobody != nil {
-		return nobody
-	}
-	q := l.s.queries(l.tx)
-	var changed int64
-	var err error
-	if on {
-		changed, err = q.SubscribeLinkedThread(ctx, queries.SubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key, Provider: l.kind})
-	} else {
-		changed, err = q.UnsubscribeLinkedThread(ctx, queries.UnsubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key, Provider: l.kind})
-	}
-	if err == nil && changed == 0 {
-		err = pgx.ErrNoRows
-	}
-	return err
-}
-
 func (l actingLinks) Share(ctx context.Context, key string, item uuid.UUID, link int64, comment int64) (bool, error) {
 	person, nobody := l.acting()
 	if nobody != nil {

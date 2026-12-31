@@ -52,6 +52,8 @@ type ActingDiscussions interface {
 	Links(ctx context.Context, key string, item uuid.UUID) ([]DiscussionLink, error)
 	// WritableLink is the conversation of a link of an item that the person may edit, or pgx.ErrNoRows.
 	WritableLink(ctx context.Context, key string, item uuid.UUID, link int64) (DiscussionPlace, error)
+	// SubscribedItems are the items whose changes are posted in a channel itself, that the person may read.
+	SubscribedItems(ctx context.Context, channel string) ([]Found, error)
 }
 
 // ActingDiscussionsInTx is ActingDiscussions in a unit of work, with what changes the links.
@@ -62,16 +64,16 @@ type ActingDiscussionsInTx interface {
 	Link(ctx context.Context, item uuid.UUID, place DiscussionPlace, updates bool) (bool, error)
 	// Unlink removes the link of an item that the person may edit, and says whether there was one.
 	Unlink(ctx context.Context, item uuid.UUID, place DiscussionPlace) (bool, error)
-	// SetUpdates turns the updates of a link on, as the person, or off, which drops the changes still waiting.
-	// It is pgx.ErrNoRows when the person may not edit the item.
-	SetUpdates(ctx context.Context, key string, item uuid.UUID, link int64, on bool) error
 	// Share posts a comment of the item into a linked conversation now, as the person, and says whether it was not
 	// shared there before.
 	Share(ctx context.Context, key string, item uuid.UUID, link int64, comment int64) (bool, error)
 	// Subscribe has the changes of an item that the person may edit posted in a channel, or in a thread of it, as
 	// the person, and says whether it was not subscribed there before. With comments, new comments are posted too.
+	// In a channel core posts the item's card first, through discussion.Driver.PostCard. It is pgx.ErrNoRows when the
+	// person may not edit the item.
 	Subscribe(ctx context.Context, item uuid.UUID, place DiscussionPlace, comments bool) (bool, error)
-	// Unsubscribe ends that for an item that the person may edit, and says whether it was subscribed.
+	// Unsubscribe ends that for an item that the person may edit, and says whether it was subscribed. The provider
+	// says so in the channel itself.
 	Unsubscribe(ctx context.Context, item uuid.UUID, place DiscussionPlace) (bool, error)
 }
 

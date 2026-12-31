@@ -66,31 +66,6 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 	return id, true
 }
 
-func (h handlers) SetThreadUpdates(c *gin.Context) {
-	scope, ok := h.itemScope(c)
-	if !ok {
-		return
-	}
-	var input SetThreadUpdatesInput
-	if !h.bind(c, &input) {
-		return
-	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
-	defer cancel()
-	thread, ok := h.slackThreadForPosting(c, ctx, scope)
-	if !ok {
-		return
-	}
-	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
-		return work.As(scope.Actor).Discussions.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates)
-	})
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	c.Status(http.StatusNoContent)
-}
-
 // UnlinkThread needs only edit access to the item, so a link can be removed after the bot or the person has left
 // the channel.
 func (h handlers) UnlinkThread(c *gin.Context) {
@@ -152,10 +127,6 @@ func (h handlers) ShareComment(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
-}
-
-type SetThreadUpdatesInput struct {
-	Updates *bool `json:"updates,omitempty" check:"required"`
 }
 
 type ShareCommentInput struct {

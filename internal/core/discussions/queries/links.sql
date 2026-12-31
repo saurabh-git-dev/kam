@@ -1,5 +1,5 @@
--- The channels, threads and messages of a provider linked to work items, and the subscriptions that post an item's
--- changes into a linked thread. Each query checks the person's right on the item.
+-- The channels, threads and messages of a provider linked to work items. Each query checks the person's right on the
+-- item.
 -- A place the provider names is in the workspace it is connected to now, so never in an archived channel.
 
 -- name: LinkDiscussion :one
@@ -63,7 +63,7 @@ ORDER BY w.number;
 -- updates: the item is subscribed to the link's thread, and the provider has not stopped it.
 SELECT l.id,c.key AS channel,l.thread_key,l.message_key,l.linked_at,l.linked_by,
  EXISTS(SELECT 1 FROM item_subscriptions s WHERE s.item_id=l.item_id AND s.channel_id=l.channel_id AND s.thread_key=l.thread_key AND s.stopped_at IS NULL)::boolean AS updates,
- ARRAY(SELECT x.activity_id FROM discussion_posts x WHERE x.item_id=l.item_id AND x.channel_id=l.channel_id AND x.thread_key=l.thread_key AND x.shared_by IS NOT NULL ORDER BY x.activity_id)::bigint[] AS shared
+ ARRAY(SELECT x.activity_id FROM discussion_posts x WHERE x.item_id=l.item_id AND x.channel_id=l.channel_id AND x.thread_key=l.thread_key AND x.shared_by IS NOT NULL AND x.subscription_id IS NULL ORDER BY x.activity_id)::bigint[] AS shared
 FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 JOIN people u ON u.id=sqlc.arg(actor)::uuid AND u.active
@@ -77,29 +77,6 @@ FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
  AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
-
--- name: SubscribeLinkedThread :execrows
--- The item's changes are posted into the link's thread as the person, without its comments.
-INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by)
-SELECT l.item_id,l.channel_id,l.thread_key,false,sqlc.arg(actor)::uuid
-FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
-JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
- AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
-ON CONFLICT(item_id,channel_id,thread_key) DO UPDATE SET subscribed_by=excluded.subscribed_by,stopped_at=NULL;
-
--- name: UnsubscribeLinkedThread :one
--- The changes that wait for the subscription go with it; shared comments stay. It counts the link, so a thread that
--- was not subscribed is no error.
-WITH link AS (
- SELECT l.item_id,l.channel_id,l.thread_key FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
- JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
- WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
-  AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
-), removed AS (
- DELETE FROM item_subscriptions s USING link WHERE s.item_id=link.item_id AND s.channel_id=link.channel_id AND s.thread_key=link.thread_key
-)
-SELECT count(*) FROM link;
 
 -- name: ShareDiscussionComment :execrows
 INSERT INTO discussion_posts(item_id,channel_id,thread_key,activity_id,shared_by,due_at)

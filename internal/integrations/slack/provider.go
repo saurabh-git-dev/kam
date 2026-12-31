@@ -52,7 +52,6 @@ func (Provider) ItemRoutes(p *provider.Plug, item provider.Routes, web provider.
 	h := handlers{NewService(p), web}
 	item.GET("/slack-threads", h.ListItemThreads).Returns(200, Page[ItemThread]{})
 	item.GET("/slack-messages", h.ListCommentMessages).Returns(200, Page[CommentMessage]{})
-	item.POST("/slack-threads/:thread", h.SetThreadUpdates).Reads(SetThreadUpdatesInput{}).Returns(204, nil).Problems(400, 404, 409, 502)
 	item.POST("/slack-threads/:thread/share", h.ShareComment).Comments().Reads(ShareCommentInput{}).Returns(204, nil).Problems(400, 404, 409, 502)
 	item.POST("/slack-threads/:thread/remove", h.UnlinkThread).Returns(204, nil).Problems(400, 404)
 }

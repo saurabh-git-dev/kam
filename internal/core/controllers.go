@@ -11,6 +11,7 @@ import (
 	"kam/internal/core/bots"
 	"kam/internal/core/calendar"
 	"kam/internal/core/codehosts"
+	"kam/internal/core/discussions"
 	"kam/internal/core/imports"
 	"kam/internal/core/inbox"
 	"kam/internal/core/items"
@@ -34,6 +35,7 @@ type controllers struct {
 	Board         board.Handlers
 	Bots          bots.Handlers
 	CodeHosts     codehosts.Handlers
+	Discussions   discussions.Handlers
 	Inbox         inbox.Handlers
 	Notifications notifications.Handlers
 	Items         items.Handlers
@@ -61,6 +63,7 @@ func newControllers(c *services.Core) controllers {
 		Board:         board.NewHandlers(b, c.Board),
 		Bots:          bots.NewHandlers(b, c.Bots),
 		CodeHosts:     codehosts.NewHandlers(b, c.CodeHosts),
+		Discussions:   discussions.NewHandlers(b, c.Discussions),
 		Imports:       imports.NewHandlers(b, c.Imports),
 		Inbox:         inbox.NewHandlers(b, c.Inbox),
 		Notifications: notifications.NewHandlers(b, c.Notifications),
