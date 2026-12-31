@@ -4,6 +4,13 @@ import { dayText, fullText } from "../../shared/lib/dates"
 /** An inbox entry; tabs opened before the names changed also read actor. */
 export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
+/** The entry told as the run of unread changes it ends, from the old value the run started at. */
+export const asRun = (n: Notice): Notice => ({
+    ...n,
+    oldValue: n.runOldValue,
+    oldColor: n.runOldColor,
+    oldIcon: n.runOldIcon,
+})
 const itemAddress = (n: Notice) =>
     "/projects/" + encodeURIComponent(n.projectKey) + "?item=" + itemKey(n)
 /** A comment, or a reaction to one, opens at the comment. */

@@ -5,7 +5,7 @@ import { Faces } from "../../../../shared/components/People"
 import { fullText, timeText } from "../../../../shared/lib/dates"
 import { events } from "../../../account/Notifications"
 import type { Inbox } from "../../hooks/useInbox"
-import { groupPath, itemKey, type Notice } from "../../noticeText"
+import { asRun, groupPath, itemKey, type Notice } from "../../noticeText"
 import { Change } from "./Change"
 
 function markOf(n: Notice) {
@@ -58,7 +58,7 @@ export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox[
                                 · {n.projectName}
                             </span>
                         </span>
-                        <Change n={n} />
+                        <Change n={asRun(n)} />
                     </span>
                 </AppLink>
                 <time

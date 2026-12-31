@@ -26,6 +26,7 @@ const notice = (id: string, field: string, extra: object = {}) => ({
     field,
     oldValue: "",
     newValue: "",
+    runOldValue: "",
     at: new Date().toISOString(),
     seen: false,
     mentioned: false,
@@ -111,5 +112,26 @@ describe("The inbox", () => {
         await waitFor(() =>
             expect(seen.mock.calls[0][0]).toEqual({ body: { ids: ["1"], seen: true } }),
         )
+    })
+
+    it("tells of a run of changes in the group's line, and of each change below it", async () => {
+        show([
+            notice("3", "due date", {
+                itemId: "i1",
+                oldValue: "Feb 2",
+                newValue: "Feb 3",
+                runOldValue: "Feb 1",
+            }),
+            notice("2", "due date", {
+                itemId: "i1",
+                oldValue: "Feb 1",
+                newValue: "Feb 2",
+                runOldValue: "Feb 1",
+            }),
+        ])
+        await screen.findByText("Item 3")
+        expect(screen.getAllByText("Feb 1")).toHaveLength(2)
+        expect(screen.getAllByText("Feb 3")).toHaveLength(1)
+        expect(screen.getByText("1 earlier update")).toBeTruthy()
     })
 })
