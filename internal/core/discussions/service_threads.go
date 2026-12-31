@@ -28,6 +28,7 @@ type ItemLink struct {
 	LinkedAt    time.Time  `json:"linkedAt"`
 	Synced      bool       `json:"synced" doc:"The thread's messages are stored because this link asks for it."`
 	WithChannel bool       `json:"withChannel" doc:"The channel stores every message, so the thread is stored anyway."`
+	KeepsThread bool       `json:"keepsThread" doc:"The channel stores a thread already, so storing this one is nothing new for its members."`
 	Importing   bool       `json:"importing"`
 	Archived    bool       `json:"archived"`
 	Messages    int64      `json:"messages" doc:"How many messages of the thread are stored."`
@@ -45,7 +46,7 @@ func (s Service) ItemLinks(ctx context.Context, person uuid.UUID, key string, it
 	links := make([]ItemLink, len(rows))
 	for i, row := range rows {
 		link := ItemLink{ID: row.ID, Kind: "thread", Source: row.Source, Member: row.Member, ChannelName: row.ChannelName, LinkedBy: row.LinkedBy,
-			LinkedAt: row.LinkedAt.Time.UTC(), Synced: row.Synced, WithChannel: row.Sync == SyncChannel, Importing: row.Importing, Archived: row.Archived,
+			LinkedAt: row.LinkedAt.Time.UTC(), Synced: row.Synced, WithChannel: row.Sync == SyncChannel, KeepsThread: row.Sync == SyncThread, Importing: row.Importing, Archived: row.Archived,
 			Messages: row.Messages, Updates: row.Updates, Shared: row.Shared}
 		switch {
 		case row.ThreadKey == "":

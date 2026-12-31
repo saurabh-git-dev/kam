@@ -83,7 +83,8 @@ func slackThreadGone(err error) bool {
 	return false
 }
 
-// slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it.
+// slackThreadMessage shows only the title and the changes themselves, because the whole channel can read it. A reply
+// under the item's card has no title: the card names the item.
 func (h Service) slackThreadMessage(changes []discussion.Change, table bool) (string, []support.H) {
 	item := changes[0]
 	label := support.Cut(fmt.Sprintf("%s-%d · %s", item.ProjectKey, item.Number, kit.Title(item.Title)), 150)
@@ -116,6 +117,9 @@ func (h Service) slackThreadMessage(changes []discussion.Change, table bool) (st
 		}
 	}
 	flush()
+	if item.UnderCard {
+		return slackEscape(strings.Join(text, "; ")), blocks
+	}
 	title := support.H{"type": "section", "text": support.H{"type": "mrkdwn", "verbatim": true, "text": "*<" + h.slackWorkItemURL(item.ProjectKey, item.ItemID) + "|" + slackEscape(label) + ">*"}}
 	return slackEscape(label + ": " + strings.Join(text, "; ")), append([]support.H{title}, blocks...)
 }

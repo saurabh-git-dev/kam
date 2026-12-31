@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { authApi } from "../../../../shared/api/hooks/auth"
@@ -8,8 +8,8 @@ import { renderPanel } from "./testing"
 
 const found = {
     channels: [
-        { source: "slack", key: "C1", name: "design" },
-        { source: "slack", key: "C2", name: "marketing" },
+        { source: "slack", key: "C1", name: "design", private: false },
+        { source: "slack", key: "C2", name: "marketing", private: true },
     ],
     threads: [{ linkId: 9, source: "slack", channel: "planning", member: true }],
 }
@@ -66,6 +66,26 @@ describe("Adding a place to an open item", () => {
             item: "i1",
             body: { source: "slack", channel: "C1", comments: false },
         })
+    })
+
+    it("marks each place with its chat service and a private channel as private, in two groups", async () => {
+        await openDialog(found)
+        await userEvent.click(await screen.findByRole("button", { name: "Place", ...hidden }))
+        const design = await screen.findByRole("button", { name: "# design", ...hidden })
+        const marketing = screen.getByRole("button", { name: "# marketing", ...hidden })
+        expect(within(design).getByLabelText("Slack", { selector: "span" })).toBeTruthy()
+        expect(within(design).queryByLabelText("Private")).toBeNull()
+        expect(within(marketing).getByLabelText("Private")).toBeTruthy()
+        const headings = [
+            screen.getByText("Channels"),
+            screen.getByText("Linked threads of this item"),
+        ]
+        expect(
+            headings[0].compareDocumentPosition(design) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+        expect(
+            marketing.compareDocumentPosition(headings[1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
     })
 
     it("subscribes a linked thread by its link", async () => {

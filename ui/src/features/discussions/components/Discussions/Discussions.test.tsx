@@ -65,6 +65,9 @@ describe("The Discussions page", () => {
         expect(within(list).getByText("finance").closest("a")?.getAttribute("href")).toBe(
             "/discussions?channel=c5",
         )
+        // Every channel in the list has the mark of its chat service, those under More and the archived one too.
+        for (const link of within(list).getAllByRole("link"))
+            expect(within(link).getByRole("img", { name: "Slack" })).toBeTruthy()
     })
 
     it("shows a channel's messages by thread, with who wrote them and kam's own entries", async () => {

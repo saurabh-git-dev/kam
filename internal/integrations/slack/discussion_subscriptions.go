@@ -154,7 +154,7 @@ func (h Service) postingChannels(ctx context.Context, person uuid.UUID) ([]discu
 		}
 		for _, one := range page.Channels {
 			if !one.IsPrivate && !account.guest || account.channels[one.ID] {
-				found = append(found, discussion.Channel{Workspace: connection.TeamID, Key: one.ID, Name: one.Name})
+				found = append(found, discussion.Channel{Workspace: connection.TeamID, Key: one.ID, Name: one.Name, Private: one.IsPrivate})
 			}
 		}
 		cursor := page.Metadata.NextCursor

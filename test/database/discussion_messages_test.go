@@ -318,8 +318,8 @@ func TestDiscussionMessages(t *testing.T) {
 	}
 	links, err := s.ItemLinks(ctx, c.owner, "TST", c.item)
 	must(err)
-	if len(links) != 1 || !links[0].Member || links[0].ChannelName != "planning" || links[0].Synced || links[0].Thread != "800.0" {
-		t.Fatalf("a member sees the link with its channel: %+v", links)
+	if len(links) != 1 || !links[0].Member || links[0].ChannelName != "planning" || links[0].Synced || links[0].Thread != "800.0" || links[0].KeepsThread {
+		t.Fatalf("a member sees the link with its channel, which keeps no thread yet: %+v", links)
 	}
 	// Who reads the item and is not in the channel sees the link without the channel's name.
 	seen, err := s.ItemLinks(ctx, c.viewer, "TST", c.item)
@@ -343,6 +343,9 @@ func TestDiscussionMessages(t *testing.T) {
 	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='thread'", c.channel) != 1 ||
 		c.count("SELECT count(*) FROM item_discussion_links WHERE synced AND import_due_at IS NOT NULL") != 1 || len(syncFake.notices) != 1 || syncFake.notices[0] != place {
 		t.Fatalf("syncing a thread turns an off channel to thread, brings the thread in and posts a notice: %+v", syncFake.notices)
+	}
+	if kept, err := s.ItemLinks(ctx, c.owner, "TST", c.item); err != nil || !kept[0].Synced || !kept[0].KeepsThread {
+		t.Fatalf("the channel keeps a thread from now on, so the next one needs no question: %v %+v", err, kept)
 	}
 	save(message("800.1", "800.0", "U1", "in the synced thread", 50), message("900.0", "", "U1", "outside it", 51))
 	if got := c.texts(c.owner); !slices.Contains(got, "in the synced thread") || slices.Contains(got, "outside it") {

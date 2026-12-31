@@ -3,6 +3,7 @@ import { Badge, Button, Switch } from "@kam/ui"
 import { ExternalLink, Lock, X } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
 import { AppLink } from "../../../../shared/components/AppLink"
+import { ConversationMark } from "../../../../shared/components/ConversationMark"
 import { confirm } from "../../../../shared/lib/confirm"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { channelPath } from "../../../discussions/hooks/useDiscussions"
@@ -84,7 +85,7 @@ export function SubscriptionRow({
         )
     return (
         <Row className="flex-wrap">
-            {service && <service.Mark size={17} />}
+            <ConversationMark source={place.source} size={17} />
             <span className="min-w-0 flex-1">
                 <strong className="flex items-center gap-1.5 font-medium">
                     {!place.member && <Lock size={13} className="text-muted" aria-hidden />}

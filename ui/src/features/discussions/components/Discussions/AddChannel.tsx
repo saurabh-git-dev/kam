@@ -1,5 +1,6 @@
+import type { Place } from "@kam/api"
 import { Button, DialogTitle } from "@kam/ui"
-import { Hash } from "@kam/ui/icons"
+import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { useState, type FormEvent } from "react"
@@ -10,12 +11,42 @@ import {
     listDiscussionPlacesOptions,
 } from "../../../../shared/api/hooks/discussions"
 import { useAction } from "../../../../shared/api/useAction"
+import { ConversationMark } from "../../../../shared/components/ConversationMark"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
 import { ItemPicker } from "../../../items/components/Pickers/ItemPicker"
 import { Listed, Popup } from "../../../settings/SettingsParts"
 import { channelPath } from "../../hooks/useDiscussions"
 import { SyncFields, syncInput, type SyncChoice } from "./SyncFields"
+
+/** A channel to add, as the picker shows it: its chat service, its name, and a lock when it is private. */
+function PlaceName({ place }: { place: Place }) {
+    return (
+        <>
+            <ConversationMark source={place.source} size={14} />
+            <span className="truncate"># {place.name}</span>
+            {place.private && <Lock size={12} className="text-muted" aria-label="Private" />}
+        </>
+    )
+}
+
+/** The channels to add, then those archived here that would come back, each under its heading when there are both. */
+function options(places: Place[], chosen?: Place) {
+    const both = places.some((one) => one.archivedId) && places.some((one) => !one.archivedId)
+    return places
+        .toSorted((a, b) => Number(!!a.archivedId) - Number(!!b.archivedId))
+        .map((one) => ({
+            id: one.source + " " + one.key,
+            text: one.name,
+            selected: one === chosen,
+            group: both
+                ? one.archivedId
+                    ? "Archived here: comes back with its messages"
+                    : "Channels"
+                : undefined,
+            display: <PlaceName place={one} />,
+        }))
+}
 
 function Form({ close }: { close: () => void }) {
     const router = useRouter()
@@ -54,21 +85,16 @@ function Form({ close }: { close: () => void }) {
                                 name="channel"
                                 fieldId="discussion-channel"
                                 search="Find channels"
-                                options={found.map((one) => ({
-                                    id: one.source + " " + one.key,
-                                    text: one.archivedId
-                                        ? one.name + " (archived here, comes back)"
-                                        : one.name,
-                                    selected: one === chosen,
-                                }))}
+                                options={options(found, chosen)}
                                 onChoose={setPlace}
                                 busy={add.isPending}
                                 disabled={add.isPending}
                             >
-                                <Hash size={14} />
-                                <span className={chosen ? "truncate" : "text-muted"}>
-                                    {chosen?.name ?? "Choose a channel"}
-                                </span>
+                                {chosen ? (
+                                    <PlaceName place={chosen} />
+                                ) : (
+                                    <span className="text-muted">Choose a channel</span>
+                                )}
                             </ItemPicker>
                         </div>
                         <SyncFields

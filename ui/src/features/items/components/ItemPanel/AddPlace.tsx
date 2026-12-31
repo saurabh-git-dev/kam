@@ -1,9 +1,11 @@
 import type { SubscriptionPlaces } from "@kam/api"
 import { Alert, AlertDescription, Button, DialogFooter, DialogTitle } from "@kam/ui"
+import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
-import { conversationService, conversationServices } from "../../../../providers/registry"
+import { conversationServices } from "../../../../providers/registry"
 import { listSubscriptionPlacesOptions } from "../../../../shared/api/hooks/subscriptions"
+import { ConversationMark } from "../../../../shared/components/ConversationMark"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
 import { Listed, Popup, SwitchRow } from "../../../settings/SettingsParts"
@@ -17,35 +19,39 @@ type Choice = Option & {
     body: { source?: string; channel?: string; linkId?: number }
 }
 
-function Mark({ source }: { source: string }) {
-    const service = conversationService(source)
-    return service ? <service.Mark size={15} /> : null
-}
-
-/** The channels the chat service can post in and the person can see, then the item's linked threads without updates. */
+/**
+ * The channels the chat service can post in and the person can see, then the item's linked threads without updates,
+ * each under its heading when there are both. A private channel is marked.
+ */
 function choices(places: SubscriptionPlaces, chosen: string): Choice[] {
+    const both = places.channels.length > 0 && places.threads.length > 0
     const channels = places.channels.map((one) => ({
         id: "channel:" + one.source + ":" + one.key,
         name: "# " + one.name,
         source: one.source,
+        private: one.private,
         thread: false,
+        group: both ? "Channels" : undefined,
         body: { source: one.source, channel: one.key },
     }))
     const threads = places.threads.map((one) => ({
         id: "thread:" + one.linkId,
         name: placeName({ ...one, thread: true }),
         source: one.source,
+        private: false,
         thread: true,
+        group: both ? "Linked threads of this item" : undefined,
         body: { linkId: one.linkId },
     }))
-    return [...channels, ...threads].map(({ name, source, ...one }) => ({
+    return [...channels, ...threads].map(({ name, source, private: locked, ...one }) => ({
         ...one,
         text: name,
         selected: one.id === chosen,
         display: (
             <>
-                <Mark source={source} />
+                <ConversationMark source={source} />
                 {name}
+                {locked && <Lock size={12} className="text-muted" aria-label="Private" />}
             </>
         ),
     }))

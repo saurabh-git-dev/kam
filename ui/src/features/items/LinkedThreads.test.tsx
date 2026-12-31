@@ -22,6 +22,7 @@ const link = (change: Partial<ItemLink> = {}): ItemLink => ({
     linkedAt: "2026-01-02T10:00:00Z",
     synced: false,
     withChannel: false,
+    keepsThread: false,
     importing: false,
     archived: false,
     messages: 0,
@@ -70,6 +71,23 @@ describe("The linked threads of an open item", () => {
             expect(sync.mock.calls[1][0]).toMatchObject({ link: "3", body: { synced: false } }),
         )
         expect(asked).toHaveLength(1)
+    })
+
+    it("asks only for the first thread kept of a channel", async () => {
+        list([link({ keepsThread: true })])
+        const sync = vi.spyOn(discussionsApi, "setDiscussionLinkSync").mockResolvedValue()
+        renderPanel(<LinkedThreads />)
+        await userEvent.click(
+            await screen.findByRole("switch", {
+                name: "Keep the messages of A thread in # launch",
+            }),
+        )
+        await waitFor(() =>
+            expect(sync.mock.calls[0][0]).toMatchObject({ link: "3", body: { synced: true } }),
+        )
+        expect(asked).toHaveLength(0)
+        // The row names the chat service the thread is in.
+        expect(screen.getByRole("img", { name: "Slack" })).toBeTruthy()
     })
 
     it("shows the messages kept of a thread when asked, to read only", async () => {

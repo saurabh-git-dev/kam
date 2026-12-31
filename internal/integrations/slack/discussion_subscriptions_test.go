@@ -60,3 +60,23 @@ func TestPostDelivery(t *testing.T) {
 		}
 	}
 }
+
+// A reply under the item's card does not name the item again; a post in a linked thread does.
+func TestThreadMessageTitle(t *testing.T) {
+	h := Service{plug: &provider.Plug{Origin: "https://kam.test"}}
+	change := discussion.Change{ProjectKey: "ATL", Number: 42, Title: "Fix login", Field: "comment", ActorName: "Meera", Comment: "Looks fine"}
+	text, blocks := h.slackThreadMessage([]discussion.Change{change}, true)
+	raw, _ := json.Marshal(blocks)
+	if !strings.Contains(text, "ATL-42 · Fix login") || !strings.Contains(string(raw), "ATL-42") || !strings.Contains(string(raw), "Looks fine") {
+		t.Errorf("a post in a thread names the item: %s %s", text, raw)
+	}
+	change.UnderCard = true
+	text, blocks = h.slackThreadMessage([]discussion.Change{change}, true)
+	raw, _ = json.Marshal(blocks)
+	if strings.Contains(text, "ATL-42") || strings.Contains(string(raw), "ATL-42") || strings.Contains(string(raw), "Fix login") {
+		t.Errorf("a reply under the card repeats the item: %s %s", text, raw)
+	}
+	if text != "Meera commented" || !strings.Contains(string(raw), "Looks fine") {
+		t.Errorf("a reply under the card says what changed: %s %s", text, raw)
+	}
+}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { conversationService } from "../../providers/registry"
 import { showDiscussionThreadOptions } from "../../shared/api/hooks/discussions"
+import { ConversationMark } from "../../shared/components/ConversationMark"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { confirm } from "../../shared/lib/confirm"
 import { dayOnly } from "../../shared/lib/dates"
@@ -79,8 +80,9 @@ export function LinkedThread({
     const serviceName = service?.name ?? "the chat service"
     const name = linkName(link)
     const stored = link.synced || link.withChannel
+    // The question is for the first thread kept of a channel that keeps nothing: after that, its members know.
     const sync = (synced: boolean) =>
-        synced
+        synced && !link.keepsThread
             ? confirm(
                   {
                       title: `Keep this thread's messages in ${productName}?`,
@@ -89,7 +91,7 @@ export function LinkedThread({
                   },
                   () => actions.setSynced(link, true),
               )
-            : actions.setSynced(link, false)
+            : actions.setSynced(link, synced)
     const title = (
         <>
             <strong className="text-sm font-semibold group-hover:text-(--link)">
@@ -106,7 +108,7 @@ export function LinkedThread({
         <li className="grid gap-2.5 px-3 py-2.5 not-first:border-t not-first:border-line">
             <div className="flex items-center gap-2">
                 {link.member ? (
-                    service && <service.Mark size={17} />
+                    <ConversationMark source={link.source} size={17} />
                 ) : (
                     <Lock size={15} className="text-muted" aria-hidden />
                 )}

@@ -222,11 +222,11 @@ func TestSlackSubscriptions(t *testing.T) {
 
 	// The web app offers the channels kam's app is in: every public one, and a private one to its members.
 	call("viewer", "GET", "/subscription-places", "", 404, "")
-	if got := call("owner", "GET", "/subscription-places", "", 200, `{"source":"slack","key":"CFINANCE","name":"finance"}`); strings.Contains(got, "CDESIGN") || strings.Contains(got, "CRANDOM") {
+	if got := call("owner", "GET", "/subscription-places", "", 200, `{"source":"slack","key":"CFINANCE","name":"finance","private":true}`); strings.Contains(got, "CDESIGN") || strings.Contains(got, "CRANDOM") {
 		t.Fatalf("the place the item has, and a channel without kam's app, are not offered: %s", got)
 	}
 	exec("DELETE FROM item_subscriptions")
-	if got := call("colleague", "GET", "/subscription-places", "", 200, `{"source":"slack","key":"CDESIGN","name":"design"}`); strings.Contains(got, "CFINANCE") {
+	if got := call("colleague", "GET", "/subscription-places", "", 200, `{"source":"slack","key":"CDESIGN","name":"design","private":false}`); strings.Contains(got, "CFINANCE") {
 		t.Fatalf("a private channel is offered to its members only: %s", got)
 	}
 	call("viewer", "POST", "/subscriptions", `{"source":"slack","channel":"CDESIGN","comments":true}`, 404, "")

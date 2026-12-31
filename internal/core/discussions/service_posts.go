@@ -112,7 +112,7 @@ func (s Service) deliver(ctx context.Context, place postPlace, posts waitingPost
 		changes = append(changes, discussion.Change{ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title, ActivityID: row.ActivityID,
 			Field: row.Field, At: row.At.Time, ActorName: row.ActorName, ChangedState: row.ChangedState, ChangedGroup: row.ChangedGroup,
 			ChangedIcon: row.ChangedIcon, OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee,
-			SelfAssigned: row.SelfAssigned, Comment: row.Comment})
+			SelfAssigned: row.SelfAssigned, Comment: row.Comment, UnderCard: posts.subscription != 0})
 	}
 	to := entryPlace{s, driver, s.Plug(p), posts.kind, place}
 	thread := place.thread

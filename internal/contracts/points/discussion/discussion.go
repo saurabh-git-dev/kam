@@ -50,6 +50,8 @@ type Channel struct {
 	Workspace, Key, Name string
 	// Unreachable says that the provider no longer receives or posts there.
 	Unreachable bool
+	// Private says that only its members see the channel in the service. Places says so of each channel.
+	Private bool
 }
 
 // Card is a work item as it is now, for its card in a channel that it is subscribed to.
@@ -123,6 +125,8 @@ type Change struct {
 	SelfAssigned                            bool
 	// Comment is the shared comment's text, with its mentions as plain names.
 	Comment string
+	// UnderCard says that the change is posted as a reply under the item's card, which names the item already.
+	UnderCard bool
 }
 
 var Drivers = extension.Point[Driver]{Name: "discussion"}

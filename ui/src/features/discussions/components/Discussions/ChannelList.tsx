@@ -1,8 +1,8 @@
 import type { DiscussionsChannel as Channel } from "@kam/api"
 import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
-import { conversationService } from "../../../../providers/registry"
 import { AppLink } from "../../../../shared/components/AppLink"
+import { ConversationMark } from "../../../../shared/components/ConversationMark"
 import { More } from "../../../settings/SettingsParts"
 import { channelPath, type DiscussionsPage } from "../../hooks/useDiscussions"
 
@@ -17,28 +17,23 @@ const groups: [string, (one: Channel) => boolean][] = [
 function Links({ channels, current }: { channels: Channel[]; current?: string }) {
     return (
         <ul className="grid gap-0.5">
-            {channels.map((one) => {
-                const service = conversationService(one.source)
-                return (
-                    <li key={one.id}>
-                        <AppLink
-                            href={channelPath(one.id)}
-                            aria-current={one.id === current ? "page" : undefined}
-                            className={
-                                "flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm " +
-                                (one.id === current
-                                    ? "bg-soft font-medium text-accent"
-                                    : "hover:bg-soft")
-                            }
-                        >
-                            {service && <service.Mark size={14} />}
-                            <span className="truncate">
-                                {one.name || "A channel without a name"}
-                            </span>
-                        </AppLink>
-                    </li>
-                )
-            })}
+            {channels.map((one) => (
+                <li key={one.id}>
+                    <AppLink
+                        href={channelPath(one.id)}
+                        aria-current={one.id === current ? "page" : undefined}
+                        className={
+                            "flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm " +
+                            (one.id === current
+                                ? "bg-soft font-medium text-accent"
+                                : "hover:bg-soft")
+                        }
+                    >
+                        <ConversationMark source={one.source} size={14} />
+                        <span className="truncate">{one.name || "A channel without a name"}</span>
+                    </AppLink>
+                </li>
+            ))}
         </ul>
     )
 }

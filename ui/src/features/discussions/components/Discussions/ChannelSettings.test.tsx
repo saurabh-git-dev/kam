@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { discussionsApi } from "../../../../shared/api/hooks/subscriptions"
@@ -70,7 +70,10 @@ describe("Managing a channel", () => {
 
     it("adds a channel the chat service reaches, with what to keep of it", async () => {
         vi.spyOn(discussionsApi, "listDiscussionPlaces").mockResolvedValue({
-            items: [{ source: "slack", key: "C9", name: "launch" }],
+            items: [
+                { source: "slack", key: "C8", name: "old", private: false, archivedId: "c8" },
+                { source: "slack", key: "C9", name: "launch", private: true, archivedId: null },
+            ],
             next: "",
         })
         const add = vi.spyOn(discussionsApi, "addDiscussionChannel").mockResolvedValue({ id: "c9" })
@@ -85,7 +88,26 @@ describe("Managing a channel", () => {
             ).disabled,
         ).toBe(true)
         await userEvent.click(await screen.findByRole("button", { hidden: true, name: "Channel" }))
-        await userEvent.click(await screen.findByText("launch"))
+        // Each channel has the mark of its chat service, a private one its lock, and one archived here its own group.
+        const launch = await screen.findByRole("button", { hidden: true, name: "launch" })
+        const old = screen.getByRole("button", { hidden: true, name: "old" })
+        expect(within(launch).getByLabelText("Slack", { selector: "span" })).toBeTruthy()
+        expect(within(launch).getByLabelText("Private")).toBeTruthy()
+        expect(within(old).queryByLabelText("Private")).toBeNull()
+        const archived = screen.getByText("Archived here: comes back with its messages")
+        expect(
+            launch.compareDocumentPosition(archived) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+        expect(
+            archived.compareDocumentPosition(old) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+        await userEvent.click(launch)
+        expect(
+            within(screen.getByRole("button", { hidden: true, name: "Channel" })).getByLabelText(
+                "Slack",
+                { selector: "span" },
+            ),
+        ).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Add channel" }))
         await waitFor(() =>
             expect(add).toHaveBeenCalledWith({

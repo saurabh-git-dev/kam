@@ -9,7 +9,7 @@ import {
 } from "@kam/ui"
 import { Check, ChevronDown, Search } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { useState, type KeyboardEvent, type ReactNode } from "react"
+import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Faces, Name } from "../../../../shared/components/People"
 import {
     caption,
@@ -22,7 +22,14 @@ import {
     search as searchBox,
 } from "./styles"
 
-export type Option = { id: string; text: string; display?: ReactNode; selected: boolean }
+/** group: the heading an option is listed under; options of one group follow each other. */
+export type Option = {
+    id: string
+    text: string
+    display?: ReactNode
+    selected: boolean
+    group?: string
+}
 
 // The role of someone who only reads in the project, such as "Viewer"; empty when they may change items.
 type Assignee = { id: string; name: string; readOnly?: string }
@@ -205,25 +212,29 @@ export function ItemPicker({
                     <div className={caption}>{title}</div>
                 )}
                 <div className="min-h-0 overflow-auto">
-                    {filtered.map((o) => (
-                        <button
-                            key={o.id}
-                            type="button"
-                            data-option
-                            onKeyDown={optionKeys}
-                            className={option}
-                            aria-label={o.text}
-                            aria-pressed={o.selected}
-                            aria-disabled={busy}
-                            onClick={() => {
-                                if (busy) return
-                                if (multiple || !o.selected) onChoose(o.id)
-                                if (!multiple) setOpen(false)
-                            }}
-                        >
-                            {o.display ?? o.text}
-                            {o.selected && <Check className="ml-auto text-accent" size={14} />}
-                        </button>
+                    {filtered.map((o, i) => (
+                        <Fragment key={o.id}>
+                            {o.group && o.group !== filtered[i - 1]?.group && (
+                                <div className={caption}>{o.group}</div>
+                            )}
+                            <button
+                                type="button"
+                                data-option
+                                onKeyDown={optionKeys}
+                                className={option}
+                                aria-label={o.text}
+                                aria-pressed={o.selected}
+                                aria-disabled={busy}
+                                onClick={() => {
+                                    if (busy) return
+                                    if (multiple || !o.selected) onChoose(o.id)
+                                    if (!multiple) setOpen(false)
+                                }}
+                            >
+                                {o.display ?? o.text}
+                                {o.selected && <Check className="ml-auto text-accent" size={14} />}
+                            </button>
+                        </Fragment>
                     ))}
                     {!filtered.length && <p className={caption}>No matches</p>}
                 </div>

@@ -42,9 +42,10 @@ type SubscriptionPlaces struct {
 }
 
 type SubscriptionChannel struct {
-	Source string `json:"source"`
-	Key    string `json:"key" doc:"What names the channel in its chat service."`
-	Name   string `json:"name"`
+	Source  string `json:"source"`
+	Key     string `json:"key" doc:"What names the channel in its chat service."`
+	Name    string `json:"name"`
+	Private bool   `json:"private" doc:"Only its members see it in the chat service."`
 }
 
 type SubscriptionThread struct {
@@ -108,7 +109,7 @@ func (s Handlers) ListSubscriptionPlaces(c *gin.Context) {
 	}
 	answer := SubscriptionPlaces{Channels: make([]SubscriptionChannel, len(channels)), Threads: make([]SubscriptionThread, len(threads))}
 	for i, one := range channels {
-		answer.Channels[i] = SubscriptionChannel{Source: one.Source, Key: one.Key, Name: one.Name}
+		answer.Channels[i] = SubscriptionChannel{Source: one.Source, Key: one.Key, Name: one.Name, Private: one.Private}
 	}
 	for i, one := range threads {
 		answer.Threads[i] = SubscriptionThread(one)
