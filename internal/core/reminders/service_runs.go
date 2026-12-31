@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
@@ -53,7 +54,7 @@ func (s Service) runBatch(ctx context.Context) ([]uuid.UUID, []pilotRun, error) 
 	people := make([]uuid.UUID, len(due))
 	var pilot []pilotRun
 	for i, r := range due {
-		run, err := s.run(ctx, q, r, now)
+		run, err := s.run(ctx, tx, r, now)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -67,7 +68,8 @@ func (s Service) runBatch(ctx context.Context) ([]uuid.UUID, []pilotRun, error) 
 
 // run moves the reminder on to its next time and records this one. A Pilot run starts as running, and its number is
 // returned to be answered after the claim; 0 is none.
-func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDueRow, now time.Time) (int64, error) {
+func (s Service) run(ctx context.Context, tx pgx.Tx, r queries.ClaimDueRow, now time.Time) (int64, error) {
+	q := s.Queries.WithTx(tx)
 	var schedule Schedule
 	if err := json.Unmarshal(r.Schedule, &schedule); err != nil {
 		return 0, err
@@ -88,13 +90,13 @@ func (s Service) run(ctx context.Context, q *queries.Queries, r queries.ClaimDue
 		return 0, err
 	}
 	if r.Kind == Pilot {
-		id, err := q.AddRun(ctx, queries.AddRunParams{Reminder: r.ID, Person: r.PersonID, DueAt: r.DueAt, Status: "running", Pending: []string{}})
+		added, err := q.AddRun(ctx, queries.AddRunParams{Reminder: r.ID, Person: r.PersonID, DueAt: r.DueAt, Status: "running"})
 		if err == pgx.ErrNoRows {
 			return 0, nil
 		}
-		return id, err
+		return added.ID, err
 	}
-	if err := s.sendNote(ctx, q, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels, places: r.Places}); err != nil {
+	if err := s.sendNote(ctx, tx, sending{id: r.ID, person: r.PersonID, due: r.DueAt.Time, body: r.Body, channels: r.Channels, places: r.Places}); err != nil {
 		return 0, err
 	}
 	if next.Valid {
@@ -112,20 +114,24 @@ type sending struct {
 	places     []byte
 }
 
-// sendNote records a note's run: the inbox shows it at once, and the channels get it from the delivery round. A
-// reminder is something the person asked for at that time, so quiet hours do not hold it. The channels are read now,
-// so a change to the person's defaults counts for every reminder that names none.
-func (s Service) sendNote(ctx context.Context, q *queries.Queries, run sending) error {
+// sendNote records a note's run in db: the inbox shows it at once, and the notification service sends it to its
+// channels now. A reminder is something the person asked for at that time, so quiet hours do not hold it. The channels
+// are read now, so a change to the person's defaults counts for every reminder that names none.
+func (s Service) sendNote(ctx context.Context, db queries.DBTX, run sending) error {
+	q := queries.New(db)
 	channels, err := s.deliverTo(ctx, q, run.person, run.channels, run.places)
 	if err != nil {
 		return err
 	}
-	_, err = q.AddRun(ctx, queries.AddRunParams{Reminder: run.id, Person: run.person, DueAt: pgtype.Timestamptz{Time: run.due, Valid: true},
-		Status: "sent", Body: run.body, Pending: nonNil(channels), AtOnce: true})
+	added, err := q.AddRun(ctx, queries.AddRunParams{Reminder: run.id, Person: run.person, DueAt: pgtype.Timestamptz{Time: run.due, Valid: true},
+		Status: "sent", Body: run.body})
 	if err == pgx.ErrNoRows {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return notifications.SendEntry(ctx, db, run.person, added.EntryID, channels, nil)
 }
 
 // RunNow runs one of the person's reminders at once, besides its schedule.
@@ -153,7 +159,15 @@ func (s Service) RunNow(ctx context.Context, person, id uuid.UUID) (Reminder, er
 		return Reminder{}, err
 	}
 	run := sending{id: r.ID, person: person, due: time.Now(), body: r.Body, channels: r.Channels, places: places}
-	if err := s.sendNote(ctx, s.Queries, run); err != nil {
+	tx, err := s.DB.Begin(ctx)
+	if err != nil {
+		return Reminder{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := s.sendNote(ctx, tx, run); err != nil {
+		return Reminder{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return Reminder{}, err
 	}
 	return s.Get(ctx, person, id)

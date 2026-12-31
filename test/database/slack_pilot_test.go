@@ -1288,7 +1288,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		if _, err := c.Reminders.RunNow(ctx, owner, id); err != nil {
 			t.Fatal(err)
 		}
-		if err := c.Reminders.Deliver(ctx); err != nil {
+		if err := c.Notifications.SendNotes(ctx, slackprovider.Kind, slackprovider.Channel); err != nil {
 			t.Fatal(err)
 		}
 		callsLock.Lock()
@@ -1363,7 +1363,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	callsLock.Lock()
 	calls = nil
 	callsLock.Unlock()
-	if err := c.Reminders.Deliver(ctx); err != nil || len(calls) != 1 {
+	if err := c.Notifications.SendNotes(ctx, slackprovider.Kind, slackprovider.Channel); err != nil || len(calls) != 1 {
 		t.Fatalf("the reminder was not sent: %v %v", calls, err)
 	}
 	dm := calls[0]

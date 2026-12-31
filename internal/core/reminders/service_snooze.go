@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
@@ -16,7 +17,7 @@ import (
 var Snoozes = []string{"10m", "1h", "3h", "tomorrow"}
 
 // SnoozeRun puts one of the person's runs away until later: it leaves the inbox, comes back unread, and goes to the
-// reminder's channels again. The reminder's schedule stays as it is.
+// reminder's channels again at that time, as they are then chosen. The reminder's schedule stays as it is.
 func (s Service) SnoozeRun(ctx context.Context, person uuid.UUID, id int64, choice string) (time.Time, error) {
 	run, err := s.Queries.RunOf(ctx, queries.RunOfParams{ID: id, Person: person})
 	if err == pgx.ErrNoRows {
@@ -33,15 +34,27 @@ func (s Service) SnoozeRun(ctx context.Context, person uuid.UUID, id int64, choi
 	if !ok {
 		return time.Time{}, Refusal{Field: "for", Detail: "Snooze for 10m, 1h, 3h or tomorrow."}
 	}
-	channels, err := s.deliverTo(ctx, s.Queries, person, run.Channels, run.Places)
+	tx, err := s.DB.Begin(ctx)
 	if err != nil {
 		return time.Time{}, err
 	}
-	n, err := s.Queries.SnoozeRun(ctx, queries.SnoozeRunParams{ID: id, Person: person, Until: tz(until), Pending: nonNil(channels)})
-	if err == nil && n == 0 {
-		err = ErrNotFound
+	defer tx.Rollback(ctx)
+	q := s.Queries.WithTx(tx)
+	channels, err := s.deliverTo(ctx, q, person, run.Channels, run.Places)
+	if err != nil {
+		return time.Time{}, err
 	}
-	return until, err
+	entry, err := q.SnoozeRun(ctx, queries.SnoozeRunParams{ID: id, Person: person, Until: tz(until)})
+	if err == pgx.ErrNoRows {
+		return time.Time{}, ErrNotFound
+	}
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := notifications.SendEntry(ctx, tx, person, entry, channels, &until); err != nil {
+		return time.Time{}, err
+	}
+	return until, tx.Commit(ctx)
 }
 
 // snoozeUntil is when a snooze of this choice ends: tomorrow is 09:00 of the next day in the zone.

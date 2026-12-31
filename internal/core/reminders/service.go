@@ -47,8 +47,6 @@ type Service struct {
 	Queries *queries.Queries
 	// Pilot answers a Pilot reminder's run; services.New hands Pilot's own.
 	Pilot func(ctx context.Context, turn PilotTurn) (PilotAnswer, error)
-	// Send sends a note through a channel; services.New hands the notifications' own.
-	Send func(ctx context.Context, kind string, person uuid.UUID, note notification.Note) notification.Outcome
 	// Ready says whether a channel is set up in this kam; services.New hands the notifications' own.
 	Ready func(ctx context.Context, kind string) (bool, error)
 	// Reach says why a channel can't reach the person now, or "" when it can; services.New hands the notifications'
@@ -62,9 +60,6 @@ func NewService(a *app.App) Service {
 		Queries: queries.New(a.DB),
 		Pilot: func(context.Context, PilotTurn) (PilotAnswer, error) {
 			return PilotAnswer{}, Skipped{Reason: "Pilot is not available."}
-		},
-		Send: func(context.Context, string, uuid.UUID, notification.Note) notification.Outcome {
-			return notification.Failed(errors.New("no channel sends notes"))
 		},
 		Ready: func(context.Context, string) (bool, error) { return false, nil },
 	}

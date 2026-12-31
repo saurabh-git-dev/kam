@@ -21,6 +21,7 @@ const (
 	workReminders            = "reminders"
 	workBackups              = "backups"
 	workPersonal             = "personal reminders"
+	workNotes                = "notes"
 	workPilot                = "pilot"
 	workExternalConversation = "posts to conversations"
 )

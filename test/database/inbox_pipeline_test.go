@@ -151,7 +151,7 @@ func TestInboxPipeline(t *testing.T) {
 	fill()
 	expect("seen in the item, except the comment, which counts once it is read", "comment:>Seen")
 	var waiting int
-	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM notification_queue WHERE recipient_id=$1)+(SELECT count(*) FROM notification_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
+	if err := db.QueryRow(ctx, "SELECT (SELECT count(*) FROM notification_queue WHERE recipient_id=$1)+(SELECT count(*) FROM notification_deliveries d JOIN inbox_entries x ON x.id=d.entry_id JOIN item_activities a ON a.id=x.item_activity_id WHERE d.person_id=$1 AND a.field<>'comment')", worker).Scan(&waiting); err != nil || waiting != 0 {
 		t.Fatalf("%d still waiting %v", waiting, err)
 	}
 	clear()

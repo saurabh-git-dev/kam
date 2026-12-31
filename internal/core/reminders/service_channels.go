@@ -3,14 +3,11 @@ package reminders
 import (
 	"cmp"
 	"context"
-	"encoding/json"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"kam/internal/contracts/points/notification"
-	"kam/internal/core/notifications/decide"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
@@ -179,126 +176,6 @@ func capabilityNames(channel notification.Channel) []string {
 		names = append(names, string(one))
 	}
 	return names
-}
-
-// retryAfter is the wait before a run is sent again to the channels that asked for it.
-func retryAfter(attempts int32, asked time.Duration) time.Duration {
-	if asked > 0 {
-		return asked
-	}
-	return time.Minute << min(attempts, 6)
-}
-
-// keptTries is how often a run is tried before what is left is dropped.
-const keptTries = 6
-
-// Deliver sends the runs that wait for channels, as far as each channel takes them.
-func (s Service) Deliver(ctx context.Context) error {
-	tx, err := s.DB.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-	q := s.Queries.WithTx(tx)
-	runs, err := q.ClaimDeliveries(ctx)
-	if err != nil || len(runs) == 0 {
-		return err
-	}
-	var last error
-	for _, run := range runs {
-		note := noteOf(run)
-		places := placesOf(run.Places)
-		left, lost, wait := []string{}, []string{}, time.Duration(0)
-		var notes []string
-		for _, kind := range run.Pending {
-			one := note
-			if place, ok := places[kind]; ok {
-				var at postedAt
-				if json.Unmarshal(place, &at) == nil {
-					one.Place, one.Mention, one.Thread, one.OnlyMe = at.At, at.Mention, at.Thread, at.OnlyMe
-				}
-			}
-			out := s.Send(ctx, kind, run.PersonID, one)
-			if out.Err != nil {
-				last = out.Err
-			}
-			if out.Note != "" {
-				notes = append(notes, channelName(kind)+": "+out.Note)
-			}
-			switch {
-			case out.IsSent():
-			case out.IsLater() && note.Attempts < keptTries:
-				left = append(left, kind)
-				wait = max(wait, retryAfter(run.Attempts, out.After))
-			default:
-				lost = append(lost, kind)
-			}
-		}
-		next := pgtype.Timestamptz{}
-		if len(left) > 0 {
-			next = pgtype.Timestamptz{Time: time.Now().Add(wait), Valid: true}
-		}
-		reason := run.Reason
-		if run.Status == "sent" {
-			reason = notDelivered(strings.Join(append(nonEmpty(reason), notes...), "; "), lost)
-		}
-		err := q.FinishDelivery(ctx, queries.FinishDeliveryParams{ID: run.ID, Pending: left, Attempts: note.Attempts, RetryAt: next, Reason: reason})
-		if err != nil {
-			return err
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return err
-	}
-	return last
-}
-
-// notDelivered adds the channels that gave up on a sent run to its reason, which its history shows, such as
-// "Slack: not delivered".
-func notDelivered(reason string, lost []string) string {
-	if len(lost) == 0 {
-		return reason
-	}
-	names := make([]string, len(lost))
-	for i, kind := range lost {
-		names[i] = channelName(kind)
-	}
-	line := strings.Join(names, ", ") + ": not delivered"
-	if reason == "" {
-		return line
-	}
-	return reason + "; " + line
-}
-
-func channelName(kind string) string {
-	if channel, ok := notification.Lookup(kind); ok && channel.Name != "" {
-		return channel.Name
-	}
-	return kind
-}
-
-func nonEmpty(text string) []string {
-	if text == "" {
-		return nil
-	}
-	return []string{text}
-}
-
-// noteOf is what every channel gets of a run; a channel with a place for it gets that too.
-func noteOf(run queries.ClaimDeliveriesRow) notification.Note {
-	var schedule Schedule
-	// The stored schedule was checked when it was saved.
-	_ = json.Unmarshal(run.Schedule, &schedule)
-	note := notification.Note{Title: run.Title, Markdown: run.Body, Path: notePath(run.Kind, run.SessionID), Attempts: run.Attempts + 1, Run: run.ID,
-		SetAt: run.SetAt.Time.In(decide.Zone(run.Zone)), Repeat: schedule.Repeat(), WrittenAt: run.CreatedAt.Time.In(decide.Zone(run.Zone)),
-		Until: noteUntil(run.NextAt, time.Now())}
-	if run.ItemKey != "" {
-		project, _, _ := strings.Cut(run.ItemKey, "-")
-		note.Item = &notification.NoteItem{Key: run.ItemKey, Title: run.ItemTitle, State: run.ItemState, StateIcon: run.ItemIcon,
-			Path: "/projects/" + url.PathEscape(project) + "?item=" + url.QueryEscape(run.ItemKey), ID: run.ItemID, ProjectID: run.ProjectID,
-			Completed: run.ItemCompleted}
-	}
-	return note
 }
 
 // noteLife is the longest a run's buttons work. A reminder that runs again sooner ends them at its next run.

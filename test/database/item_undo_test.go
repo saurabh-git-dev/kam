@@ -233,10 +233,10 @@ func TestItemUndo(t *testing.T) {
 	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by,updates_by) VALUES ($1,$2,$3,$3)", item, object, owner)
 	told := command(owner, move(first))
 	exec("INSERT INTO inbox_entries(item_activity_id,recipient_id,at) VALUES ($1,$2,now())", told[0], other)
-	exec("INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) VALUES ($1,$2,'slack',now())", other, told[0])
+	exec("INSERT INTO notification_deliveries(person_id,entry_id,provider,due_at) SELECT $1,id,'slack',now() FROM inbox_entries WHERE recipient_id=$1 AND item_activity_id=$2", other, told[0])
 	want("SELECT count(*) FROM external_conversation_posts WHERE item_id=$1 AND sent_at IS NULL", "1", item)
 	undone(owner, told)
-	want("SELECT count(*) FROM notification_deliveries WHERE activity_id=$1", "0", told[0])
+	want("SELECT count(*) FROM notification_deliveries n JOIN inbox_entries e ON e.id=n.entry_id WHERE e.item_activity_id=$1", "0", told[0])
 	want("SELECT count(*) FROM external_conversation_posts WHERE item_id=$1", "0", item)
 	want("SELECT count(*) FROM item_activities WHERE item_id=$1 AND actor_id=$2 AND field='state' AND id>$3", "1", item, owner, told[0])
 }

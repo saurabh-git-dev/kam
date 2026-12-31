@@ -76,7 +76,7 @@ WITH marked AS (
 ), waiting AS (
  DELETE FROM notification_queue q USING events e WHERE q.item_activity_id=e.id
 ), due AS (
- DELETE FROM notification_deliveries d USING events e WHERE d.activity_id=e.id
+ DELETE FROM notification_deliveries d USING inbox_entries x,events e WHERE d.entry_id=x.id AND x.item_activity_id=e.id
 ), hooks AS (
  DELETE FROM webhook_deliveries d USING events e WHERE d.activity_id=e.id AND d.sent_at IS NULL
 ), logged AS (

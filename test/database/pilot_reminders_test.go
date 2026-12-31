@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"kam/internal/contracts/points/notification"
+	"kam/internal/contracts/provider"
 	"kam/internal/core"
 	"kam/internal/core/app"
 	"kam/internal/core/reminders"
@@ -140,6 +143,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		return n
 	}
 	c := services.New(&s)
+	// Email is set up for the run to go there, the person's default reminder channel.
+	c.Reminders.Ready = func(context.Context, string) (bool, error) { return true, nil }
 	run := func() (status, reason, body string, chat, message, request bool) {
 		t.Helper()
 		exec("UPDATE reminders SET next_at=now()-interval '1 minute' WHERE id=$1", id)
@@ -178,6 +183,22 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	var chats int
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM pilot_sessions WHERE person_id=$1 AND surface='reminder'", member).Scan(&chats); err != nil || chats != 1 {
 		t.Fatalf("%d reminder chats: %v", chats, err)
+	}
+	// The notification service sends the answer to the person's channels as its own message, leading to the chat.
+	var notes []notification.Note
+	mail := notification.Channel{SendNote: func(*provider.Plug) func(context.Context, uuid.UUID, notification.Note) notification.Outcome {
+		return func(_ context.Context, to uuid.UUID, note notification.Note) notification.Outcome {
+			if to == member {
+				notes = append(notes, note)
+			}
+			return notification.Sent()
+		}
+	}}
+	if err := c.Notifications.SendNotes(ctx, "email", mail); err != nil {
+		t.Fatal(err)
+	}
+	if len(notes) != 1 || notes[0].Title != "Morning" || notes[0].Markdown != body || !strings.HasPrefix(notes[0].Path, "/pilot?chat=") || notes[0].Run == 0 {
+		t.Fatalf("the Pilot run was not sent: %+v", notes)
 	}
 
 	// With the allowance used up no model is called; the run is skipped.

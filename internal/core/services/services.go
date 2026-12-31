@@ -61,7 +61,7 @@ func New(a *app.App) *Core {
 		Imports:              imports.NewService(a),
 		Items:                items.NewService(a),
 		ExternalConversation: externalconversations.NewService(a),
-		Notifications:        notifications.NewService(a),
+		Notifications:        notifications.NewService(a, reminders.NoteKind()),
 		Inbox:                inbox.NewService(a, reminders.InboxKind()),
 		OAuth:                oauth.New(a),
 		Releases:             settings.NewReleases(a),
@@ -78,7 +78,7 @@ func New(a *app.App) *Core {
 	c.Host.Files, c.Host.Reminders, c.Host.ExternalConversation = c.Files, &c.Reminders, c.ExternalConversation
 	c.Items.Sync = c.ExternalConversation
 	c.Backups.Secrets = c
-	c.Reminders.Send, c.Reminders.Ready, c.Reminders.Reach = c.Notifications.SendNote, c.Notifications.ChannelReady, c.Notifications.Reach
+	c.Reminders.Ready, c.Reminders.Reach = c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder
 	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Drivers.Name: c.CodeHosts.Core,
 		notification.Channels.Name: c.Notifications.Core}

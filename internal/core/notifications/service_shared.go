@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/notifications/queries"
@@ -78,4 +79,17 @@ func SendReminders(ctx context.Context, db Starter) (int, error) {
 // already read stay, and so does the change itself.
 func TakeBackUnread(ctx context.Context, db queries.DBTX, activity int64) error {
 	return queries.New(db).TakeBackUnread(ctx, activity)
+}
+
+// SendEntry has the person's entry, of a note kind, go to these channels at that time, or at once without one, each
+// tried afresh. What waited for it in other channels goes. Quiet hours do not apply: its area chose the time.
+func SendEntry(ctx context.Context, db DB, person uuid.UUID, entry int64, channels []string, at *time.Time) error {
+	add := queries.SendEntryParams{Entry: entry, Person: person, Providers: channels}
+	if channels == nil {
+		add.Providers = []string{}
+	}
+	if at != nil {
+		add.DueAt = pgtype.Timestamptz{Time: *at, Valid: true}
+	}
+	return queries.New(db).SendEntry(ctx, add)
 }

@@ -88,11 +88,11 @@ func TestInboxKinds(t *testing.T) {
 	reminderQ := remindersq.New(db)
 	run := func(reminder, person uuid.UUID, due time.Time, status string) int64 {
 		t.Helper()
-		id, err := reminderQ.AddRun(ctx, remindersq.AddRunParams{Reminder: reminder, Person: person, DueAt: pgtype.Timestamptz{Time: due, Valid: true}, Status: status, Body: "Stand up", Pending: []string{}, AtOnce: true})
+		added, err := reminderQ.AddRun(ctx, remindersq.AddRunParams{Reminder: reminder, Person: person, DueAt: pgtype.Timestamptz{Time: due, Valid: true}, Status: status, Body: "Stand up"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return id
+		return added.ID
 	}
 	runs := []int64{run(mine, me, at, "sent"), run(mine, me, at.Add(time.Minute), "sent"), run(mine, me, at.Add(2*time.Minute), "skipped")}
 	running := run(mine, me, at.Add(3*time.Minute), "running")
@@ -210,8 +210,8 @@ func TestInboxKinds(t *testing.T) {
 	}
 
 	// A snooze takes the run out of the inbox, unread, until its time comes.
-	if n, err := reminderQ.SnoozeRun(ctx, remindersq.SnoozeRunParams{ID: runs[0], Person: me, Until: pgtype.Timestamptz{Time: time.Now().Add(time.Hour), Valid: true}, Pending: []string{}}); err != nil || n != 1 {
-		t.Fatal(n, err)
+	if _, err := reminderQ.SnoozeRun(ctx, remindersq.SnoozeRunParams{ID: runs[0], Person: me, Until: pgtype.Timestamptz{Time: time.Now().Add(time.Hour), Valid: true}}); err != nil {
+		t.Fatal(err)
 	}
 	entry := number("SELECT id FROM inbox_entries WHERE reminder_run_id=$1", runs[0])
 	snoozed, _ := pages(service, both, false, 100)
@@ -253,8 +253,8 @@ func TestInboxKinds(t *testing.T) {
 		t.Fatalf("read all of runs marked %d changes", 3-n)
 	}
 
-	// A Pilot run that ends enters the inbox at the time it is delivered; removing a run removes its entry.
-	if err := reminderQ.FinishRun(ctx, remindersq.FinishRunParams{ID: running, Status: "sent", Body: "Done", Pending: []string{}, DeliverAt: pgtype.Timestamptz{Time: time.Now(), Valid: true}}); err != nil {
+	// A Pilot run that ends enters the inbox when it ends; removing a run removes its entry.
+	if _, err := reminderQ.FinishRun(ctx, remindersq.FinishRunParams{ID: running, Status: "sent", Body: "Done"}); err != nil {
 		t.Fatal(err)
 	}
 	if n := number("SELECT count(*) FROM inbox_entries WHERE reminder_run_id=$1 AND read_at IS NULL", running); n != 1 {

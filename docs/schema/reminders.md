@@ -29,11 +29,7 @@ erDiagram
 | body | text |  | ''::text |
 | message_id | bigint | yes |  |
 | request_id | bigint | yes |  |
-| deliver_at | timestamp with time zone | yes |  |
-| pending | text[] |  | '{}'::text[] |
-| attempts | integer |  | 0 |
 | created_at | timestamp with time zone |  | now() |
-| retry_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (message_id) REFERENCES pilot_messages(id) ON DELETE SET NULL
 - FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
@@ -41,7 +37,6 @@ erDiagram
 - FOREIGN KEY (request_id) REFERENCES pilot_requests(id) ON DELETE SET NULL
 - PRIMARY KEY (id)
 - UNIQUE (reminder_id, due_at)
-- CREATE INDEX reminder_runs_pending ON reminder_runs (retry_at) WHERE (pending <> '{}'::text[])
 
 ## reminders
 

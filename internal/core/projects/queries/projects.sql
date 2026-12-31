@@ -204,7 +204,7 @@ WITH changes AS (
 ), waiting AS (
  DELETE FROM notification_queue q USING changes WHERE q.item_activity_id=changes.id AND q.recipient_id=sqlc.arg(actor)::uuid
 ), alerts AS (
- DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
+ DELETE FROM notification_deliveries d USING inbox_entries x,changes WHERE d.entry_id=x.id AND x.item_activity_id=changes.id AND x.recipient_id=sqlc.arg(actor)::uuid
 )
 UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.item_activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 

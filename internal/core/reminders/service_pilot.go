@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"kam/internal/core/notifications"
 	"kam/internal/core/reminders/queries"
 
 	"github.com/google/uuid"
@@ -80,10 +81,25 @@ func (s Service) runPilot(ctx context.Context, p pilotRun) error {
 			body += "\n\nIt did not run 3 times in a row, so it is paused. Turn it on again on the Reminders page."
 		}
 	}
-	channels, err := s.deliverTo(ctx, s.Queries, r.PersonID, r.Channels, r.Places)
+	tx, err := s.DB.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	return s.Queries.FinishRun(ctx, queries.FinishRunParams{ID: p.run, Status: status, Reason: reason, Body: body, MessageID: answer.Message,
-		RequestID: answer.Request, Pending: nonNil(channels), DeliverAt: tz(time.Now())})
+	defer tx.Rollback(ctx)
+	q := s.Queries.WithTx(tx)
+	channels, err := s.deliverTo(ctx, q, r.PersonID, r.Channels, r.Places)
+	if err != nil {
+		return err
+	}
+	entries, err := q.FinishRun(ctx, queries.FinishRunParams{ID: p.run, Status: status, Reason: reason, Body: body, MessageID: answer.Message,
+		RequestID: answer.Request})
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if err := notifications.SendEntry(ctx, tx, r.PersonID, entry, channels, nil); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }

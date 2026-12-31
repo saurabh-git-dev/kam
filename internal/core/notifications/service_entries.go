@@ -50,9 +50,10 @@ func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 		add.ReadAt = stamp(w.now)
 	}
 	added, err := q.InsertEntry(ctx, add)
-	if err != nil || added == 0 {
+	if err != nil || len(added) == 0 {
 		return false, err
 	}
+	w.entry = added[0]
 	if add.ReadAt.Valid || !w.facts.Member {
 		return true, nil
 	}
@@ -73,6 +74,8 @@ func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 type weighed struct {
 	person   uuid.UUID
 	activity int64
+	// entry is the inbox entry of the change, once it is added.
+	entry    int64
 	facts    queries.EntryFactsRow
 	change   decide.Change
 	ties     decide.Ties
@@ -146,7 +149,7 @@ func (w *weighed) deliver(ctx context.Context, q *queries.Queries, c decide.Chan
 	if !ok {
 		return nil
 	}
-	add := queries.AddDeliveryParams{Person: w.person, Provider: c.Kind, ActivityID: w.activity, DueAt: stamp(d.Due),
+	add := queries.AddDeliveryParams{Person: w.person, Provider: c.Kind, Entry: w.entry, DueAt: stamp(d.Due),
 		BatchStarted: stamp(d.BatchStarted), Schedule: r.Schedule, At: timeOf(r.At)}
 	if r.Minutes != nil {
 		add.Minutes = new(int32(*r.Minutes))
@@ -161,7 +164,7 @@ func (w *weighed) deliver(ctx context.Context, q *queries.Queries, c decide.Chan
 		if !p.BatchStarted.Time.Equal(d.BatchStarted) || p.DueAt.Time.Equal(d.Due) {
 			continue
 		}
-		err := q.MoveDelivery(ctx, queries.MoveDeliveryParams{Person: w.person, Provider: c.Kind, ActivityID: p.ActivityID, DueAt: stamp(d.Due)})
+		err := q.MoveDelivery(ctx, queries.MoveDeliveryParams{Entry: p.EntryID, Provider: c.Kind, DueAt: stamp(d.Due)})
 		if err != nil {
 			return err
 		}
@@ -190,6 +193,7 @@ func Reschedule(ctx context.Context, db queries.DBTX, person uuid.UUID, provider
 		if err != nil {
 			return err
 		}
+		w.entry = p.EntryID
 		i := slices.IndexFunc(w.channels, func(c decide.Channel) bool { return c.Kind == provider })
 		var r decide.Rule
 		ok := i >= 0
@@ -199,7 +203,7 @@ func Reschedule(ctx context.Context, db queries.DBTX, person uuid.UUID, provider
 		if ok && sameTiming(p, r) {
 			continue
 		}
-		if err := q.DropDelivery(ctx, queries.DropDeliveryParams{Person: person, Provider: provider, ActivityID: p.ActivityID}); err != nil {
+		if err := q.DropDelivery(ctx, queries.DropDeliveryParams{Entry: p.EntryID, Provider: provider}); err != nil {
 			return err
 		}
 		if ok {
@@ -226,7 +230,8 @@ func sameTiming(p queries.PendingDeliveriesRow, r decide.Rule) bool {
 }
 
 // RescheduleForQuietHours moves what waits to go out right away or in a bundle after the person's quiet hours or snooze changed: it goes
-// when its rule says, held to the end of the quiet hours that now cover it. A digest keeps its time.
+// when its rule says, held to the end of the quiet hours that now cover it. A digest keeps its time. Only item changes
+// wait for quiet hours: a note such as a reminder keeps the time it was asked for.
 func RescheduleForQuietHours(ctx context.Context, db queries.DBTX, person uuid.UUID) error {
 	q := queries.New(db)
 	now, err := q.Now(ctx)
@@ -266,7 +271,7 @@ func RescheduleForQuietHours(ctx context.Context, db queries.DBTX, person uuid.U
 		if due.Equal(p.DueAt.Time) {
 			continue
 		}
-		err := q.MoveDelivery(ctx, queries.MoveDeliveryParams{Person: person, Provider: p.Provider, ActivityID: p.ActivityID, DueAt: stamp(due)})
+		err := q.MoveDelivery(ctx, queries.MoveDeliveryParams{Entry: p.EntryID, Provider: p.Provider, DueAt: stamp(due)})
 		if err != nil {
 			return err
 		}

@@ -137,22 +137,6 @@ func (s Service) Reach(ctx context.Context, kind string, person uuid.UUID) (stri
 // unknown is the refusal of a channel that isn't there, in the person's word for it.
 func unknown(word string) string { return "Reminders can't be sent by " + word + "." }
 
-// SendNote sends a person's own note through a channel that can.
-func (s Service) SendNote(ctx context.Context, kind string, person uuid.UUID, note notification.Note) notification.Outcome {
-	channel, ok := notification.Lookup(kind)
-	if !ok || channel.SendNote == nil {
-		return notification.Failed(nil)
-	}
-	ready, err := s.Ready(ctx, kind, channel)
-	if err != nil {
-		return notification.Later(0, err)
-	}
-	if !ready {
-		return notification.Failed(nil)
-	}
-	return channel.SendNote(s.ChannelPlug(kind))(ctx, person, note)
-}
-
 // Core is what notification.Core answers the channel of kind.
 func (s Service) Core(kind string) any { return channelCore{s, kind} }
 

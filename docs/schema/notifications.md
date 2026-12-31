@@ -7,7 +7,7 @@ Made from the migrations of `internal/core/migrations/*_notifications_*.sql`. Wr
 
 ```mermaid
 erDiagram
-    inbox_entries }o--|| notification_deliveries : "person_id, activity_id"
+    inbox_entries }o--|| notification_deliveries : "entry_id, person_id"
     item_activities }o--|| inbox_entries : "item_activity_id"
     item_activities }o--|| item_change_queue : "activity_id"
     item_activities }o--|| notification_queue : "item_activity_id"
@@ -67,6 +67,7 @@ erDiagram
 - FOREIGN KEY (recipient_id) REFERENCES people(id)
 - FOREIGN KEY (reminder_run_id) REFERENCES reminder_runs(id) ON DELETE CASCADE
 - PRIMARY KEY (id)
+- UNIQUE (id, recipient_id)
 - UNIQUE (recipient_id, item_activity_id)
 - CREATE INDEX inbox_entries_feed ON inbox_entries (recipient_id, at DESC, id DESC) WHERE (at IS NOT NULL)
 - CREATE INDEX inbox_entries_item_activity ON inbox_entries (item_activity_id)
@@ -131,7 +132,6 @@ erDiagram
 | Column | Type | Null | Default |
 |---|---|---|---|
 | person_id | uuid |  |  |
-| activity_id | bigint |  |  |
 | due_at | timestamp with time zone |  | (now() + '00:00:20'::interval) |
 | attempts | integer |  | 0 |
 | provider | text |  |  |
@@ -140,13 +140,14 @@ erDiagram
 | schedule | text |  | 'every_minute'::text |
 | day | smallint | yes |  |
 | at | time without time zone | yes |  |
+| entry_id | bigint |  |  |
 
-- FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, item_activity_id) ON DELETE CASCADE
+- FOREIGN KEY (entry_id, person_id) REFERENCES inbox_entries(id, recipient_id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_channels(provider)
-- PRIMARY KEY (person_id, provider, activity_id)
+- PRIMARY KEY (entry_id, provider)
 - CREATE INDEX notification_deliveries_due ON notification_deliveries (due_at)
-- CREATE INDEX notification_deliveries_entry ON notification_deliveries (person_id, activity_id)
+- CREATE INDEX notification_deliveries_person ON notification_deliveries (person_id, provider)
 - CREATE INDEX notification_due ON notification_deliveries (provider, due_at)
 
 ## notification_queue

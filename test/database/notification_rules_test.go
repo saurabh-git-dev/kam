@@ -82,7 +82,7 @@ func TestNotificationRules(t *testing.T) {
 		t.Helper()
 		notifyNow(t, db)
 		return text(`SELECT coalesce(string_agg(n.provider||':'||a.field||'@'||coalesce(n.minutes::text,n.schedule),' ' ORDER BY n.provider,a.id),'')
- FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
+ FROM notification_deliveries n JOIN inbox_entries x ON x.id=n.entry_id JOIN item_activities a ON a.id=x.item_activity_id WHERE n.person_id=$1`, worker)
 	}
 	clear := func() {
 		exec("DELETE FROM notification_queue")
@@ -143,7 +143,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Other project")
 	set("web", "{comment,state}", "0|||state")
 	change(mine, "comment", "Not this event")
-	if got := text("SELECT coalesce(string_agg(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),',' ORDER BY a.id),'') FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
+	if got := text("SELECT coalesce(string_agg(coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),',' ORDER BY a.id),'') FROM notification_deliveries n JOIN inbox_entries x ON x.id=n.entry_id JOIN item_activities a ON a.id=x.item_activity_id WHERE n.person_id=$1", worker); got != "Urgent,Assigned" {
 		t.Fatal("filters:", got)
 	}
 	// What only other places wanted never shows in the inbox.
@@ -355,7 +355,7 @@ func TestNotificationRules(t *testing.T) {
 	change(mine, "comment", "Quiet")
 	held := func() string {
 		t.Helper()
-		return text("SELECT coalesce(string_agg(CASE WHEN due_at>now()+interval '50 minutes' THEN 'held' ELSE 'soon' END,',' ORDER BY activity_id),'') FROM notification_deliveries WHERE person_id=$1", worker)
+		return text("SELECT coalesce(string_agg(CASE WHEN due_at>now()+interval '50 minutes' THEN 'held' ELSE 'soon' END,',' ORDER BY entry_id),'') FROM notification_deliveries WHERE person_id=$1", worker)
 	}
 	if got := held(); got != "held" {
 		t.Fatal("quiet hours:", got)
@@ -378,7 +378,7 @@ func TestNotificationRules(t *testing.T) {
 	heldOne := func() string {
 		t.Helper()
 		return text(`SELECT CASE WHEN due_at<=now()+interval '3 minutes' THEN 'soon' WHEN due_at>now()+interval '170 minutes' THEN 'late'
- ELSE 'held' END FROM notification_deliveries WHERE person_id=$1 ORDER BY activity_id LIMIT 1`, worker)
+ ELSE 'held' END FROM notification_deliveries WHERE person_id=$1 ORDER BY entry_id LIMIT 1`, worker)
 	}
 	ends := func(by string) {
 		t.Helper()
@@ -489,7 +489,7 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 		t.Fatal(err)
 	}
 	exec("INSERT INTO notification_channels(provider) VALUES ('gone')")
-	exec("INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) SELECT $1,max(id),'gone',now() FROM item_activities", worker)
+	exec("INSERT INTO notification_deliveries(person_id,entry_id,provider,due_at) SELECT $1,max(id),'gone',now() FROM inbox_entries WHERE recipient_id=$1", worker)
 	exec("UPDATE notification_channels SET hidden=true WHERE provider='slack'")
 	exec("INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'slack')", worker)
 	if err := notifications.NewService(&s).SyncChannels(ctx); err != nil {
@@ -510,7 +510,7 @@ INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id) OVER
 	if err != nil || len(list) != 4 || list[0].Key != "inbox" || !list[0].AlwaysOn || !list[0].Ready {
 		t.Fatalf("channels: %+v %v", list, err)
 	}
-	exec("INSERT INTO notification_deliveries(person_id,activity_id,provider,due_at) SELECT $1,max(id),'email',now() FROM item_activities", worker)
+	exec("INSERT INTO notification_deliveries(person_id,entry_id,provider,due_at) SELECT $1,max(id),'email',now() FROM inbox_entries WHERE recipient_id=$1", worker)
 	if n, err := q.SwitchChannel(ctx, notificationsq.SwitchChannelParams{Provider: "email", Enabled: false}); err != nil || n != 1 {
 		t.Fatal("switch email:", n, err)
 	}
@@ -563,7 +563,7 @@ func emailRules(t *testing.T, db *pgxpool.Pool, worker uuid.UUID) (string, bool)
 	loc := decide.Zone(zone)
 	eight := 8 * time.Hour
 	daily, _ := decide.NextDigest(now, loc, "every_day", nil, &eight)
-	rows, err := db.Query(t.Context(), "SELECT coalesce(minutes::text,schedule),minutes,due_at FROM notification_deliveries WHERE person_id=$1 AND provider='email' ORDER BY activity_id", worker)
+	rows, err := db.Query(t.Context(), "SELECT coalesce(minutes::text,schedule),minutes,due_at FROM notification_deliveries WHERE person_id=$1 AND provider='email' ORDER BY entry_id", worker)
 	if err != nil {
 		t.Fatal(err)
 	}

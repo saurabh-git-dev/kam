@@ -221,7 +221,7 @@ func TestCommentReactions(t *testing.T) {
 	want(react(viewer, "👀", true, ""))(true, 1)
 	notifyNow(t, db)
 	var told int64
-	if err := db.QueryRow(ctx, "SELECT activity_id FROM notification_deliveries WHERE person_id=$1 AND provider='email'", author).Scan(&told); err != nil {
+	if err := db.QueryRow(ctx, "SELECT e.item_activity_id FROM notification_deliveries n JOIN inbox_entries e ON e.id=n.entry_id WHERE n.person_id=$1 AND n.provider='email'", author).Scan(&told); err != nil {
 		t.Fatal("a reaction did not reach the channel whose rule asks for it:", err)
 	}
 	notices, err := notificationsq.New(db).ChannelNotices(ctx, notificationsq.ChannelNoticesParams{Provider: "email", PersonID: author, ActivityIds: []int64{told}})

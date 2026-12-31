@@ -71,10 +71,10 @@ WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.kind='item' AND e.read_at IS NU
 WITH allowed AS MATERIALIZED (
  SELECT p.id FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ), changes AS MATERIALIZED (
- SELECT a.id,a.actor_id FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id
+ SELECT a.id,a.actor_id,e.id AS entry_id FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id
  WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.id=ANY(sqlc.arg(ids)::bigint[]) AND w.project_id IN (SELECT id FROM allowed)
 ), cleared AS (
- DELETE FROM notification_deliveries d USING changes WHERE d.person_id=sqlc.arg(actor)::uuid AND d.activity_id=changes.id AND sqlc.arg(seen)::boolean
+ DELETE FROM notification_deliveries d USING changes WHERE d.entry_id=changes.entry_id AND sqlc.arg(seen)::boolean
 ), marked AS (
  INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
  WHERE changes.actor_id<>sqlc.arg(actor)::uuid AND sqlc.arg(seen)::boolean ON CONFLICT DO NOTHING

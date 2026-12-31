@@ -1006,7 +1006,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	edit(204, "owner", object{"description": "Ask " + at("member")})
 	edit(204, "owner", object{"description": "Please ask " + at("member") + " for words"})
 	expect("a description mentions someone once", map[string]string{"member": "mention", "viewer": ""})
-	if n := query("SELECT count(*)::text FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1 AND n.provider='email' AND a.field='description'", people["member"]); n != "1" {
+	if n := query("SELECT count(*)::text FROM notification_deliveries n JOIN inbox_entries x ON x.id=n.entry_id JOIN item_activities a ON a.id=x.item_activity_id WHERE n.person_id=$1 AND n.provider='email' AND a.field='description'", people["member"]); n != "1" {
 		t.Fatalf("a later edit must not drop the mention, got %s", n)
 	}
 	if n := query("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1", people["outsider"]); n != "0" {

@@ -387,7 +387,7 @@ func TestPilotSummaries(t *testing.T) {
 	tool(engine.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
 	// The person's own reminder runs come with it, and nobody else's.
 	exec(`WITH r AS (INSERT INTO reminders(person_id,kind,title,schedule) VALUES ($1,'note','inbox-nap','{"kind":"day"}'),($2,'note','inbox-theirs','{"kind":"day"}') RETURNING id,person_id)
-		, x AS (INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,deliver_at) SELECT id,person_id,now(),'sent','Lie down',now() FROM r RETURNING id,person_id)
+		, x AS (INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body) SELECT id,person_id,now(),'sent','Lie down' FROM r RETURNING id,person_id)
 		INSERT INTO inbox_entries(recipient_id,kind,reminder_run_id,at) SELECT person_id,'reminder',id,now() FROM x`, member, owner)
 	runs := tool(who, "list_inbox", `{"unread":true}`, false)
 	has(runs, "reminder: inbox-nap · Lie down", "inbox-old")

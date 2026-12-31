@@ -186,6 +186,14 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   time and id; each kind then says what its entries show and checks who may see them, and does what follows a mark
   (an item entry marks its change seen on boards). The item kind is the inbox's own; the reminders area offers the
   reminder kind, registered in `core/services`. Web, Pilot and MCP read the one list, with one cursor.
+- **Note kinds** (`notifications.NoteKind`, `internal/core/notifications/service_notes.go`): one queue,
+  `notification_deliveries`, a row per inbox entry and channel, holds what still has to go out of every kind. Item
+  changes are queued by the person's rules and quiet hours, gathered and bundled. Any other kind is a note: its area
+  picks the channels and the time and queues the entry with `notifications.SendEntry`, and the notification round
+  sends each one as a message of its own through the channel's `SendNote`, asks the kind for the note, and reports to
+  the kind a channel's note or a delivery that was not delivered. Quiet hours never hold a note. The reminders area
+  offers the reminder kind (`reminders.NoteKind`), registered in `core/services`. Both kinds share the growing wait
+  between tries, `alerted`, and a give-up after `notifications.GiveUpAfter` tries.
 - **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
   of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
   by `services.New`). The provider takes each out with `provider.CoreOf[pilot.Core](p)` or

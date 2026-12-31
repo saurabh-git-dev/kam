@@ -392,7 +392,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("early email", err)
 	}
 	var found bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient_id AND n.activity_id=e.item_activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.entry_id=e.id AND n.provider='slack')").Scan(&found); err != nil || !found {
 		t.Fatalf("missing inbox entry: %v", err)
 	}
 	webDue()

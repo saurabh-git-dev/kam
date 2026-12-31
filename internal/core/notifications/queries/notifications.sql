@@ -55,34 +55,34 @@ DELETE FROM notification_channel_settings WHERE person_id=sqlc.arg(person_id)::u
 -- name: ClaimWebNotifications :many
 -- Claim in the same transaction as ListInbox and FinishWebNotifications.
 WITH due AS MATERIALIZED (
- SELECT n.activity_id FROM notification_deliveries n
- JOIN inbox_entries e ON e.item_activity_id=n.activity_id AND e.recipient_id=n.person_id
- JOIN item_activities a ON a.id=n.activity_id JOIN work_items w ON w.id=a.item_id
+ SELECT e.item_activity_id AS activity_id FROM notification_deliveries n
+ JOIN inbox_entries e ON e.id=n.entry_id
+ JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id
  JOIN projects p ON p.id=w.project_id
  WHERE n.provider='web' AND n.person_id=sqlc.arg(person_id)::uuid
   AND e.read_at IS NULL AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
   AND project_can(p.id,n.person_id,'project.read',false)
- ORDER BY n.activity_id LIMIT 100 FOR UPDATE OF n SKIP LOCKED
+ ORDER BY e.item_activity_id LIMIT 100 FOR UPDATE OF n SKIP LOCKED
 ), claimed AS (
  INSERT INTO browser_notification_windows(person_id,next_at)
  SELECT sqlc.arg(person_id)::uuid,now()+interval '30 seconds' WHERE EXISTS(SELECT 1 FROM due)
  ON CONFLICT(person_id) DO UPDATE SET next_at=excluded.next_at
  WHERE browser_notification_windows.next_at<=now() RETURNING person_id
 )
-SELECT due.activity_id FROM due CROSS JOIN claimed;
+SELECT due.activity_id::bigint AS activity_id FROM due CROSS JOIN claimed;
 
 -- name: LeasePush :exec
 -- The first attempt marks the entry as told of by an alert.
 WITH leased AS (
- UPDATE notification_deliveries SET attempts=attempts+1,due_at=now()+interval '45 seconds'
- WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]) RETURNING person_id,activity_id,attempts
+ UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '45 seconds' FROM inbox_entries e
+ WHERE n.provider='web' AND n.person_id=$1 AND e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(ids)::bigint[]) RETURNING n.entry_id,n.attempts
 )
-UPDATE inbox_entries e SET alerted=true FROM leased l
-WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.item_activity_id=l.activity_id AND NOT e.alerted;
+UPDATE inbox_entries e SET alerted=true FROM leased l WHERE l.attempts=1 AND e.id=l.entry_id AND NOT e.alerted;
 
 -- name: FinishWebNotifications :exec
 WITH told AS (UPDATE inbox_entries SET alerted=true WHERE recipient_id=$1 AND item_activity_id=ANY(sqlc.arg(ids)::bigint[]))
-DELETE FROM notification_deliveries WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
+DELETE FROM notification_deliveries n USING inbox_entries e
+WHERE n.provider='web' AND n.person_id=$1 AND e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(ids)::bigint[]);
 
 -- name: QuietHours :one
 SELECT coalesce(q.enabled,false)::boolean AS enabled,coalesce(q.days,'{0,1,2,3,4,5,6}')::int[] AS days,
@@ -146,6 +146,7 @@ DELETE FROM push_devices WHERE endpoint_hash=$1 AND subscription=$2;
 -- name: DuePush :many
 SELECT n.person_id,min(n.due_at) AS due
 FROM notification_deliveries n JOIN notification_channels c ON c.provider=n.provider AND c.enabled AND NOT c.hidden
+JOIN inbox_entries e ON e.id=n.entry_id AND e.item_activity_id IS NOT NULL
 LEFT JOIN browser_notification_windows b ON b.person_id=n.person_id
 WHERE n.provider='web' AND n.attempts<3 AND n.due_at<=now() AND n.due_at>now()-interval '2 minutes'
 AND (b.next_at IS NULL OR b.next_at<=now()) AND EXISTS(
@@ -212,39 +213,43 @@ WITH devices AS (DELETE FROM push_devices) UPDATE delivery_settings SET public_k
 -- The due deliveries of a channel to one person. What a rule bundles or a digest holds goes together; what is sent right away goes by
 -- item when the channel sends each item apart, else all together. Each attempt waits longer before the next. What
 -- waited past expire seconds (0 for never) stays for ExpireChannel. The first attempt marks the entry as told of by an alert.
+-- Only item changes: the notes of other kinds go through LeaseNotes.
 WITH batch AS (
  SELECT n.person_id,a.item_id,n.attempts,(n.schedule<>'every_minute' OR n.minutes>0) AS bundled FROM notification_deliveries n
- JOIN item_activities a ON a.id=n.activity_id JOIN person_roles m ON m.person_id=n.person_id
+ JOIN inbox_entries e ON e.id=n.entry_id JOIN item_activities a ON a.id=e.item_activity_id JOIN person_roles m ON m.person_id=n.person_id
  WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now()
   AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
- ORDER BY n.due_at,n.activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
+ ORDER BY n.due_at,e.item_activity_id LIMIT 1 FOR NO KEY UPDATE OF m SKIP LOCKED
 ), leased AS (
 UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
-FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=b.person_id AND a.id=n.activity_id
+FROM batch b,inbox_entries e,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=b.person_id
+ AND e.id=n.entry_id AND a.id=e.item_activity_id
  AND (n.schedule<>'every_minute' OR n.minutes>0)=b.bundled AND (b.bundled OR NOT sqlc.arg(per_item)::boolean OR a.item_id=b.item_id)
  AND n.due_at<=now() AND n.attempts=b.attempts
  AND (sqlc.arg(expire)::int=0 OR n.due_at>now()-make_interval(secs=>sqlc.arg(expire)::int))
-RETURNING n.person_id,n.activity_id,n.attempts,b.bundled,n.schedule
+RETURNING n.person_id,n.entry_id,a.id AS activity_id,n.attempts,b.bundled,n.schedule
 ), told AS (
- UPDATE inbox_entries e SET alerted=true FROM leased l
- WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.item_activity_id=l.activity_id AND NOT e.alerted
+ UPDATE inbox_entries e SET alerted=true FROM leased l WHERE l.attempts=1 AND e.id=l.entry_id AND NOT e.alerted
 )
 SELECT person_id,activity_id,attempts,bundled,schedule FROM leased;
 
 -- name: FinishChannel :exec
-DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid
- AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
+DELETE FROM notification_deliveries n USING inbox_entries e WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=sqlc.arg(person_id)::uuid
+ AND e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
 
 -- name: ChannelLater :exec
 -- Try again after a while. Not counted, the attempt the lease counted is taken back.
-UPDATE notification_deliveries SET attempts=CASE WHEN sqlc.arg(counted)::boolean THEN attempts ELSE greatest(attempts-1,0) END,
+UPDATE notification_deliveries n SET attempts=CASE WHEN sqlc.arg(counted)::boolean THEN n.attempts ELSE greatest(n.attempts-1,0) END,
  due_at=now()+make_interval(secs=>sqlc.arg(after_seconds)::int)
-WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid AND activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
+FROM inbox_entries e WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=sqlc.arg(person_id)::uuid
+ AND e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(activity_ids)::bigint[]);
 
 -- name: SetChannelReady :exec
--- Whether the channel is set up now. One that is not keeps nothing waiting: it could not send it.
+-- Whether the channel is set up now. One that is not keeps no item change waiting: it could not send it. The notes of
+-- other kinds stay for the note round, which tells their kind that they were not delivered.
 WITH dropped AS (
- DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND NOT sqlc.arg(ready)::boolean
+ DELETE FROM notification_deliveries n USING inbox_entries e
+ WHERE n.provider=sqlc.arg(provider)::text AND NOT sqlc.arg(ready)::boolean AND e.id=n.entry_id AND e.item_activity_id IS NOT NULL
 )
 UPDATE notification_channels SET ready=sqlc.arg(ready)::boolean WHERE provider=sqlc.arg(provider)::text AND ready<>sqlc.arg(ready)::boolean;
 
@@ -253,20 +258,25 @@ UPDATE notification_channels SET ready=sqlc.arg(ready)::boolean WHERE provider=s
 INSERT INTO notification_accounts(person_id,provider) VALUES (sqlc.arg(person_id)::uuid,sqlc.arg(provider)::text) ON CONFLICT DO NOTHING;
 
 -- name: DeleteChannelAccount :exec
--- The channel can no longer reach the person, so what waits for them in it goes.
+-- The channel can no longer reach the person, so the item changes waiting for them in it go. Notes stay for their
+-- round, which reports them not delivered.
 WITH waiting AS (
- DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid
+ DELETE FROM notification_deliveries n USING inbox_entries e WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=sqlc.arg(person_id)::uuid
+  AND e.id=n.entry_id AND e.item_activity_id IS NOT NULL
 )
 DELETE FROM notification_accounts WHERE provider=sqlc.arg(provider)::text AND person_id=sqlc.arg(person_id)::uuid;
 
 -- name: DeleteChannelAccounts :exec
--- The channel reaches nobody, so nothing waits in it.
-WITH waiting AS (DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text)
+-- The channel reaches nobody, so no item change waits in it. Notes stay for their round, which reports them.
+WITH waiting AS (
+ DELETE FROM notification_deliveries n USING inbox_entries e WHERE n.provider=sqlc.arg(provider)::text AND e.id=n.entry_id AND e.item_activity_id IS NOT NULL
+)
 DELETE FROM notification_accounts WHERE provider=sqlc.arg(provider)::text;
 
 -- name: ExpireChannel :exec
-DELETE FROM notification_deliveries WHERE provider=sqlc.arg(provider)::text
- AND due_at<now()-make_interval(secs=>sqlc.arg(expire)::int);
+-- Item changes only: a note, such as a reminder, never expires.
+DELETE FROM notification_deliveries n USING inbox_entries e WHERE n.provider=sqlc.arg(provider)::text
+ AND n.due_at<now()-make_interval(secs=>sqlc.arg(expire)::int) AND e.id=n.entry_id AND e.item_activity_id IS NOT NULL;
 
 -- name: PersonEmail :one
 SELECT u.email FROM people u JOIN person_roles m ON m.person_id=u.id WHERE u.id=$1 AND u.active;
@@ -295,7 +305,7 @@ LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id
 LEFT JOIN project_states changed ON h.field='state' AND changed.project_id=p.id AND changed.id::text=h.new_value
 WHERE person.id=sqlc.arg(person_id)::uuid AND person.active
  AND (sqlc.arg(provider)::text='' OR e.recipient_id IS NOT NULL AND e.read_at IS NULL AND EXISTS(SELECT 1 FROM notification_deliveries n
-  WHERE n.provider=sqlc.arg(provider)::text AND n.person_id=person.id AND n.activity_id=h.id))
+  WHERE n.provider=sqlc.arg(provider)::text AND n.entry_id=e.id))
  AND project_can(p.id,person.id,'project.read',false)
 ORDER BY h.created_at,h.id;
 
@@ -309,12 +319,14 @@ FROM notification_channels c WHERE c.provider=sqlc.arg(provider)::text;
 SELECT provider,hidden,enabled FROM notification_channels;
 
 -- name: SwitchChannel :execrows
--- Root's switch of a channel. Off, what waits in it is dropped.
+-- Root's switch of a channel. Off, the item changes waiting in it are dropped; notes stay for their round, which
+-- reports them.
 WITH switched AS (
  UPDATE notification_channels SET enabled=sqlc.arg(enabled)::boolean
  WHERE provider=sqlc.arg(provider)::text AND NOT keeps AND NOT hidden RETURNING provider
 ), dropped AS (
- DELETE FROM notification_deliveries n USING switched s WHERE n.provider=s.provider AND NOT sqlc.arg(enabled)::boolean
+ DELETE FROM notification_deliveries n USING switched s,inbox_entries e
+ WHERE n.provider=s.provider AND NOT sqlc.arg(enabled)::boolean AND e.id=n.entry_id AND e.item_activity_id IS NOT NULL
 )
 SELECT provider FROM switched;
 
@@ -327,8 +339,8 @@ ON CONFLICT(provider) DO UPDATE SET hidden=false,keeps=excluded.keeps,needs_acco
  least_minutes=excluded.least_minutes,gather_seconds=excluded.gather_seconds,bundle=excluded.bundle,digests=excluded.digests;
 
 -- name: HideChannels :exec
--- Channels whose provider is gone: not shown, nothing sent, and what waited in them is dropped. What people set stays
--- for when the provider is back.
+-- Channels whose provider is gone: not shown, nothing sent, and what waited in them is dropped, notes too: no round
+-- reaches a channel that is not registered. What people set stays for when the provider is back.
 WITH hidden AS (
  UPDATE notification_channels SET hidden=true WHERE NOT hidden AND provider<>ALL(sqlc.arg(registered)::text[]) RETURNING provider
 )
@@ -341,8 +353,47 @@ INSERT INTO notification_channel_settings(person_id,provider,reminders) VALUES(N
 -- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.
 -- The posts waiting for linked conversations go the same way (externalconversations.CancelUndone).
 WITH people_waiting AS (
- DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(undone)::bigint[]) RETURNING n.person_id,n.provider
+ DELETE FROM notification_deliveries n USING inbox_entries e
+ WHERE e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(undone)::bigint[]) RETURNING n.person_id,n.provider
 )
-DELETE FROM notification_deliveries n WHERE n.activity_id=ANY(sqlc.arg(reverted)::bigint[])
+DELETE FROM notification_deliveries n USING inbox_entries e WHERE e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(reverted)::bigint[])
  AND (EXISTS(SELECT 1 FROM people_waiting p WHERE p.person_id=n.person_id AND p.provider=n.provider)
-  OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=n.activity_id AND h.field='assignee'));
+  OR EXISTS(SELECT 1 FROM item_activities h WHERE h.id=e.item_activity_id AND h.field='assignee'));
+
+-- name: SendEntry :exec
+-- What goes out of an entry that is not an item change, such as a reminder run: to these channels at that time (the
+-- database's now without one), each tried afresh; what waited for it in other channels goes.
+WITH dropped AS (
+ DELETE FROM notification_deliveries WHERE entry_id=sqlc.arg(entry)::bigint AND provider<>ALL(sqlc.arg(providers)::text[])
+)
+INSERT INTO notification_deliveries(entry_id,person_id,provider,due_at,batch_started,minutes,schedule)
+SELECT e.id,e.recipient_id,c.provider,coalesce(sqlc.narg(due_at)::timestamptz,now()),now(),NULL,'every_minute'
+FROM inbox_entries e JOIN person_roles m ON m.person_id=e.recipient_id
+JOIN notification_channels c ON c.provider=ANY(sqlc.arg(providers)::text[])
+WHERE e.id=sqlc.arg(entry)::bigint AND e.recipient_id=sqlc.arg(person)::uuid AND e.item_activity_id IS NULL
+ON CONFLICT(entry_id,provider) DO UPDATE SET due_at=excluded.due_at,attempts=0,batch_started=excluded.batch_started;
+
+-- name: LeaseNotes :many
+-- The due notes of a channel: what waits of entries that are not item changes, each sent on its own. Each attempt waits
+-- longer before the next, as LeaseChannel's. The first attempt marks the entry as told of by an alert.
+WITH due AS (
+ SELECT n.entry_id FROM notification_deliveries n JOIN inbox_entries e ON e.id=n.entry_id
+ WHERE n.provider=sqlc.arg(provider)::text AND n.due_at<=now() AND e.item_activity_id IS NULL
+ ORDER BY n.due_at,n.entry_id LIMIT sqlc.arg(max)::int FOR UPDATE OF n SKIP LOCKED
+), leased AS (
+ UPDATE notification_deliveries n SET attempts=n.attempts+1,due_at=now()+interval '1 minute'*(2^least(8,n.attempts+1))
+ FROM due WHERE n.entry_id=due.entry_id AND n.provider=sqlc.arg(provider)::text
+ RETURNING n.entry_id,n.person_id,n.attempts
+), told AS (
+ UPDATE inbox_entries e SET alerted=true FROM leased l WHERE l.attempts=1 AND e.id=l.entry_id AND NOT e.alerted
+)
+SELECT l.entry_id,l.person_id,l.attempts,e.kind FROM leased l JOIN inbox_entries e ON e.id=l.entry_id ORDER BY l.entry_id;
+
+-- name: FinishNote :exec
+DELETE FROM notification_deliveries WHERE entry_id=sqlc.arg(entry)::bigint AND provider=sqlc.arg(provider)::text;
+
+-- name: NoteLater :exec
+-- Try again after a while. Not counted, the attempt the lease counted is taken back.
+UPDATE notification_deliveries SET attempts=CASE WHEN sqlc.arg(counted)::boolean THEN attempts ELSE greatest(attempts-1,0) END,
+ due_at=now()+make_interval(secs=>sqlc.arg(after_seconds)::int)
+WHERE entry_id=sqlc.arg(entry)::bigint AND provider=sqlc.arg(provider)::text;

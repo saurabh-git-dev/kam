@@ -62,11 +62,13 @@ func TestScale(t *testing.T) {
 	})
 
 	t.Run("lookups by activity use an index", func(t *testing.T) {
-		// Every change looks for the inbox entries it undoes, and every delete for the rows that point at it.
+		// Every change looks for the inbox entries it undoes, and every delete for the rows that point at it; the lease
+		// reads what waits for a person in a channel.
 		for _, sql := range []string{
 			"SELECT 1 FROM inbox_entries WHERE item_activity_id=1",
 			"SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.item_activity_id=a.id AND e.read_at IS NULL WHERE a.item_id='" + uuid.NewString() + "' AND a.field='state' AND a.id<100",
-			"SELECT 1 FROM notification_deliveries WHERE person_id='" + s.member.String() + "' AND activity_id=1",
+			"SELECT 1 FROM notification_deliveries WHERE entry_id=1",
+			"SELECT 1 FROM notification_deliveries WHERE person_id='" + s.member.String() + "' AND provider='email'",
 			"SELECT 1 FROM item_labels WHERE label_id='" + uuid.NewString() + "'",
 		} {
 			noFullScan(ctx, t, db, sql)

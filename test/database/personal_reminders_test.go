@@ -4,14 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"kam/internal/integrations/all"
 	"os"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"kam/internal/contracts/points/notification"
+	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
+	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/channels"
 	projectsq "kam/internal/core/projects/queries"
 	"kam/internal/core/reminders"
@@ -233,26 +237,41 @@ func TestReminderDeliveries(t *testing.T) {
 	s := reminders.NewService(&app.App{DB: db})
 	emailReady := true
 	s.Ready = func(_ context.Context, kind string) (bool, error) { return kind != "email" || emailReady, nil }
+	// The notification service sends the runs, through channels that note what they are handed.
+	n := notifications.NewService(&app.App{DB: db}, reminders.NoteKind())
 	var sent []string
 	answer := notification.Later(0, errors.New("try later"))
-	s.Send = func(_ context.Context, kind string, to uuid.UUID, note notification.Note) notification.Outcome {
-		// Runs of other tests in this database go too.
-		if to != person {
-			return notification.Sent()
-		}
-		sent = append(sent, kind+":"+note.Title+":"+note.Path)
-		return answer
+	ready := true
+	fake := notification.Channel{
+		Ready: func(*provider.Plug) func(context.Context) (bool, error) {
+			return func(context.Context) (bool, error) { return ready, nil }
+		},
+		SendNote: func(p *provider.Plug) func(context.Context, uuid.UUID, notification.Note) notification.Outcome {
+			return func(_ context.Context, to uuid.UUID, note notification.Note) notification.Outcome {
+				// Runs of other tests in this database go too.
+				if to != person {
+					return notification.Sent()
+				}
+				sent = append(sent, fmt.Sprintf("%d:%s:%s", note.Attempts, note.Title, note.Path))
+				return answer
+			}
+		},
 	}
+	deliver := func(kind string) error { return n.SendNotes(ctx, kind, fake) }
 	schedule, _ := reminders.ParseSchedule([]byte(`{"kind":"day","at":"09:00"}`))
 	pending := func(id uuid.UUID) (string, bool) {
 		t.Helper()
-		var got string
-		var held bool
-		if err := db.QueryRow(ctx, `SELECT array_to_string(pending,','),coalesce(retry_at>now()+interval '30 seconds',false) FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, id).Scan(&got, &held); err != nil {
-			t.Fatal(err)
-		}
-		return got, held
+		return waitingFor(t, db, id)
 	}
+	reason := func(id uuid.UUID) string {
+		t.Helper()
+		var status, reason string
+		if err := db.QueryRow(ctx, `SELECT status,reason FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, id).Scan(&status, &reason); err != nil || status != "sent" {
+			t.Fatalf("the run: %s %v", status, err)
+		}
+		return reason
+	}
+	due := func() { exec("UPDATE notification_deliveries SET due_at=now() WHERE person_id=$1", person) }
 
 	// The team's defaults: email, not web push.
 	r, err := s.Create(ctx, person, reminders.Input{Kind: reminders.Note, Title: "Stretch", Body: "Stand up", Schedule: schedule})
@@ -346,9 +365,9 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatalf("own channels went to %q", got)
 	}
 
-	// A channel that asks to wait is tried again later; one that takes it is done.
-	exec("UPDATE reminder_runs SET pending='{}' WHERE reminder_id=$1 AND 'email'=ANY(pending)", r.ID)
-	if err := s.Deliver(ctx); err == nil || len(sent) != 1 || sent[0] != "web:Stretch:/reminders" {
+	// A channel that asks to wait is tried again later, through the notification service; one that takes it is done.
+	exec("DELETE FROM notification_deliveries WHERE person_id=$1 AND provider='email'", person)
+	if err := deliver("web"); err == nil || len(sent) != 1 || sent[0] != "1:Stretch:/reminders" {
 		t.Fatalf("sent %v: %v", sent, err)
 	}
 	if got, held := pending(r.ID); got != "web" || !held {
@@ -356,16 +375,23 @@ func TestReminderDeliveries(t *testing.T) {
 	}
 	// A retry does not take the run out of the inbox, as a snooze does.
 	var shown bool
-	if err := db.QueryRow(ctx, `SELECT deliver_at<=now() FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&shown); err != nil || !shown {
+	if err := db.QueryRow(ctx, `SELECT e.at<=now() FROM inbox_entries e JOIN reminder_runs x ON x.id=e.reminder_run_id
+ WHERE x.reminder_id=$1 ORDER BY x.id DESC LIMIT 1`, r.ID).Scan(&shown); err != nil || !shown {
 		t.Fatalf("a retried run left the inbox: %v", err)
 	}
-	exec("UPDATE reminder_runs SET retry_at=now() WHERE reminder_id=$1", r.ID)
+	due()
 	answer = notification.Sent()
-	if err := s.Deliver(ctx); err != nil || len(sent) != 2 {
+	if err := deliver("web"); err != nil || len(sent) != 2 || sent[1] != "2:Stretch:/reminders" {
 		t.Fatalf("sent %v: %v", sent, err)
 	}
 	if got, _ := pending(r.ID); got != "" {
 		t.Fatalf("still pending %q", got)
+	}
+	// The first try told the person: the entry says so, as an item change's does.
+	var alerted bool
+	if err := db.QueryRow(ctx, `SELECT e.alerted FROM inbox_entries e JOIN reminder_runs x ON x.id=e.reminder_run_id
+ WHERE x.reminder_id=$1 ORDER BY x.id DESC LIMIT 1`, r.ID).Scan(&alerted); err != nil || !alerted {
+		t.Fatalf("a sent run is not marked as told: %v", err)
 	}
 
 	// A channel that gives up is named in the run's reason, which its history shows.
@@ -373,19 +399,162 @@ func TestReminderDeliveries(t *testing.T) {
 		t.Fatal(err)
 	}
 	answer = notification.Failed(nil)
-	if err := s.Deliver(ctx); err != nil {
+	if err := deliver("web"); err != nil {
 		t.Fatal(err)
 	}
-	var status, reason string
-	if err := db.QueryRow(ctx, `SELECT status,reason FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&status, &reason); err != nil {
+	if got := reason(r.ID); got != "Web push: not delivered" {
+		t.Fatalf("after a channel gave up: %q", got)
+	}
+	// One that keeps asking to wait is given up after the 6th try, and reported the same way.
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	if status != "sent" || !strings.HasSuffix(reason, ": not delivered") {
-		t.Fatalf("after a channel gave up: %s, %q", status, reason)
+	answer = notification.Later(0, errors.New("try later"))
+	sent = nil
+	for range notifications.GiveUpAfter {
+		_ = deliver("web")
+		due()
 	}
-	answer = notification.Sent()
+	if got, _ := pending(r.ID); got != "" || len(sent) != notifications.GiveUpAfter || reason(r.ID) != "Web push: not delivered" {
+		t.Fatalf("after %d tries: %q, %v, %q", notifications.GiveUpAfter, got, sent, reason(r.ID))
+	}
+	// A service that asks to slow down is no try: it waits as long as asked and keeps its count.
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	answer = notification.Later(time.Hour, nil)
+	if err := deliver("web"); err != nil {
+		t.Fatal(err)
+	}
+	var tries int
+	var later bool
+	if err := db.QueryRow(ctx, `SELECT attempts,due_at>now()+interval '50 minutes' FROM notification_deliveries WHERE person_id=$1 AND provider='web'`, person).Scan(&tries, &later); err != nil || tries != 0 || !later {
+		t.Fatalf("a slowed-down try: %d tries, later %v, %v", tries, later, err)
+	}
+	// Several channels that give up are named together; a note of how a channel sent it is kept beside them.
+	both := []string{"email", "web"}
+	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{Channels: &both}); err != nil {
+		t.Fatal(err)
+	}
+	exec("DELETE FROM notification_deliveries WHERE person_id=$1", person)
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	answer = notification.Sent().Noting("posted to the person, not the thread")
+	if err := deliver("web"); err != nil {
+		t.Fatal(err)
+	}
+	answer = notification.Failed(nil)
+	if err := deliver("email"); err != nil {
+		t.Fatal(err)
+	}
+	if got := reason(r.ID); got != "Web push: posted to the person, not the thread; Email: not delivered" {
+		t.Fatalf("a note and a lost channel: %q", got)
+	}
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := deliver("email"); err != nil {
+		t.Fatal(err)
+	}
+	if err := deliver("web"); err != nil {
+		t.Fatal(err)
+	}
+	if got := reason(r.ID); got != "Email, Web push: not delivered" {
+		t.Fatalf("two lost channels: %q", got)
+	}
+	// A channel that is not set up sends nothing and says so; one that can no longer reach the person keeps the run
+	// waiting for it, for the channel to answer, while item changes waiting there go.
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := n.Core("web").(notification.Core).SetAccount(ctx, tx, person, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := pending(r.ID); got != "email,web" {
+		t.Fatalf("an account gone dropped the run: %q", got)
+	}
+	ready, answer, sent = false, notification.Sent(), nil
+	if err := deliver("web"); err != nil || len(sent) != 0 {
+		t.Fatalf("a channel not set up: %v %v", sent, err)
+	}
+	if got := reason(r.ID); got != "Web push: not delivered" {
+		t.Fatalf("a channel not set up: %q", got)
+	}
+	ready = true
+	exec("DELETE FROM notification_deliveries WHERE person_id=$1", person)
+	if _, err := s.Edit(ctx, person, r.ID, reminders.Change{Channels: &webOnly}); err != nil {
+		t.Fatal(err)
+	}
 
-	// Quiet hours and a snooze of everything do not hold a reminder: the person asked for it at that time.
+	// Snoozed, the run leaves the inbox, comes back unread at the end, and goes to its channels again then, with what
+	// they said of the last time gone.
+	if _, err := s.RunNow(ctx, person, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	answer = notification.Failed(nil)
+	if err := deliver("web"); err != nil {
+		t.Fatal(err)
+	}
+	var run int64
+	if err := db.QueryRow(ctx, `SELECT id FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&run); err != nil {
+		t.Fatal(err)
+	}
+	exec("UPDATE inbox_entries SET read_at=now() WHERE reminder_run_id=$1", run)
+	until, err := s.SnoozeRun(ctx, person, run, "10m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entryAt, dueAt time.Time
+	var unread bool
+	if err := db.QueryRow(ctx, `SELECT e.at,e.read_at IS NULL,d.due_at FROM inbox_entries e JOIN notification_deliveries d ON d.entry_id=e.id
+ WHERE e.reminder_run_id=$1 AND d.provider='web' AND d.attempts=0`, run).Scan(&entryAt, &unread, &dueAt); err != nil {
+		t.Fatal(err)
+	}
+	if until = until.Truncate(time.Microsecond); !entryAt.Equal(until) || !dueAt.Equal(until) || !unread || reason(r.ID) != "" {
+		t.Fatalf("snoozed until %v: entry %v, unread %v, due %v, reason %q", until, entryAt, unread, dueAt, reason(r.ID))
+	}
+	sent = nil
+	if err := deliver("web"); err != nil || len(sent) != 0 {
+		t.Fatalf("a snoozed run went before its time: %v %v", sent, err)
+	}
+	due()
+	answer = notification.Sent()
+	if err := deliver("web"); err != nil || len(sent) != 1 {
+		t.Fatalf("a snoozed run did not go again: %v %v", sent, err)
+	}
+
+	// Nobody else snoozes the run, nor has it sent to them: the database refuses a delivery of one person's entry to
+	// another.
+	stranger := uuid.New()
+	exec(`WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'pd-other@example.test','Sam')) INSERT INTO person_roles(person_id,role) VALUES ($1,'member')`, stranger)
+	if _, err := s.SnoozeRun(ctx, stranger, run, "10m"); !errors.Is(err, reminders.ErrNotFound) {
+		t.Fatalf("someone else snoozed the run: %v", err)
+	}
+	var entry int64
+	if err := db.QueryRow(ctx, `SELECT id FROM inbox_entries WHERE reminder_run_id=$1`, run).Scan(&entry); err != nil {
+		t.Fatal(err)
+	}
+	if err := notifications.SendEntry(ctx, db, stranger, entry, []string{"web"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO notification_deliveries(entry_id,person_id,provider) VALUES ($1,$2,'web')`, entry, stranger); err == nil {
+		t.Fatal("a delivery of one person's entry to another was kept")
+	}
+	var strangers int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM notification_deliveries WHERE person_id=$1`, stranger).Scan(&strangers); err != nil || strangers != 0 {
+		t.Fatalf("someone else got the run: %d %v", strangers, err)
+	}
+
+	// Quiet hours and a snooze of everything do not hold a reminder: the person asked for it at that time. Changing
+	// them later does not move it either.
 	exec(`INSERT INTO quiet_hours(person_id,enabled,start_time,end_time,snoozed_until) VALUES ($1,true,'00:00','23:59',now()+interval '1 day')`, person)
 	exec("UPDATE reminders SET next_at=now()-interval '1 minute' WHERE id=$1", r.ID)
 	if _, err := s.RunDue(ctx); err != nil {
@@ -394,6 +563,30 @@ func TestReminderDeliveries(t *testing.T) {
 	if got, held := pending(r.ID); got != "web" || held {
 		t.Fatalf("in quiet hours: %q, held %v", got, held)
 	}
+	exec(`UPDATE quiet_hours SET start_time='00:01',snoozed_until=now()+interval '2 days' WHERE person_id=$1`, person)
+	if err := notifications.RescheduleForQuietHours(ctx, db, person); err != nil {
+		t.Fatal(err)
+	}
+	if got, held := pending(r.ID); got != "web" || held {
+		t.Fatalf("after quiet hours changed: %q, held %v", got, held)
+	}
+	sent = nil
+	if err := deliver("web"); err != nil || len(sent) != 1 {
+		t.Fatalf("in quiet hours the run was not sent: %v %v", sent, err)
+	}
+}
+
+// waitingFor says which channels the reminder's last run still waits for, and whether it waits for a later try.
+func waitingFor(t *testing.T, db *pgxpool.Pool, reminder uuid.UUID) (string, bool) {
+	t.Helper()
+	var got string
+	var held bool
+	if err := db.QueryRow(t.Context(), `SELECT coalesce(string_agg(d.provider,',' ORDER BY d.provider),''),coalesce(bool_or(d.due_at>now()+interval '30 seconds'),false)
+ FROM inbox_entries e LEFT JOIN notification_deliveries d ON d.entry_id=e.id
+ WHERE e.reminder_run_id=(SELECT max(id) FROM reminder_runs WHERE reminder_id=$1)`, reminder).Scan(&got, &held); err != nil {
+		t.Fatal(err)
+	}
+	return got, held
 }
 
 // TestReminderItemAndPlaces checks that a reminder keeps the work item it is about, named only while its owner may
@@ -464,9 +657,8 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	var pending string
-	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "web,slack" {
-		t.Fatalf("a run with a place went to %q: %v", pending, err)
+	if pending, _ := waitingFor(t, db, r.ID); pending != "slack,web" {
+		t.Fatalf("a run with a place went to %q", pending)
 	}
 	// With no channels of its own, it goes only to its place, not also to the owner's defaults.
 	none := []string{}
@@ -476,8 +668,8 @@ func TestReminderItemAndPlaces(t *testing.T) {
 	if _, err := s.RunNow(ctx, owner, r.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRow(ctx, `SELECT array_to_string(pending,',') FROM reminder_runs WHERE reminder_id=$1 ORDER BY id DESC LIMIT 1`, r.ID).Scan(&pending); err != nil || pending != "slack" {
-		t.Fatalf("a run with only a place went to %q: %v", pending, err)
+	if pending, _ := waitingFor(t, db, r.ID); pending != "slack" {
+		t.Fatalf("a run with only a place went to %q", pending)
 	}
 	bad := map[string]json.RawMessage{"nowhere": json.RawMessage(`{}`)}
 	if _, err := s.Edit(ctx, owner, r.ID, reminders.Change{Places: &bad}); !errors.As(err, new(reminders.Refusal)) {
