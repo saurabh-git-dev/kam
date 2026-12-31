@@ -251,8 +251,13 @@ func TestItemSubscriptions(t *testing.T) {
 	c.exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C1'", c.owner)
 	c.exec(`WITH account AS (INSERT INTO discussion_people(source,workspace,key,name,person_id) VALUES ($1,'W1','U7','jordan',$2) RETURNING id)
  INSERT INTO discussion_members(channel_id,discussion_person_id) SELECT c.id,account.id FROM discussion_channels c,account WHERE c.key='C1'`, cardsKind, c.viewer)
+	// An account at the provider counts only while the provider's member list is confirmed.
+	if got := listed(c.viewer); got[0].Member || got[0].Channel != "" {
+		t.Fatalf("a member by an unconfirmed list sees no name: %+v", got)
+	}
+	c.exec("UPDATE discussion_channels SET members_synced_at=now() WHERE key='C1'")
 	for _, person := range []uuid.UUID{c.owner, c.viewer} {
-		if got := listed(person); !got[0].Member || got[0].Channel != "design" {
+		if got := listed(person); !got[0].Member || got[0].Channel != "design" || got[0].ChannelID == uuid.Nil {
 			t.Fatalf("a member sees the channel's name: %+v", got)
 		}
 	}

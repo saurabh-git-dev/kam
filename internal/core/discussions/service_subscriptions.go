@@ -24,7 +24,11 @@ type Subscription struct {
 	// Channel is the channel's name, and empty for someone who is not a member of it.
 	Channel string
 	Member  bool
-	Thread  bool
+	// ChannelID is the channel for a member of it, and URL the address of the item's card or of the thread at the
+	// provider, when the provider gives one.
+	ChannelID uuid.UUID
+	URL       string
+	Thread    bool
 	// LinkID is the item's link to the thread, or 0.
 	LinkID       int64
 	Comments     bool
@@ -66,11 +70,26 @@ func (s Service) ListSubscriptions(ctx context.Context, person uuid.UUID, key st
 	if err != nil {
 		return nil, false, err
 	}
+	channels := make([]uuid.UUID, len(rows))
+	for i, row := range rows {
+		channels[i] = row.ChannelID
+	}
+	member, err := s.readable(ctx, person, channels)
+	if err != nil {
+		return nil, false, err
+	}
 	listed := make([]Subscription, len(rows))
 	for i, row := range rows {
-		listed[i] = Subscription{ID: row.ID, Source: row.Source, Channel: row.Channel, Member: row.Member, Thread: row.ThreadKey != "", LinkID: row.LinkID,
+		listed[i] = Subscription{ID: row.ID, Source: row.Source, Thread: row.ThreadKey != "", LinkID: row.LinkID,
 			Comments: row.Comments, SubscribedBy: row.SubscribedBy, SubscribedAt: row.CreatedAt.Time, Paused: row.Paused, StoppedAt: row.StoppedAt.Time,
 			Connected: connected[row.Source]}
+		if !member[row.ChannelID] {
+			continue
+		}
+		listed[i].Member, listed[i].Channel, listed[i].ChannelID = true, row.Channel, row.ChannelID
+		if place := (host.DiscussionPlace{Channel: row.ChannelKey, Thread: row.ThreadKey, Message: row.CardKey}); place.Thread != "" || place.Message != "" {
+			listed[i].URL = s.linker(row.Source)(ctx, place)
+		}
 	}
 	return listed, len(connected) > 0, nil
 }
@@ -136,10 +155,21 @@ func (s Service) ListPlaces(ctx context.Context, person uuid.UUID, key string, i
 			}
 		}
 	}
-	rows, err := s.Queries.ListUnsubscribedThreads(ctx, queries.ListUnsubscribedThreadsParams{Actor: person, ItemID: item})
+	rows, err := s.Queries.ListUnsubscribedThreads(ctx, item)
+	if err != nil {
+		return nil, nil, err
+	}
+	linked := make([]uuid.UUID, len(rows))
+	for i, row := range rows {
+		linked[i] = row.ChannelID
+	}
+	member, err := s.readable(ctx, person, linked)
 	threads := make([]PlaceThread, len(rows))
 	for i, row := range rows {
-		threads[i] = PlaceThread{LinkID: row.ID, Source: row.Source, Channel: row.Channel, Member: row.Member}
+		threads[i] = PlaceThread{LinkID: row.ID, Source: row.Source}
+		if member[row.ChannelID] {
+			threads[i].Member, threads[i].Channel = true, row.Channel
+		}
 	}
 	return channels, threads, err
 }

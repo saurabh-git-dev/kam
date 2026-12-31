@@ -58,3 +58,13 @@ ON CONFLICT(channel_id,person_id) WHERE person_id IS NOT NULL DO UPDATE SET adde
 DELETE FROM discussion_members m
 WHERE m.id=sqlc.arg(member_id)::bigint AND m.channel_id=sqlc.arg(channel_id)::uuid AND m.person_id IS NOT NULL
  AND can(sqlc.arg(actor)::uuid,'discussions.manage');
+
+-- name: ListReadableChannels :many
+-- Which of the channels the person reads as a member: the one rule for it. Their own row in the channel counts always;
+-- a provider account of theirs counts only while the provider's member list is fresh, when the provider is connected
+-- and the channel is not archived.
+SELECT c.id FROM discussion_channels c JOIN people me ON me.id=sqlc.arg(actor)::uuid AND me.active
+WHERE c.id=ANY(sqlc.arg(channel_ids)::uuid[]) AND EXISTS(
+ SELECT 1 FROM discussion_members dm LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id
+ WHERE dm.channel_id=c.id AND (dm.person_id=me.id OR dp.person_id=me.id
+  AND (c.archived_at IS NOT NULL OR NOT c.source=ANY(sqlc.arg(connected)::text[]) OR c.members_synced_at>now()-interval '24 hours')));

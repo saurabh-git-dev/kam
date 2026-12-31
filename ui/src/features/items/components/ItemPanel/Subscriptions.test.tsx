@@ -16,6 +16,8 @@ const place = (change: Partial<ItemSubscription>): ItemSubscription => ({
     member: true,
     thread: false,
     linkId: null,
+    channelId: "c1",
+    url: "",
     comments: true,
     subscribedBy: "Asha Rao",
     subscribedAt: "2026-12-12T10:00:00Z",
@@ -28,7 +30,7 @@ const place = (change: Partial<ItemSubscription>): ItemSubscription => ({
 const places = [
     place({}),
     place({ id: 2, thread: true, channel: "support", linkId: 5, comments: false }),
-    place({ id: 3, channel: "", member: false, subscribedBy: "Meera Nair" }),
+    place({ id: 3, channel: "", member: false, channelId: null, subscribedBy: "Meera Nair" }),
     place({ id: 4, channel: "releases", paused: true, subscribedBy: "Dev Menon" }),
     place({ id: 5, channel: "old-launch", stoppedAt: "2026-12-20T10:00:00Z" }),
 ]

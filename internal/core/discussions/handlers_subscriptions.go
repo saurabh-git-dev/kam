@@ -9,6 +9,7 @@ import (
 	"kam/internal/core/base"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // ItemSubscriptions are the places where a work item's changes are posted.
@@ -22,6 +23,8 @@ type ItemSubscription struct {
 	Source       string     `json:"source" doc:"The kind of the chat service."`
 	Channel      string     `json:"channel" doc:"The channel's name. Empty for someone who is not a member of it."`
 	Member       bool       `json:"member" doc:"Whether you are a member of the channel."`
+	ChannelID    *uuid.UUID `json:"channelId" nullable:"true" doc:"The channel on the Discussions page, for a member of it."`
+	URL          string     `json:"url" doc:"The address of the item's card, or of the thread, in the chat service. Empty for someone who is not a member of the channel, and when there is none."`
 	Thread       bool       `json:"thread" doc:"The changes go into a thread of the channel, which has no card of the item."`
 	LinkID       *int64     `json:"linkId" nullable:"true" doc:"The item's link to that thread."`
 	Comments     bool       `json:"comments" doc:"New comments are posted too."`
@@ -75,10 +78,13 @@ func (s Handlers) ListItemSubscriptions(c *gin.Context) {
 	}
 	answer := ItemSubscriptions{Connected: connected, Items: make([]ItemSubscription, len(listed))}
 	for i, one := range listed {
-		answer.Items[i] = ItemSubscription{ID: one.ID, Source: one.Source, Channel: one.Channel, Member: one.Member, Thread: one.Thread,
+		answer.Items[i] = ItemSubscription{ID: one.ID, Source: one.Source, Channel: one.Channel, Member: one.Member, URL: one.URL, Thread: one.Thread,
 			Comments: one.Comments, SubscribedBy: one.SubscribedBy, SubscribedAt: one.SubscribedAt, Paused: one.Paused, Connected: one.Connected}
 		if one.LinkID != 0 {
 			answer.Items[i].LinkID = &one.LinkID
+		}
+		if one.Member {
+			answer.Items[i].ChannelID = &one.ChannelID
 		}
 		if !one.StoppedAt.IsZero() {
 			answer.Items[i].StoppedAt = &one.StoppedAt

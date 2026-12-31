@@ -240,9 +240,10 @@ func TestSlackSubscriptions(t *testing.T) {
 	id := text("SELECT id::text FROM item_subscriptions")
 
 	// Who is not in the channel reads no name. The comments are turned off without a new card.
-	call("viewer", "GET", "/subscriptions", "", 200, `"channel":"","member":false,"thread":false,"linkId":null,"comments":true,"subscribedBy":"Casey"`)
+	call("viewer", "GET", "/subscriptions", "", 200, `"channel":"","member":false,"channelId":null,"url":"","thread":false,"linkId":null,"comments":true,"subscribedBy":"Casey"`)
 	exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='CFINANCE'", owner)
 	call("owner", "GET", "/subscriptions", "", 200, `"connected":true,"items":[{"id":`+id+`,"source":"slack","channel":"finance","member":true`)
+	call("owner", "GET", "/subscriptions", "", 200, `"url":"https://app.slack.com/archives/CFINANCE/p`)
 	call("viewer", "POST", "/subscriptions/"+id, `{"comments":false}`, 404, "")
 	call("owner", "POST", "/subscriptions/"+id, `{}`, 422, "")
 	call("owner", "POST", "/subscriptions/"+id, `{"comments":false}`, 204, "")

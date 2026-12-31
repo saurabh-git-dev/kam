@@ -75,3 +75,18 @@ func (s Service) RemoveMember(ctx context.Context, actor, channel uuid.UUID, mem
 	}
 	return err
 }
+
+// readable says which of the channels the person reads as a member of them. Every query that shows something of a
+// channel holds the same rule; what cannot hold it in its own query asks here.
+func (s Service) readable(ctx context.Context, person uuid.UUID, channels []uuid.UUID) (map[uuid.UUID]bool, error) {
+	connected, err := s.connected(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := s.Queries.ListReadableChannels(ctx, queries.ListReadableChannelsParams{Actor: person, Connected: connected, ChannelIds: channels})
+	yes := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		yes[id] = true
+	}
+	return yes, err
+}

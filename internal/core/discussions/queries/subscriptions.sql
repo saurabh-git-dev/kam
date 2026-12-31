@@ -9,17 +9,15 @@ FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 
 -- name: ListItemSubscriptions :many
--- member: the person is in the channel, and only then gets its name. paused: who subscribed the item may no longer
--- edit it, so nothing is posted. link_id: the item's link to the same thread, or 0.
+-- The channel's name and keys are for a member of it only: the caller asks who is one. paused: who subscribed the
+-- item may no longer edit it, so nothing is posted. link_id: the item's link to the same thread, or 0.
 WITH listed AS (
- SELECT s.*,c.source,c.name,p.id AS project_id,
-  EXISTS(SELECT 1 FROM discussion_members m LEFT JOIN discussion_people dp ON dp.id=m.discussion_person_id
-   WHERE m.channel_id=c.id AND (m.person_id=sqlc.arg(actor)::uuid OR dp.person_id=sqlc.arg(actor)::uuid)) AS member
+ SELECT s.*,c.source,c.name,c.key AS channel_key,p.id AS project_id
  FROM item_subscriptions s JOIN discussion_channels c ON c.id=s.channel_id
  JOIN work_items w ON w.id=s.item_id JOIN projects p ON p.id=w.project_id
  WHERE s.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 )
-SELECT s.id,s.source,CASE WHEN s.member THEN s.name ELSE '' END::text AS channel,s.member::boolean AS member,s.thread_key,s.comments,s.created_at,s.stopped_at,
+SELECT s.id,s.source,s.channel_id,s.channel_key,s.name AS channel,coalesce(s.card_key,'')::text AS card_key,s.thread_key,s.comments,s.created_at,s.stopped_at,
  u.name AS subscribed_by,
  (NOT (u.active AND EXISTS(SELECT 1 FROM person_roles r WHERE r.person_id=u.id) AND project_can(s.project_id,u.id,'items.write',false)))::boolean AS paused,
  coalesce((SELECT l.id FROM item_discussion_links l
@@ -33,12 +31,10 @@ SELECT c.source,c.key FROM item_subscriptions s JOIN discussion_channels c ON c.
 WHERE s.item_id=sqlc.arg(item_id)::uuid AND s.thread_key='' AND s.stopped_at IS NULL AND c.archived_at IS NULL;
 
 -- name: ListUnsubscribedThreads :many
--- The item's linked threads that its changes are not posted in, each with its channel's name for a member of it.
-SELECT DISTINCT ON (l.channel_id,l.thread_key) l.id,c.source,
- CASE WHEN member.yes THEN c.name ELSE '' END::text AS channel,member.yes::boolean AS member
+-- The item's linked threads that its changes are not posted in. The channel's name is for a member of it only: the
+-- caller asks who is one.
+SELECT DISTINCT ON (l.channel_id,l.thread_key) l.id,c.source,l.channel_id,c.name AS channel
 FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
-CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM discussion_members m LEFT JOIN discussion_people dp ON dp.id=m.discussion_person_id
-  WHERE m.channel_id=c.id AND (m.person_id=sqlc.arg(actor)::uuid OR dp.person_id=sqlc.arg(actor)::uuid)) AS yes) member
 WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.thread_key<>'' AND c.archived_at IS NULL
  AND NOT EXISTS(SELECT 1 FROM item_subscriptions s
   WHERE s.item_id=l.item_id AND s.channel_id=l.channel_id AND s.thread_key=l.thread_key AND s.stopped_at IS NULL)
