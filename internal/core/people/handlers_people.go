@@ -13,6 +13,7 @@ import (
 	"kam/internal/core/access"
 	"kam/internal/core/accounts"
 	"kam/internal/core/base"
+	"kam/internal/core/discussions"
 	"kam/internal/core/people/queries"
 	"kam/internal/platform/support"
 
@@ -311,6 +312,9 @@ func (s Handlers) DeletePerson(c *gin.Context) {
 			return "", err
 		}
 		if err := s.RemovePerson(ctx, tx, person.ID); err != nil {
+			return "", err
+		}
+		if err := discussions.RemovePerson(ctx, tx, person.ID); err != nil {
 			return "", err
 		}
 		if err := q.DeletePersonalData(ctx, person.ID); err != nil {

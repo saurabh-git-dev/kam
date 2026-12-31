@@ -156,12 +156,26 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 
 | Route | Handler | Reads | Answers |
 | --- | --- | --- | --- |
+| GET `/api/v1/discussions/channels` | `internal/core/discussions/handlers_channels.go` `ListDiscussionChannels` |  | 200 discussions.ChannelsAnswer |
+| GET `/api/v1/discussions/channels/:channel` | `internal/core/discussions/handlers_channels.go` `ShowDiscussionChannel` |  | 200 discussions.ChannelDetails |
+| GET `/api/v1/discussions/channels/:channel/messages` | `internal/core/discussions/handlers_channels.go` `ListDiscussionMessages` | base.Paging | 200 base.Page[core/discussions.Thread] |
+| GET `/api/v1/discussions/channels/:channel/threads/:thread` | `internal/core/discussions/handlers_channels.go` `ShowDiscussionThread` |  | 200 discussions.Thread |
+| GET `/api/v1/discussions/channels/:channel/members` | `internal/core/discussions/handlers_members.go` `ListDiscussionMembers` |  | 200 base.Page[core/discussions.Member] |
+| GET `/api/v1/discussions/places` | `internal/core/discussions/handlers_channels.go` `ListDiscussionPlaces` |  | 200 base.Page[core/discussions.Place] |
+| POST `/api/v1/discussions/channels` | `internal/core/discussions/handlers_channels.go` `AddDiscussionChannel` | discussions.AddChannelInput | 201 discussions.AddedChannel |
+| POST `/api/v1/discussions/channels/:channel/sync` | `internal/core/discussions/handlers_channels.go` `SetDiscussionSync` | discussions.SyncInput | 204 |
+| POST `/api/v1/discussions/channels/:channel/archive` | `internal/core/discussions/handlers_channels.go` `ArchiveDiscussionChannel` |  | 204 |
+| POST `/api/v1/discussions/channels/:channel/members` | `internal/core/discussions/handlers_members.go` `AddDiscussionMember` | discussions.AddMemberInput | 201 |
+| POST `/api/v1/discussions/channels/:channel/members/:member/remove` | `internal/core/discussions/handlers_members.go` `RemoveDiscussionMember` |  | 204 |
 | GET `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `ListItemSubscriptions` |  | 200 discussions.ItemSubscriptions |
 | GET `/api/v1/projects/:key/items/:item/subscription-places` | `internal/core/discussions/handlers_subscriptions.go` `ListSubscriptionPlaces` |  | 200 discussions.SubscriptionPlaces |
 | POST `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `SubscribeItem` | discussions.SubscribeItemInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription` | `internal/core/discussions/handlers_subscriptions.go` `SetSubscriptionComments` | discussions.SubscriptionComments | 204 |
 | POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/take-over` | `internal/core/discussions/handlers_subscriptions.go` `TakeOverSubscription` |  | 204 |
 | POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/remove` | `internal/core/discussions/handlers_subscriptions.go` `UnsubscribeItem` |  | 204 |
+| GET `/api/v1/projects/:key/items/:item/discussion-links` | `internal/core/discussions/handlers_threads.go` `ListItemDiscussionLinks` |  | 200 base.Page[core/discussions.ItemLink] |
+| POST `/api/v1/projects/:key/items/:item/discussion-links/:link/sync` | `internal/core/discussions/handlers_threads.go` `SetDiscussionLinkSync` | discussions.SetLinkSyncedInput | 204 |
+| POST `/api/v1/projects/:key/items/:item/discussion-links/:link/remove` | `internal/core/discussions/handlers_threads.go` `RemoveItemDiscussionLink` |  | 204 |
 
 ## inbox
 

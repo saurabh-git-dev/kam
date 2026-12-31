@@ -1,0 +1,173 @@
+package database
+
+import (
+	"errors"
+	"testing"
+
+	"kam/internal/contracts/host"
+	"kam/internal/contracts/points/discussion"
+	"kam/internal/core/discussions"
+	"kam/internal/platform/support"
+
+	"github.com/google/uuid"
+)
+
+// Someone who manages discussions adds a channel the provider reaches, changes what it stores, archives it and
+// brings it back.
+func TestDiscussionChannels(t *testing.T) {
+	c := newSyncTest(t, "DISCUSSION_CHANNELS")
+	ctx := t.Context()
+	s := c.service
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	refused := func(err error, why string) {
+		t.Helper()
+		var refusal support.Refusal
+		if !errors.As(err, &refusal) {
+			t.Fatalf("%s: %v", why, err)
+		}
+	}
+	whole := discussions.Settings{Sync: discussions.SyncChannel, ImportDays: 30}
+
+	// The settings take only the choices the page offers.
+	days := int32(7)
+	for _, wrong := range []discussions.Settings{{Sync: "all"}, {Sync: discussions.SyncOff, KeepDays: &days}, {Sync: discussions.SyncChannel, ImportDays: 7}} {
+		if field, _ := wrong.Check(); field == "" {
+			t.Fatalf("%+v is no valid choice", wrong)
+		}
+	}
+	if field, detail := whole.Check(); field != "" {
+		t.Fatal(detail)
+	}
+
+	// Adding needs the right, a connected provider and a channel the provider reaches.
+	if _, err := s.AddChannel(ctx, c.owner, syncKind, "C2", whole); !errors.Is(err, discussions.ErrNotFound) {
+		t.Fatalf("only who manages discussions adds a channel: %v", err)
+	}
+	syncFake.channel = discussion.Channel{Workspace: "W1", Name: "design", Unreachable: true}
+	_, err := s.AddChannel(ctx, c.manager, syncKind, "C2", whole)
+	refused(err, "a channel the provider does not reach is refused")
+	syncFake.connected = false
+	_, err = s.AddChannel(ctx, c.manager, syncKind, "C2", whole)
+	refused(err, "a provider that is not connected is refused")
+	syncFake.connected, syncFake.channel.Unreachable = true, false
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 0 {
+		t.Fatal("a refused channel leaves no row")
+	}
+	// The provider's members are read at once, so that they read the channel from the start.
+	must(c.links.SetPerson(ctx, account("U1", "casey.slack"), owned(c.owner)))
+	syncFake.members = []host.DiscussionPerson{account("U1", "casey.slack")}
+	added, err := s.AddChannel(ctx, c.manager, syncKind, "C2", whole)
+	must(err)
+	details, err := s.Channel(ctx, c.owner, added)
+	must(err)
+	if details.Name != "design" || details.Sync != discussions.SyncChannel || !details.Importing || details.ImportDays != 30 || !details.Member || details.Members != 1 ||
+		!details.Connected || details.MembersStale || len(syncFake.notices) != 1 || syncFake.notices[0] != (host.DiscussionPlace{Channel: "C2"}) {
+		t.Fatalf("the added channel has the provider's name and members, waits for its import and was announced: %+v %+v", details, syncFake.notices)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND workspace='W1' AND created_by=$2", added, c.manager) != 1 {
+		t.Fatal("the channel is of the provider's workspace")
+	}
+	// Adding it again changes the one that is there.
+	again, err := s.AddChannel(ctx, c.manager, syncKind, "C2", discussions.Settings{Sync: discussions.SyncThread, KeepDays: ptr(int32(90))})
+	must(err)
+	if again != added || c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='thread' AND keep_days=90 AND import_due_at IS NULL", added) != 1 {
+		t.Fatal("a channel that is here takes the settings, and no longer waits for an import")
+	}
+	// The whole channel again, with more days: the import starts over.
+	must(s.SetSync(ctx, c.manager, added, whole))
+	c.exec("UPDATE discussion_channels SET import_due_at=NULL,import_cursor='x' WHERE id=$1", added)
+	must(s.SetSync(ctx, c.manager, added, whole))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND import_due_at IS NULL AND import_cursor='x'", added) != 1 {
+		t.Fatal("saving the same settings starts no import")
+	}
+	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncChannel, ImportDays: 90}))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND import_due_at IS NOT NULL AND import_cursor IS NULL", added) != 1 {
+		t.Fatal("asking for more days brings them in")
+	}
+	// Storing the whole channel needs the provider to reach it; the refusal changes nothing.
+	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncOff}))
+	syncFake.channel.Unreachable = true
+	refused(s.SetSync(ctx, c.manager, added, whole), "the app must be in the channel to store it")
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='off'", added) != 1 {
+		t.Fatal("a refused change leaves the channel as it was")
+	}
+	syncFake.channel.Unreachable = false
+
+	// The places to add are the provider's channels that are not here: none while the provider cannot list them.
+	if places, err := s.Places(ctx, c.manager); err != nil || len(places) != 0 {
+		t.Fatalf("a provider that lists no channels offers none: %v %+v", err, places)
+	}
+
+	// Archiving: read-only, sync off, the item's updates there stop, and the messages stay for the same members.
+	must(s.SetSync(ctx, c.manager, added, whole))
+	must(c.links.SaveMessages(ctx, "C2", []host.DiscussionMessage{message("100.1", "", "U1", "kept after archiving", 1)}))
+	place := host.DiscussionPlace{Channel: "C2", Thread: "100.1"}
+	if _, err := c.as(c.owner).Link(ctx, c.item, place, true); err != nil {
+		t.Fatal(err)
+	}
+	c.change("state", "")
+	if err := s.Archive(ctx, c.owner, added); !errors.Is(err, discussions.ErrNotFound) {
+		t.Fatalf("only who manages discussions archives: %v", err)
+	}
+	must(s.Archive(ctx, c.manager, added))
+	details, err = s.Channel(ctx, c.owner, added)
+	must(err)
+	if !details.Archived || details.Sync != discussions.SyncOff || details.Importing || details.Messages != 1 || !details.Member {
+		t.Fatalf("an archived channel is off and keeps its messages and members: %+v", details)
+	}
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NOT NULL", added) != 1 || c.waiting() != 0 {
+		t.Fatal("archiving stops the updates posted there and drops what waits")
+	}
+	if synced, _ := c.links.Synced(ctx, "C2", "100.1"); synced {
+		t.Fatal("nothing is stored from an archived channel")
+	}
+	// A stale list does not close an archived channel: its members are frozen.
+	c.exec("UPDATE discussion_channels SET members_synced_at=now()-interval '3 days' WHERE id=$1", added)
+	if got, _, _ := s.Messages(ctx, c.owner, added, nil); len(got) != 1 {
+		t.Fatal("the last known members keep reading an archived channel")
+	}
+
+	// Something of the channel linked while it is archived makes a second row for it, which goes when it comes back.
+	other := host.DiscussionPlace{Channel: "C2", Thread: "200.1"}
+	if _, err := c.as(c.owner).Link(ctx, c.item, other, false); err != nil {
+		t.Fatal(err)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 2 {
+		t.Fatal("a link into an archived channel has a row of its own")
+	}
+	// It comes back only in the workspace it was in.
+	syncFake.channel.Workspace = "W2"
+	refused(s.SetSync(ctx, c.manager, added, whole), "another workspace does not bring it back")
+	syncFake.channel.Workspace = "W1"
+	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncThread}))
+	details, _ = s.Channel(ctx, c.owner, added)
+	if details.Archived || details.Sync != discussions.SyncThread || details.Messages != 1 {
+		t.Fatalf("turning sync on brings it back with its messages: %+v", details)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 1 || c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 2 {
+		t.Fatal("one row is left for the channel, with every link")
+	}
+
+	// Keep days can change on an archived channel without bringing it back.
+	must(s.Archive(ctx, c.manager, added))
+	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncOff, KeepDays: ptr(int32(30))}))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NOT NULL AND keep_days=30", added) != 1 {
+		t.Fatal("an archived channel stays archived while sync stays off")
+	}
+	// Adding the archived channel again brings it back, whatever it stores.
+	back, err := s.AddChannel(ctx, c.manager, syncKind, "C2", discussions.Settings{Sync: discussions.SyncOff})
+	must(err)
+	if back != added || c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NULL", added) != 1 {
+		t.Fatal("adding an archived channel of the same workspace brings that one back")
+	}
+	if _, err := s.Channel(ctx, c.manager, uuid.New()); !errors.Is(err, discussions.ErrNotFound) {
+		t.Fatalf("a channel that is not there: %v", err)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

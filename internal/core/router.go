@@ -106,6 +106,7 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 	s.Notifications.Routes(scoped)
 	s.Inbox.Routes(scoped)
 	s.Wiki.Routes(scoped)
+	s.Discussions.Routes(scoped)
 	s.Items.SearchRoutes(scoped)
 	s.People.MarkedRoutes(scoped)
 	s.Pilot.Routes(scoped)

@@ -156,6 +156,8 @@ erDiagram
 | synced | boolean |  | false |
 | linked_by | uuid | yes |  |
 | linked_at | timestamp with time zone |  | now() |
+| import_cursor | text | yes |  |
+| import_due_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (channel_id) REFERENCES discussion_channels(id) ON DELETE CASCADE
 - FOREIGN KEY (item_id) REFERENCES work_items(id) ON DELETE CASCADE
@@ -163,6 +165,7 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (item_id, channel_id, thread_key, message_key)
 - CREATE INDEX item_discussion_links_channel ON item_discussion_links (channel_id, thread_key)
+- CREATE INDEX item_discussion_links_import ON item_discussion_links (import_due_at) WHERE (import_due_at IS NOT NULL)
 
 ## item_subscriptions
 
