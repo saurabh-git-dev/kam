@@ -48,11 +48,11 @@ var foldFixed = []string{"bots.id", "people.id"}
 var foldStayEmpty = map[string]string{}
 
 // Starting the migrations again keeps every database as it is. Three databases are compared: Old, made by the
-// migrations before the fold; Fresh, made by today's; and Old after migration.Rebase. Their schemas are the same by
+// migrations before the fold; Fresh, made by the fold's; and Old after migration.Rebase. Their schemas are the same by
 // pg_dump, which also shows owners, comments, storage, collations, identity options, replica identity, row security,
 // statistics targets, extensions and grants. A fresh install's rows are in Old too. With a row in every table, the
-// rebase changes no row. The history then lists today's migrations, and migration up has nothing to do. Each check is
-// also shown to fail on what it is there to catch.
+// rebase changes no row. The history then lists the fold's migrations, and migration up runs only the newer ones, after
+// which Old and Fresh are the same again. Each check is also shown to fail on what it is there to catch.
 //
 // pg_dump does not show: the values of sequences, columns dropped earlier that Postgres still keeps hidden, the
 // order of rows on disk, settings of the database or its roles, and the versions of extensions.
@@ -77,7 +77,7 @@ func TestFold(t *testing.T) {
 	}
 	s := foldServer{container: container, admin: admin, address: address}
 	fresh, old := s.create(t, "fold_fresh"), s.create(t, "fold_old")
-	if err := migration.Run(ctx, fresh, false); err != nil {
+	if err := migration.RunFold(ctx, fresh); err != nil {
 		t.Fatal(err)
 	}
 	if buildOld(t, s, old) {
@@ -143,10 +143,10 @@ func TestFold(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A database already on today's migrations stays as it is; an old one is refused by migration up, and by the
+	// A database already on the fold's migrations stays as it is; an old one is refused by migration up, and by the
 	// rebase while it differs from what the fold's files make, keeping its history.
 	if moved, err := migration.Rebase(ctx, fresh); err != nil || moved {
-		t.Fatal("a database on today's migrations moved:", moved, err)
+		t.Fatal("a database on the fold's migrations moved:", moved, err)
 	}
 	if err := migration.Run(ctx, old, false); err == nil {
 		t.Fatal("migration up took the history of before the fold")
@@ -198,8 +198,19 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 		t.Fatalf("the rebased schema differs from Fresh:\n%s", strings.Join(d, "\n"))
 	}
 
-	// The history lists today's migrations with their checksums, beginning with the fold's, and nothing is left to run.
-	history := foldHistory(t, old)
+	// The history lists the fold's migrations with their checksums. Migration up runs the newer ones, after which the
+	// history lists today's migrations, beginning with the fold's, and Old is what Fresh becomes by the same.
+	folded, err := migration.Fold()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fold []string
+	for _, f := range folded {
+		fold = append(fold, fmt.Sprintf("%s %s %s", f.ID(), f.Name, f.Checksum))
+	}
+	if history := foldHistory(t, old); !slices.Equal(history, fold) {
+		t.Fatalf("history:\n%s\nnot:\n%s", strings.Join(history, "\n"), strings.Join(fold, "\n"))
+	}
 	owners, err := migration.Owners()
 	if err != nil {
 		t.Fatal(err)
@@ -208,26 +219,24 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 	for _, f := range migration.Order(owners) {
 		want = append(want, fmt.Sprintf("%s %s %s", f.ID(), f.Name, f.Checksum))
 	}
-	folded, err := migration.Fold()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(history, want) || len(folded) > len(history) {
-		t.Fatalf("history:\n%s\nnot:\n%s", strings.Join(history, "\n"), strings.Join(want, "\n"))
-	}
-	for i, f := range folded {
-		if history[i] != fmt.Sprintf("%s %s %s", f.ID(), f.Name, f.Checksum) {
-			t.Fatalf("the history does not begin with the fold's migrations: %s", history[i])
+	for _, db := range []*pgxpool.Pool{old, fresh} {
+		if err := migration.Run(ctx, db, false); err != nil {
+			t.Fatal(err)
 		}
+	}
+	history := foldHistory(t, old)
+	if !slices.Equal(history, want) || !slices.Equal(history[:len(fold)], fold) {
+		t.Fatalf("history after migration up:\n%s\nnot:\n%s", strings.Join(history, "\n"), strings.Join(want, "\n"))
+	}
+	freshSchema = s.schema(t, "fold_fresh")
+	if d := differ("Rebased", s.schema(t, "fold_old"), "Fresh", freshSchema); len(d) > 0 {
+		t.Fatalf("after migration up the rebased schema differs from Fresh:\n%s", strings.Join(d, "\n"))
 	}
 	if err := migration.Run(ctx, old, false); err != nil {
 		t.Fatal(err)
 	}
 	if again := foldHistory(t, old); !slices.Equal(again, history) {
-		t.Fatalf("migration up ran after the rebase:\n%s", strings.Join(differ("before", history, "after", again), "\n"))
-	}
-	if again, err := tableSums(ctx, old); err != nil || !slices.Equal(again, before) {
-		t.Fatal("migration up changed rows after the rebase", err)
+		t.Fatalf("migration up ran twice:\n%s", strings.Join(differ("before", history, "after", again), "\n"))
 	}
 
 	// Each difference of schema is caught.

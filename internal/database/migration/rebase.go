@@ -39,6 +39,35 @@ func Fold() ([]File, error) {
 	return foldFiles(all), nil
 }
 
+// RunFold makes a new database with the fold's migrations alone: what a rebased database has before migration up
+// runs the newer ones. TestFold compares an old database with it.
+func RunFold(ctx context.Context, db *pgxpool.Pool) error {
+	all, err := owners()
+	if err != nil {
+		return err
+	}
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := prepare(ctx, tx); err != nil {
+		return err
+	}
+	done, err := history(ctx, tx)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for _, f := range foldFiles(all) {
+		ids = append(ids, f.ID())
+	}
+	if err := apply(ctx, tx, all, done, ids); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 func foldFiles(all []Owner) []File {
 	return slices.DeleteFunc(Order(all), func(f File) bool { return f.Number > fold[f.Owner] })
 }
