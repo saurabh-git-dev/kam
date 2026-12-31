@@ -16,6 +16,7 @@ import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { confirm } from "../../../../shared/lib/confirm"
 import { productName } from "../../../../shared/lib/product"
+import { useComesBack } from "../../hooks/useDiscussions"
 
 /** What someone who manages discussions does with a channel: its settings, and archiving it. */
 export function ChannelMenu({
@@ -26,6 +27,7 @@ export function ChannelMenu({
     openSettings: () => void
 }) {
     const archive = useAction(archiveDiscussionChannelOptions(channel.id), [discussionKeys.all])
+    const comesBack = useComesBack(channel, true)
     const service = conversationService(channel.source)?.name ?? "the chat service"
     const ask = () =>
         confirm(
@@ -41,13 +43,15 @@ export function ChannelMenu({
                                   : `${channel.subscribedItems} work items no longer post their changes there`,
                           ]
                         : []),
-                    `It comes back with “Turn sync on” while ${service} is connected and the channel is still there`,
+                    `It comes back with “Turn sync on” while ${service} is connected to the same workspace and the channel is still there`,
                 ],
                 action: "Archive",
                 danger: true,
             },
             () => archive.mutate(),
         )
+    // An archived channel that cannot come back has nothing to do here.
+    if (channel.archived && !comesBack) return null
     return (
         <>
             <DropdownMenu>

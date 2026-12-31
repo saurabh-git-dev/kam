@@ -10,6 +10,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { productName } from "../../../../shared/lib/product"
 import { Summary } from "../../../settings/SettingsParts"
+import { useComesBack } from "../../hooks/useDiscussions"
 
 /** For someone who manages discussions and is not in the channel: they see its settings and members only. */
 function NotIn({ channel, me }: { channel: ChannelDetails; me: string }) {
@@ -46,6 +47,7 @@ export function ChannelNotes({
     openSettings: () => void
 }) {
     const service = conversationService(channel.source)?.name ?? "The chat service"
+    const comesBack = useComesBack(channel, manages)
     const settings = (text: string) =>
         manages && (
             <Button variant="outline" size="sm" className="w-fit" onClick={openSettings}>
@@ -63,7 +65,13 @@ export function ChannelNotes({
             {channel.archivedAt ? (
                 <Summary tone="off" title={"Archived on " + dayOnly(channel.archivedAt)}>
                     <p>Nothing more is read from this channel or posted there.</p>
-                    {channel.connected && settings("Turn sync on…")}
+                    {comesBack && settings("Turn sync on…")}
+                    {manages && !comesBack && (
+                        <p>
+                            It can come back when {service} is connected to the workspace it was in
+                            and {productName}'s app is in the channel there.
+                        </p>
+                    )}
                 </Summary>
             ) : (
                 <>

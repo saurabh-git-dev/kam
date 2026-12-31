@@ -31,6 +31,7 @@ var syncFake struct {
 	asked       []string
 	since       []time.Time
 	notices     []host.DiscussionPlace
+	places      []discussion.Channel
 	memberCalls int
 }
 
@@ -69,6 +70,9 @@ func (syncing) Register(*provider.Plug) error {
 				return nil
 			}
 		},
+		Places: func(*provider.Plug) func(context.Context, uuid.UUID) ([]discussion.Channel, error) {
+			return func(context.Context, uuid.UUID) ([]discussion.Channel, error) { return syncFake.places, nil }
+		},
 		Link: func(*provider.Plug) func(context.Context, host.DiscussionPlace) (string, error) {
 			return func(_ context.Context, place host.DiscussionPlace) (string, error) {
 				return "https://chat.example.test/" + place.Channel + "/" + place.Message, nil
@@ -95,7 +99,7 @@ func newSyncTest(t *testing.T, database string) syncTest {
 		}
 	})
 	syncFake.connected, syncFake.channel, syncFake.channelErr = true, discussion.Channel{Workspace: "W1", Name: "planning"}, nil
-	syncFake.members, syncFake.pages, syncFake.historyErr, syncFake.asked, syncFake.since, syncFake.notices = nil, nil, nil, nil, nil, nil
+	syncFake.members, syncFake.pages, syncFake.historyErr, syncFake.asked, syncFake.since, syncFake.notices, syncFake.places = nil, nil, nil, nil, nil, nil, nil
 	c.service = discussions.NewService(c.s)
 	c.links = c.service.InTx(syncKind, nil)
 	c.as = func(person uuid.UUID) host.ActingDiscussionsInTx { return c.service.ActingInTx(syncKind, person, nil) }

@@ -72,14 +72,14 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, admin)
 	var channel uuid.UUID
-	link := func() {
+	link := func(key string) {
 		t.Helper()
-		if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack','C123') ON CONFLICT (source,workspace,key) WHERE source<>'' DO UPDATE SET key=excluded.key RETURNING id").Scan(&channel); err != nil {
+		if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack',$1) ON CONFLICT (source,workspace,key) WHERE source<>'' DO UPDATE SET key=excluded.key RETURNING id", key).Scan(&channel); err != nil {
 			t.Fatal(err)
 		}
 		exec("INSERT INTO item_discussion_links(item_id,channel_id,thread_key,linked_by) VALUES ($1,$2,'1234567890.000001',$3)", item, channel, admin)
 	}
-	link()
+	link("C123")
 	exec("INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by) VALUES ($1,$2,'1234567890.000001',false,$3)", item, channel, admin)
 
 	posted := 0
@@ -184,7 +184,11 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	send("", `{"botToken":"xoxb-beta","replace":true}`, 204)
 	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T999' AND disconnected_at IS NULL", 1)
 	count("SELECT count(*) FROM slack_account_links", 0)
-	count("SELECT count(*) FROM item_discussion_links", 0)
+	// The channel holds what kam posted in it, so it is archived with its link to the work item, and nothing more is
+	// posted there.
+	count("SELECT count(*) FROM discussion_channels WHERE archived_at IS NOT NULL AND unreachable_at IS NOT NULL AND sync='off'", 1)
+	count("SELECT count(*) FROM item_discussion_links", 1)
+	count("SELECT (SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL)+(SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL)", 0)
 
 	// An app installed in another workspace waits, and connects only when the admin says to replace the one kept.
 	send("/disconnect", "{}", 204)
@@ -205,13 +209,14 @@ func TestSlackKeepWorkspace(t *testing.T) {
 
 	// Removing Slack data removes the workspace with what was linked to it.
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T777','U1')", admin)
-	link()
+	link("C777")
 	send("/disconnect", "{}", 204)
 	send("/remove", "{}", 204)
 	count("SELECT count(*) FROM slack_workspace_connections", 0)
 	count("SELECT count(*) FROM slack_account_links", 0)
-	// The channel holds what kam posted in it, so it stays with that; what linked it to work items is gone.
+	// A channel without stored messages went with it; the archived one stays, and nothing is posted there.
 	count("SELECT count(*) FROM discussion_channels c WHERE NOT EXISTS(SELECT 1 FROM discussion_messages m WHERE m.channel_id=c.id)", 0)
-	count("SELECT (SELECT count(*) FROM item_discussion_links)+(SELECT count(*) FROM item_subscriptions)+(SELECT count(*) FROM discussion_posts)", 0)
+	count("SELECT count(*) FROM discussion_channels WHERE archived_at IS NULL", 0)
+	count("SELECT (SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL)+(SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL)", 0)
 	send("", "", 200, `"connected":false`)
 }

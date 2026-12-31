@@ -43,15 +43,17 @@ func (settings Settings) Check() (field, detail string) {
 	return "", ""
 }
 
-// Place is a channel the provider reaches that kam does not have yet.
+// Place is a channel the provider reaches that kam does not have yet, or has archived.
 type Place struct {
-	Source string `json:"source" doc:"The kind of its provider."`
-	Key    string `json:"key" doc:"The provider's own name for the channel."`
-	Name   string `json:"name"`
+	Source     string     `json:"source" doc:"The kind of its provider."`
+	Key        string     `json:"key" doc:"The provider's own name for the channel."`
+	Name       string     `json:"name"`
+	ArchivedID *uuid.UUID `json:"archivedId" nullable:"true" doc:"The archived channel that this one is: adding it, or turning its sync on, brings that one back with its messages."`
 }
 
-// Places are the channels that the providers can post in and the person can see there, without those kam has. A
-// provider that is not connected, or that cannot list its channels, gives none.
+// Places are the channels that the providers can post in and the person can see there, without those kam has. An
+// archived channel is among them when the workspace it was in is connected and reaches it again. A provider that is
+// not connected, or that cannot list its channels, gives none.
 func (s Service) Places(ctx context.Context, person uuid.UUID) ([]Place, error) {
 	places := []Place{}
 	for _, one := range discussion.Drivers.All() {
@@ -72,10 +74,23 @@ func (s Service) Places(ctx context.Context, person uuid.UUID) ([]Place, error) 
 		if err != nil {
 			return nil, err
 		}
+		archived, err := s.Queries.ListArchivedProviderChannels(ctx, one.Kind)
+		if err != nil {
+			return nil, err
+		}
 		for _, channel := range reached {
-			if !slices.Contains(known, channel.Key) {
-				places = append(places, Place{Source: one.Kind, Key: channel.Key, Name: channel.Name})
+			if slices.Contains(known, channel.Key) {
+				continue
 			}
+			place := Place{Source: one.Kind, Key: channel.Key, Name: channel.Name}
+			// Those with a workspace come first, so the channel of this very workspace wins over one that never learned its own.
+			for _, was := range archived {
+				if was.Key == channel.Key && (was.Workspace == channel.Workspace || was.Workspace == "") {
+					place.ArchivedID = &was.ID
+					break
+				}
+			}
+			places = append(places, place)
 		}
 	}
 	return places, nil

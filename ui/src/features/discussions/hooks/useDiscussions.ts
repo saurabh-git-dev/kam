@@ -1,7 +1,8 @@
-import type { DiscussionsChannel as Channel } from "@kam/api"
+import type { ChannelDetails, DiscussionsChannel as Channel } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import {
     listDiscussionChannelsOptions,
+    listDiscussionPlacesOptions,
     showDiscussionChannelOptions,
 } from "../../../shared/api/hooks/discussions"
 import { can, useMe } from "../../../shared/lib/me"
@@ -48,6 +49,18 @@ export function useDiscussions() {
         manages: can(me, "discussions.manage"),
         connected: (list.data?.providers ?? []).filter((one) => one.connected),
     }
+}
+
+/**
+ * Whether an archived channel can come back now, for someone who manages discussions: its chat service is connected
+ * to the workspace it was in and reaches it again. The service is asked only for an archived channel.
+ */
+export function useComesBack(channel: ChannelDetails, manages: boolean) {
+    const places = useQuery({
+        ...listDiscussionPlacesOptions(),
+        enabled: manages && channel.archived && channel.connected,
+    })
+    return !!places.data?.some((place) => place.archivedId === channel.id)
 }
 
 export type DiscussionsPage = ReturnType<typeof useDiscussions>

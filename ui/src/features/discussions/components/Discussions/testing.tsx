@@ -4,6 +4,7 @@ import type {
     DiscussionsChannel,
     Member,
     Message,
+    Place,
     Thread,
 } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -82,6 +83,7 @@ export function answers({
     threads = [] as Thread[],
     connected = true,
     accountLinked = true,
+    places = [] as Place[],
 } = {}) {
     const list: ChannelsAnswer = {
         providers: [{ kind: "slack", name: "Slack", connected }],
@@ -90,6 +92,7 @@ export function answers({
     }
     vi.spyOn(discussionsApi, "listDiscussionChannels").mockResolvedValue(list)
     vi.spyOn(discussionsApi, "showDiscussionChannel").mockResolvedValue(details)
+    vi.spyOn(discussionsApi, "listDiscussionPlaces").mockResolvedValue({ items: places, next: "" })
     return vi
         .spyOn(discussionsApi, "listDiscussionMessages")
         .mockResolvedValue({ items: threads, next: "" })

@@ -44,10 +44,18 @@ WHERE c.id=sqlc.arg(channel_id)::uuid AND c.kind='external' AND can(sqlc.arg(act
 SELECT c.key FROM discussion_channels c WHERE c.source=sqlc.arg(provider)::text AND c.archived_at IS NULL;
 
 -- name: GetArchivedChannel :one
--- The archived channel of a place in a workspace: adding that channel again brings it back.
+-- The archived channel of a place in a workspace: adding that channel again brings it back. One whose workspace was
+-- never learned counts for the workspace that reaches its key now.
 SELECT c.id FROM discussion_channels c
-WHERE c.source=sqlc.arg(provider)::text AND c.workspace=sqlc.arg(workspace)::text AND c.key=sqlc.arg(channel)::text
- AND c.workspace<>'' AND c.archived_at IS NOT NULL;
+WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NOT NULL
+ AND (c.workspace=sqlc.arg(workspace)::text OR c.workspace='')
+ORDER BY (c.workspace=''),c.created_at LIMIT 1;
+
+-- name: ListArchivedProviderChannels :many
+-- The provider's archived channels, to tell which of them it reaches again.
+SELECT c.id,c.workspace,c.key FROM discussion_channels c
+WHERE c.source=sqlc.arg(provider)::text AND c.kind='external' AND c.archived_at IS NOT NULL
+ORDER BY (c.workspace=''),c.created_at;
 
 -- name: AddChannel :one
 INSERT INTO discussion_channels(kind,source,workspace,key,name,created_by)

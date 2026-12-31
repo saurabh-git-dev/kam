@@ -24,10 +24,11 @@ UPDATE discussion_people d SET person_name=coalesce((SELECT u.name FROM people u
 WHERE d.source=sqlc.arg(provider)::text AND d.workspace=sqlc.arg(workspace)::text AND d.key=sqlc.arg(key)::text;
 
 -- name: UnsetOtherAccountsOfPerson :exec
--- A person has one account at a provider: linking another one ends the link of the one before.
+-- A person has one account in a workspace of a provider: linking another one ends the link of the one before. Their
+-- account in a workspace that was replaced stays theirs, so they go on reading its archived channels.
 UPDATE discussion_people d SET person_name=(SELECT u.name FROM people u WHERE u.id=d.person_id),person_id=NULL
 WHERE d.source=sqlc.arg(provider)::text AND d.person_id=sqlc.arg(person_id)::uuid
- AND NOT (d.workspace=sqlc.arg(workspace)::text AND d.key=sqlc.arg(key)::text);
+ AND d.workspace=sqlc.arg(workspace)::text AND d.key<>sqlc.arg(key)::text;
 
 -- name: UnsetAccountsOfPerson :exec
 UPDATE discussion_people d SET person_name=(SELECT u.name FROM people u WHERE u.id=d.person_id),person_id=NULL

@@ -10,6 +10,7 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Someone who manages discussions adds a channel the provider reaches, changes what it stores, archives it and
@@ -132,14 +133,35 @@ func TestDiscussionChannels(t *testing.T) {
 		t.Fatal("the last known members keep reading an archived channel")
 	}
 
-	// Something of the channel linked while it is archived makes a second row for it, which goes when it comes back.
+	// Something of the channel linked while it is archived by hand goes to that same row: the provider still
+	// reaches the channel. Nothing is posted there, so the item is not subscribed, and a comment is not shared.
 	other := host.DiscussionPlace{Channel: "C2", Thread: "200.1"}
-	if _, err := c.as(c.owner).Link(ctx, c.item, other, false); err != nil {
-		t.Fatal(err)
+	if linked, err := c.as(c.owner).Link(ctx, c.item, other, true); err != nil || !linked {
+		t.Fatalf("a link into an archived channel: %v %v", linked, err)
 	}
-	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 2 {
-		t.Fatal("a link into an archived channel has a row of its own")
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 1 || c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 2 {
+		t.Fatal("a link into a channel archived by hand makes no second row for it")
 	}
+	if found, err := c.as(c.owner).LinkedItems(ctx, other); err != nil || len(found) != 1 {
+		t.Fatalf("the link into an archived channel is found by its place: %v %+v", err, found)
+	}
+	_, err = c.as(c.owner).Subscribe(ctx, c.item, host.DiscussionPlace{Channel: "C2"}, false)
+	refused(err, "an archived channel takes no subscription")
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 0 || c.waiting() != 0 {
+		t.Fatal("nothing is posted in an archived channel")
+	}
+	// Archived, the channel is offered again, as the one that comes back.
+	syncFake.places = []discussion.Channel{{Workspace: "W1", Key: "C2", Name: "design"}, {Workspace: "W1", Key: "C9", Name: "new"}}
+	places, err := s.Places(ctx, c.manager)
+	must(err)
+	if len(places) != 2 || places[0].ArchivedID == nil || *places[0].ArchivedID != added || places[1].ArchivedID != nil {
+		t.Fatalf("an archived channel the provider reaches is offered as that one: %+v", places)
+	}
+	syncFake.places[0].Workspace = "W2"
+	if places, err = s.Places(ctx, c.manager); err != nil || places[0].ArchivedID != nil {
+		t.Fatalf("a channel of another workspace is not the archived one: %v %+v", err, places)
+	}
+	syncFake.places = nil
 	// It comes back only in the workspace it was in.
 	syncFake.channel.Workspace = "W2"
 	refused(s.SetSync(ctx, c.manager, added, whole), "another workspace does not bring it back")
@@ -167,6 +189,58 @@ func TestDiscussionChannels(t *testing.T) {
 	}
 	if _, err := s.Channel(ctx, c.manager, uuid.New()); !errors.Is(err, discussions.ErrNotFound) {
 		t.Fatalf("a channel that is not there: %v", err)
+	}
+
+	// The provider is removed, or its workspace replaced: a channel with stored messages is archived with its links
+	// to work items, and one without goes with its links and subscriptions.
+	must(s.SetSync(ctx, c.manager, added, whole))
+	must(c.links.SetPerson(ctx, account("U7", "Jordan there"), pgtype.UUID{Bytes: c.viewer, Valid: true}))
+	must(c.links.SetMembers(ctx, "C2", []host.DiscussionPerson{account("U1", "casey.slack"), account("U7", "Jordan there")}))
+	if _, err := c.as(c.owner).Subscribe(ctx, c.item, host.DiscussionPlace{Channel: "C2"}, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.as(c.owner).Link(ctx, c.item, host.DiscussionPlace{Channel: "C5", Thread: "1.1"}, true); err != nil {
+		t.Fatal(err)
+	}
+	must(c.links.Archive(ctx))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE source=$1", syncKind) != c.count("SELECT count(DISTINCT channel_id) FROM discussion_messages") ||
+		c.count("SELECT count(*) FROM discussion_channels WHERE key='C5'") != 0 {
+		t.Fatal("a channel without stored messages goes with its provider")
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NOT NULL AND unreachable_at IS NOT NULL AND sync='off' AND import_due_at IS NULL", added) != 1 ||
+		c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 2 {
+		t.Fatal("a channel with stored messages is archived with its links")
+	}
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 0 || c.waiting() != 0 ||
+		c.count("SELECT count(*) FROM item_subscriptions s JOIN discussion_channels x ON x.id=s.channel_id WHERE x.key='C5'") != 0 {
+		t.Fatal("nothing is posted for a provider that was removed")
+	}
+	// Its members are frozen: who was a member through a linked account, or was added in kam, goes on reading, also
+	// after they link an account of the workspace that replaced it. Nobody else reads it.
+	must(c.links.SetPerson(ctx, host.DiscussionPerson{Workspace: "W2", Key: "U70", Kind: host.DiscussionPersonKind, Name: "Jordan"}, pgtype.UUID{Bytes: c.viewer, Valid: true}))
+	c.exec("UPDATE discussion_channels SET members_synced_at=now()-interval '3 days' WHERE id=$1", added)
+	for person, reads := range map[uuid.UUID]int{c.viewer: 1, c.owner: 1, c.stranger: 0} {
+		if got, _, err := s.Messages(ctx, person, added, nil); err != nil || len(got) != reads {
+			t.Fatalf("%d threads read in a channel archived with its provider, not %d: %v", len(got), reads, err)
+		}
+	}
+	// A place of the same key in the workspace connected now is another channel: a link there has its own row.
+	if _, err := c.as(c.owner).Link(ctx, c.item, host.DiscussionPlace{Channel: "C2", Thread: "300.1"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2' AND archived_at IS NULL") != 1 ||
+		c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 2 {
+		t.Fatal("a channel archived with its workspace takes no new link")
+	}
+	// Another workspace does not bring it back; the same one does, with what was linked meanwhile.
+	syncFake.channel.Workspace = "W2"
+	refused(s.SetSync(ctx, c.manager, added, whole), "another workspace does not bring back a channel archived with its provider")
+	syncFake.channel.Workspace = "W1"
+	must(s.SetSync(ctx, c.manager, added, whole))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE key='C2'") != 1 ||
+		c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NULL AND unreachable_at IS NULL AND sync='channel'", added) != 1 ||
+		c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 3 {
+		t.Fatal("the same workspace connected again brings the channel back as one row")
 	}
 }
 

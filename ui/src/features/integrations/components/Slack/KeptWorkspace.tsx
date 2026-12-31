@@ -49,7 +49,7 @@ function Kept({ slack, workspace }: { slack: WorkspaceStatusAnswer; workspace: s
                             about: `${productName} forgets ${kept.teamName} and what was linked to it. This can’t be undone.`,
                             list: [
                                 ...removed(kept),
-                                "Channels with kept messages stay, with their messages and members",
+                                "Channels with kept messages are archived: read-only for their members, with their messages",
                             ],
                             action: "Remove Slack data",
                             danger: true,

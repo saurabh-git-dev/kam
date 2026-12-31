@@ -182,13 +182,26 @@ describe("The Discussions page", () => {
             screen.getByRole("progressbar", { name: "Bringing in earlier messages" }),
         ).toBeTruthy()
         page.unmount()
-        answers({
-            details: detailsOf({ archived: true, archivedAt: "2026-12-24T10:00:00Z", sync: "off" }),
+        const archived = detailsOf({
+            archived: true,
+            archivedAt: "2026-12-24T10:00:00Z",
+            sync: "off",
         })
-        show(<Discussions />, ["discussions.manage"])
+        answers({
+            details: archived,
+            places: [{ source: "slack", key: "C1", name: "planning", archivedId: archived.id }],
+        })
+        const back = show(<Discussions />, ["discussions.manage"])
         expect(await screen.findByText(/^Archived on/)).toBeTruthy()
-        expect(screen.getByRole("button", { name: "Turn sync on…" })).toBeTruthy()
+        expect(await screen.findByRole("button", { name: "Turn sync on…" })).toBeTruthy()
         expect(screen.queryByText("Slack no longer reaches this channel")).toBeNull()
+        back.unmount()
+        // Slack is connected to another workspace, or the app is no longer in the channel: sync is not offered.
+        answers({ details: archived })
+        show(<Discussions />, ["discussions.manage"])
+        expect(await screen.findByText(/^It can come back when Slack is connected/)).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Turn sync on…" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "More for planning" })).toBeNull()
     })
 
     it("answers a channel that cannot be read as one that is not there", async () => {

@@ -56,7 +56,9 @@ function Form({ close }: { close: () => void }) {
                                 search="Find channels"
                                 options={found.map((one) => ({
                                     id: one.source + " " + one.key,
-                                    text: one.name,
+                                    text: one.archivedId
+                                        ? one.name + " (archived here, comes back)"
+                                        : one.name,
                                     selected: one === chosen,
                                 }))}
                                 onChoose={setPlace}

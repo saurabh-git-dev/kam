@@ -18,7 +18,7 @@ import (
 type WorkspaceChange struct {
 	KeptTeam string `json:"keptTeam" check:"required" doc:"The name of the workspace that is kept."`
 	NewTeam  string `json:"newTeam" check:"required" doc:"The name of the workspace to connect instead."`
-	Threads  int64  `json:"threads" doc:"Slack threads linked to work items, which are unlinked."`
+	Threads  int64  `json:"threads" doc:"Slack threads linked to work items, which are unlinked unless their channel has stored messages."`
 	Accounts int64  `json:"accounts" doc:"People's linked Slack accounts, which are removed."`
 }
 
@@ -35,6 +35,7 @@ type ReplaceWorkspaceInput struct {
 
 // makeRoom readies the unit of work for connecting the bot's workspace. The workspace kept stays when it is the same one. Another one
 // is removed with what was linked to it only when replace is set; otherwise the answer says what that would remove.
+// Its channels with stored messages are archived, and stay readable for their members.
 func (s Service) makeRoom(ctx context.Context, work host.Tx, bot kit.BotIdentity, replace bool) (*WorkspaceChange, error) {
 	tx := work.Tx()
 	q := s.store.WithTx(tx)
@@ -52,7 +53,7 @@ func (s Service) makeRoom(ctx context.Context, work host.Tx, bot kit.BotIdentity
 		if err := notificationCore(s.plug).RemoveAllAccounts(ctx, tx); err != nil {
 			return nil, err
 		}
-		return nil, work.Discussions().Clear(ctx)
+		return nil, work.Discussions().Archive(ctx)
 	}
 	threads, err := s.threads.Count(ctx)
 	return &WorkspaceChange{KeptTeam: kept.TeamName, NewTeam: bot.TeamName, Threads: threads, Accounts: kept.Accounts}, err
@@ -100,7 +101,8 @@ func (s handlers) DisconnectWorkspace(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// RemoveWorkspace removes the workspace with everything of it, and forgets the threads linked to work items.
+// RemoveWorkspace removes the workspace with everything of it, and forgets the threads linked to work items. Its
+// channels with stored messages are archived, and stay readable for their members.
 func (s handlers) RemoveWorkspace(c *gin.Context) {
 	ctx := c.Request.Context()
 	err := s.plug.Host.InTx(ctx, func(work host.Tx) error {
@@ -110,7 +112,7 @@ func (s handlers) RemoveWorkspace(c *gin.Context) {
 			err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
 		}
 		if err == nil {
-			err = work.Discussions().Clear(ctx)
+			err = work.Discussions().Archive(ctx)
 		}
 		return err
 	})

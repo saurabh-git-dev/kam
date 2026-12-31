@@ -9,6 +9,8 @@ import (
 	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/provider"
 	"kam/internal/core/discussions/queries"
+	"kam/internal/platform/product"
+	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -223,8 +225,11 @@ func (s Service) AddSubscription(ctx context.Context, person uuid.UUID, key stri
 func (s Service) subscribe(ctx context.Context, tx pgx.Tx, person, item uuid.UUID, kind string, channel discussion.Channel, thread string, comments bool) (bool, error) {
 	row, err := s.queries(tx).SubscribeItem(ctx, queries.SubscribeItemParams{ItemID: item, Actor: person, Provider: kind, Channel: channel.Key,
 		Workspace: channel.Workspace, Name: channel.Name, Thread: thread, Comments: comments})
-	if err == nil && row.Allowed == 0 {
+	switch {
+	case err == nil && row.Allowed == 0:
 		err = pgx.ErrNoRows
+	case err == nil && row.Archived:
+		err = support.Refusal("This channel is archived in " + product.Name + ", so nothing is posted there. Turn its sync on in Discussions to bring it back.")
 	}
 	return row.Added > 0, err
 }

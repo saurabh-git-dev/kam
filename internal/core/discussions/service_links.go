@@ -111,4 +111,6 @@ func (l links) Clear(ctx context.Context) error {
 	return l.s.queries(l.tx).DeleteProviderChannels(ctx, l.kind)
 }
 
-func (l links) Archive(context.Context) error { return ErrNotBuilt }
+func (l links) Archive(ctx context.Context) error {
+	return l.s.queries(l.tx).ArchiveProviderChannels(ctx, l.kind)
+}
