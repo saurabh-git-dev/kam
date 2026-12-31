@@ -1,4 +1,4 @@
-import type { Place } from "@kam/api"
+import type { DiscussionsPlace as Place } from "@kam/api"
 import { Button, DialogTitle } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"

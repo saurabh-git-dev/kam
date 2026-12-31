@@ -4,7 +4,7 @@ import type {
     DiscussionsChannel,
     Member,
     Message,
-    Place,
+    DiscussionsPlace as Place,
     Thread,
 } from "@kam/api"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"

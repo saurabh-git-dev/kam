@@ -192,7 +192,15 @@ describe("The Discussions page", () => {
         })
         answers({
             details: archived,
-            places: [{ source: "slack", key: "C1", name: "planning", archivedId: archived.id }],
+            places: [
+                {
+                    source: "slack",
+                    key: "C1",
+                    name: "planning",
+                    private: false,
+                    archivedId: archived.id,
+                },
+            ],
         })
         const back = show(<Discussions />, ["discussions.manage"])
         expect(await screen.findByText(/^Archived on/)).toBeTruthy()
