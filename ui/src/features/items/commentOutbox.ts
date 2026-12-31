@@ -2,7 +2,7 @@ import { itemAt, itemsApi } from "../../shared/api/hooks/items"
 import { checkTextFiles } from "../../shared/api/hooks/wiki"
 import { filesText } from "../../shared/editor/filesText"
 import { uploadDraft, uploadFile } from "../../shared/editor/uploadFile"
-import { browserOutbox, type OutboxRecord, type OutboxStore } from "../../shared/lib/outbox"
+import { browserOutbox, isOld, type OutboxRecord, type OutboxStore } from "../../shared/lib/outbox"
 import { mayPass } from "../../shared/lib/request"
 
 export type NewComment = Pick<
@@ -82,6 +82,39 @@ export class CommentOutbox {
         await locked(localId, () => this.trying(localId, () => this.attempt(localId, true)))
     }
 
+    /**
+     * Brings back what a person wrote on an item before a reload. Gives those that were being sent then, which
+     * `recover` looks into; none is sent by itself.
+     */
+    async load(item: string, author: string) {
+        // Without a store nothing was kept.
+        const stored = await this.store.list().catch(() => [])
+        const found = stored.filter(
+            (one) =>
+                one.item === item &&
+                one.author === author &&
+                !isOld(one) &&
+                !this.rows.has(one.localId),
+        )
+        for (const one of found) this.rows.set(one.localId, one)
+        if (found.length) this.emit()
+        return found.filter((one) => one.state === "sending").map((one) => one.localId)
+    }
+
+    /** Settles a comment whose sending a reload cut short: it did arrive, or it is not sent. */
+    async recover(localId: string) {
+        // Another tab that is still sending it holds the lock until it knows.
+        await locked(localId, () =>
+            this.trying(localId, async () => {
+                const stored = await this.store.get(localId)
+                if (!stored) return
+                if (stored.state === "failed") throw new Error(stored.problem)
+                if (!(await this.arrived(localId))) throw new Error("")
+                await this.markSent(localId)
+            }),
+        )
+    }
+
     /** The person takes it back, or puts it in the form again. */
     async remove(localId: string) {
         this.drop(localId)
@@ -100,7 +133,11 @@ export class CommentOutbox {
         this.rows.clear()
         this.sent.clear()
         this.emit()
-        await this.store.clear()
+        try {
+            await this.store.clear()
+        } catch {
+            // What stays shows only to who wrote it, and goes after two days.
+        }
     }
 
     private async sendWithTries(localId: string) {

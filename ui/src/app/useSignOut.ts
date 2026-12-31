@@ -7,6 +7,16 @@ import { removeDrafts } from "../shared/lib/drafts"
 import { productName } from "../shared/lib/product"
 import { client } from "./client"
 
+/** Stops and removes comments on their way, before the page may leave for the provider's. */
+async function forgetComments() {
+    try {
+        const { commentOutbox } = await import("../features/items/commentOutbox")
+        await commentOutbox.clear()
+    } catch {
+        // They only show to who wrote them, and go after two days.
+    }
+}
+
 /** Signing out. Signed in through a provider that kam can sign out at as well, the person chooses. */
 export function useSignOut(at: string | undefined) {
     const navigate = useNavigate()
@@ -18,6 +28,7 @@ export function useSignOut(at: string | undefined) {
             const answer = await logoutCall.mutateAsync({ provider: atProvider })
             client.clear()
             removeDrafts()
+            await forgetComments()
             void import("../features/pilot/pilotAnswer").then((m) => m.leaveAnswers())
             if (answer?.to) location.assign(answer.to)
             else await navigate({ to: "/login", replace: true })

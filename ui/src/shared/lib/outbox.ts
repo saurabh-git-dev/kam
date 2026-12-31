@@ -40,6 +40,7 @@ export type OutboxStore = {
 
 const name = "kam-outbox"
 const comments = "comments"
+const keptFor = 2 * 24 * 60 * 60_000
 
 function open() {
     return new Promise<IDBDatabase>((resolve, reject) => {
@@ -85,4 +86,12 @@ export function memoryOutbox(records: OutboxRecord[] = []): OutboxStore {
         remove: async (localId) => void kept.delete(localId),
         clear: async () => kept.clear(),
     }
+}
+
+export const isOld = (record: OutboxRecord) => record.createdAt < Date.now() - keptFor
+
+/** Removes comments that were not sent for two days. Without a store there are none. */
+export async function dropOldComments(store: OutboxStore = browserOutbox) {
+    const records = await store.list().catch(() => [])
+    await Promise.all(records.filter(isOld).map((one) => store.remove(one.localId)))
 }

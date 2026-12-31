@@ -235,3 +235,30 @@ describe("a comment that was not sent", () => {
         expect(post).toHaveBeenCalledTimes(1)
     })
 })
+
+it("shows what was not sent before a reload, and sends nothing by itself", async () => {
+    const written = {
+        author: "p1",
+        item: url,
+        replyTo: null,
+        thread: null,
+        body: "Before the reload",
+        attachments: [],
+        images: [],
+        after: 4,
+        twins: 0,
+        createdAt: Date.now(),
+        state: "sending" as const,
+        problem: "",
+    }
+    const reply = { ...written, localId: "b", body: "To an older one", replyTo: 2, thread: 2 }
+    open(memoryOutbox([{ ...written, localId: "a" }, reply]))
+    await pass(60_000)
+    expect([...waiting()].map((one) => one.textContent)).toEqual([
+        expect.stringContaining("To an older one"),
+        expect.stringContaining("Before the reload"),
+    ])
+    expect(screen.getAllByText("Not sent")).toHaveLength(2)
+    expect(screen.getByText("Reply to an earlier comment")).toBeTruthy()
+    expect(post).not.toHaveBeenCalled()
+})

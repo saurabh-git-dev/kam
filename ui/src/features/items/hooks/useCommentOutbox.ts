@@ -1,11 +1,11 @@
-import { useCallback, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { itemKeys } from "../../../shared/api/hooks/items"
 import { useAction } from "../../../shared/api/useAction"
 import { useMe } from "../../../shared/lib/me"
 import type { OutboxRecord, Written } from "../../../shared/lib/outbox"
 import { commentOutbox } from "../commentOutbox"
 
-type Run = { localId: string; how: "send" | "retry" }
+type Run = { localId: string; how: "send" | "retry" | "recover" }
 
 /** The person's comments on the item that kam does not have yet, and what they can do with them. */
 export function useCommentOutbox(url: string, onSave: () => void, outbox = commentOutbox) {
@@ -26,9 +26,16 @@ export function useCommentOutbox(url: string, onSave: () => void, outbox = comme
             onSave()
         },
     )
+    const author = me?.id
+    useEffect(() => {
+        if (!author) return
+        void outbox.load(url, author).then((cutShort) => {
+            for (const localId of cutShort) mutate({ localId, how: "recover" })
+        })
+    }, [outbox, url, author, mutate])
     return {
         me,
-        waiting: all.filter((one) => one.item === url && one.author === me?.id),
+        waiting: all.filter((one) => one.item === url && one.author === author),
         /** Shows the comment at once and sends it in the background. `after` is the newest comment, if known. */
         write: async (
             written: Written,
