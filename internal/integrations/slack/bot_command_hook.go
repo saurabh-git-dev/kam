@@ -56,7 +56,7 @@ func (h handlers) Command(c *gin.Context) {
 		if !known {
 			command = commands.Current
 		}
-		slackEphemeral(c, strings.ReplaceAll("Use `/c ask` and a question for an answer from Pilot AI that only you see, `/c list` or `/c list In Progress` to browse work, `/c search words` or `/c ATL-42` to find an item, `/c create` to create, `/c update ATL-42` to edit, `/c comment ATL-42` to comment, `/c notifications off` to stop private updates, and `/c connect` to link your account.", "/c", command))
+		slackEphemeral(c, strings.ReplaceAll("Use `/c ask` and a question for an answer from Pilot AI that only you see, `/c list` or `/c list In Progress` to browse work, `/c search words` or `/c ATL-42` to find an item, `/c create` to create, `/c update ATL-42` to edit, `/c comment ATL-42` to comment, `/c subscribe ATL-42` to post an item's changes in this channel, `/c unsubscribe ATL-42` to stop that, `/c subscriptions` to see which items post here, `/c notifications off` to stop private updates, and `/c connect` to link your account.", "/c", command))
 		return
 	}
 	actor := slackAccount{TeamID: settings.TeamID, SlackUserID: member}
@@ -75,6 +75,10 @@ func (h handlers) Command(c *gin.Context) {
 	}
 	if action == "notifications" {
 		h.slackNotificationsCommand(c, ctx, actor, command, argument)
+		return
+	}
+	if subscriptionCommand(action) {
+		h.slackSubscriptions(c, ctx, settings, actor, command, action, strings.TrimSpace(argument), form.Get("channel_id"))
 		return
 	}
 	if action == "list" {

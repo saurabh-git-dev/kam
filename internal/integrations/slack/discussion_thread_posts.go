@@ -55,14 +55,8 @@ func (h Service) postSlackThread(ctx context.Context, place host.DiscussionPlace
 		delete(message, "blocks")
 		err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, &posted)
 	}
-	if slackThreadGone(err) && kit.RecipientGone(err) {
-		return "", discussion.Gone, nil // An archived channel is no problem to note.
-	}
-	if slackThreadGone(err) {
-		return "", discussion.Gone, err
-	}
-	if err != nil {
-		return "", discussion.Failed, err
+	if delivery, err := postDelivery(err); delivery != discussion.Delivered {
+		return "", delivery, err
 	}
 	origin := slackOrigin{ThreadSource{Channel: place.Channel, Thread: place.Thread}, posted.TS}
 	for _, change := range changes {
