@@ -18,7 +18,7 @@ import (
 	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/auth"
 	"kam/internal/contracts/points/codehost"
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/points/importer"
 	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/points/pilot"
@@ -40,13 +40,13 @@ func found[T any](lookup func(string) (T, bool)) func(string) bool {
 }
 
 var points = map[string]point{
-	codehost.Drivers.Name:             {found(codehost.Lookup), codeHost},
-	ai.Models.Name:                    {found(ai.Lookup), model},
-	auth.Drivers.Name:                 {found(auth.Lookup), signIn},
-	externalconversation.Drivers.Name: {found(externalconversation.Lookup), chatService},
-	notification.Channels.Name:        {found(notification.Lookup), channel},
-	importer.Importers.Name:           {found(importer.Lookup), importerCheck},
-	pilot.Surfaces.Name:               {found(pilot.Lookup), surface},
+	codehost.Drivers.Name:      {found(codehost.Lookup), codeHost},
+	ai.Models.Name:             {found(ai.Lookup), model},
+	auth.Drivers.Name:          {found(auth.Lookup), signIn},
+	discussion.Drivers.Name:    {found(discussion.Lookup), chatService},
+	notification.Channels.Name: {found(notification.Lookup), channel},
+	importer.Importers.Name:    {found(importer.Lookup), importerCheck},
+	pilot.Surfaces.Name:        {found(pilot.Lookup), surface},
 }
 
 // Run checks a provider on each point it names, after registering it if none of them has it yet.
@@ -345,12 +345,12 @@ func app(t *testing.T, kind string) {
 
 func chatService(t *testing.T, kind string) {
 	t.Helper()
-	driver, _ := externalconversation.Lookup(kind)
+	driver, _ := discussion.Lookup(kind)
 	if driver.ID != kind || driver.Name == "" {
 		t.Fatalf("%s: the driver names its own kind and what people call it: %q %q", kind, driver.ID, driver.Name)
 	}
 	seen := 0
-	for _, one := range externalconversation.Drivers.All() {
+	for _, one := range discussion.Drivers.All() {
 		if one.Impl.ID == kind {
 			seen++
 		}

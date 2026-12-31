@@ -16,7 +16,7 @@ import (
 	pilotpoint "kam/internal/contracts/points/pilot"
 	"kam/internal/core"
 	"kam/internal/core/app"
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 	hostservice "kam/internal/core/host"
 	pilotservice "kam/internal/core/pilot"
 	"kam/internal/integrations/all"
@@ -160,7 +160,7 @@ func TestSlackThreadPosts(t *testing.T) {
 		exec("UPDATE external_conversation_posts SET due_at=now() WHERE sent_at IS NULL")
 		posts = nil
 		for {
-			sent, err := externalconversations.NewService(&s).SendPosts(ctx)
+			sent, err := discussions.NewService(&s).SendPosts(ctx)
 			if err != nil && fail == "" {
 				t.Fatal(err)
 			}

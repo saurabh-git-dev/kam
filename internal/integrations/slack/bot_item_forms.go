@@ -42,8 +42,8 @@ type ThreadSource struct {
 }
 
 // place is the thread as core keeps it, linked to work items.
-func (source ThreadSource) place() host.ConversationPlace {
-	return host.ConversationPlace{Channel: source.Channel, Thread: source.Thread}
+func (source ThreadSource) place() host.DiscussionPlace {
+	return host.DiscussionPlace{Channel: source.Channel, Thread: source.Thread}
 }
 
 func (source ThreadSource) Valid() bool {
@@ -330,7 +330,7 @@ func (h Service) SaveItemAction(ctx context.Context, work host.Tx, account slack
 	if source.Valid() {
 		// Core links the thread only for who may edit the item.
 		updates := len(payload.View.State.Values["updates"]["updates"].Selections) > 0
-		if _, err := work.As(actor).ExternalConversations.Link(ctx, id, source.place(), updates); err != nil {
+		if _, err := work.As(actor).Discussions.Link(ctx, id, source.place(), updates); err != nil {
 			return id, 0, err
 		}
 	}

@@ -18,11 +18,11 @@ Code that talks to the vendor and knows nothing of kam goes in
    what it opens) and `ai` (implement `ai.Model`). The existing providers of the point are the
    examples: `integrations/gitlab`, `integrations/openai`. Sign-in is the point `auth` (implement
    `auth.Driver`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
-   the point `externalconversation` (implement `externalconversation.Driver`, as `integrations/slack` does). Importers are the point `importer`
+   the point `discussion` (implement `discussion.Driver`, as `integrations/slack` does). Importers are the point `importer`
    (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
    only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
-   `notification` (implement `notification.Channel`, see [A notification channel](#a-notification-channel)). An external conversation provider answers all that its
+   `notification` (implement `notification.Channel`, see [A notification channel](#a-notification-channel)). A discussion provider answers all that its
    service sends, its bot's messages included, reads a message with the rules of `internal/contracts/kit/commands`, asks
    `pilot.Core` for Pilot as a service, and the host services of its Plug for the work items, never an area of
    `internal/core`.
@@ -64,12 +64,12 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   `host.ErrNoActor`. Where a function acts for two people, give it two handles, named for who they are. A job that acts
   for a person it stored binds that person.
   - **Lookups** come from `p.Host.As(actor)` outside any transaction: `People` (what they may do), `Items` (read and
-    choose), `Reminders` (read one) and `ExternalConversations` (which conversations are linked). They hold nothing.
+    choose), `Reminders` (read one) and `Discussions` (which conversations are linked). They hold nothing.
   - **Changes and locks** run only in a **unit of work**, which core begins and ends: `p.Host.InTx(ctx, func(work
     host.Tx) error { ... })` commits when the function answers nil and rolls back on an error or a panic.
     `work.As(actor)` gives every lookup, reading in the unit, and what changes or locks: `Edits` (change and undo),
-    `Items.WritableItem` (lock), `Files` (attach), `Reminders` (change) and `ExternalConversations` (link, unlink,
-    updates, share). `work.People()` and `work.ExternalConversations()` are the services of no person in the unit
+    `Items.WritableItem` (lock), `Files` (attach), `Reminders` (change) and `Discussions` (link, unlink,
+    updates, share). `work.People()` and `work.Discussions()` are the services of no person in the unit
     (a sender kept as they are until it ends; clearing the provider's conversations). `work.InTx` is a part that can
     fail alone, undone with the unit. `work.Tx()` is the one transaction, for the provider's own queries and the point
     contracts that take one. What a unit changes in work items shows as made in the provider's service.
@@ -104,9 +104,9 @@ GitHub's code host does in `internal/integrations/github` and Slack in `internal
   core's together, the core method takes its `pgx.Tx`.
 - **Secrets:** `Plug.Secrets`, with `Plug.SealScope` in each scope, so what was sealed before still opens.
 
-## An external conversation provider
+## A discussion provider
 
-Implement `externalconversation.Driver` and register it with `externalconversation.Implement`, as `integrations/slack` does. It is all of its service
+Implement `discussion.Driver` and register it with `discussion.Implement`, as `integrations/slack` does. It is all of its service
 in kam:
 
 - **What it owns:** the connection and its settings, people's own accounts there, what the service sends (commands,
@@ -117,12 +117,12 @@ in kam:
   name where the rules name the service, after turning its markup into plain text (`commands.Member` for a mention).
 - **Everything else through core**, with the person of kam: through the host services, whether they are active and
   what they may do, the work items (find, create, change, comment, move), the conversations linked to them
-  (`ExternalConversations`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
+  (`Discussions`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
   kam; through `pilot.Core`, Pilot when the rules cannot read a message. Never
   an area of `internal/core` or the database.
-- **Hooks:** `Post` on its `externalconversation.Driver` delivers an item's changes into a linked conversation and says delivered,
+- **Hooks:** `Post` on its `discussion.Driver` delivers an item's changes into a linked conversation and says delivered,
   gone or failed; core decides what and when, retries, and turns updates off when it is gone. A reaction made in kam,
-  whether it is connected and forgetting a deleted person are the provider's own (`externalconversation.Reactor`,
+  whether it is connected and forgetting a deleted person are the provider's own (`discussion.Reactor`,
   `provider.Connector`, `provider.PersonRemover`).
 - **Item routes** in `ItemRoutes`, such as Slack's linked threads of an item. The host services it reads them through
   check whether the person may read or edit the item.

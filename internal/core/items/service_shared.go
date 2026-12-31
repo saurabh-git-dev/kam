@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 	"kam/internal/core/items/queries"
 	"kam/internal/core/notifications"
 
@@ -476,5 +476,5 @@ func CancelUndone(ctx context.Context, db queries.DBTX, item, actor uuid.UUID, u
 	if err := notifications.CancelUndone(ctx, db, undone, reverted); err != nil {
 		return err
 	}
-	return externalconversations.CancelUndone(ctx, db, undone, reverted)
+	return discussions.CancelUndone(ctx, db, undone, reverted)
 }

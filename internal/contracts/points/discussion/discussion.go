@@ -1,8 +1,8 @@
-// Package externalconversation is the extension point of the chat services outside kam, such as Slack. Its provider is
+// Package discussion is the extension point of the chat services outside kam, such as Slack. Its provider is
 // all of the service in kam: the app there, sign-in with it and people's own accounts, and kam's bot there with its
 // commands, cards and replies. It reads a message with the rules of contracts/kit/commands, asks Pilot through pilot.Core,
 // and reads and changes kam through the host services of its Plug (contracts/host).
-package externalconversation
+package discussion
 
 import (
 	"context"
@@ -19,10 +19,10 @@ import (
 type Driver struct {
 	// ID is the kind that kam stores, such as slack; Name is how people know it, such as Slack.
 	ID, Name string
-	// Post, when set, delivers changes of one work item into a conversation linked to it (host.ExternalConversations),
+	// Post, when set, delivers changes of one work item into a conversation linked to it (host.Discussions),
 	// with the Plug of this kam. Core decides what to post and when, tries again after a failure and turns the link's
 	// updates off when the conversation is gone. An error is noted in the integration's errors.
-	Post func(p *provider.Plug) func(ctx context.Context, place host.ConversationPlace, changes []Change) (Delivery, error)
+	Post func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, changes []Change) (Delivery, error)
 }
 
 // Delivery is how posting into a conversation went.
@@ -55,7 +55,7 @@ type Change struct {
 	Comment string
 }
 
-var Drivers = extension.Point[Driver]{Name: "externalconversation"}
+var Drivers = extension.Point[Driver]{Name: "discussion"}
 
 // Implement registers the driver of a kind.
 func Implement(d Driver) {

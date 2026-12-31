@@ -1,4 +1,4 @@
-package externalconversation
+package discussion
 
 import (
 	"context"

@@ -297,9 +297,9 @@ func (chat Bot) item(ctx context.Context, selection string) (host.Item, error) {
 }
 
 func (chat Bot) threadItems(ctx context.Context) ([]host.Found, error) {
-	conversations := chat.Service.as(chat.actor.ID).ExternalConversations
+	conversations := chat.Service.as(chat.actor.ID).Discussions
 	if chat.work != nil {
-		conversations = chat.inTx(chat.actor.ID).ExternalConversations
+		conversations = chat.inTx(chat.actor.ID).Discussions
 	}
 	return conversations.LinkedItems(ctx, chat.Source.place())
 }

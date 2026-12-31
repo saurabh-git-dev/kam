@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"kam/internal/contracts/points/codehost"
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/points/importer"
 	"kam/internal/database/migration/rules"
 	"kam/internal/integrations/all"
@@ -142,20 +142,20 @@ func TestMisplaced(t *testing.T) {
 		{"signin/oidc/oidc.go", "kam/internal/signin/openid", false},
 		{"integrations/gitlab/gitlab.go", "kam/internal/signin/openid", true},
 		{"integrations/slack/bot.go", "kam/internal/libs/slack", false},
-		{"integrations/slack/bot.go", "kam/internal/contracts/points/externalconversation", false},
+		{"integrations/slack/bot.go", "kam/internal/contracts/points/discussion", false},
 		{"integrations/slack/bot.go", "kam/internal/contracts/points/codehost", false},
 		{"integrations/slack/pilot_ask.go", "kam/internal/contracts/points/pilot", false},
 		{"integrations/slack/pilot_ask.go", "kam/internal/core/pilot", true},
-		{"core/externalconversations/service_providers.go", "kam/internal/core/pilot", false},
-		{"core/externalconversations/service_providers.go", "kam/internal/core/pilot/engine", true},
+		{"core/discussions/service_providers.go", "kam/internal/core/pilot", false},
+		{"core/discussions/service_providers.go", "kam/internal/core/pilot/engine", true},
 		{"core/pilot/service_questions.go", "kam/internal/contracts/points/pilot", false},
-		{"core/pilot/service_questions.go", "kam/internal/contracts/points/externalconversation", true},
+		{"core/pilot/service_questions.go", "kam/internal/contracts/points/discussion", true},
 		{"core/pilot/engine/chat.go", "kam/internal/libs/slack", true},
 		{"core/pilot/engine/chat.go", "kam/internal/contracts/kit/commands", true},
-		{"core/externalconversations/service_rules.go", "kam/internal/contracts/kit/commands", false},
-		{"core/externalconversations/service_rules.go", "kam/internal/core/pilot/intent", true},
+		{"core/discussions/service_rules.go", "kam/internal/contracts/kit/commands", false},
+		{"core/discussions/service_rules.go", "kam/internal/core/pilot/intent", true},
 		{"libs/slack/blocks.go", "kam/internal/platform/support", false},
-		{"libs/slack/blocks.go", "kam/internal/contracts/points/externalconversation", false},
+		{"libs/slack/blocks.go", "kam/internal/contracts/points/discussion", false},
 		{"libs/slack/blocks.go", "kam/internal/core/app", true},
 		{"libs/slack/blocks.go", "kam/internal/integrations/slack/store", true},
 		{"libs/gitea/client.go", "kam/internal/libs/openaicompat", false},
@@ -183,7 +183,7 @@ func TestMisplaced(t *testing.T) {
 		{"integrations/all/all.go", "kam/internal/imports/csv", false},
 		{"integrations/slack/notify_send.go", "kam/internal/contracts/points/pilot", true},
 		{"contracts/kit/commands/parse.go", "kam/internal/platform/support", false},
-		{"contracts/kit/commands/parse.go", "kam/internal/contracts/points/externalconversation", true},
+		{"contracts/kit/commands/parse.go", "kam/internal/contracts/points/discussion", true},
 		{"contracts/kit/commands/parse.go", "kam/internal/core/app", true},
 		{"contracts/kit/commands/parse.go", "kam/internal/contracts/host", true},
 		{"integrations/slack/bot.go", "kam/internal/contracts/kit/commands", false},
@@ -224,11 +224,11 @@ func misplaced(name string, imports []string) (problems []string) {
 		case !test && strings.HasPrefix(dir, "contracts/") && strings.HasPrefix(used, own) && !strings.HasPrefix(used, own+"contracts/") &&
 			!strings.HasPrefix(used, own+"platform/") && !strings.HasPrefix(used, own+"libs/"):
 			problems = append(problems, "a contract is interfaces and registries, and uses only contracts, platform and libs, never "+used)
-		// kam's bot asks Pilot only through contracts/points/pilot, and Pilot knows nothing of an external conversation.
-		case within(dir, "core/externalconversations") && strings.HasPrefix(used, own+"core/pilot/"):
+		// kam's bot asks Pilot only through contracts/points/pilot, and Pilot knows nothing of a discussion.
+		case within(dir, "core/discussions") && strings.HasPrefix(used, own+"core/pilot/"):
 			problems = append(problems, "the bot asks Pilot through contracts/points/pilot, never "+used)
-		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/points/externalconversation" || used == own+"contracts/kit/commands" || within(strings.TrimPrefix(used, own), "core/externalconversations")):
-			problems = append(problems, "Pilot knows nothing of an external conversation, so it may not use "+used)
+		case within(dir, "core/pilot") && (strings.Contains(used, "slack") || used == own+"contracts/points/discussion" || used == own+"contracts/kit/commands" || within(strings.TrimPrefix(used, own), "core/discussions")):
+			problems = append(problems, "Pilot knows nothing of a discussion, so it may not use "+used)
 		// Telling people of changes never asks an AI (AGENTS.md): not the point, nor core's delivery, nor a channel.
 		case (within(dir, "contracts/points/notification") || within(dir, "core/notifications") || isProvider && strings.Contains(path.Base(name), "notif")) &&
 			(within(strings.TrimPrefix(used, own), "core/pilot") || used == own+"contracts/points/pilot" || used == own+"contracts/points/ai"):
@@ -269,7 +269,7 @@ func providerOf(dir string) (owner, point string, shared, ok bool) {
 	return "", "", false, false
 }
 
-var points = []string{"contracts/points/auth", "contracts/points/externalconversation", "contracts/points/codehost", "contracts/points/importer", "contracts/points/ai", "contracts/points/notification"}
+var points = []string{"contracts/points/auth", "contracts/points/discussion", "contracts/points/codehost", "contracts/points/importer", "contracts/points/ai", "contracts/points/notification"}
 
 // providerProblems are the rules of the plan's §4.3 and §4.3c: a provider gets what Plug hands it and never the database,
 // the app or another point's providers; only integrations/all lists providers; the ai point knows no Pilot.
@@ -364,21 +364,21 @@ func TestProviderContracts(t *testing.T) {
 
 // hostServices are the fields of host.Services, which every Plug hands, and As, which binds the services of
 // actingServices to a person.
-var hostServices = []string{"People", "Items", "Files", "Brand", "ExternalConversations", "As"}
+var hostServices = []string{"People", "Items", "Files", "Brand", "Discussions", "As"}
 
 // actingServices are the fields of host.PersonServicesInTx and host.PersonServices, the services As binds to a person, in a unit of
 // work or outside one. A provider asks one as As.<field>, from host.Services.As or Tx.As.
-var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "ExternalConversations"}
+var actingServices = []string{"People", "Items", "Edits", "Files", "Reminders", "Discussions"}
 
 // workServices are the methods of host.Tx that give a service of no person in the unit. A provider asks one as the
 // host service of the same name.
-var workServices = []string{"People", "ExternalConversations"}
+var workServices = []string{"People", "Discussions"}
 
 // hostGrants are the host services each provider may ask, by its folder, the bound ones as As.<field>. Every other
 // provider asks none.
 var hostGrants = map[string][]string{
-	"integrations/slack": {"People", "Items", "Files", "Brand", "ExternalConversations", "As",
-		"As.People", "As.Items", "As.Edits", "As.Files", "As.Reminders", "As.ExternalConversations"},
+	"integrations/slack": {"People", "Items", "Files", "Brand", "Discussions", "As",
+		"As.People", "As.Items", "As.Edits", "As.Files", "As.Reminders", "As.Discussions"},
 }
 
 // boundBy says whether a call gives the services bound to a person: Host.As, or a provider's own method named as that
@@ -720,7 +720,7 @@ var (
 
 // TestProviderTriggersOnlyOwnTables keeps an integration's triggers on its own tables: what must happen when core's
 // rows change, core does itself and asks the provider for (such as provider.PersonRemover, or the posts of
-// externalconversations). The migrations applied before this rule may have made one, as long as a later one of the same
+// discussions). The migrations applied before this rule may have made one, as long as a later one of the same
 // integration drops it.
 func TestProviderTriggersOnlyOwnTables(t *testing.T) {
 	owners, err := os.ReadDir("integrations")
@@ -986,16 +986,16 @@ func TestCoreNamesNoCodeHost(t *testing.T) {
 	}
 }
 
-// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/points/externalconversation: no
+// TestCoreNamesNoChatService keeps the chat services out of core, which knows them only through contracts/points/discussion: no
 // name there, nor a string outside a test, says the kind of a registered chat service, and no query does outside its
 // comments. A test may still write one in a sample message. The migrations keep the history as it was.
 func TestCoreNamesNoChatService(t *testing.T) {
 	all.MustRegister()
 	var kinds []string
-	for _, driver := range externalconversation.Drivers.All() {
+	for _, driver := range discussion.Drivers.All() {
 		kinds = append(kinds, driver.Kind)
 	}
-	coreNamesNone(t, "chat service", "externalconversation.Drivers", kinds, nil)
+	coreNamesNone(t, "chat service", "discussion.Drivers", kinds, nil)
 }
 
 // importersInCore are the places in core that name an importer's tracker for something else than its import: a vendor

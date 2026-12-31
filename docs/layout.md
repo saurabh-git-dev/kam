@@ -15,13 +15,13 @@ addresses are in its own folder under `internal/integrations`.
 |---|---|
 | `cmd/kam` | The binary: `serve`, `migration …`, `account …`, `restore`, and `routes` and `jobs`, which list every address and the background work |
 | `internal/app` | Start-up (`app.Start`) and the one schedule of background work in `jobs_schedule.go` |
-| `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `ai`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `host`, `externalconversations`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
+| `internal/core/<area>` | One folder per area: `board`, `items`, `projects`, `wiki`, `inbox`, `notifications`, `ai`, `pilot`, `accounts`, `people`, `settings`, `backups`, `webhooks`, `codehosts`, `host`, `discussions`, `mcp` …, each with its `routes.go`, `handlers*.go`, `service*.go` and `<area>.sql` |
 | `internal/core/notifications/channels/<name>` | Core's own notification channels, `inbox`, `email` and `web`, each on the `notification` point like a provider's, with what it declares and how it sends; `internal/core/notifications` keeps the pipeline they share: rules, scheduling and delivery |
 | `internal/core/router.go` | Mounts every area's routes on its group with its middleware. `base`, `middleware` and `spec` are what all handlers share |
 | `internal/core/spec` | Turns the route declarations into the OpenAPI description (`kam openapi`), from which `pnpm generate` in `ui/` writes `docs/openapi.json` and the web app's client in `ui/packages/api`, neither in git, and checks real answers against them. `docs/routes.md` lists every route with its file |
 | `internal/core/access`, `internal/core/<area>/queries` | Who may see what, and each area's queries (the query layer every read goes through); `internal/core/app/queries` holds what the whole instance shares |
 | `internal/contracts` | What core and the providers agree on, in four kinds: see [Contracts](#contracts) below |
-| `internal/integrations/<vendor>` | Integrations, one folder per vendor, each a provider on the extension points it serves: code hosts, AI models for Pilot, Slack on the external conversation point (kam's Slack bot, which is not Pilot). Each keeps its own tables in its `migrations` folder, named with its prefix such as `slack_`. Listed once in `internal/integrations/all` |
+| `internal/integrations/<vendor>` | Integrations, one folder per vendor, each a provider on the extension points it serves: code hosts, AI models for Pilot, Slack on the discussion point (kam's Slack bot, which is not Pilot). Each keeps its own tables in its `migrations` folder, named with its prefix such as `slack_`. Listed once in `internal/integrations/all` |
 | `internal/signin/<vendor>` | Sign-in providers, apart from the integrations even for the same vendor |
 | `internal/imports/<name>` | Importers that read work items from another tracker or a file (`linear`, `jira`, `github`, `csv`) on the `importer` point, apart from the integrations even for the same vendor and not on the Integrations page. `internal/core/imports` runs the import |
 | `internal/libs/<name>` | Helpers for one outside service that know nothing of kam: `slack` (Block Kit, mrkdwn, the Web API, signatures), `gitea` (the Gitea and Forgejo API), `openaicompat` |
@@ -50,7 +50,7 @@ point in its own folder and nothing else declaring one.
 
 | Kind | What it is for |
 |---|---|
-| `points/<point>` | One extension point per folder, the one `extension.Point` a provider can implement and its types: `ai`, `auth`, `bot`, `codehost`, `externalconversation`, `importer`, `notification` and `pilot`, Pilot's surfaces and Pilot as a service that core hands a chat service's bot |
+| `points/<point>` | One extension point per folder, the one `extension.Point` a provider can implement and its types: `ai`, `auth`, `bot`, `codehost`, `discussion`, `importer`, `notification` and `pilot`, Pilot's surfaces and Pilot as a service that core hands a chat service's bot |
 | `kit/<name>` | Libraries a provider may import: `commands`, the rules that read a message to the bot, and `icon` |
 | `host` | The services core offers every provider in its Plug |
 | `provider`, `extension` | The mechanism: how a provider registers, is plugged and mounted, and what a point is |

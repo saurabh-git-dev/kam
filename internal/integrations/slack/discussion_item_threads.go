@@ -81,7 +81,7 @@ func (h handlers) ListItemThreads(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
 	defer cancel()
 	links := make([]ItemThread, 0)
-	threads, err := h.as(scope.Actor).ExternalConversations.Links(ctx, scope.Key, scope.Item)
+	threads, err := h.as(scope.Actor).Discussions.Links(ctx, scope.Key, scope.Item)
 	if err != nil {
 		h.itemError(c, err)
 		return

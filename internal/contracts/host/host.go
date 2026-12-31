@@ -17,8 +17,8 @@ type Services struct {
 	Items  Items
 	Files  Files
 	Brand  Brand
-	// ExternalConversations is for the providers of the external conversation point.
-	ExternalConversations ExternalConversations
+	// Discussions is for the providers of the discussion point.
+	Discussions Discussions
 	// Bind gives the services bound to a person, as As does. Core sets it; a provider calls As.
 	Bind func(person uuid.UUID) PersonServices
 	// RunInTx runs a unit of work, as InTx does. Core sets it; a provider calls InTx.
@@ -44,8 +44,8 @@ type Tx interface {
 	As(person uuid.UUID) PersonServicesInTx
 	// People are the people of kam as this unit reads them.
 	People() People
-	// ExternalConversations is for the providers of the external conversation point, in this unit.
-	ExternalConversations() ExternalConversationsInTx
+	// Discussions is for the providers of the discussion point, in this unit.
+	Discussions() DiscussionsInTx
 	// InTx runs fn as a part of this unit that can fail alone: when fn answers an error or panics, only what fn did is
 	// undone and the unit goes on; what fn did is undone too when the unit itself fails.
 	InTx(ctx context.Context, fn func(Tx) error) error
@@ -69,8 +69,8 @@ type PersonServices struct {
 	People    ActingPeople
 	Items     ActingItems
 	Reminders ActingReminders
-	// ExternalConversations is for the providers of the external conversation point.
-	ExternalConversations ActingExternalConversations
+	// Discussions is for the providers of the discussion point.
+	Discussions ActingDiscussions
 }
 
 // PersonServicesInTx are the host services bound to one person in a unit of work: every lookup, which sees what the unit
@@ -81,8 +81,8 @@ type PersonServicesInTx struct {
 	Edits     ActingEdits
 	Files     ActingFiles
 	Reminders ActingRemindersInTx
-	// ExternalConversations is for the providers of the external conversation point.
-	ExternalConversations ActingExternalConversationsInTx
+	// Discussions is for the providers of the discussion point.
+	Discussions ActingDiscussionsInTx
 }
 
 // ErrNoActor is any call of services bound to no person.

@@ -10,7 +10,7 @@ import (
 
 	"kam/internal/core"
 	"kam/internal/core/app"
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 	hostservice "kam/internal/core/host"
 	projectsq "kam/internal/core/projects/queries"
 	slackprovider "kam/internal/integrations/slack"
@@ -123,7 +123,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 			}
 		}
 	}
-	posts := externalconversations.NewService(&s)
+	posts := discussions.NewService(&s)
 	change := func() {
 		t.Helper()
 		var activity int64

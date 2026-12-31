@@ -119,7 +119,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   `SetPersonLogin` and `RemovePersonLogin`, kept in `code_host_logins`, each in the transaction of its own write. Its routes,
   webhooks, job, tables and secrets come through `provider.Plug`, which each kam builds with `codehost.Core` from `core/codehosts`; core
   reaches it only as a `codehost.AppAccess` and answers it as `codehost.Core`.
-- **External conversation** (`externalconversation.Drivers`): Slack is the external conversation integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
+- **Discussion** (`discussion.Drivers`): Slack is the discussion integration, in `internal/integrations/slack`, with its Block Kit, mrkdwn and Web API
   helpers in `internal/libs/slack`, and all of Slack in
   kam. It connects the workspace (the app and its settings, sign-in with Slack and people's own Slack accounts),
   answers what Slack sends (`/kam`, mentions and direct messages, buttons, menus and forms) as kam's Slack bot, shows
@@ -137,27 +137,27 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     someone else or nobody; bound to nobody, every call is `host.ErrNoActor`. Bound: `People`, what the person may do;
     `Items`, the work items as they may read and choose them; `Edits`, changing them and undoing their own changes
     through `items.Undo`, the one undo of item changes, which Pilot's undo also ends in; `Files`, attaching a stored
-    file; `Reminders`, their own; and `ExternalConversations`, the conversations of the service linked to work items.
+    file; `Reminders`, their own; and `Discussions`, the conversations of the service linked to work items.
     Directly on `Plug.Host`, what applies no one's rights: `host.People`, who people are (the provider knows from its
     store whose Slack account a member is), `host.Items`, an item's key and the validations of fields, `host.Files`,
-    storing files, `host.Brand`, the icon of this kam, and `host.ExternalConversations`, counting the provider's.
-    `core/host` answers them, built on the services of items, files, reminders and `core/externalconversations`, with
+    storing files, `host.Brand`, the icon of this kam, and `host.Discussions`, counting the provider's.
+    `core/host` answers them, built on the services of items, files, reminders and `core/discussions`, with
     the rights checked in SQL as for the web app.
   - **Units of work** are core's: `Plug.Host.InTx` begins one transaction, runs the provider's function with a
     `host.Tx`, and commits when it answers nil or rolls back on an error or a panic; `Tx.InTx` is a part of it that
     can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Tx.As` gives
     them reading in the unit, with what changes or locks: `Edits`, `Items.WritableItem`, `Files`, the changes of
-    `Reminders` and of `ExternalConversations`; `Tx.People` keeps a sender as they are until the unit ends, and
-    `Tx.ExternalConversations` clears the provider's. `Tx.Tx` is the one transaction the contract names, for the
+    `Reminders` and of `Discussions`; `Tx.People` keeps a sender as they are until the unit ends, and
+    `Tx.Discussions` clears the provider's. `Tx.Tx` is the one transaction the contract names, for the
     provider's own queries and the point contracts that take one (`notification.Core`, `codehost.Core`). Every unit
     is marked as the provider's, so what it changes in work items shows as made in that service. The provider calls
     its outside service before or after a unit, never inside it.
-  - **Linked conversations** are core's (`core/externalconversations`): which conversation follows which item, with whose
+  - **Linked conversations** are core's (`core/discussions`): which conversation follows which item, with whose
     updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
-    the provider's `externalconversation.Driver.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
+    the provider's `discussion.Driver.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
     turns updates off for a conversation that is gone, and drops waiting posts on an undo.
-  - **Hooks**: an `externalconversation.Driver` gives core `Post`, for the changes it delivers. The provider itself says whether it is
-    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`externalconversation.Reactor`)
+  - **Hooks**: a `discussion.Driver` gives core `Post`, for the changes it delivers. The provider itself says whether it is
+    connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`discussion.Reactor`)
     and removes a deleted person (`provider.PersonRemover`), as every provider that keeps something of people does,
     GitHub's included: deleting an account, or a machine account, asks each of them in core's transaction. No
     integration has a trigger on core's tables (`TestProviderTriggersOnlyOwnTables`): what must follow a change of

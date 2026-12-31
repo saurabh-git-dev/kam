@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/provider"
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 
 	"github.com/google/uuid"
 )
@@ -21,21 +21,21 @@ type posting struct{}
 
 var (
 	postingOnce     sync.Once
-	postingDelivery externalconversation.Delivery
+	postingDelivery discussion.Delivery
 	postingErr      error
-	postingPlaces   []host.ConversationPlace
-	postingChanges  [][]externalconversation.Change
+	postingPlaces   []host.DiscussionPlace
+	postingChanges  [][]discussion.Change
 )
 
 func (posting) Kind() string { return postingKind }
 func (posting) About() provider.About {
-	return provider.About{Name: "Posting", Points: []string{externalconversation.Drivers.Name}}
+	return provider.About{Name: "Posting", Points: []string{discussion.Drivers.Name}}
 }
 
 func (posting) Register(*provider.Plug) error {
-	externalconversation.Implement(externalconversation.Driver{ID: postingKind, Name: "Posting",
-		Post: func(*provider.Plug) func(context.Context, host.ConversationPlace, []externalconversation.Change) (externalconversation.Delivery, error) {
-			return func(_ context.Context, place host.ConversationPlace, changes []externalconversation.Change) (externalconversation.Delivery, error) {
+	discussion.Implement(discussion.Driver{ID: postingKind, Name: "Posting",
+		Post: func(*provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (discussion.Delivery, error) {
+			return func(_ context.Context, place host.DiscussionPlace, changes []discussion.Change) (discussion.Delivery, error) {
 				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)
 				return postingDelivery, postingErr
 			}
@@ -43,18 +43,18 @@ func (posting) Register(*provider.Plug) error {
 	return nil
 }
 
-func TestExternalConversationPosts(t *testing.T) {
-	c := newExternalConversationTest(t, "EXTERNAL_CONVERSATION_POSTS")
+func TestDiscussionPosts(t *testing.T) {
+	c := newDiscussionTest(t, "DISCUSSION_POSTS")
 	ctx := t.Context()
 	postingOnce.Do(func() {
 		if err := provider.Register([]provider.Provider{posting{}}); err != nil {
 			t.Fatal(err)
 		}
 	})
-	s := externalconversations.NewService(c.s)
+	s := discussions.NewService(c.s)
 	links := s.InTx(postingKind, nil)
 	c.links = links
-	c.as = func(person uuid.UUID) host.ActingExternalConversationsInTx {
+	c.as = func(person uuid.UUID) host.ActingDiscussionsInTx {
 		return s.ActingInTx(postingKind, person, nil)
 	}
 	// send runs the job until nothing is due, and says which fields each post carried.
@@ -99,7 +99,7 @@ func TestExternalConversationPosts(t *testing.T) {
 	// An undo before sending takes the change and its undo away; after sending, the undo is posted.
 	undone := c.change("state", "")
 	reverted := c.change("state", "")
-	if err := externalconversations.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+	if err := discussions.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
 		t.Fatal(err)
 	}
 	if got := send(); len(got) != 0 {
@@ -108,7 +108,7 @@ func TestExternalConversationPosts(t *testing.T) {
 	undone = c.change("state", "")
 	send()
 	reverted = c.change("state", "")
-	if err := externalconversations.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
+	if err := discussions.CancelUndone(ctx, c.db, []int64{undone}, []int64{reverted}); err != nil {
 		t.Fatal(err)
 	}
 	if got := send(); len(got) != 1 {
@@ -123,11 +123,11 @@ func TestExternalConversationPosts(t *testing.T) {
 	if _, err := c.as(c.owner).Share(ctx, "TST", c.item, link, comment); err != nil {
 		t.Fatal(err)
 	}
-	postingDelivery, postingErr = externalconversation.Failed, errors.New("try later")
+	postingDelivery, postingErr = discussion.Failed, errors.New("try later")
 	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
 		t.Fatalf("a failed post waits for its next attempt: %v", got)
 	}
-	postingDelivery, postingErr = externalconversation.Delivered, nil
+	postingDelivery, postingErr = discussion.Delivered, nil
 	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NOT NULL") != 1 {
 		t.Fatalf("the shared comment is kept as sent: %v", got)
 	}
@@ -141,10 +141,10 @@ func TestExternalConversationPosts(t *testing.T) {
 	c.exec("UPDATE project_members SET role='admin' WHERE person_id=$1", c.owner)
 
 	// A conversation that is gone turns updates off.
-	postingDelivery = externalconversation.Gone
+	postingDelivery = discussion.Gone
 	c.change("state", "")
 	send()
-	postingDelivery = externalconversation.Delivered
+	postingDelivery = discussion.Delivered
 	if listed, _ := c.as(c.owner).Links(ctx, "TST", c.item); len(listed) != 1 || listed[0].Updates {
 		t.Fatalf("updates are off once the conversation is gone: %+v", listed)
 	}

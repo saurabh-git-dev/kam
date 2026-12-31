@@ -31,12 +31,12 @@ type Service struct {
 	files  host.Files
 	brand  host.Brand
 	// threads are the Slack threads linked to work items, which core keeps.
-	threads host.ExternalConversations
+	threads host.Discussions
 }
 
 func NewService(p *provider.Plug) Service {
 	return Service{plug: p, store: queries.New(p.DB), pilot: provider.CoreOf[pilot.Core](p), people: p.Host.People, items: p.Host.Items,
-		files: p.Host.Files, brand: p.Host.Brand, threads: p.Host.ExternalConversations}
+		files: p.Host.Files, brand: p.Host.Brand, threads: p.Host.Discussions}
 }
 
 // as gives the host services bound to person, the person of kam whose rights apply to every call of them.

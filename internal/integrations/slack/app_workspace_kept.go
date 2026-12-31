@@ -52,7 +52,7 @@ func (s Service) makeRoom(ctx context.Context, work host.Tx, bot kit.BotIdentity
 		if err := notificationCore(s.plug).RemoveAllAccounts(ctx, tx); err != nil {
 			return nil, err
 		}
-		return nil, work.ExternalConversations().Clear(ctx)
+		return nil, work.Discussions().Clear(ctx)
 	}
 	threads, err := s.threads.Count(ctx)
 	return &WorkspaceChange{KeptTeam: kept.TeamName, NewTeam: bot.TeamName, Threads: threads, Accounts: kept.Accounts}, err
@@ -110,7 +110,7 @@ func (s handlers) RemoveWorkspace(c *gin.Context) {
 			err = notificationCore(s.plug).RemoveAllAccounts(ctx, tx)
 		}
 		if err == nil {
-			err = work.ExternalConversations().Clear(ctx)
+			err = work.Discussions().Clear(ctx)
 		}
 		return err
 	})

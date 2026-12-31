@@ -11,7 +11,7 @@ package slack
 import (
 	"strings"
 
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/contracts/provider"
@@ -29,17 +29,17 @@ func New() Provider { return Provider{} }
 func (Provider) Kind() string { return Kind }
 
 func (Provider) About() provider.About {
-	return provider.About{Name: "Slack", Points: []string{externalconversation.Drivers.Name, notification.Channels.Name, pilot.Surfaces.Name}}
+	return provider.About{Name: "Slack", Points: []string{discussion.Drivers.Name, notification.Channels.Name, pilot.Surfaces.Name}}
 }
 
 func (Provider) Register(*provider.Plug) error {
-	externalconversation.Implement(Driver)
+	discussion.Implement(Driver)
 	notification.Channels.Implement(Kind, Channel)
 	pilot.Surfaces.Implement(Kind, Surface)
 	return nil
 }
 
-var Driver = externalconversation.Driver{ID: Kind, Name: serviceName, Post: post}
+var Driver = discussion.Driver{ID: Kind, Name: serviceName, Post: post}
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {
 	h := handlers{NewService(p), web}

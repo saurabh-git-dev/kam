@@ -1,6 +1,6 @@
 -- The conversations of a provider linked to work items. Each query checks the person's right on the item.
 
--- name: LinkExternalConversation :execrows
+-- name: LinkDiscussion :execrows
 -- An existing link keeps who turned updates on, unless they are turned on now.
 WITH target AS (
  SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
@@ -18,13 +18,13 @@ SELECT t.id,o.id,sqlc.arg(actor)::uuid,CASE WHEN sqlc.arg(updates)::boolean THEN
 FROM target t,(SELECT id FROM found UNION ALL SELECT id FROM made) o
 ON CONFLICT(item_id,object_id) DO UPDATE SET updates_by=coalesce(excluded.updates_by,item_external_conversation_links.updates_by);
 
--- name: UnlinkExternalConversation :execrows
+-- name: UnlinkDiscussion :execrows
 DELETE FROM item_external_conversation_links l USING external_conversation_objects o,work_items w,projects p
 WHERE l.item_id=sqlc.arg(item_id)::uuid AND o.id=l.object_id AND w.id=l.item_id AND p.id=w.project_id
  AND o.provider=sqlc.arg(provider)::text AND o.channel=sqlc.arg(channel)::text AND o.thread=sqlc.arg(thread)::text AND o.message=sqlc.arg(message)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
--- name: ExternalConversationItems :many
+-- name: DiscussionItems :many
 SELECT w.id,p.key AS project_key,w.number
 FROM external_conversation_objects o JOIN item_external_conversation_links l ON l.object_id=o.id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
@@ -32,7 +32,7 @@ WHERE o.provider=sqlc.arg(provider)::text AND o.channel=sqlc.arg(channel)::text 
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY w.number;
 
--- name: ItemExternalConversationLinks :many
+-- name: ItemDiscussionLinks :many
 SELECT o.id,o.channel,o.thread,o.message,l.linked_at,l.linked_by,(l.updates_by IS NOT NULL)::boolean AS updates,
  ARRAY(SELECT x.activity_id FROM external_conversation_posts x WHERE x.item_id=l.item_id AND x.object_id=l.object_id AND x.shared_by IS NOT NULL ORDER BY x.activity_id)::bigint[] AS shared
 FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
@@ -42,14 +42,14 @@ WHERE l.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AN
  AND project_can(p.id,u.id,'project.read',false)
 ORDER BY l.linked_at DESC,o.channel,o.thread LIMIT 25;
 
--- name: WritableExternalConversationLink :one
+-- name: WritableDiscussionLink :one
 SELECT o.channel,o.thread,o.message
 FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint AND p.key=sqlc.arg(project_key)::text
  AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
--- name: SetExternalConversationUpdates :execrows
+-- name: SetDiscussionUpdates :execrows
 -- Turning updates off drops the changes that wait; shared comments stay.
 WITH link AS (
  SELECT l.item_id,l.object_id FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
@@ -63,7 +63,7 @@ WITH link AS (
 UPDATE item_external_conversation_links t SET updates_by=CASE WHEN sqlc.arg(updates)::boolean THEN sqlc.arg(actor)::uuid END
 FROM link WHERE t.item_id=link.item_id AND t.object_id=link.object_id;
 
--- name: ShareExternalConversationComment :execrows
+-- name: ShareDiscussionComment :execrows
 INSERT INTO external_conversation_posts(item_id,object_id,activity_id,shared_by,due_at)
 SELECT l.item_id,l.object_id,c.id,sqlc.arg(actor)::uuid,now()
 FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
@@ -73,10 +73,10 @@ WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::big
  AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ON CONFLICT DO NOTHING;
 
--- name: CountExternalConversations :one
+-- name: CountDiscussions :one
 -- The provider's conversations that are linked to a work item.
 SELECT count(*) FROM external_conversation_objects o
 WHERE o.provider=sqlc.arg(provider)::text AND EXISTS(SELECT 1 FROM item_external_conversation_links l WHERE l.object_id=o.id);
 
--- name: ClearExternalConversation :exec
+-- name: ClearDiscussion :exec
 DELETE FROM external_conversation_objects WHERE provider=sqlc.arg(provider)::text;

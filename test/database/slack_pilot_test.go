@@ -21,7 +21,7 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/core/ai"
 
 	"kam/internal/core"
@@ -580,7 +580,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	// A discussion becomes a draft. Its messages are read again on the click and only then stored.
 	thread, sent = "1700000100.000001", "1700009999.000001"
 	say("UOWNER", "create a task from this discussion", "not allowed to read threads", "Reinstall", "Create task")
-	discussion := func(fix string) string {
+	threadReplies := func(fix string) string {
 		return `{"ok":true,"messages":[
  {"ts":"1700000100.000001","user":"UOWNER","text":"Lane tablet is not responding on <https://example.test/lane|lane 4>, urgent"},
  {"ts":"1700000200.000001","user":"UALEX","text":"Does it affect every lane?"},
@@ -590,7 +590,7 @@ func TestSlackPilotMessages(t *testing.T) {
  {"ts":"1700000400.000001","user":"UVIEWER","text":"the api key is abc12345678"},
  {"ts":"1700010000.000001","user":"UOWNER","text":"written later"}]}`
 	}
-	replies = discussion("We decided to restart it with <@UOWNER>")
+	replies = threadReplies("We decided to restart it with <@UOWNER>")
 	before = history()
 	draft := say("UOWNER", "create a task from this discussion", "Create this bug?", "*Lane tablet is not responding on https://example.test/lane*", "🔥 Urgent", "*Key points*", "*Jordan*  We decided to restart it with @Casey Roe", "4 messages go in the description")
 	if strings.Contains(draft.raw, "abc12345678") || strings.Contains(draft.raw, "private channel") || history() != before {
@@ -599,9 +599,9 @@ func TestSlackPilotMessages(t *testing.T) {
 	if form := click("UOWNER", draft, "Edit first"); form.path != "/api/views.open" || !strings.Contains(form.raw, "Alex Guest, 14 Nov 22:16: Does it affect every lane?") {
 		t.Fatalf("the form misses the discussion: %s", form.raw)
 	}
-	replies = discussion("We decided to replace it")
+	replies = threadReplies("We decided to replace it")
 	click("UOWNER", draft, "Create", "Someone changed the discussion", "Review and create")
-	replies = discussion("We decided to restart it with <@UOWNER>")
+	replies = threadReplies("We decided to restart it with <@UOWNER>")
 	click("UOWNER", draft, "Create", "Created TST-6")
 	text := query("SELECT description FROM work_items WHERE number=6")
 	for _, part := range []string{"Key points\n- Jordan: We decided to restart it with [@Casey Roe](person:" + owner.String() + ")", "Casey Roe, 14 Nov 22:15: Lane tablet", "Left out: this looked like"} {
@@ -711,7 +711,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	work := func() {
 		t.Helper()
 		for {
-			found, err := slackprovider.NewService(s.PlugOn(externalconversation.Drivers.Name, slackprovider.Kind, nil)).FetchFile(ctx)
+			found, err := slackprovider.NewService(s.PlugOn(discussion.Drivers.Name, slackprovider.Kind, nil)).FetchFile(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -762,7 +762,7 @@ func TestSlackPilotMessages(t *testing.T) {
 	if saved() != "" || len(stored.all()) != 1 || len(calls) != 1 || !strings.Contains(calls[0].raw, "seems to contain a password or key") {
 		t.Fatalf("secret was stored: %v", calls)
 	}
-	if _, err := slackprovider.NewService(s.PlugOn(externalconversation.Drivers.Name, slackprovider.Kind, nil)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
+	if _, err := slackprovider.NewService(s.PlugOn(discussion.Drivers.Name, slackprovider.Kind, nil)).DownloadFile(ctx, "token", "https://files.slack.com.example.test/x", ""); err == nil {
 		t.Fatal("downloaded from another site")
 	}
 	// Losing access before the file arrives drops it.

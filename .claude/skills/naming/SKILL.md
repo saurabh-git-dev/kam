@@ -31,7 +31,7 @@ code that uses it. Pick it before you write the body: if no plain name fits, the
 - Follow Go's own style: `MixedCaps`, initialisms in one case (`ID`, `URL`, `HTTP`), no `Get` on plain getters, and no
   stutter with the package (`codehost.Core`, not `codehost.CodeHostCore`).
 - **Packages** are one lowercase word with no underscores, named after what they hold: `codehosts`,
-  `notifications`, `externalconversations`. Never `common`, `shared`, `misc`, `utils`. Contracts are singular
+  `notifications`, `discussions`. Never `common`, `shared`, `misc`, `utils`. Contracts are singular
   (`points/codehost`), core areas plural (`core/codehosts`).
 - **Receivers** are one or two letters of the type: `s Service`, `c appCore`, `h handlers`.
 - **Errors** start with `Err` (`ErrNotInstalled`). Test helpers say what they set up (`startTestSession`,

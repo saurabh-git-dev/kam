@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"kam/internal/contracts/points/codehost"
-	"kam/internal/contracts/points/externalconversation"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/provider"
 )
 
@@ -18,7 +18,7 @@ type host struct{ codehost.Host }
 
 func (both) Kind() string { return bothKind }
 func (both) About() provider.About {
-	return provider.About{Name: "Both", Points: []string{codehost.Drivers.Name, externalconversation.Drivers.Name}}
+	return provider.About{Name: "Both", Points: []string{codehost.Drivers.Name, discussion.Drivers.Name}}
 }
 
 func (both) Register(*provider.Plug) error {
@@ -29,7 +29,7 @@ func (both) Register(*provider.Plug) error {
 		Detect:   func(context.Context, string, string) (bool, error) { return false, nil },
 		FilePath: func(string) (string, string, string, bool) { return "", "", "", false },
 	})
-	externalconversation.Implement(externalconversation.Driver{ID: bothKind, Name: "Both"})
+	discussion.Implement(discussion.Driver{ID: bothKind, Name: "Both"})
 	return nil
 }
 
@@ -38,10 +38,10 @@ func TestSeveralPoints(t *testing.T) {
 	if _, ok := codehost.Lookup(bothKind); !ok {
 		t.Error("the code hosts do not list it")
 	}
-	if _, ok := externalconversation.Lookup(bothKind); !ok {
+	if _, ok := discussion.Lookup(bothKind); !ok {
 		t.Error("the chat services do not list it")
 	}
-	for _, point := range []string{codehost.Drivers.Name, externalconversation.Drivers.Name} {
+	for _, point := range []string{codehost.Drivers.Name, discussion.Drivers.Name} {
 		if _, ok := provider.Lookup(point, bothKind); !ok {
 			t.Errorf("provider.Lookup(%s) does not find it", point)
 		}

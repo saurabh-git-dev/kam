@@ -9,29 +9,29 @@ import (
 
 	"kam/internal/contracts/host"
 	"kam/internal/core/app"
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// externalConversationTest is an empty database with a project, its item and three people: the owner, who may edit it, a
+// discussionTest is an empty database with a project, its item and three people: the owner, who may edit it, a
 // viewer, who may read it, and a stranger, who may do neither.
-type externalConversationTest struct {
+type discussionTest struct {
 	t                       *testing.T
 	db                      *pgxpool.Pool
 	s                       *app.App
 	item                    uuid.UUID
 	owner, viewer, stranger uuid.UUID
 	project                 uuid.UUID
-	place                   host.ConversationPlace
-	links                   host.ExternalConversationsInTx
+	place                   host.DiscussionPlace
+	links                   host.DiscussionsInTx
 	// as gives the links bound to a person.
-	as func(person uuid.UUID) host.ActingExternalConversationsInTx
+	as func(person uuid.UUID) host.ActingDiscussionsInTx
 }
 
-func newExternalConversationTest(t *testing.T, database string) externalConversationTest {
+func newDiscussionTest(t *testing.T, database string) discussionTest {
 	dsn := os.Getenv("KAM_TEST_" + database + "_DATABASE_URL")
 	if dsn == "" {
 		t.Skipf("set KAM_TEST_%s_DATABASE_URL to an empty test database", database)
@@ -49,8 +49,8 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	if err := upToDate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	c := externalConversationTest{t: t, db: db, s: &app.App{DB: db}, item: uuid.New(), owner: uuid.New(), viewer: uuid.New(), stranger: uuid.New(),
-		place: host.ConversationPlace{Channel: "C1", Thread: "100.1"}}
+	c := discussionTest{t: t, db: db, s: &app.App{DB: db}, item: uuid.New(), owner: uuid.New(), viewer: uuid.New(), stranger: uuid.New(),
+		place: host.DiscussionPlace{Channel: "C1", Thread: "100.1"}}
 	c.exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'viewer@example.test','Jordan'),($3,'stranger@example.test','Robin')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x", c.owner, c.viewer, c.stranger)
 	project, err := newTestQueries(db).CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: c.owner})
 	if err != nil {
@@ -59,21 +59,21 @@ func newExternalConversationTest(t *testing.T, database string) externalConversa
 	c.project = project.ID
 	c.exec("INSERT INTO project_members(project_id,person_id,role) VALUES ($1,$2,'viewer')", c.project, c.viewer)
 	c.exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", c.item, c.project, c.owner)
-	c.links = externalconversations.NewService(c.s).InTx("chatkind", nil)
-	c.as = func(person uuid.UUID) host.ActingExternalConversationsInTx {
-		return externalconversations.NewService(c.s).ActingInTx("chatkind", person, nil)
+	c.links = discussions.NewService(c.s).InTx("chatkind", nil)
+	c.as = func(person uuid.UUID) host.ActingDiscussionsInTx {
+		return discussions.NewService(c.s).ActingInTx("chatkind", person, nil)
 	}
 	return c
 }
 
-func (c externalConversationTest) exec(sql string, args ...any) {
+func (c discussionTest) exec(sql string, args ...any) {
 	c.t.Helper()
 	if _, err := c.db.Exec(c.t.Context(), sql, args...); err != nil {
 		c.t.Fatal(err)
 	}
 }
 
-func (c externalConversationTest) count(sql string, args ...any) int {
+func (c discussionTest) count(sql string, args ...any) int {
 	c.t.Helper()
 	var n int
 	if err := c.db.QueryRow(c.t.Context(), sql, args...).Scan(&n); err != nil {
@@ -83,7 +83,7 @@ func (c externalConversationTest) count(sql string, args ...any) int {
 }
 
 // change records a change of the item by its owner, as a change in kam or an import would.
-func (c externalConversationTest) change(field, via string) int64 {
+func (c discussionTest) change(field, via string) int64 {
 	c.t.Helper()
 	var id int64
 	if err := c.db.QueryRow(c.t.Context(), "INSERT INTO item_activities(item_id,actor_id,field,new_value,via) VALUES ($1,$2,$3,'x',$4) RETURNING id", c.item, c.owner, field, via).Scan(&id); err != nil {
@@ -92,12 +92,12 @@ func (c externalConversationTest) change(field, via string) int64 {
 	return id
 }
 
-func (c externalConversationTest) waiting() int {
+func (c discussionTest) waiting() int {
 	c.t.Helper()
 	return c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NULL")
 }
 
-func (c externalConversationTest) link() int64 {
+func (c discussionTest) link() int64 {
 	c.t.Helper()
 	links, err := c.as(c.owner).Links(c.t.Context(), "TST", c.item)
 	if err != nil || len(links) != 1 {
@@ -106,8 +106,8 @@ func (c externalConversationTest) link() int64 {
 	return links[0].ID
 }
 
-func TestExternalConversations(t *testing.T) {
-	c := newExternalConversationTest(t, "EXTERNAL_CONVERSATION")
+func TestDiscussions(t *testing.T) {
+	c := newDiscussionTest(t, "DISCUSSION")
 	ctx := t.Context()
 	links := c.links
 
@@ -137,7 +137,7 @@ func TestExternalConversations(t *testing.T) {
 	if listed, _ := c.as(c.owner).Links(ctx, "OTHER", c.item); len(listed) != 0 {
 		t.Fatal("the links of an item are read under its own project")
 	}
-	if listed, _ := externalconversations.NewService(c.s).ActingFor("otherkind", c.owner).Links(ctx, "TST", c.item); len(listed) != 0 {
+	if listed, _ := discussions.NewService(c.s).ActingFor("otherkind", c.owner).Links(ctx, "TST", c.item); len(listed) != 0 {
 		t.Fatal("a provider sees only its own conversations")
 	}
 
@@ -216,7 +216,7 @@ func TestExternalConversations(t *testing.T) {
 	if _, err := c.as(c.owner).Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}
-	other := externalconversations.NewService(c.s).ActingInTx("otherkind", c.owner, nil)
+	other := discussions.NewService(c.s).ActingInTx("otherkind", c.owner, nil)
 	if _, err := other.Link(ctx, c.item, c.place, true); err != nil {
 		t.Fatal(err)
 	}

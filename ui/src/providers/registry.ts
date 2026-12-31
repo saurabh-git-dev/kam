@@ -99,7 +99,7 @@ export const aiModels = loaded(
 ).toSorted((a, b) => a.rank - b.rank)
 
 export const conversationServices = loaded(
-    import.meta.glob<{ default: ConversationService }>("./externalconversation/*/index.ts", {
+    import.meta.glob<{ default: ConversationService }>("./discussion/*/index.ts", {
         eager: true,
     }),
 )

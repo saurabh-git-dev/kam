@@ -1,5 +1,5 @@
 // Package host is what core answers the host services of contracts/host, handed to every provider, built on the
-// services of items, files, reminders and external conversations, with the rights of the person checked in SQL as for
+// services of items, files, reminders and discussions, with the rights of the person checked in SQL as for
 // the web app. It has no routes.
 package host
 
@@ -10,7 +10,7 @@ import (
 
 	"kam/internal/contracts/host"
 	"kam/internal/core/app"
-	"kam/internal/core/externalconversations"
+	"kam/internal/core/discussions"
 	"kam/internal/core/files"
 	"kam/internal/core/host/queries"
 	"kam/internal/core/reminders"
@@ -24,19 +24,19 @@ type Service struct {
 	Queries *queries.Queries
 	Files   files.Service
 	// Reminders are the person's own, for the provider's buttons; services.New hands the one service.
-	Reminders            *reminders.Service
-	ExternalConversation externalconversations.Service
+	Reminders   *reminders.Service
+	Discussions discussions.Service
 }
 
 func NewService(a *app.App) Service {
 	own := reminders.NewService(a)
-	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Reminders: &own, ExternalConversation: externalconversations.NewService(a)}
+	return Service{App: a, Queries: queries.New(a.DB), Files: files.NewService(a), Reminders: &own, Discussions: discussions.NewService(a)}
 }
 
 // Services are the host services for the provider of kind.
 func (s Service) Services(kind string) host.Services {
 	c := hostCore{s, kind}
-	return host.Services{People: people{c, nil}, Items: c, Files: c, Brand: c, ExternalConversations: s.ExternalConversation.For(kind),
+	return host.Services{People: people{c, nil}, Items: c, Files: c, Brand: c, Discussions: s.Discussions.For(kind),
 		Bind: c.bind, RunInTx: c.runInTx}
 }
 
@@ -68,15 +68,15 @@ func (u unit) Tx() pgx.Tx {
 func (u unit) As(person uuid.UUID) host.PersonServicesInTx {
 	a := actingCore{u.hostCore, person, u.tx}
 	return host.PersonServicesInTx{People: a, Items: a, Edits: a, Files: a, Reminders: a,
-		ExternalConversations: u.s.ExternalConversation.ActingInTx(u.kind, person, u.tx)}
+		Discussions: u.s.Discussions.ActingInTx(u.kind, person, u.tx)}
 }
 
 func (u unit) People() host.People {
 	return people{u.hostCore, u.tx}
 }
 
-func (u unit) ExternalConversations() host.ExternalConversationsInTx {
-	return u.s.ExternalConversation.InTx(u.kind, u.tx)
+func (u unit) Discussions() host.DiscussionsInTx {
+	return u.s.Discussions.InTx(u.kind, u.tx)
 }
 
 // InTx runs fn in a savepoint of the unit.
@@ -112,7 +112,7 @@ type hostCore struct {
 // bind gives the host services bound to person.
 func (c hostCore) bind(person uuid.UUID) host.PersonServices {
 	a := actingCore{c, person, nil}
-	return host.PersonServices{People: a, Items: a, Reminders: a, ExternalConversations: c.s.ExternalConversation.ActingFor(c.kind, person)}
+	return host.PersonServices{People: a, Items: a, Reminders: a, Discussions: c.s.Discussions.ActingFor(c.kind, person)}
 }
 
 // actingCore answers the host services bound to one person for the provider of kind, in tx when it is a unit of

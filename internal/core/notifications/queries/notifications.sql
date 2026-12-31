@@ -351,7 +351,7 @@ INSERT INTO notification_channel_settings(person_id,provider,reminders) VALUES(N
 
 -- name: CancelUndoneMessages :exec
 -- Whoever has not been told about a change does not hear about its undo either. Reassigning back is never announced.
--- The posts waiting for linked conversations go the same way (externalconversations.CancelUndone).
+-- The posts waiting for linked conversations go the same way (discussions.CancelUndone).
 WITH people_waiting AS (
  DELETE FROM notification_deliveries n USING inbox_entries e
  WHERE e.id=n.entry_id AND e.item_activity_id=ANY(sqlc.arg(undone)::bigint[]) RETURNING n.person_id,n.provider

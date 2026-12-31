@@ -32,7 +32,7 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 	if !ok {
 		return id, false
 	}
-	place, err := h.as(scope.Actor).ExternalConversations.WritableLink(ctx, scope.Key, scope.Item, id)
+	place, err := h.as(scope.Actor).Discussions.WritableLink(ctx, scope.Key, scope.Item, id)
 	var member queries.SlackMemberRow
 	if err == nil {
 		member, err = h.store.SlackMember(ctx, scope.Actor)
@@ -82,7 +82,7 @@ func (h handlers) SetThreadUpdates(c *gin.Context) {
 		return
 	}
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
-		return work.As(scope.Actor).ExternalConversations.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates)
+		return work.As(scope.Actor).Discussions.SetUpdates(ctx, scope.Key, scope.Item, thread, *input.Updates)
 	})
 	if err != nil {
 		h.itemError(c, err)
@@ -105,7 +105,7 @@ func (h handlers) UnlinkThread(c *gin.Context) {
 	ctx := c.Request.Context()
 	removed := false
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
-		conversations := work.As(scope.Actor).ExternalConversations
+		conversations := work.As(scope.Actor).Discussions
 		place, err := conversations.WritableLink(ctx, scope.Key, scope.Item, id)
 		if err == nil {
 			removed, err = conversations.Unlink(ctx, scope.Item, place)
@@ -140,7 +140,7 @@ func (h handlers) ShareComment(c *gin.Context) {
 	var shared bool
 	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		var err error
-		shared, err = work.As(scope.Actor).ExternalConversations.Share(ctx, scope.Key, scope.Item, thread, input.CommentID)
+		shared, err = work.As(scope.Actor).Discussions.Share(ctx, scope.Key, scope.Item, thread, input.CommentID)
 		return err
 	})
 	if err != nil {
