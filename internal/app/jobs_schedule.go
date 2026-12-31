@@ -23,6 +23,8 @@ var Schedule = []Entry{
 	{Name: "webhook cleanup", First: time.Hour, Every: time.Hour, Round: func(s Jobs) func(context.Context) { return s.webhookCleanup }},
 	{Name: "attachment work", Every: 5 * time.Second, Round: attachmentRound},
 	{Name: "posts to discussions", Every: 5 * time.Second, Round: func(s Jobs) func(context.Context) { return s.discussionRound }},
+	{Name: "discussion import", Every: 10 * time.Second, Round: func(s Jobs) func(context.Context) { return s.discussionImportRound }},
+	{Name: "discussion upkeep", First: time.Minute, Every: time.Hour, Round: func(s Jobs) func(context.Context) { return s.discussionUpkeepRound }},
 	{Name: "chat cleanup", Every: time.Hour, Round: func(s Jobs) func(context.Context) { return s.chatCleanup }},
 	{Name: "reminders", Every: 5 * time.Minute, Round: func(s Jobs) func(context.Context) { return s.reminderRound }},
 	{Name: "personal reminders", Every: time.Minute, Round: func(s Jobs) func(context.Context) { return s.personalReminderRound }},

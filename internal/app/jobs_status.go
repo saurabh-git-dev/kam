@@ -14,16 +14,18 @@ import (
 
 // Each kind of background work, as Settings → Background work names it.
 const (
-	workInbox      = "inbox"
-	workWebhooks   = "webhooks"
-	workFiles      = "files"
-	workCleanup    = "cleanup"
-	workReminders  = "reminders"
-	workBackups    = "backups"
-	workPersonal   = "personal reminders"
-	workNotes      = "notes"
-	workPilot      = "pilot"
-	workDiscussion = "posts to discussions"
+	workInbox            = "inbox"
+	workWebhooks         = "webhooks"
+	workFiles            = "files"
+	workCleanup          = "cleanup"
+	workReminders        = "reminders"
+	workBackups          = "backups"
+	workPersonal         = "personal reminders"
+	workNotes            = "notes"
+	workPilot            = "pilot"
+	workDiscussion       = "posts to discussions"
+	workDiscussionImport = "discussion import"
+	workDiscussionUpkeep = "discussion upkeep"
 )
 
 // done is written at most this often while work keeps going well, so a loop every few seconds does not write every time.

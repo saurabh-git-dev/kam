@@ -16,6 +16,8 @@ func TestSchedule(t *testing.T) {
 		"webhook cleanup":         {time.Hour, time.Hour},
 		"attachment work":         {0, 5 * time.Second},
 		"posts to discussions":    {0, 5 * time.Second},
+		"discussion import":       {0, 10 * time.Second},
+		"discussion upkeep":       {time.Minute, time.Hour},
 		"chat cleanup":            {0, time.Hour},
 		"reminders":               {0, 5 * time.Minute},
 		"personal reminders":      {0, time.Minute},
