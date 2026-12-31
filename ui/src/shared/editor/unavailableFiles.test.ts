@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest"
+import { Refused, unreachable } from "../lib/request"
 
 const check = vi.fn()
 const asked = vi.fn()
 vi.mock("../api/hooks/wiki", () => ({ checkTextFiles: (...args: unknown[]) => check(...args) }))
 vi.mock("../lib/confirm", () => ({ confirm: (...args: unknown[]) => asked(...args) }))
 
-const { fileNameIn, saveWithFiles } = await import("./unavailableFiles")
+const { fileNameIn, mayHandOver, saveWithFiles } = await import("./unavailableFiles")
 const a = "11111111-1111-4111-8111-111111111111"
 const b = "22222222-2222-4222-8222-222222222222"
 
@@ -59,5 +60,22 @@ describe("files that won't show", () => {
         expect(question.list).toEqual(["shot.png"])
         expect(question.about).toContain("An image in this text can’t be added here.")
         expect(check).toHaveBeenLastCalledWith(expect.any(String), { page: "p" })
+    })
+})
+
+describe("files of a text that is sent later", () => {
+    const text = `![a](file:${a}) ![b](file:${b})`
+
+    it("asks nothing about files pasted here", async () => {
+        check.mockClear()
+        expect(await mayHandOver(text, { item: "x" }, 2)).toBe(true)
+        expect(check).not.toHaveBeenCalled()
+    })
+
+    it("goes on without a connection, but not when kam refuses to look", async () => {
+        check.mockRejectedValueOnce(unreachable())
+        expect(await mayHandOver(text, { item: "x" }, 1)).toBe(true)
+        check.mockRejectedValueOnce(new Refused(403, "No."))
+        await expect(mayHandOver(text, { item: "x" }, 1)).rejects.toThrow("No.")
     })
 })
