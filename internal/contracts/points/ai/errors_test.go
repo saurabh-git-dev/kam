@@ -10,6 +10,8 @@ func TestTooLong(t *testing.T) {
 		&APIError{Status: 400, Text: `{"error":{"message":"prompt is too long: 210000 tokens > 200000 maximum"}}`},
 		&APIError{Status: 400, Text: `{"error":{"code":"context_length_exceeded"}}`},
 		&APIError{Status: 502, Text: "This endpoint's maximum context length is 32768 tokens"},
+		&APIError{Status: 400, Text: `{"error":{"message":"The input token count (1200000) exceeds the maximum number of tokens allowed (1048576)."}}`},
+		&APIError{Status: 500, Text: `{"error":{"message":"Your input context is too long."}}`},
 		&APIError{Status: 413},
 	} {
 		if !TooLong(err) {

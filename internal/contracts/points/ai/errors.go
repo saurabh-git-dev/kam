@@ -78,7 +78,7 @@ func TooLong(err error) bool {
 		return false
 	}
 	text := strings.ToLower(refusal.Text)
-	return refusal.Status == 413 || slices.ContainsFunc([]string{"prompt is too long", "context limit", "context length", "context_length_exceeded", "context window"},
+	return refusal.Status == 413 || slices.ContainsFunc([]string{"prompt is too long", "context limit", "context length", "context_length_exceeded", "context window", "input token count", "input context is too long"},
 		func(words string) bool { return strings.Contains(text, words) })
 }
 
