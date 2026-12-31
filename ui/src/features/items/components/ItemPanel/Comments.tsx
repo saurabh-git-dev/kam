@@ -1,16 +1,17 @@
 import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
-import { useMutation } from "@tanstack/react-query"
-import { useEffect, type RefObject } from "react"
-import { commentOptions } from "../../../../shared/api/hooks/items"
+import { useEffect, useMemo, type RefObject } from "react"
 import { FileForm } from "../../../../shared/editor/FileForm"
+import type { OutboxRecord } from "../../../../shared/lib/outbox"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
-import { isEntry, type Thread } from "../../hooks/useItemPanelHistory"
+import type { ItemOutbox } from "../../hooks/useCommentOutbox"
+import { isEntry, type ItemPanelHistory, type Thread } from "../../hooks/useItemPanelHistory"
 import { useOlderComments } from "../../hooks/useOlderComments"
 import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
+import { WaitingComment, waitingLine } from "./WaitingComment"
 
 const shownReplies = 3
 const batch = 30
@@ -22,13 +23,18 @@ export function Privately({ question }: { question: number }) {
     return reply ? <PilotPrivateAnswer reply={reply} /> : null
 }
 
-/** The newest are drawn first; a comment a link points to, or the first unread one, is drawn at once. */
+/** The newest are drawn first; what a link points to, the first unread one and what waits to be sent, at once. */
 export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
-    const { history, linked, newFrom, unreadComments } = usePanel()
+    const { history, linked, newFrom, unreadComments, outbox } = usePanel()
     const { threads } = history
     const wanted = (one: number) =>
         one === newFrom || "comment-" + one === linked || unreadComments.includes(one)
-    const from = threads.findIndex((t) => wanted(t.id) || t.replies.some((one) => wanted(one.id)))
+    const from = threads.findIndex(
+        (t) =>
+            wanted(t.id) ||
+            t.replies.some((one) => wanted(one.id)) ||
+            outbox.waiting.some((one) => one.thread === t.id),
+    )
     const { drawn, end, drawAll } = useDrawnCount(threads.length, {
         first: batch,
         more: batch,
@@ -54,11 +60,53 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
         ...threads
             .slice(threads.length - drawn)
             .map((thread) => <Conversation key={thread.id} thread={thread} />),
+        ...awayThreads(threads, outbox).map((thread) => (
+            <AwayReplies key={"away-" + thread} thread={thread} />
+        )),
+        ...outbox.waiting
+            .filter((one) => one.thread === null)
+            .map((one) => <WaitingComment key={one.localId} comment={one} />),
     ]
 }
 
+/** Threads with a reply that is not sent, or is written again, which are on an older page or gone. */
+function awayThreads(threads: Thread[], { waiting, editing }: ItemOutbox) {
+    const answered = [...waiting, ...(editing ? [editing] : [])].flatMap((one) => one.thread ?? [])
+    return [...new Set(answered)].filter((id) => threads.every((thread) => thread.id !== id))
+}
+
+function AwayReplies({ thread }: { thread: number }) {
+    const { commenting, canComment, outbox } = usePanel()
+    const { replying } = commenting
+    return (
+        <li className={entryLook}>
+            <div className="min-w-0 flex-1">
+                <p className="text-sm text-muted">Reply to an earlier comment</p>
+                <div className={repliesLook}>
+                    <WaitingReplies thread={thread} />
+                    {canComment && replying !== null && outbox.editing?.replyTo === replying && (
+                        <ReplyForm key={replying} replyTo={replying} thread={thread} />
+                    )}
+                </div>
+            </div>
+        </li>
+    )
+}
+
+function WaitingReplies({ thread }: { thread: number }) {
+    const waiting = usePanel().outbox.waiting.filter((one) => one.thread === thread)
+    if (!waiting.length) return null
+    return (
+        <ol>
+            {waiting.map((one) => (
+                <WaitingComment key={one.localId} comment={one} />
+            ))}
+        </ol>
+    )
+}
+
 function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
-    const { linked, canComment, history, commenting, unreadComments } = usePanel()
+    const { linked, canComment, history, commenting, unreadComments, outbox } = usePanel()
     const { replying, openThreads } = commenting
     const long = replies.length > shownReplies + 1
     const asked = replies.some((one) => "comment-" + one.id === linked)
@@ -71,8 +119,15 @@ function Conversation({ thread: { id: thread, first, gone, replies } }: { thread
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [missed, thread])
     const answering =
-        replying !== null && (replying === thread || replies.some((one) => one.id === replying))
-    const below = (replies.length > 0 || answering || (first && history.mineOnly(first.id))) && (
+        replying !== null &&
+        (replying === thread ||
+            replies.some((one) => one.id === replying) ||
+            (outbox.editing?.thread === thread && outbox.editing.replyTo === replying))
+    const waiting = outbox.waiting.some((one) => one.thread === thread)
+    const below = (replies.length > 0 ||
+        answering ||
+        waiting ||
+        (first && history.mineOnly(first.id))) && (
         <div className={repliesLook}>
             {long && !asked && (
                 <button
@@ -101,7 +156,10 @@ function Conversation({ thread: { id: thread, first, gone, replies } }: { thread
                     )}
                 </ol>
             )}
-            {answering && canComment && <ReplyForm key={replying} thread={thread} />}
+            <WaitingReplies thread={thread} />
+            {answering && canComment && (
+                <ReplyForm key={replying} replyTo={replying} thread={thread} />
+            )}
         </div>
     )
     if (first) return <HistoryEntry entry={first} below={below} />
@@ -116,34 +174,51 @@ function Conversation({ thread: { id: thread, first, gone, replies } }: { thread
     )
 }
 
-function ReplyForm({ thread }: { thread: number }) {
-    const { url, detail, drafts, people, refresh, commenting, revealNewest } = usePanel()
-    const comment = useMutation(commentOptions(url))
-    const { replying } = commenting
+/** The newest comment of the item, while it is known. */
+function newestComment({ reading, commentIds }: ItemPanelHistory) {
+    return reading.pending || reading.error ? null : Math.max(0, ...commentIds)
+}
+
+/** Lets go of the comment put back in a form once that form closes. */
+function useMore(more: OutboxRecord | null) {
+    const { stopEditing } = usePanel().outbox
+    useEffect(() => {
+        if (more) return () => stopEditing(more)
+    }, [more, stopEditing])
+    return useMemo(
+        () => more && { ...more, files: more.attachments.map((one) => one.file) },
+        [more],
+    )
+}
+
+function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
+    const { url, detail, drafts, people, commenting, history, outbox } = usePanel()
+    const more = useMore(outbox.editing?.replyTo === replyTo ? outbox.editing : null)
     return (
         <FileForm
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}
-            draft={drafts + "reply:" + replying}
+            draft={drafts + "reply:" + replyTo}
+            more={more ?? undefined}
             label="Reply"
             rows={3}
             required
             autoFocus
             people={people}
             submit="Reply"
-            save={async (body, files) => {
-                await comment.mutateAsync({ body, files, replyTo: replying }).catch((problem) => {
-                    throw new Error(
-                        "Could not post the reply. The comment may be gone. Reload and try again.",
-                        { cause: problem },
-                    )
+            handOver={async (written) => {
+                const sent = await outbox.write(written, newestComment(history), {
+                    replyTo,
+                    thread,
                 })
-                // The form closes once the reply is read back, which then shows in its thread.
-                await refresh()
                 commenting.setReplying(null)
                 commenting.openThread(thread)
-                revealNewest()
+                requestAnimationFrame(() =>
+                    document
+                        .getElementById(waitingLine(sent))
+                        ?.scrollIntoView({ block: "nearest" }),
+                )
             }}
             cancel={() => commenting.setReplying(null)}
         />
@@ -151,8 +226,8 @@ function ReplyForm({ thread }: { thread: number }) {
 }
 
 export function Composer({ added, hidden }: { added: () => void; hidden: boolean }) {
-    const { url, detail, drafts, people, refresh, setTab } = usePanel()
-    const comment = useMutation(commentOptions(url))
+    const { url, detail, drafts, people, setTab, history, outbox } = usePanel()
+    const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
     return (
         <FileForm
             className="row-3 max-h-[80dvh] overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.format-bar_button]:p-1 [&_.kam-editor_.format-bar]:gap-px [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:is(:focus-within,:has(.block-options))]:overflow-visible [&>div+div]:mt-2"
@@ -161,6 +236,7 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}
             draft={drafts + "new"}
+            more={more ?? undefined}
             label="Comment"
             rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
             required
@@ -171,14 +247,10 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
                     Comment
                 </>
             }
-            save={async (body, files) => {
-                await comment.mutateAsync({ body, files }).catch((problem) => {
-                    throw new Error("Could not post the comment. Check your project access.", {
-                        cause: problem,
-                    })
-                })
-                // The form clears once the comment is read back, and the list then shows it at the bottom.
-                await refresh()
+            handOver={async (written) => {
+                await outbox.write(written, newestComment(history))
+                // The next composer opens empty.
+                if (outbox.editing) outbox.stopEditing(outbox.editing)
                 setTab("Comments")
                 added()
             }}

@@ -3,6 +3,7 @@ import type { UseMutationResult } from "@tanstack/react-query"
 import { createContext, useContext } from "react"
 import type { LiveChange } from "../../../board/liveChanges"
 import type { CommentState } from "../../hooks/useItemPanelComments"
+import type { ItemOutbox } from "../../hooks/useCommentOutbox"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import type { RelationEditor } from "../../hooks/useItemPanelLinks"
 import type { ExternalItem, Item } from "../../boardDisplay"
@@ -101,13 +102,14 @@ export type ItemPanelValue = ItemPanelProps & {
     drafts: string
     history: ItemPanelHistory
     commenting: CommentState
+    /** The person's comments that kam does not have yet. */
+    outbox: ItemOutbox
     /** New comments by others, and own ones with a new reaction, that the person has not read yet. */
     unreadComments: number[]
     /** The comment the address points to, as "comment-<id>". */
     linked?: string
     /** The first comment that was new when the person came to it, which has a line over it. 0 for none. */
     newFrom: number
-    revealNewest: () => void
 }
 
 export const ItemPanelContext = createContext<ItemPanelValue | null>(null)

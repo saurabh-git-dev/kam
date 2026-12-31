@@ -35,10 +35,6 @@ export function useItemPanelScroll(props: Comments) {
     const { targetRef, placeRef, arrived, settle, keepPlace } = useHeldPlace(feed, loaded)
     const newest = Math.max(0, ...comments)
     const oldest = Math.min(newest, ...comments)
-    const latest = useRef(comments)
-    useLayoutEffect(() => {
-        latest.current = comments
-    })
     const [newFrom, setNewFrom] = useState(0)
     const seen = useRef({
         view: "",
@@ -125,16 +121,11 @@ export function useItemPanelScroll(props: Comments) {
         aim({ at: "comment", id: arrived.ids[0], block: "start" })
         settle(arrived.ids)
     }
-    const revealNewest = () =>
-        requestAnimationFrame(() =>
-            commentLine(Math.max(0, ...latest.current))?.scrollIntoView({ block: "nearest" }),
-        )
     return {
         linked,
         /** The comment the "New" line is over. */
         newFrom: others.includes(newFrom) ? newFrom : 0,
         arrived: loaded ? arrived : undefined,
         showArrived,
-        revealNewest,
     }
 }

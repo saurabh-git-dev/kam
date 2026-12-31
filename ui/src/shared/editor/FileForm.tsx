@@ -3,17 +3,30 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useMutation } from "@tanstack/react-query"
 import { Paperclip, X } from "@kam/ui/icons"
 import type { Attachment } from "../files/Attachments"
-import { saveDraft, readDraft } from "../lib/drafts"
+import type { Written } from "../lib/outbox"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./TextEditor"
-import { PickedFile } from "./PickedFile"
-import { uploadDraft, uploadFile } from "./uploadFile"
-import { saveWithFiles } from "./unavailableFiles"
+import { PickedFile, PickedFiles } from "./PickedFile"
+import { uploadFile } from "./uploadFile"
+import { mayHandOver, saveWithFiles } from "./unavailableFiles"
+import { useFormText } from "./useFormText"
+import { usePastedImages } from "./usePastedImages"
 
 const maxFiles = 20
-const draftMinutes = 5
 const overText = (target: EventTarget) => target instanceof Element && !!target.closest(".tiptap")
-/** Text with files: new comments, comment edits and descriptions. Files are uploaded when the form is saved. */
+type Saving =
+    | {
+          /** Files are uploaded first, and the form waits for this to end. */
+          save: (body: string, added: string[], removed: string[]) => Promise<void>
+          handOver?: undefined
+      }
+    | {
+          /** Takes the text and its files as they are, to send them after the form is empty again. */
+          handOver: (written: Written) => Promise<void>
+          save?: undefined
+      }
+
+/** Text with files: new comments, comment edits and descriptions. */
 export function FileForm({
     itemURL,
     canAttach,
@@ -30,10 +43,12 @@ export function FileForm({
     markdown,
     note,
     draft,
+    more,
     submit,
     save,
+    handOver,
     cancel,
-}: {
+}: Saving & {
     itemURL: string
     canAttach: boolean
     label: string
@@ -51,8 +66,9 @@ export function FileForm({
     note?: ReactNode
     /** Where text that was not sent is kept in this browser for a few minutes, so that looking at another page does not lose it. */
     draft?: string
+    /** Text and files to add to what the form holds, once for each object given. */
+    more?: Written
     submit: ReactNode
-    save: (body: string, added: string[], removed: string[]) => Promise<void>
     cancel?: () => void
 }) {
     const [files, setFiles] = useState<File[]>([])
@@ -63,28 +79,26 @@ export function FileForm({
     // Files that reached kam before something failed are not sent again.
     const uploaded = useRef(new Map<File, string>())
     const [sent, setSent] = useState(0)
-    const [back] = useState(() => (draft && readDraft<{ text: string }>(draft)?.text) || undefined)
     // The button stays off while there is nothing to send, instead of answering that there is nothing.
-    const [text, setText] = useState(back ?? defaultValue ?? "")
-    // What is in the editor and not sent yet. The time starts again when the person leaves.
-    const unsent = useRef(back)
-    const keep = (written?: string) => {
-        unsent.current = written
-        if (draft) saveDraft(draft, written ? { text: written } : undefined, draftMinutes)
+    const { text, setText, opened, restored, keep, append } = useFormText(draft, defaultValue)
+    const images = usePastedImages()
+    const kept = existing.filter((file) => !removed.includes(file.id))
+    const [added, setAdded] = useState<Written>()
+    if (more && more !== added) {
+        setAdded(more)
+        append(more.body)
+        add(more.files)
     }
     useEffect(() => {
-        if (!draft) return
-        const leave = () =>
-            unsent.current && saveDraft(draft, { text: unsent.current }, draftMinutes)
-        window.addEventListener("pagehide", leave)
-        return () => {
-            window.removeEventListener("pagehide", leave)
-            leave()
-        }
-    }, [draft])
-    const kept = existing.filter((file) => !removed.includes(file.id))
+        if (!added) return
+        images.add(added.images)
+        keep(text)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [added])
     const post = useMutation({
+        networkMode: "always",
         mutationFn: async (body: string) => {
+            if (handOver) return hand(body)
             if (!(await saveWithFiles(body, { item: itemURL.split("/").at(-1) }))) return
             setSent(0)
             for (const [index, file] of files.entries()) {
@@ -107,6 +121,12 @@ export function FileForm({
             }
         },
     })
+    async function hand(body: string) {
+        const own = images.shownIn(body)
+        if (!(await mayHandOver(body, { item: itemURL.split("/").at(-1) }, own.length))) return
+        keep()
+        await handOver!({ body, files, images: own })
+    }
     function add(batch: Iterable<File>) {
         const room = maxFiles - kept.length
         const next = [...files, ...batch]
@@ -158,9 +178,10 @@ export function FileForm({
         >
             <div inert={post.isPending} className="inert:opacity-60">
                 <TextEditor
+                    key={opened.turn}
                     label={label}
                     name="body"
-                    defaultValue={back ?? defaultValue}
+                    defaultValue={opened.text}
                     onChange={(next) => {
                         setText(next)
                         if (draft && !post.isPending)
@@ -168,18 +189,15 @@ export function FileForm({
                     }}
                     rows={rows}
                     required={required && !files.length && !kept.length}
-                    autoFocus={autoFocus}
+                    autoFocus={autoFocus || opened.turn > 0}
                     people={people}
-                    upload={canAttach ? uploadDraft : undefined}
+                    upload={canAttach ? images.upload : undefined}
                     files={available}
                     markdown={markdown}
                 />
             </div>
             {kept.length + files.length > 0 && (
-                <ul
-                    className="mt-2 flex flex-wrap gap-1.5 [&_img]:size-6 [&_img]:rounded-[3px] [&_img]:object-cover [&_li]:flex [&_li]:max-w-55 [&_li]:items-center [&_li]:gap-1.5 [&_li]:rounded-md [&_li]:border [&_li]:border-line [&_li]:px-1.5 [&_li]:py-0.75 [&_li]:text-xs [&_span]:truncate"
-                    aria-label="Attached files"
-                >
+                <PickedFiles>
                     {kept.map((file) => (
                         <li key={file.id} title={file.fileName}>
                             <Paperclip size={14} />
@@ -202,7 +220,7 @@ export function FileForm({
                             remove={() => setFiles(files.filter((one) => one !== file))}
                         />
                     ))}
-                </ul>
+                </PickedFiles>
             )}
             {removed.length > 0 && (
                 <small role="status">Removed files are deleted when you save.</small>
@@ -239,9 +257,9 @@ export function FileForm({
                         </>
                     )}
                     <small className="text-muted" role="status">
-                        {post.isPending && sent < files.length ? (
+                        {save && post.isPending && sent < files.length ? (
                             "Uploading " + (sent + 1) + " of " + files.length + "…"
-                        ) : back ? (
+                        ) : restored ? (
                             "Your text from before, not sent yet"
                         ) : (
                             <span className="max-md:hidden">Ctrl + Enter</span>

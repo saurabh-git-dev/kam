@@ -210,12 +210,3 @@ it("leaves the list to someone who writes in it", () => {
     t.grow(118, 400)
     expect(t.below()).toBe(300)
 })
-
-it("shows a reply just posted in its thread", () => {
-    const t = tab("", [[120, 121, 125]])
-    t.render({ pending: false })
-    t.now().revealNewest()
-    expect(document.getElementById("comment-125")!.scrollIntoView).toHaveBeenCalledWith({
-        block: "nearest",
-    })
-})

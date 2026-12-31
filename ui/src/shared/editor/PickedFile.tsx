@@ -1,14 +1,24 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { File as FileIcon, X } from "@kam/ui/icons"
 
+export const PickedFiles = ({ children }: { children: ReactNode }) => (
+    <ul
+        className="mt-2 flex flex-wrap gap-1.5 [&_img]:size-6 [&_img]:rounded-[3px] [&_img]:object-cover [&_li]:flex [&_li]:max-w-55 [&_li]:items-center [&_li]:gap-1.5 [&_li]:rounded-md [&_li]:border [&_li]:border-line [&_li]:px-1.5 [&_li]:py-0.75 [&_li]:text-xs [&_span]:truncate"
+        aria-label="Attached files"
+    >
+        {children}
+    </ul>
+)
+
+/** Without `remove` the file only shows. */
 export function PickedFile({
     file,
-    busy,
+    busy = false,
     remove,
 }: {
     file: File
-    busy: boolean
-    remove: () => void
+    busy?: boolean
+    remove?: () => void
 }) {
     const [picture, setPicture] = useState("")
     useEffect(() => {
@@ -26,14 +36,16 @@ export function PickedFile({
                 <FileIcon size={14} />
             )}
             <span>{file.name}</span>
-            <button
-                type="button"
-                aria-label={"Remove " + file.name}
-                disabled={busy}
-                onClick={remove}
-            >
-                <X size={13} />
-            </button>
+            {remove && (
+                <button
+                    type="button"
+                    aria-label={"Remove " + file.name}
+                    disabled={busy}
+                    onClick={remove}
+                >
+                    <X size={13} />
+                </button>
+            )}
         </li>
     )
 }

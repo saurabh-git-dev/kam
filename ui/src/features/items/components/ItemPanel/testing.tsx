@@ -3,6 +3,7 @@ import { render } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { vi } from "vitest"
 import type { Activity, Comment } from "@kam/api"
+import type { Me } from "../../../../shared/lib/me"
 import type { DeletedLine } from "../../historyAnswers"
 import type { Reply } from "../../../pilot/PilotReply"
 import { historyOf, type ItemPanelHistory } from "../../hooks/useItemPanelHistory"
@@ -188,9 +189,18 @@ export const panelDefaults = (): Value => ({
         toggleThread: vi.fn(),
         openThread: vi.fn(),
     },
+    outbox: {
+        me: { id: "p1", name: "Ada" } as Me,
+        waiting: [],
+        write: vi.fn(async () => "w1"),
+        retry: vi.fn(),
+        remove: vi.fn(),
+        editing: null,
+        edit: vi.fn(),
+        stopEditing: vi.fn(),
+    },
     unreadComments: [],
     newFrom: 0,
-    revealNewest: vi.fn(),
 })
 
 function Panel({ value, children }: { value: Value; children: ReactNode }) {

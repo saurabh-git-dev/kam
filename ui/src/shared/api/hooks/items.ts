@@ -1,6 +1,5 @@
 import {
     ItemsApi,
-    type CommentInput,
     type EditCommentInput,
     type MoveToProjectInput,
     type PreviewLinkInput,
@@ -80,11 +79,6 @@ export const previewLinkOptions = (workspace: string, url: string) =>
                 { body: { url } satisfies PreviewLinkInput },
                 { signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]) },
             ),
-    })
-
-export const commentOptions = (url: string) =>
-    mutationOptions({
-        mutationFn: (body: CommentInput) => itemsApi.comment({ ...itemAt(url), body }),
     })
 
 export const editCommentOptions = (url: string) =>

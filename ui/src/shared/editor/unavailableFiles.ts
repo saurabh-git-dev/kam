@@ -1,5 +1,7 @@
 import { checkTextFiles } from "../api/hooks/wiki"
 import { confirm } from "../lib/confirm"
+import { mayPass } from "../lib/request"
+import { filesShown } from "./filesText"
 
 /** The name a text gives a file it shows: the image's alt text, or "an image" without one. */
 export function fileNameIn(text: string, id: string) {
@@ -36,4 +38,18 @@ export async function saveWithFiles(text: string, at: { item?: string; page?: st
             () => answer(true),
         ),
     )
+}
+
+/**
+ * The same for a text that is sent later, of which `own` files were pasted here and need no asking. Without a
+ * connection nobody can say which files won't show, and the text goes on.
+ */
+export async function mayHandOver(text: string, at: { item?: string }, own: number) {
+    if (filesShown(text).length === own) return true
+    try {
+        return await saveWithFiles(text, at)
+    } catch (problem) {
+        if (mayPass(problem)) return true
+        throw problem
+    }
 }

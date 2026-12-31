@@ -12,7 +12,7 @@ import { HistoryEntry } from "./HistoryEntry"
 import { tabId } from "./Tabs"
 
 export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
-    const { current, history } = usePanel()
+    const { current, history, outbox } = usePanel()
     return (
         <div
             className={feedLook}
@@ -37,7 +37,7 @@ export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
                     </>
                 ) : history.reading.pending ? (
                     "Loading comments…"
-                ) : history.threads.length ? (
+                ) : history.threads.length || outbox.waiting.length ? (
                     "Item comments"
                 ) : (
                     "No comments yet"

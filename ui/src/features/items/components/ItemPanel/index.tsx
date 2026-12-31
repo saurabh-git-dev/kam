@@ -7,6 +7,7 @@ import { detailOf } from "../../itemAnswer"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CommentDialog } from "../../CommentDialog"
 import { DevelopmentLinks } from "../../DevelopmentLinks"
+import { useCommentOutbox } from "../../hooks/useCommentOutbox"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
 import { useItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { tabName } from "../../itemTabs"
@@ -70,6 +71,7 @@ export function ItemPanel(props: ItemPanelProps) {
         feed,
     })
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
+    const outbox = useCommentOutbox(url, onSave)
     const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
     const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
     const scroll = useItemPanelScroll({
@@ -101,10 +103,10 @@ export function ItemPanel(props: ItemPanelProps) {
         drafts,
         history,
         commenting,
+        outbox,
         unreadComments: reads.unreadComments,
         linked: scroll.linked,
         newFrom: scroll.newFrom,
-        revealNewest: scroll.revealNewest,
     }
     return (
         <ItemPanelContext value={panel}>
