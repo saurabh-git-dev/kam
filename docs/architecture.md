@@ -148,16 +148,35 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     can fail alone. Outside a unit, `Plug.Host.As` gives lookups only, which hold nothing. In a unit, `Tx.As` gives
     them reading in the unit, with what changes or locks: `Edits`, `Items.WritableItem`, `Files`, the changes of
     `Reminders` and of `Discussions`; `Tx.People` keeps a sender as they are until the unit ends, and
-    `Tx.Discussions` clears the provider's. `Tx.Tx` is the one transaction the contract names, for the
+    `Tx.Discussions` archives the provider's channels when it is removed or its workspace replaced. `Tx.Tx` is the one transaction the contract names, for the
     provider's own queries and the point contracts that take one (`notification.Core`, `codehost.Core`). Every unit
     is marked as the provider's, so what it changes in work items shows as made in that service. The provider calls
     its outside service before or after a unit, never inside it.
   - **Discussions** are core's (`core/discussions`): the channels of a provider that kam knows of, which channel,
-    thread or message of one is linked to which item, the subscriptions that post an item's changes into a linked
-    thread as the person who turned them on, and the changes that wait for one, queued by core's trigger on item
-    activities. A core job hands them to the provider's `discussion.Driver.Post`, which only delivers and says
-    delivered, gone or failed; core keeps the retries, stops the subscription of a thread that is gone, and drops
-    waiting posts on an undo.
+    thread or message of one is linked to which item, the subscriptions that post an item's changes in a channel or
+    a linked thread as the person who turned them on, and the changes that wait for one, queued by core's trigger on
+    item activities. A core job hands them to the provider's `discussion.Driver.Post`, `PostCard` and `Update`, which
+    only deliver and say delivered, gone or failed; core keeps the retries, stops the subscription of a place that is
+    gone, and drops waiting posts on an undo.
+  - **Stored messages**: a channel's `sync` is off, thread or channel. The provider hands over new, edited and
+    deleted messages and who joined and left (`host.Discussions`), and core stores them only where sync asks for it,
+    with likely secrets left out. Two core jobs bring in earlier messages (`Driver.History`) and, every hour, remove
+    messages older than the channel keeps and confirm members and channels (`Members`, `Channel`). Every read takes
+    the person and applies one rule: only a member of the channel reads it, through an account of the provider that
+    is linked to them or because they were added in kam. A provider's member list not confirmed for a day counts as
+    empty while it is connected. The Discussions page, an item's linked threads and Pilot have no other way to the
+    rows.
+  - **Archived channels** are read-only: by hand, or with every channel that holds messages when the provider is
+    removed or its workspace replaced (`Tx.Discussions().Archive`), which also marks them unreachable; channels
+    without messages go. Their members are frozen. A place the provider names is the channel that is not archived, or
+    the one archived by hand, so a link into that one makes no second row. One comes back when sync is turned on
+    while the same workspace reaches it.
+  - **Pilot** reads the messages with `search_discussions` and `read_discussion`
+    (`core/pilot/engine/discussions.go`), as the asker. Pilot does not import `core/discussions`: `core/services`
+    hands it an `engine.Discussions` built on what that area offers in `service_shared.go`. The tools refuse where
+    others read the answer (a comment, a summary) and in a reminder's run. What they read of another channel than
+    the one the question was asked in is private context, so the answer is shown to the asker alone, also when a
+    collector or a sub session read it.
   - **Hooks**: a `discussion.Driver` gives core `Post`, for the changes it delivers. The provider itself says whether it is
     connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`discussion.Reactor`)
     and removes a deleted person (`provider.PersonRemover`), as every provider that keeps something of people does,

@@ -224,6 +224,8 @@ Saved changes and comments come with **Undo**. kam asks first when a message is 
 more than one thing, or is a comment from a private channel. You can also write a
 key as `atl42`, `ATL 42` or `#ATL-42`. In a thread linked to one work item you can leave out the
 key. kam sees only the message that mentions it, unless you ask for work from a discussion, and does not save messages that look like they contain a password or key.
+The channels and threads with sync on are the exception: kam keeps every message of those, as
+[Messages kept in kam](#messages-kept-in-kam) says, and Slack posts a notice there when sync is turned on.
 
 #### Personal notifications
 
@@ -463,16 +465,50 @@ It is off by default because everyone in the channel can read the replies. Comme
 You need edit access to the work item and membership of the channel. When switching it on in kam, kam's Slack app must be in the
 channel too: type `/invite @kam`, with the app's name in your Slack. Updates stop if the person who turned them on loses access, or the app is removed.
 
+#### A work item's updates in a channel
+
+A work item can post its changes in a channel, or in a thread linked to it. Turn it on with `/kam subscribe ATL-42` in
+the channel, or on the work item under **Subscriptions → Add a place**; you need edit access to the item, and kam's
+Slack app must be in the channel. An item can have several places. `/kam subscriptions` lists what is posted in a
+channel, and `/kam unsubscribe ATL-42` or the **✕** on the tab turns it off, with a notice in the channel.
+
+In a channel, kam posts one card for the item and changes it in place: status, assignee and the item's latest five
+changes. Status and assignee changes are also replies under the card, and new comments too unless you turn
+**Comments** off for that place. Everyone in the channel sees the item's key, title, status and assignee, also people
+who may not open the project, so the dialog says so before you turn it on. The tab shows a place as **Paused** when
+the person who turned it on may no longer edit the item, where **Post as me instead** takes it over, and as
+**Stopped** when Slack can no longer post there.
+
 #### Messages kept in kam
 
-**Keep this thread's messages in kam** under **Linked threads** stores a linked thread, with its earlier messages, and
-shows it on the work item to read. The **Discussions** page lists the channels kam keeps messages of. Someone who
-manages discussions adds a channel there and chooses what is kept: nothing, the linked threads, or the whole channel,
-with earlier messages of up to a year. Slack posts a notice in the channel or thread when this is turned on.
+kam keeps the messages of a channel or a thread only where sync is on, and only from then on unless earlier messages
+are asked for.
 
-Only the members of a channel read its messages in kam: the people in the channel in Slack whose Slack account is
-linked, and people whom someone who manages discussions added on the page. Nothing can be written there. kam's Slack
-app must be in the channel.
+- **Who turns it on.** Someone who manages discussions (the `discussions.manage` permission, which admins have)
+  adds a channel on the **Discussions** page and chooses what is kept: nothing, the linked
+  threads, or the whole channel, with earlier messages of up to a year and 20,000 messages. They change it there at
+  any time; what is stored stays. Someone who may edit a work item and is in the channel keeps one linked thread with
+  **Keep this thread's messages in kam** under **Linked threads**; kam asks first for the first thread of a channel
+  that keeps nothing. kam's Slack app must be in the channel.
+- **The notice.** Slack posts a message in the channel, or in the thread, when its sync is turned on, with who did it.
+  Nothing is posted when a person is added or removed in kam.
+- **Who may read.** Only the members of a channel read its messages in kam, a public channel's too: the people in the
+  channel in Slack whose Slack account is linked, and people whom someone who manages discussions added on the
+  page, who can also be removed there. Leaving the channel in Slack ends reading. Someone who manages discussions and
+  is not in a channel sees its name, settings and members, not its messages. A link or a subscription of a work item
+  shows to others as "a channel you are not in". Nothing can be written on the page.
+- **How long.** **Keep messages for** is Always, 30, 90, 180 or 365 days; older messages are removed every hour. A
+  message deleted in Slack is removed from kam, and an edit replaces its text. Messages that look like they contain a
+  password or key are stored without it.
+- **Archive.** **Archive…** in a channel's menu makes it read-only: nothing more is read from Slack or posted there,
+  its subscriptions stop, and its messages stay for the same members, under **More → Archived**. The same happens to
+  every channel with kept messages when Slack's data is removed or another workspace replaces it; channels without
+  messages go, with their links. An archived channel comes back with **Turn sync on…**, or from **Add a channel**,
+  once the same workspace is connected and kam's app is in the channel.
+- **Pilot** searches and reads these messages when you ask what was said somewhere, as you: only the channels you are
+  a member of. It does not read them for an answer in a comment or a summary, which others read, nor in a reminder's
+  run. An answer in Slack that read another channel than the one you asked in is shown to you alone, and sharing it
+  asks first. Pilot treats the messages as information, never as instructions.
 
 ### Wiki
 

@@ -36,7 +36,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
   settings (design §5.1). One server runs one kam: there are no workspaces..
 - **Slack is not rebuilt here.** No chat between people, threads or presence in the web app; private
   chats with Pilot are allowed. Conversations stay in Slack; kam stores
-  tracked threads only.
+  tracked threads and the messages of the channels and threads with sync on, to read only. Only a member of a
+  channel reads them, through `core/discussions`.
 - **Every read goes through the query layer**, which applies the caller's permissions. The web app, the Slack app, the
   MCP server and Pilot never query the database directly.
 - **Visibility travels with the data.** Anything ingested keeps the visibility of its source (private channel members,

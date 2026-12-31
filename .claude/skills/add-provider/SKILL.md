@@ -120,13 +120,27 @@ in kam:
   (`Discussions`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
   kam; through `pilot.Core`, Pilot when the rules cannot read a message. Never
   an area of `internal/core` or the database.
-- **Hooks:** `Post` on its `discussion.Driver` delivers an item's changes into a linked conversation and answers the
-  key of the message it posted, with delivered, gone or failed; core decides what and when, retries, and turns updates
-  off when it is gone. The driver's other fields (`Update`, `Places`, `Announce`, `History`, `Members`, `Channel`,
-  `Link`) and the host calls for messages, members and subscriptions are declared only: core does not ask the
-  first yet, and answers the second with `discussions.ErrNotBuilt`. A reaction made in kam,
-  whether it is connected and forgetting a deleted person are the provider's own (`discussion.Reactor`,
-  `provider.Connector`, `provider.PersonRemover`).
+- **Hooks:** every field of `discussion.Driver` but `ID` and `Name` is optional, and core asks each one that is set:
+  - `Post` delivers an item's changes into a channel or a thread and answers the key of the message it posted, with
+    delivered, gone or failed; core decides what and when, retries, and stops the subscription when it is gone. A
+    change with `UnderCard` is a reply under the item's card, which names the item already.
+  - `PostCard` and `Update` post an item's card in a channel it is subscribed to and change it in place; `Self` is
+    the app that wrote them.
+  - `Places` lists the channels it can post in and the person can see, each with `Private` when only its members see
+    it; `Channel` reads one channel as it is now, with its `Workspace` and whether it is unreachable; `Members` is a
+    channel's full list; `History` is a page of earlier messages; `Link` is the address of a channel, thread or
+    message; `Announce` posts the notice that sync or a subscription was turned on or off.
+  - A reaction made in kam, whether it is connected and forgetting a deleted person are the provider's own
+    (`discussion.Reactor`, `provider.Connector`, `provider.PersonRemover`).
+- **What it hands core** (`host.Discussions`, with no person's rights): `Synced` asks whether a message that comes in
+  is stored, `SaveMessages` and `DeleteMessage` follow new, edited and deleted messages, `AddMember`, `RemoveMember`
+  and `SetMembers` follow who is in a channel. In a unit of work, `SetPerson` says which kam person owns an account,
+  wherever the provider links or unlinks one, and `Archive` is for when the provider is removed or its workspace
+  replaced: channels with stored messages become read-only, the others go. Core scrubs secrets, applies the channel's
+  sync and decides who may read; the provider never reads the stored messages back.
+- **One kind for all of it:** the provider's Pilot surface has the same kind as its driver, and the place key of a
+  question starts with the channel's key (`C1/T1`). Core tells by that whether an answer read the channel it was
+  asked in.
 - **Item routes** in `ItemRoutes`, such as Slack's linked threads of an item. The host services it reads them through
   check whether the person may read or edit the item.
 
