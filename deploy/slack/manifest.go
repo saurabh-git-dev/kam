@@ -58,7 +58,7 @@ func pilotManifestYAML(name, slash, callback, command, interactions, events stri
 			config += "  interactivity:\n    is_enabled: true\n    request_url: " + strconv.Quote(interactions) + "\n    message_menu_options_url: " + strconv.Quote(interactions) + "\n"
 		}
 		if httpsEndpoint(events) {
-			config += "  event_subscriptions:\n    request_url: " + strconv.Quote(events) + "\n    bot_events:\n      - app_mention\n      - message.im\n      - reaction_added\n      - reaction_removed\n"
+			config += "  event_subscriptions:\n    request_url: " + strconv.Quote(events) + "\n    bot_events:\n      - app_mention\n      - message.im\n      - message.channels\n      - message.groups\n      - member_joined_channel\n      - member_left_channel\n      - reaction_added\n      - reaction_removed\n"
 		}
 	}
 	return config

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"kam/internal/contracts/host"
 	"net/http"
 	"strings"
 	"time"
@@ -121,12 +122,15 @@ func (s handlers) ConfirmAccountLink(c *gin.Context) {
 	}
 	actor := s.web.Me(c)
 	ctx := c.Request.Context()
-	err := inTx(ctx, s.plug, func(tx pgx.Tx) error {
-		link, err := s.store.WithTx(tx).LinkSlackAccount(ctx, queries.LinkSlackAccountParams{PersonID: actor.ID, CodeHash: support.Digest(code)})
+	err := s.plug.Host.InTx(ctx, func(work host.Tx) error {
+		link, err := s.store.WithTx(work.Tx()).LinkSlackAccount(ctx, queries.LinkSlackAccountParams{PersonID: actor.ID, CodeHash: support.Digest(code)})
 		if err != nil {
 			return err
 		}
-		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, link.Notify)
+		if err := notificationCore(s.plug).SetAccount(ctx, work.Tx(), actor.ID, link.Notify); err != nil {
+			return err
+		}
+		return setAccountOwner(ctx, work, link.TeamID, link.SlackUserID, actor.ID)
 	})
 	var conflict *pgconn.PgError
 	switch {
@@ -144,11 +148,17 @@ func (s handlers) ConfirmAccountLink(c *gin.Context) {
 func (s handlers) UnlinkAccount(c *gin.Context) {
 	actor := s.web.Me(c)
 	ctx := c.Request.Context()
-	err := inTx(ctx, s.plug, func(tx pgx.Tx) error {
-		if err := s.store.WithTx(tx).UnlinkSlackAccount(ctx, actor.ID); err != nil {
+	err := s.plug.Host.InTx(ctx, func(work host.Tx) error {
+		unlinked, err := s.store.WithTx(work.Tx()).UnlinkSlackAccount(ctx, actor.ID)
+		if err != nil {
 			return err
 		}
-		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, false)
+		for _, account := range unlinked {
+			if err := unsetAccountOwner(ctx, work, account.TeamID, account.SlackUserID); err != nil {
+				return err
+			}
+		}
+		return notificationCore(s.plug).SetAccount(ctx, work.Tx(), actor.ID, false)
 	})
 	if err != nil {
 		s.itemError(c, err)

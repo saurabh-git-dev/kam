@@ -34,4 +34,4 @@ WITH consumed AS (
 INSERT INTO slack_account_links(person_id,team_id,slack_user_id)
 SELECT person_id,team_id,sqlc.arg(slack_user_id)::text FROM consumed
 ON CONFLICT(person_id) DO UPDATE SET team_id=excluded.team_id,slack_user_id=excluded.slack_user_id
-RETURNING slack_user_id,notify;
+RETURNING team_id,slack_user_id,notify;

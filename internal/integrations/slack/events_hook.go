@@ -57,6 +57,10 @@ func (h handlers) Events(c *gin.Context) {
 		return
 	}
 	event := envelope.Event
+	if ofChannel(event.Type, event.ChannelType) {
+		h.channelEvent(c, ctx, body)
+		return
+	}
 	if event.BotID != "" || event.Subtype != "" && event.Subtype != "file_share" || !kit.MemberID.MatchString(event.User) {
 		if event.Type == "app_mention" {
 			log.Printf("The Slack bot skipped a mention %s: subtype %q, from a bot %t", envelope.EventID, event.Subtype, event.BotID != "")

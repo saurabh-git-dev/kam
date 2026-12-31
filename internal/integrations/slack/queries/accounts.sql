@@ -27,16 +27,22 @@ WITH consumed AS (
 INSERT INTO slack_account_links(person_id,team_id,slack_user_id)
 SELECT person_id,team_id,slack_user_id FROM consumed
 ON CONFLICT(person_id) DO UPDATE SET team_id=excluded.team_id,slack_user_id=excluded.slack_user_id
-RETURNING slack_user_id,notify;
+RETURNING team_id,slack_user_id,notify;
 
--- name: UnlinkSlackAccount :exec
+-- name: UnlinkSlackAccount :many
+-- It answers the account that was linked, if any.
 WITH discarded AS (
  UPDATE slack_account_challenges SET expires_at='-infinity'::timestamptz
  WHERE person_id=sqlc.arg(person_id)::uuid
 ), discarded_sign_in AS (
  DELETE FROM slack_sign_in_states WHERE person_id=sqlc.arg(person_id)::uuid
 )
-DELETE FROM slack_account_links WHERE person_id=sqlc.arg(person_id)::uuid;
+DELETE FROM slack_account_links WHERE person_id=sqlc.arg(person_id)::uuid RETURNING team_id,slack_user_id;
+
+-- name: ListSlackAccountLinks :many
+-- Whose account each one of the connected workspace is.
+SELECT link.person_id,link.team_id,link.slack_user_id FROM slack_account_links link
+JOIN slack_workspace_connections c ON c.team_id=link.team_id AND c.disconnected_at IS NULL;
 
 -- name: SlackPerson :one
 -- The person who linked this Slack account in the connected workspace. Core says whether they are active.

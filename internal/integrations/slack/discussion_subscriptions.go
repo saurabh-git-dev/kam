@@ -167,17 +167,28 @@ func (h Service) postingChannels(ctx context.Context, person uuid.UUID) ([]discu
 	return found, nil
 }
 
-// postNotice says in the place that an item's updates stopped there. Other notices are not Slack's to post yet.
+// postNotice says in the place that an item's updates stopped there, or that kam keeps the messages of the channel
+// or the thread from now on. Other notices are not Slack's to post.
 func (h Service) postNotice(ctx context.Context, place host.DiscussionPlace, notice discussion.Notice) error {
-	if notice.About != discussion.NoticeSubscription || notice.On {
+	actor := support.Cut(notice.ActorName, 100)
+	var text string
+	switch {
+	case notice.About == discussion.NoticeSubscription && !notice.On:
+		text = fmt.Sprintf("%s turned off the updates of %s-%d · %s here.", actor, notice.ProjectKey, notice.Number, kit.Title(notice.Title))
+	case notice.About == discussion.NoticeSync && notice.On:
+		what := "channel"
+		if place.Thread != "" {
+			what = "thread"
+		}
+		text = fmt.Sprintf("%s turned sync on: %s keeps this %s's messages from now on. Members of this channel can read them in %s.", actor, product.Name, what, product.Name)
+	default:
 		return nil
 	}
 	token, err := Bot{Service: h}.botToken(ctx)
 	if err != nil {
 		return err
 	}
-	text := slackEscape(fmt.Sprintf("%s turned off the updates of %s-%d · %s here.", support.Cut(notice.ActorName, 100), notice.ProjectKey, notice.Number, kit.Title(notice.Title)))
-	message := support.H{"channel": place.Channel, "text": text, "unfurl_links": false, "unfurl_media": false}
+	message := support.H{"channel": place.Channel, "text": slackEscape(text), "unfurl_links": false, "unfurl_media": false}
 	if place.Thread != "" {
 		message["thread_ts"] = place.Thread
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"kam/internal/contracts/host"
 	"log"
 	"net/http"
 	"strings"
@@ -18,7 +19,6 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/oauth2"
 )
@@ -149,14 +149,17 @@ func (s handlers) FinishSignIn(c *gin.Context) {
 		c.Redirect(http.StatusSeeOther, redirect+"?slackSignIn=mismatch#slack-account")
 		return
 	}
-	err = inTx(ctx, s.plug, func(tx pgx.Tx) error {
-		link, err := s.store.WithTx(tx).FinishSlackSignIn(ctx, queries.FinishSlackSignInParams{
+	err = s.plug.Host.InTx(ctx, func(work host.Tx) error {
+		link, err := s.store.WithTx(work.Tx()).FinishSlackSignIn(ctx, queries.FinishSlackSignInParams{
 			PersonID: actor.ID, StateHash: stateHash, ConfigID: flow.ConfigID, SlackUserID: member,
 		})
 		if err != nil {
 			return err
 		}
-		return notificationCore(s.plug).SetAccount(ctx, tx, actor.ID, link.Notify)
+		if err := notificationCore(s.plug).SetAccount(ctx, work.Tx(), actor.ID, link.Notify); err != nil {
+			return err
+		}
+		return setAccountOwner(ctx, work, link.TeamID, link.SlackUserID, actor.ID)
 	})
 	var conflict *pgconn.PgError
 	switch {

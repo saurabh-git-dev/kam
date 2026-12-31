@@ -165,6 +165,10 @@ func TestSlackAccountsInCore(t *testing.T) {
 	// Linking by a code reaches the person; turning messages off drops them with what waits, and on reaches them again.
 	link("member", member, "T123", "U0002")
 	count(reached(member), 1)
+	// Core also learns whose the Slack account is, for the messages it wrote and the channels it is in.
+	owned := "SELECT count(*) FROM discussion_people WHERE source='slack' AND workspace='T123' AND key=$1 AND person_id=$2 AND person_name IS NULL"
+	kept := "SELECT count(*) FROM discussion_people WHERE source='slack' AND workspace='T123' AND key=$1 AND person_id IS NULL AND person_name=$2"
+	count(owned, 1, "U0002", member)
 	wait(member)
 	call("member", "POST", account+"/notifications", `{"enabled":false}`, 204)
 	count(reached(member), 0)
@@ -177,6 +181,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 	call("member", "POST", account+"/unlink", "", 204)
 	count(reached(member), 0)
 	count(waitingFor(member), 0)
+	count(kept, 1, "U0002", "Jordan")
 	call("member", "POST", account+"/notifications", `{"enabled":false}`, 409)
 	count(reached(member), 0)
 
@@ -192,6 +197,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 	}
 	count("SELECT count(*) FROM slack_account_links WHERE slack_user_id='U0002'", 1)
 	count(reached(member), 1)
+	count(owned, 1, "U0002", member)
 
 	// Forgetting a deleted person drops their account and what waits for them.
 	link("harper", harper, "T123", "U0003")
@@ -202,6 +208,7 @@ func TestSlackAccountsInCore(t *testing.T) {
 	call("admin", "POST", "/api/settings/people/"+harper.String()+"/delete", "", 204)
 	count(reached(harper), 0)
 	count(waitingFor(harper), 0)
+	count(kept, 1, "U0003", "Harper")
 
 	// Disconnecting and connecting the same workspace again keeps the accounts.
 	call("admin", "POST", workspace+"/disconnect", "{}", 204)
