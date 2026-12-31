@@ -15,14 +15,79 @@ import (
 	"github.com/google/uuid"
 )
 
-// Driver is one conversation service outside kam, such as Slack.
+// Driver is one conversation service outside kam, such as Slack. All but ID and Name are optional.
 type Driver struct {
 	// ID is the kind that kam stores, such as slack; Name is how people know it, such as Slack.
 	ID, Name string
-	// Post, when set, delivers changes of one work item into a conversation linked to it (host.Discussions),
-	// with the Plug of this kam. Core decides what to post and when, tries again after a failure and turns the link's
-	// updates off when the conversation is gone. An error is noted in the integration's errors.
-	Post func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, changes []Change) (Delivery, error)
+	// Post, when set, delivers changes of one work item into a channel or a thread of it (host.Discussions), with the
+	// Plug of this kam, and answers the key of the message it posted. Core decides what to post and when, tries again
+	// after a failure and stops the subscription when the place is gone. An error is noted in the integration's errors.
+	Post func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, changes []Change) (key string, delivery Delivery, err error)
+	// Update changes a work item's card in place: place.Message is the key that Post answered for it.
+	Update func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, card Card) (Delivery, error)
+	// Places are the channels the provider can post in and the person can see, for choosing where to subscribe an item.
+	Places func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) ([]Channel, error)
+	// Announce posts the notice that a channel's sync or an item's subscription was turned on or off.
+	Announce func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, notice Notice) error
+	// History reads one page of the earlier messages of a channel, or of a thread of it, not older than since. cursor
+	// is empty for the first page, and then what the page before answered.
+	History func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, since time.Time, cursor string) (Page, error)
+	// Members is the full member list of a channel.
+	Members func(p *provider.Plug) func(ctx context.Context, channel string) ([]host.DiscussionPerson, error)
+	// Channel reads a channel as the provider knows it now.
+	Channel func(p *provider.Plug) func(ctx context.Context, channel string) (Channel, error)
+	// Link is the address of a channel, a thread or a message in the service.
+	Link func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace) (string, error)
+}
+
+// Channel is a channel as its provider knows it.
+type Channel struct {
+	// Workspace is the provider's workspace the channel is in, such as a Slack team; Key names the channel in it.
+	Workspace, Key, Name string
+	// Unreachable says that the provider no longer receives or posts there.
+	Unreachable bool
+}
+
+// Card is a work item as it is now, for its card in a channel that it is subscribed to.
+type Card struct {
+	ItemID     uuid.UUID
+	ProjectKey string
+	Number     int64
+	Title      string
+	// The item's status, with its group and icon.
+	State, StateGroup, StateIcon string
+	Assignee                     string
+	// SubscribedBy is the name of who subscribed the item.
+	SubscribedBy string
+	// Recent are the item's latest changes, oldest first.
+	Recent []Change
+}
+
+// What a Notice is about.
+const (
+	NoticeSync         = "sync"
+	NoticeSubscription = "subscription"
+)
+
+// Notice says that something was turned on or off in a channel, and by whom.
+type Notice struct {
+	// About is NoticeSync or NoticeSubscription.
+	About     string
+	On        bool
+	ActorName string
+	// The work item of a subscription.
+	ProjectKey string
+	Number     int64
+	Title      string
+}
+
+// Page is one page of a channel's earlier messages.
+type Page struct {
+	Messages []host.DiscussionMessage
+	// Cursor asks for the page after this one. It is empty after the last one.
+	Cursor string
+	// Wait is how long the provider asks to wait before the next page.
+	Wait time.Duration
 }
 
 // Delivery is how posting into a conversation went.

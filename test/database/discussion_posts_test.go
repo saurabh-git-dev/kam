@@ -34,10 +34,10 @@ func (posting) About() provider.About {
 
 func (posting) Register(*provider.Plug) error {
 	discussion.Implement(discussion.Driver{ID: postingKind, Name: "Posting",
-		Post: func(*provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (discussion.Delivery, error) {
-			return func(_ context.Context, place host.DiscussionPlace, changes []discussion.Change) (discussion.Delivery, error) {
+		Post: func(*provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (string, discussion.Delivery, error) {
+			return func(_ context.Context, place host.DiscussionPlace, changes []discussion.Change) (string, discussion.Delivery, error) {
 				postingPlaces, postingChanges = append(postingPlaces, place), append(postingChanges, changes)
-				return postingDelivery, postingErr
+				return "200.1", postingDelivery, postingErr
 			}
 		}})
 	return nil

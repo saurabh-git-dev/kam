@@ -120,8 +120,11 @@ in kam:
   (`Discussions`: link, unlink, updates, share a comment), storing files, their reminders and the icon of this
   kam; through `pilot.Core`, Pilot when the rules cannot read a message. Never
   an area of `internal/core` or the database.
-- **Hooks:** `Post` on its `discussion.Driver` delivers an item's changes into a linked conversation and says delivered,
-  gone or failed; core decides what and when, retries, and turns updates off when it is gone. A reaction made in kam,
+- **Hooks:** `Post` on its `discussion.Driver` delivers an item's changes into a linked conversation and answers the
+  key of the message it posted, with delivered, gone or failed; core decides what and when, retries, and turns updates
+  off when it is gone. The driver's other fields (`Update`, `Places`, `Announce`, `History`, `Members`, `Channel`,
+  `Link`) and the host calls for messages, members and subscriptions are declared only: core does not ask the
+  first yet, and answers the second with `discussions.ErrNotBuilt`. A reaction made in kam,
   whether it is connected and forgetting a deleted person are the provider's own (`discussion.Reactor`,
   `provider.Connector`, `provider.PersonRemover`).
 - **Item routes** in `ItemRoutes`, such as Slack's linked threads of an item. The host services it reads them through

@@ -129,3 +129,5 @@ func (l links) Count(ctx context.Context) (int64, error) {
 func (l links) Clear(ctx context.Context) error {
 	return l.s.queries(l.tx).DeleteProviderChannels(ctx, l.kind)
 }
+
+func (l links) Archive(context.Context) error { return ErrNotBuilt }

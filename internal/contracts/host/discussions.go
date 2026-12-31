@@ -8,11 +8,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Discussions is what a provider keeps of the conversations of its service linked to work items, with no
-// person's rights. Each call is about the provider it was handed to.
+// Discussions is what a provider keeps of its service in kam, with no person's rights: what of it is linked to work
+// items, and the messages and members of the channels kam syncs. Each call is about the provider it was handed to.
 type Discussions interface {
 	// Count is how many conversations of the provider are linked to work items.
 	Count(ctx context.Context) (int64, error)
+	// Synced says whether the messages of a channel, or of a thread of it, are stored: the check for a message that
+	// comes in.
+	Synced(ctx context.Context, channel, thread string) (bool, error)
+	// SaveMessages stores new and edited messages of a channel. Core scrubs secrets from the text first.
+	SaveMessages(ctx context.Context, channel string, messages []DiscussionMessage) error
+	// DeleteMessage removes a message that was deleted in the service.
+	DeleteMessage(ctx context.Context, channel, message string) error
+	// AddMember and RemoveMember follow someone joining and leaving a channel in the service.
+	AddMember(ctx context.Context, channel string, member DiscussionPerson) error
+	RemoveMember(ctx context.Context, channel string, member DiscussionPerson) error
+	// SetMembers replaces the members the provider reported for a channel with its full list. People added in kam stay.
+	SetMembers(ctx context.Context, channel string, members []DiscussionPerson) error
 }
 
 // DiscussionsInTx is Discussions in a unit of work, from Tx.Discussions.
@@ -20,6 +32,12 @@ type DiscussionsInTx interface {
 	Discussions
 	// Clear forgets every conversation of the provider, as when its service's data is removed.
 	Clear(ctx context.Context) error
+	// Archive is for a provider that was removed, or whose workspace was replaced: its channels with stored messages
+	// become read-only, and the others go with their links and subscriptions.
+	Archive(ctx context.Context) error
+	// SetPerson says which kam person owns an account of the service, in the unit that links or unlinks it. With no
+	// owner, the account keeps the name of the one it had.
+	SetPerson(ctx context.Context, account DiscussionPerson, owner pgtype.UUID) error
 }
 
 // ActingDiscussions keeps which conversations of the provider's service are linked to work items, as the
@@ -50,13 +68,49 @@ type ActingDiscussionsInTx interface {
 	// Share posts a comment of the item into a linked conversation now, as the person, and says whether it was not
 	// shared there before.
 	Share(ctx context.Context, key string, item uuid.UUID, link int64, comment int64) (bool, error)
+	// Subscribe has the changes of an item that the person may edit posted in a channel, or in a thread of it, as
+	// the person, and says whether it was not subscribed there before. With comments, new comments are posted too.
+	Subscribe(ctx context.Context, item uuid.UUID, place DiscussionPlace, comments bool) (bool, error)
+	// Unsubscribe ends that for an item that the person may edit, and says whether it was subscribed.
+	Unsubscribe(ctx context.Context, item uuid.UUID, place DiscussionPlace) (bool, error)
 }
 
-// DiscussionPlace is a conversation in the service, or one message of it.
+// DiscussionPlace is a channel of the service in the workspace that the provider is connected to, a thread of it, or
+// one message.
 type DiscussionPlace struct {
+	// Thread is empty for the channel itself.
 	Channel, Thread string
-	// Message is empty for the conversation itself.
+	// Message is empty for the channel or the thread itself.
 	Message string
+}
+
+// What a DiscussionPerson is.
+const (
+	DiscussionPersonKind = "person"
+	DiscussionAppKind    = "app"
+	// DiscussionSelfKind is kam's own app in the service.
+	DiscussionSelfKind = "self"
+)
+
+// DiscussionPerson is an author or a member as the service knows them: a person, or an app. It is no kam account.
+type DiscussionPerson struct {
+	// Workspace is the provider's workspace the account is in, such as a Slack team; Key names the account in it.
+	Workspace, Key string
+	// Kind is DiscussionPersonKind, DiscussionAppKind or DiscussionSelfKind.
+	Kind string
+	Name string
+}
+
+// DiscussionMessage is a message of a channel, as the service has it now.
+type DiscussionMessage struct {
+	// Key names the message in its channel. Thread is the key of the message that started its thread, its own key for
+	// that one.
+	Key, Thread string
+	Author      DiscussionPerson
+	Text        string
+	SentAt      time.Time
+	// EditedAt is zero for a message that was not edited.
+	EditedAt time.Time
 }
 
 type DiscussionLink struct {

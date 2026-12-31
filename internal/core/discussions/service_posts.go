@@ -78,7 +78,8 @@ func (s Service) deliver(ctx context.Context, place postPlace, ids []int64) (dis
 			ChangedIcon: row.ChangedIcon, OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee,
 			SelfAssigned: row.SelfAssigned, Comment: row.Comment}
 	}
-	delivery, err := driver.Post(s.Plug(p))(ctx, host.DiscussionPlace{Channel: posts[0].Channel, Thread: place.thread}, changes)
+	// The key of the posted message is not stored yet.
+	_, delivery, err := driver.Post(s.Plug(p))(ctx, host.DiscussionPlace{Channel: posts[0].Channel, Thread: place.thread}, changes)
 	s.SaveIntegrationError(ctx, kind, "Posting to a conversation", err)
 	return delivery, err
 }

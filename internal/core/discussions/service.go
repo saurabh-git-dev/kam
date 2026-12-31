@@ -5,6 +5,8 @@
 package discussions
 
 import (
+	"errors"
+
 	"kam/internal/contracts/host"
 	"kam/internal/core/app"
 	"kam/internal/core/discussions/queries"
@@ -12,6 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
+
+// ErrNotBuilt answers a call of the contract that core does not serve yet.
+var ErrNotBuilt = errors.New("this part of discussions is not built yet")
 
 type Service struct {
 	*app.App

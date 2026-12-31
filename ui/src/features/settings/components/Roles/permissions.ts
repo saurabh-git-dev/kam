@@ -31,6 +31,11 @@ export const kamPermissions: Permission[] = [
         about: "GitHub, Slack, web push and email, bots, machine accounts for scripts and other systems, and whether people may connect MCP tools, add OAuth apps and make calendar links.",
     },
     {
+        id: "discussions.manage",
+        name: "Manage discussions",
+        about: "Turns the sync of a channel on and off, and adds and removes people who may read it, also ones who are not in it at the provider.",
+    },
+    {
         id: "brand.manage",
         name: "Manage the name and logo",
         about: `The name and logo of this ${productName}.`,

@@ -20,22 +20,23 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// post delivers the changes of a work item that core hands it into a linked thread.
-func post(p *provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (discussion.Delivery, error) {
+// post delivers the changes of a work item that core hands it into a linked thread, and answers the ts of the
+// message it posted.
+func post(p *provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (string, discussion.Delivery, error) {
 	return NewService(p).postSlackThread
 }
 
-func (h Service) postSlackThread(ctx context.Context, place host.DiscussionPlace, changes []discussion.Change) (discussion.Delivery, error) {
+func (h Service) postSlackThread(ctx context.Context, place host.DiscussionPlace, changes []discussion.Change) (string, discussion.Delivery, error) {
 	connection, err := h.store.GetSlackWorkspaceConnection(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return discussion.Gone, nil
+		return "", discussion.Gone, nil
 	}
 	if err != nil {
-		return discussion.Failed, err
+		return "", discussion.Failed, err
 	}
 	token, err := h.open(connection.SealedToken, TokenScope)
 	if err != nil {
-		return discussion.Failed, err
+		return "", discussion.Failed, err
 	}
 	text, blocks := h.slackThreadMessage(changes, true)
 	message := support.H{"channel": place.Channel, "thread_ts": place.Thread, "text": text, "blocks": blocks, "unfurl_links": false, "unfurl_media": false}
@@ -55,13 +56,13 @@ func (h Service) postSlackThread(ctx context.Context, place host.DiscussionPlace
 		err = kit.Call(ctx, kit.Client, string(token), http.MethodPost, "chat.postMessage", message, &posted)
 	}
 	if slackThreadGone(err) && kit.RecipientGone(err) {
-		return discussion.Gone, nil // An archived channel is no problem to note.
+		return "", discussion.Gone, nil // An archived channel is no problem to note.
 	}
 	if slackThreadGone(err) {
-		return discussion.Gone, err
+		return "", discussion.Gone, err
 	}
 	if err != nil {
-		return discussion.Failed, err
+		return "", discussion.Failed, err
 	}
 	origin := slackOrigin{ThreadSource{Channel: place.Channel, Thread: place.Thread}, posted.TS}
 	for _, change := range changes {
@@ -73,7 +74,7 @@ func (h Service) postSlackThread(ctx context.Context, place host.DiscussionPlace
 			log.Printf("Could not remember a shared comment's Slack message: %v", err)
 		}
 	}
-	return discussion.Delivered, nil
+	return posted.TS, discussion.Delivered, nil
 }
 
 func slackThreadGone(err error) bool {
