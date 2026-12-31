@@ -100,7 +100,8 @@ type candidate struct {
 }
 
 // declined are the reasons to end that say the model, or Google, would not answer.
-var declined = []string{"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION"}
+var declined = []string{"SAFETY", "RECITATION", "LANGUAGE", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT",
+	"IMAGE_RECITATION", "ESCALATION", "PUP_LIMITED_DISABLED"}
 
 // stop is why the answer ended, in the API's words: what blocked the prompt, else the reason of the answer.
 func (r response) stop() string {

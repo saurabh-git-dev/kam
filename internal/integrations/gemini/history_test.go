@@ -40,9 +40,9 @@ func TestContentsOfAnotherProvidersChat(t *testing.T) {
 		`{"role":"model","parts":[{"text":"(Searched the web for “kam”)"},{"text":"Found it."},` +
 		`{"functionCall":{"args":{"id":"f"},"id":"toolu_1","name":"read_file"},"thoughtSignature":"skip_thought_signature_validator"},` +
 		`{"functionCall":{"args":{},"id":"toolu_2","name":"get_item"}}]},` +
-		`{"role":"user","parts":[{"functionResponse":{"id":"toolu_1","name":"read_file","parts":[{"inlineData":{"data":"cA==","displayName":"file-1","mimeType":"image/png"}},` +
-		`{"inlineData":{"data":"ZA==","displayName":"file-3","mimeType":"application/pdf"}}],` +
-		`"response":{"files":[{"$ref":"file-1"},{"$ref":"file-3"}],"result":"A shot\n[A file was here that this model can't read. Tell the person.]"}}},` +
+		`{"role":"user","parts":[{"functionResponse":{"id":"toolu_1","name":"read_file","parts":[{"inlineData":{"data":"cA==","displayName":"toolu_1-file-1","mimeType":"image/png"}},` +
+		`{"inlineData":{"data":"ZA==","displayName":"toolu_1-file-3","mimeType":"application/pdf"}}],` +
+		`"response":{"file_1":{"$ref":"toolu_1-file-1"},"file_3":{"$ref":"toolu_1-file-3"},"result":"A shot\n[A file was here that this model can't read. Tell the person.]"}}},` +
 		`{"functionResponse":{"id":"toolu_2","name":"get_item","response":{"error":"No such item"}}},{"text":"Old"}]}]`
 	if got := sent(t, history, true); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)

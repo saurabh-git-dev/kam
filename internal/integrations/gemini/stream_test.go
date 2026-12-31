@@ -91,7 +91,7 @@ func encoded(t *testing.T, value any) string {
 }
 
 // A reply arrives in pieces: a summary of the thinking, text over several parts, a signature alone at the end of the
-// text, and a call. Thinking counts as output and what a tool read as input.
+// text, which stays a part of its own, and a call. Thinking counts as output and what a tool read as input.
 func TestChatReadsAReplyInPieces(t *testing.T) {
 	g := &google{t: t, answers: []string{stream(
 		`{"candidates":[{"content":{"role":"model","parts":[{"text":"Which ","thought":true}]}}],"modelVersion":"gemini-helium","usageMetadata":{"promptTokenCount":10}}`,
@@ -132,14 +132,14 @@ func TestChatReadsAReplyInPieces(t *testing.T) {
 	if used := reply.Usage; used.Input != 1050 || used.Output != 100 || used.CacheRead != 300 || used.CacheWrite != 0 || used.Calls != nil {
 		t.Errorf("usage: %+v", used)
 	}
-	wantContent := `[{"kind":"thought","text":"Which item?"},{"kind":"text","text":"Let me look.","own":{"provider":"gemini","data":{"thoughtSignature":"sig-text"}}},` +
+	wantContent := `[{"kind":"thought","text":"Which item?"},{"kind":"text","text":"Let me look."},{"kind":"opaque","own":{"provider":"gemini","data":{"text":"","thoughtSignature":"sig-text"}}},` +
 		`{"kind":"call","id":"c1","name":"get_item","input":{"key":"A-1"},"own":{"provider":"gemini","data":{"thoughtSignature":"sig-call"}}},{"kind":"call","id":"c2","name":"list_items","input":{}}]`
 	if string(reply.Content) != wantContent {
 		t.Errorf("saved %s\nwant %s", reply.Content, wantContent)
 	}
 	// The reply goes back as Gemini wrote it, without the summary of its thinking.
 	next := append(hi(), ai.Message{Role: "assistant", Content: reply.Content})
-	wantNext := `[{"role":"user","parts":[{"text":"Hi"}]},{"role":"model","parts":[{"text":"Let me look.","thoughtSignature":"sig-text"},` +
+	wantNext := `[{"role":"user","parts":[{"text":"Hi"}]},{"role":"model","parts":[{"text":"Let me look."},{"text":"","thoughtSignature":"sig-text"},` +
 		`{"functionCall":{"args":{"key":"A-1"},"id":"c1","name":"get_item"},"thoughtSignature":"sig-call"},{"functionCall":{"args":{},"id":"c2","name":"list_items"}}]}]`
 	if got := sent(t, next, false); got != wantNext {
 		t.Errorf("sent back %s\nwant %s", got, wantNext)

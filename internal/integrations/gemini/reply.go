@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"kam/internal/contracts/points/ai"
@@ -27,6 +28,7 @@ func asOwn(value any) *ai.Own {
 // compose fills in what the reply says and asks for, and how it is saved.
 func compose(reply ai.Reply, pieces []piece, final response) (ai.Reply, error) {
 	var blocks []ai.Block
+	var searched []string
 	search := -1
 	for i, one := range pieces {
 		var mine *ai.Own
@@ -61,7 +63,13 @@ func compose(reply ai.Reply, pieces []piece, final response) (ai.Reply, error) {
 			}
 			if one.ToolCall.searches() {
 				search = len(blocks)
-				reply.Usage.Count(ai.WebSearch, int64(len(one.ToolCall.queries())))
+				// Google bills each search of a reply once.
+				for _, query := range one.ToolCall.queries() {
+					if !slices.Contains(searched, query) {
+						searched = append(searched, query)
+						reply.Usage.Count(ai.WebSearch, 1)
+					}
+				}
 			}
 			if one.ToolCall.reads() {
 				reply.Usage.Count(ai.WebFetch, int64(len(one.ToolCall.Args.URLs)))
@@ -77,13 +85,10 @@ func compose(reply ai.Reply, pieces []piece, final response) (ai.Reply, error) {
 		case one.Thought:
 			blocks = append(blocks, ai.Block{Kind: ai.KindThought, Text: one.Text, Own: mine})
 		case one.Text != "":
-			if reply.Final != "" {
-				reply.Final += "\n\n"
-			}
 			reply.Final += one.Text
 			blocks = append(blocks, ai.Block{Kind: ai.KindText, Text: one.Text, Own: mine})
 		case mine != nil:
-			// A signature that came after everything else goes back alone, as it came.
+			// A signature that came alone after the text goes back alone.
 			blocks = append(blocks, ai.Block{Kind: ai.KindOpaque, Own: asOwn(map[string]string{"text": "", "thoughtSignature": one.ThoughtSignature})})
 		}
 	}

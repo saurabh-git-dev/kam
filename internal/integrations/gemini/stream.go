@@ -21,8 +21,8 @@ type piece struct {
 	plain bool
 }
 
-// gather adds a part of the stream to the reply. Text goes on in the part before it; a signature closes that part,
-// and may come alone after its text.
+// gather adds a part of the stream to the reply. Text goes on in the part before it. A part with a signature stays
+// apart, also one that comes alone after the text, because Gemini wants a signature back on the part that had it.
 func gather(pieces []piece, raw json.RawMessage) []piece {
 	next := piece{raw: raw}
 	var fields map[string]json.RawMessage
@@ -33,9 +33,8 @@ func gather(pieces []piece, raw json.RawMessage) []piece {
 	delete(fields, "thought")
 	delete(fields, "thoughtSignature")
 	next.plain = len(fields) == 0
-	if last := len(pieces) - 1; next.plain && last >= 0 && pieces[last].plain && pieces[last].Thought == next.Thought && pieces[last].ThoughtSignature == "" {
+	if last := len(pieces) - 1; next.plain && last >= 0 && pieces[last].plain && pieces[last].Thought == next.Thought && pieces[last].ThoughtSignature == "" && next.ThoughtSignature == "" {
 		pieces[last].Text += next.Text
-		pieces[last].ThoughtSignature = next.ThoughtSignature
 		return pieces
 	}
 	return append(pieces, next)

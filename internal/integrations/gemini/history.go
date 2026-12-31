@@ -72,8 +72,8 @@ func contents(history []ai.Message, web bool) ([]content, error) {
 			own := b.OwnFor(kind)
 			switch b.Kind {
 			case ai.KindText:
-				if strings.TrimSpace(b.Text) != "" {
-					parts = append(parts, signed(textPart(b.Text), signature(b)))
+				if from := signature(b); from != "" || strings.TrimSpace(b.Text) != "" {
+					parts = append(parts, signed(textPart(b.Text), from))
 				}
 			case ai.KindThought:
 				if from := signature(b); from != "" {
@@ -128,22 +128,22 @@ func lookedUp(own json.RawMessage) bool {
 // readable are the kinds of file that Gemini reads beside the result of a tool.
 var readable = []string{"image/png", "image/jpeg", "image/webp", "application/pdf"}
 
-// result is what a tool answered, with the images and PDFs it read beside its text. The answer names each file, which
-// is how Gemini finds it.
+// result is what a tool answered, with the images and PDFs it read beside its text. The answer refers to each file by
+// a name of its own in the request, which is how Gemini finds it.
 func result(b ai.Block, name string) map[string]any {
 	// A result whose call was summarised away has no call to answer.
 	if name == "" {
 		return textPart(b.Text)
 	}
-	text, files, refs := b.Text, []any{}, []any{}
+	text, files, refs := b.Text, []any{}, map[string]any{}
 	for i, one := range b.Attached {
 		if !slices.Contains(readable, one.MediaType) {
 			text += "\n[A file was here that this model can't read. Tell the person.]"
 			continue
 		}
-		file := fmt.Sprintf("file-%d", i+1)
+		file := fmt.Sprintf("%s-file-%d", b.ID, i+1)
 		files = append(files, map[string]any{"inlineData": map[string]any{"displayName": file, "mimeType": one.MediaType, "data": base64.StdEncoding.EncodeToString(one.Data)}})
-		refs = append(refs, map[string]any{"$ref": file})
+		refs[fmt.Sprintf("file_%d", i+1)] = map[string]any{"$ref": file}
 	}
 	response := map[string]any{"result": text}
 	if b.Failed {
@@ -151,7 +151,10 @@ func result(b ai.Block, name string) map[string]any {
 	}
 	answer := map[string]any{"id": b.ID, "name": name, "response": response}
 	if len(files) > 0 {
-		response["files"], answer["parts"] = refs, files
+		answer["parts"] = files
+		for name, ref := range refs {
+			response[name] = ref
+		}
 	}
 	return map[string]any{"functionResponse": answer}
 }

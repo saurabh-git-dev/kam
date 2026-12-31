@@ -3524,10 +3524,14 @@ result: {
     },
     {
       "kind": "text",
-      "text": "Found it.",
+      "text": "Found it."
+    },
+    {
+      "kind": "opaque",
       "own": {
         "provider": "gemini",
         "data": {
+          "text": "",
           "thoughtSignature": "sig3"
         }
       }
