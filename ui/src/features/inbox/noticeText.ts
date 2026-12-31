@@ -1,8 +1,14 @@
-import type { ListInboxRow } from "@kam/api"
+import type { InboxEntry, ItemEntryDetail } from "@kam/api"
 import { dayText, fullText } from "../../shared/lib/dates"
 
-/** An inbox entry; tabs opened before the names changed also read actor. */
-export type Notice = ListInboxRow & { actor?: string }
+/** A change to an item in the inbox: its entry's detail with when it came and whether it was read. */
+export type Notice = ItemEntryDetail & { entryId: number; at: string; seen: boolean }
+export const noticeOf = (entry: InboxEntry): Notice => ({
+    ...(entry.detail as ItemEntryDetail),
+    entryId: entry.id,
+    at: entry.at,
+    seen: entry.seen,
+})
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
 /** The entry told as the run of unread changes it ends, from the old value the run started at. */
 export const asRun = (n: Notice): Notice => ({
@@ -119,19 +125,4 @@ export function describe(n: Notice) {
                 }
             return { action: "updated this item" }
     }
-}
-export function sentence(n: Notice) {
-    const { action, excerpt, before, after } = describe(n)
-    const who = n.actorName?.trim() || n.actor?.trim() || "A team member"
-    if (before) return who + " " + action + " from " + before + " to " + after
-    return who + " " + action + (excerpt ? " — " + excerpt : "")
-}
-export function groupByItem(rows: Notice[]) {
-    const groups = new Map<string, Notice[]>()
-    for (const row of rows) {
-        const group = groups.get(row.itemId)
-        if (group) group.push(row)
-        else groups.set(row.itemId, [row])
-    }
-    return Array.from(groups.values())
 }

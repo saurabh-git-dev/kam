@@ -2,7 +2,7 @@ import {
     InboxApi,
     type Place,
     type Quiet,
-    type SetInboxSeenInput,
+    type SetEntriesSeenInput,
     type SetLiveChangesInput,
     type SnoozeNotificationsInput,
 } from "@kam/api"
@@ -20,12 +20,12 @@ export const inboxKeys = {
     channels: (workspace: string) => ["notification-channels", workspace] as const,
 }
 
-/** The inbox a page at a time from the newest, all of it or the unread entries only. */
-export const inboxOptions = (workspace: string, unread: boolean) =>
+/** The inbox of every kind a page at a time from the newest, all of it or the unread entries only. */
+export const inboxEntriesOptions = (workspace: string, unread: boolean) =>
     infiniteQueryOptions({
-        queryKey: [...inboxKeys.inbox(workspace), unread ? "unread" : "all"] as const,
+        queryKey: [...inboxKeys.inbox(workspace), "entries", unread ? "unread" : "all"] as const,
         queryFn: ({ signal, pageParam }) =>
-            inboxApi.inbox(
+            inboxApi.entries(
                 { cursor: pageParam || undefined, unread: unread ? "1" : undefined },
                 { signal },
             ),
@@ -33,12 +33,21 @@ export const inboxOptions = (workspace: string, unread: boolean) =>
         getNextPageParam: (last) => last.next || undefined,
     })
 
-/** Marks every unread entry read, also those on pages not loaded. */
-export const readAllInboxOptions = () =>
-    mutationOptions({ mutationFn: () => inboxApi.readAllInbox() })
+/** How many entries of every kind are unread, also on pages not loaded. */
+export const inboxUnreadOptions = (workspace: string) =>
+    queryOptions({
+        queryKey: [...inboxKeys.inbox(workspace), "unread-count"] as const,
+        queryFn: async ({ signal }) => (await inboxApi.unread({ signal })).unread,
+    })
 
-export const setInboxSeenOptions = () =>
-    mutationOptions({ mutationFn: (body: SetInboxSeenInput) => inboxApi.setInboxSeen({ body }) })
+/** Marks every unread entry read, also those on pages not loaded. */
+export const readAllEntriesOptions = () =>
+    mutationOptions({ mutationFn: () => inboxApi.readAllEntries() })
+
+export const setEntriesSeenOptions = () =>
+    mutationOptions({
+        mutationFn: (body: SetEntriesSeenInput) => inboxApi.setEntriesSeen({ body }),
+    })
 
 export const notificationPreferencesOptions = (workspace: string) =>
     queryOptions({

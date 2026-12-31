@@ -1,6 +1,5 @@
 import { useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { reminderKeys } from "../api/hooks/reminders"
 
 /**
  * Keeps what the person read the same on every screen they have open: when they open an item or read something in
@@ -15,7 +14,6 @@ export function useReadSync(workspace: string) {
         const refresh = () => {
             void client.invalidateQueries({ queryKey: ["inbox", workspace] })
             void client.invalidateQueries({ queryKey: ["unread-changes", workspace] })
-            void client.invalidateQueries({ queryKey: reminderKeys.inbox(workspace) })
         }
         const open = () => {
             stream = new EventSource("/api/v1/notifications/read/events")

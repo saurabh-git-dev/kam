@@ -1,75 +1,91 @@
+import type { InboxEntry, PageOfInboxEntry } from "@kam/api"
 import {
     useInfiniteQuery,
     useQuery,
     useQueryClient,
     type InfiniteData,
 } from "@tanstack/react-query"
-import type { PageOfListInboxRow } from "@kam/api"
 import { useState } from "react"
 import {
+    inboxEntriesOptions,
     inboxKeys,
-    inboxOptions,
-    readAllInboxOptions,
-    setInboxSeenOptions,
+    inboxUnreadOptions,
+    readAllEntriesOptions,
+    setEntriesSeenOptions,
 } from "../../../shared/api/hooks/inbox"
-import { projectChangeCountsOptions, projectKeys } from "../../../shared/api/hooks/projects"
+import { projectKeys } from "../../../shared/api/hooks/projects"
 import { useAction } from "../../../shared/api/useAction"
-import { groupByItem, itemKey, sentence } from "../noticeText"
 
 export const filters = ["All", "Unread"] as const
 type Filter = (typeof filters)[number]
+
+/**
+ * The entries of one kind that show as one row, newest first: those with the same group, wherever they are in the
+ * list. The row stands where its newest entry is.
+ */
+export function groupEntries(entries: InboxEntry[]) {
+    const groups = new Map<string, InboxEntry[]>()
+    for (const entry of entries) {
+        const key = entry.group ? entry.kind + " " + entry.group : "entry " + entry.id
+        const group = groups.get(key)
+        if (group) group.push(entry)
+        else groups.set(key, [entry])
+    }
+    return Array.from(groups.values())
+}
 
 export function useInbox(workspace: string) {
     const [filter, setFilter] = useState<Filter>("All")
     const [query, setQuery] = useState("")
     const client = useQueryClient()
-    const notices = useInfiniteQuery({
-        ...inboxOptions(workspace, filter === "Unread"),
+    const entries = useInfiniteQuery({
+        ...inboxEntriesOptions(workspace, filter === "Unread"),
         refetchInterval: 15000,
     })
     // The same number as the inbox's in the menu: every unread entry, also on pages not loaded.
-    const counts = useQuery(projectChangeCountsOptions(workspace))
+    const unread = useQuery(inboxUnreadOptions(workspace))
     const refresh = () => {
         void client.invalidateQueries({ queryKey: inboxKeys.inbox(workspace) })
         void client.invalidateQueries({ queryKey: projectKeys.unread(workspace) })
     }
-    const update = useAction({ ...setInboxSeenOptions() }, [], (_, input) => {
+    const update = useAction({ ...setEntriesSeenOptions() }, [], (_, input) => {
         // Shown at once, in either tab, and read again for what others did meanwhile.
-        client.setQueriesData<InfiniteData<PageOfListInboxRow>>(
-            { queryKey: inboxKeys.inbox(workspace) },
+        client.setQueriesData<InfiniteData<PageOfInboxEntry>>(
+            { queryKey: [...inboxKeys.inbox(workspace), "entries"] },
             (prev) =>
                 prev && {
                     ...prev,
                     pages: prev.pages.map((page) => ({
                         ...page,
-                        items: page.items.map((n) =>
-                            input.ids.includes(n.activityId) ? { ...n, seen: !!input.seen } : n,
+                        items: page.items.map((entry) =>
+                            input.ids.includes(entry.id) ? { ...entry, seen: !!input.seen } : entry,
                         ),
                     })),
                 },
         )
         refresh()
     })
-    const readAll = useAction({ ...readAllInboxOptions() }, [], refresh)
-    const rows = notices.data?.pages.flatMap((page) => page.items) ?? []
+    const readAll = useAction({ ...readAllEntriesOptions() }, [], refresh)
+    const rows = entries.data?.pages.flatMap((page) => page.items) ?? []
     const words = query.trim().toLowerCase()
-    const visible = rows.filter((n) =>
-        [itemKey(n), n.title, n.projectName, sentence(n)].join(" ").toLowerCase().includes(words),
+    const visible = rows.filter((entry) =>
+        [entry.title, entry.text].join(" ").toLowerCase().includes(words),
     )
-    const unread = counts.data?.total ?? 0
     return {
+        workspace,
         filter,
         setFilter,
         query,
         setQuery,
-        notices,
+        entries,
         update,
         readAll,
+        refresh,
         rows,
-        unread,
+        unread: unread.data ?? 0,
         visible,
-        groups: groupByItem(visible),
-        pending: visible.filter((n) => !n.seen).map((n) => n.activityId),
+        groups: groupEntries(visible),
+        pending: visible.filter((entry) => !entry.seen).map((entry) => entry.id),
         reset() {
             setFilter("All")
             setQuery("")

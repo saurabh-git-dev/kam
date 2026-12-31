@@ -13,7 +13,6 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { authKeys } from "../../shared/api/hooks/auth"
 import { inboxApi } from "../../shared/api/hooks/inbox"
 import { setShow } from "../../shared/lib/confirm"
-import { projectsApi } from "../../shared/api/hooks/projects"
 import { remindersApi } from "../../shared/api/hooks/reminders"
 import { InboxFeed } from "../inbox/components/InboxFeed"
 import { meOf } from "../settings/testing"
@@ -237,23 +236,29 @@ describe("The Reminders page", () => {
 
 describe("A reminder in the inbox", () => {
     it("shows its text and can be snoozed", async () => {
-        vi.spyOn(inboxApi, "inbox").mockResolvedValue({ items: [], next: "" } as never)
-        vi.spyOn(projectsApi, "unreadCounts").mockResolvedValue({ projects: [] } as never)
-        vi.spyOn(inboxApi, "reminderInbox").mockResolvedValue({
+        vi.spyOn(inboxApi, "unread").mockResolvedValue({ unread: 1 } as never)
+        vi.spyOn(inboxApi, "entries").mockResolvedValue({
             items: [
                 {
-                    id: 7,
-                    reminderId: "r1",
-                    kind: "pilot",
-                    title: "Overdue work",
-                    body: "Two items are overdue.",
-                    status: "sent",
-                    reason: "",
+                    id: 12,
+                    kind: "reminder",
+                    at: new Date().toISOString(),
                     seen: false,
-                    sessionId: "c1",
-                    messageId: 3,
-                    createdAt: new Date().toISOString(),
-                    shownAt: null,
+                    title: "Overdue work",
+                    text: "",
+                    link: "/reminders",
+                    project: "",
+                    group: "",
+                    detail: {
+                        runId: 7,
+                        reminderId: "r1",
+                        kind: "pilot",
+                        status: "sent",
+                        reason: "",
+                        body: "Two items are overdue.",
+                        sessionId: "c1",
+                        messageId: 3,
+                    },
                 },
             ],
             next: "",

@@ -3,12 +3,10 @@ import {
     type PreviewInput,
     type ReminderChange,
     type ReminderInput,
-    type SetInboxSeenInput,
     type SnoozeInputForEnum,
 } from "@kam/api"
 import { infiniteQueryOptions, mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
-import { inboxApi } from "./inbox"
 
 export const remindersApi = /* @__PURE__ */ new RemindersApi(configuration)
 
@@ -19,7 +17,6 @@ export const reminderKeys = {
     runs: (workspace: string, reminder: string) =>
         [...reminderKeys.all(workspace), "runs", reminder] as const,
     channels: (workspace: string) => [...reminderKeys.all(workspace), "channels"] as const,
-    inbox: (workspace: string) => ["reminder-inbox", workspace] as const,
 }
 
 /** The person's own reminders, or those deleted in the last 90 days. */
@@ -73,22 +70,6 @@ export const restoreReminderOptions = () =>
 
 export const runReminderOptions = () =>
     mutationOptions({ mutationFn: (reminder: string) => remindersApi.runReminder({ reminder }) })
-
-/** A reminder's runs in the inbox, newest first; a snoozed one shows again at its new time. */
-export const reminderInboxOptions = (workspace: string, unread: boolean) =>
-    queryOptions({
-        queryKey: [...reminderKeys.inbox(workspace), unread ? "unread" : "all"] as const,
-        queryFn: ({ signal }) =>
-            inboxApi.reminderInbox({ unread: unread ? "1" : undefined }, { signal }),
-    })
-
-export const setReminderSeenOptions = () =>
-    mutationOptions({
-        mutationFn: (body: SetInboxSeenInput) => inboxApi.setReminderSeen({ body }),
-    })
-
-export const readAllRemindersOptions = () =>
-    mutationOptions({ mutationFn: () => inboxApi.readAllReminders() })
 
 export const snoozeRunOptions = () =>
     mutationOptions({

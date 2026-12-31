@@ -5,11 +5,14 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { AlarmClock, BellRing, Check, Sparkles } from "@kam/ui/icons"
+import type { ReminderEntryDetail } from "@kam/api"
+import { AlarmClock, BellRing, Sparkles } from "@kam/ui/icons"
+import { snoozeRunOptions } from "../../../../shared/api/hooks/reminders"
+import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
+import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LongText } from "../../../../shared/components/LongText"
-import { fullText, timeText } from "../../../../shared/lib/dates"
-import { shownAt, type ReminderEntry, type ReminderInbox } from "../../hooks/useReminderInbox"
+import { EntryTime, SeenButton, type RowProps } from "./PlainRow"
 
 const later = [
     ["10m", "In 10 minutes"],
@@ -19,10 +22,12 @@ const later = [
 ] as const
 
 /** One run of the person's reminder: its text or Pilot's answer, to read now or later. */
-export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox: ReminderInbox }) {
-    const at = shownAt(entry)
-    const label = entry.seen ? "Mark as unread" : "Mark as read"
-    const Icon = entry.kind === "pilot" ? Sparkles : BellRing
+export function ReminderRow({ group, inbox }: RowProps) {
+    const entry = group[0]
+    const run = entry.detail as ReminderEntryDetail
+    // A snoozed run leaves the list until its new time.
+    const snooze = useAction(snoozeRunOptions(), [], inbox.refresh)
+    const Icon = run.kind === "pilot" ? Sparkles : BellRing
     return (
         <>
             <div
@@ -37,21 +42,16 @@ export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox
                     </span>
                     <div className="min-w-0 flex-1 pl-1">
                         <AppLink
-                            href="/reminders"
+                            href={entry.link}
                             className="mb-1 block truncate text-sm font-semibold hover:underline"
                         >
                             {entry.title}
                         </AppLink>
-                        <LongText text={entry.body} chatId={entry.sessionId} />
+                        <LongText text={run.body || entry.text} chatId={run.sessionId} />
+                        <ErrorText error={snooze.error} className="mt-1 text-xs text-red-500" />
                     </div>
                 </div>
-                <time
-                    className="mt-4 shrink-0 text-xs text-muted"
-                    title={fullText(at)}
-                    dateTime={at}
-                >
-                    {timeText(at)}
-                </time>
+                <EntryTime at={entry.at} className="mt-4" />
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         render={
@@ -61,7 +61,7 @@ export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox
                                 className="mt-2.5"
                                 aria-label={"Snooze · " + entry.title}
                                 title="Snooze"
-                                disabled={inbox.snooze.isPending}
+                                disabled={snooze.isPending}
                             />
                         }
                     >
@@ -71,28 +71,14 @@ export function ReminderEntryRow({ entry, inbox }: { entry: ReminderEntry; inbox
                         {later.map(([until, name]) => (
                             <DropdownMenuItem
                                 key={until}
-                                onClick={() => inbox.snooze.mutate({ run: entry.id, until })}
+                                onClick={() => snooze.mutate({ run: run.runId, until })}
                             >
                                 {name}
                             </DropdownMenuItem>
                         ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="mt-2.5"
-                    disabled={inbox.seen.isPending}
-                    onClick={() => inbox.seen.mutate({ ids: [entry.id], seen: !entry.seen })}
-                    aria-label={label + " · " + entry.title}
-                    title={label}
-                >
-                    {entry.seen ? (
-                        <Check size={15} className="text-muted" />
-                    ) : (
-                        <span className="size-2 rounded-full bg-blue-500" />
-                    )}
-                </Button>
+                <SeenButton group={group} inbox={inbox} name={entry.title} className="mt-2.5" />
             </div>
             <div className="border-b border-line" />
         </>

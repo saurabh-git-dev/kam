@@ -176,19 +176,13 @@ export const seeChangesOptions = (key: string) =>
         retry: 2,
     })
 
-/**
- * The unread inbox entries by project, and all of them. A project's own number leaves out reactions to the person's
- * comments, which the whole counts.
- */
+/** The unread item changes in the inbox by project, leaving out reactions to the person's comments. */
 export const projectChangeCountsOptions = (workspace: string) =>
     queryOptions({
         queryKey: projectKeys.changeCounts(workspace),
         queryFn: async ({ signal }) => {
             const rows = (await projectsApi.unreadCounts({ signal })).projects ?? []
-            return {
-                byProject: new Map(rows.map((row) => [row.key, row.unread])),
-                total: rows.reduce((sum, row) => sum + row.unread + row.reactions, 0),
-            }
+            return { byProject: new Map(rows.map((row) => [row.key, row.unread])) }
         },
     })
 

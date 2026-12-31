@@ -15,4 +15,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.GET("/my-work", s.MyWork).Returns(200, base.Page[queries.MyWorkRow]{})
 	// What each kind adds to an entry, for clients to read its detail by.
 	scoped.Describe(s.Inbox.Details()...)
+	// Pilot's engine has an Entry too; the client knows this one by its own name whichever registers first.
+	scoped.Named(Entry{}, "InboxEntry")
+	scoped.Named(base.Page[Entry]{}, "PageOfInboxEntry")
 }

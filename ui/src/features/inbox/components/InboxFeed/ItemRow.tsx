@@ -1,12 +1,11 @@
-import { Button } from "@kam/ui"
-import { Check, CircleDot, UserRoundMinus, UserRoundPlus } from "@kam/ui/icons"
+import { CircleDot, UserRoundMinus, UserRoundPlus } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { Faces } from "../../../../shared/components/People"
-import { fullText, timeText } from "../../../../shared/lib/dates"
+import { fullText } from "../../../../shared/lib/dates"
 import { events } from "../../../account/Notifications"
-import type { Inbox } from "../../hooks/useInbox"
-import { asRun, groupPath, itemKey, type Notice } from "../../noticeText"
+import { asRun, groupPath, itemKey, noticeOf, type Notice } from "../../noticeText"
 import { Change } from "./Change"
+import { EntryTime, SeenButton, type RowProps } from "./PlainRow"
 
 function markOf(n: Notice) {
     if (["assignee", "also assigned"].includes(n.field))
@@ -17,13 +16,12 @@ function markOf(n: Notice) {
     return { Icon: event?.[2] ?? CircleDot, tone: event?.[3] ?? "text-accent" }
 }
 
-export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox["update"] }) {
+/** The changes to one item, newest first: the newest with the run it ends, and the earlier ones folded below. */
+export function ItemRow({ group: entries, inbox }: RowProps) {
+    const group = entries.map(noticeOf)
     const n = group[0]
     const seen = group.every((row) => row.seen)
-    const stamp = new Date(n.at)
     const { Icon, tone } = markOf(n)
-    const label = seen ? "Mark as unread" : "Mark as read"
-    const mark = () => update.mutate({ ids: group.map((row) => row.activityId), seen: !seen })
     return (
         <>
             <div
@@ -61,27 +59,8 @@ export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox[
                         <Change n={asRun(n)} />
                     </span>
                 </AppLink>
-                <time
-                    className="shrink-0 text-xs text-muted"
-                    title={fullText(stamp)}
-                    dateTime={n.at}
-                >
-                    {timeText(stamp)}
-                </time>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={update.isPending}
-                    onClick={mark}
-                    aria-label={label + " · " + itemKey(n)}
-                    title={label}
-                >
-                    {seen ? (
-                        <Check size={15} className="text-muted" />
-                    ) : (
-                        <span className="size-2 rounded-full bg-blue-500" />
-                    )}
-                </Button>
+                <EntryTime at={n.at} />
+                <SeenButton group={entries} inbox={inbox} name={itemKey(n)} />
             </div>
             {group.length > 1 && (
                 <details className="pr-3 pb-3 pl-12 sm:pl-14">
@@ -90,7 +69,7 @@ export function NoticeGroup({ group, update }: { group: Notice[]; update: Inbox[
                     </summary>
                     <ol className="mt-2 space-y-3 border-l border-line pl-3">
                         {group.slice(1).map((row) => (
-                            <li key={row.activityId}>
+                            <li key={row.entryId}>
                                 <time className="mb-1 block text-xs text-muted" dateTime={row.at}>
                                     {fullText(row.at)}
                                     {!row.seen && <span className="ml-2 text-accent">Unread</span>}

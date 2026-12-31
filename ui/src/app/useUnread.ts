@@ -1,27 +1,17 @@
 import { useQuery } from "@tanstack/react-query"
-import { liveChangesOptions } from "../shared/api/hooks/inbox"
+import { inboxUnreadOptions, liveChangesOptions } from "../shared/api/hooks/inbox"
 import { projectChangeCountsOptions } from "../shared/api/hooks/projects"
-import { reminderInboxOptions } from "../shared/api/hooks/reminders"
-import { can, useMe } from "../shared/lib/me"
 
 /**
- * How many notices in the inbox are unread, in all and by project, with the person's unread reminder runs in the
- * whole. One answer gives the projects' counts, so the whole and the projects always agree.
+ * How many inbox entries are unread: in all, of every kind the person may read, and by project for the item changes.
  */
 export function useUnread(workspace: string) {
-    const me = useMe().data
+    const total = useQuery({ ...inboxUnreadOptions(workspace), refetchInterval: 60000 })
     const counts = useQuery({ ...projectChangeCountsOptions(workspace), refetchInterval: 60000 })
     // Someone who turned changes on the board off sees no numbers on the projects either.
     const board = useQuery({ ...liveChangesOptions(workspace), staleTime: Infinity })
-    // The inbox's own unread list, so reading a run there changes the number at once.
-    const reminders = useQuery({
-        ...reminderInboxOptions(workspace, true),
-        enabled: can(me, "reminders.read"),
-        refetchInterval: 60000,
-    })
-    const unread = (reminders.data?.items.length ?? 0) + (counts.data?.total ?? 0)
     return {
-        unread,
+        unread: total.data ?? 0,
         inProject: (key: string) =>
             board.data?.showOnBoard === false ? 0 : (counts.data?.byProject.get(key) ?? 0),
     }
