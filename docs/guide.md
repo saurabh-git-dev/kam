@@ -302,10 +302,11 @@ Integrations → Slack** for Slack.
 
 #### Pilot AI
 
-AI is off at first. Someone who manages AI adds an API key under **Settings → Integrations** for **Claude** or **OpenAI**,
+AI is off at first. Someone who manages AI adds an API key under **Settings → Integrations** for **Claude**, **OpenAI** or **Google Gemini**,
 then turns AI on under **Settings → Pilot AI**. Keys are stored encrypted. A provider can have several keys, each an account of its own:
 when one is down, has no balance left or rejects its key, Pilot asks the same model through the next. Pilot is written for and tested with Claude; with another model, try some
-questions first. Websites can only be read while Claude answers.
+questions first. Gemini uses a key of the Gemini API from Google AI Studio. It searches the web and reads pages only when the web is
+allowed for any website: Google cannot limit its search to a list of websites, so with such a list Gemini answers without the web.
 
 When someone asks for a summary or asks Pilot a question, the work items and wiki pages it needs are sent to that provider, and at no other time. Text that looks like a password or key is left out first, but
 the check is pattern-based and can miss some.

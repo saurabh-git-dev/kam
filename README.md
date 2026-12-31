@@ -54,7 +54,7 @@ You run kam on your own server. Your data stays with you.
 
 **🤖 Pilot, the assistant**
 - Finds items, pages and threads without AI
-- With AI turned on, it can answer questions, plan work and write summaries using Claude or OpenAI
+- With AI turned on, it can answer questions, plan work and write summaries using Claude, OpenAI or Google Gemini
 - AI runs only when someone asks; keys are stored encrypted, and passwords or keys found in text are left out first
 
 **🔗 Connect your code**
@@ -107,7 +107,7 @@ You run kam on your own server. Your data stays with you.
 | **Assistant and AI** | | | | |
 | Search and lookup without AI | ✅ Pilot | ✅ search | ✅ search | ✅ JQL |
 | AI answers, planning, summaries | ✅ only when asked | ✅ Plane AI | ✅ | ✅ Rovo |
-| Bring your own model key | ✅ Claude or OpenAI | ⚠️ when self-hosted | ❌ | ❌ |
+| Bring your own model key | ✅ Claude, OpenAI or Gemini | ⚠️ when self-hosted | ❌ | ❌ |
 | MCP server for coding agents | ✅ | ✅ | ✅ | ✅ |
 | **Code** | | | | |
 | Link branches and pull requests to items | ✅ | ✅ GitHub, GitLab | ✅ GitHub, GitLab | ✅ GitHub, GitLab, Bitbucket |

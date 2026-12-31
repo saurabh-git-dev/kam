@@ -101,8 +101,8 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   address, and how to read the address of a file. `Open`, `Detect`, `ReadLink`, the Pilot settings and the API's enums
   (`enum:"@codehost"`, `enum:"@codehost-connected"`, read by `base.EnumValues`) ask it. The database keeps the kind as
   text (0065).
-- **AI models** (`ai.Models`): Claude and OpenAI, each an integration;
-  `internal/libs/openaicompat` is the Chat Completions adapter the last two share. Pilot (`internal/core/pilot/engine`) builds a turn and
+- **AI models** (`ai.Models`): Claude, OpenAI and Google Gemini (the Gemini API with a key, over plain HTTP), each an
+  integration; `internal/libs/openaicompat` is the adapter for services of the Chat Completions format. Pilot (`internal/core/pilot/engine`) builds a turn and
   asks the providers in the admin's order; it imports the `ai` contract only, and a provider sees only what Pilot sends.
   Golden files in `test/contracts/inference/testdata/golden` pin every request they send. The database keeps the kind as
   text (0066).
