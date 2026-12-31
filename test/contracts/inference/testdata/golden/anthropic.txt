@@ -405,6 +405,10 @@ Content-Type: application/json
           "key": {
             "description": "Work item key, such as ATL-42",
             "type": "string"
+          },
+          "reactions": {
+            "description": "Also list the emoji reactions to comments, and those taken back",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2096,6 +2100,10 @@ Content-Type: application/json
           "key": {
             "description": "Work item key, such as ATL-42",
             "type": "string"
+          },
+          "reactions": {
+            "description": "Also list the emoji reactions to comments, and those taken back",
+            "type": "boolean"
           }
         },
         "required": [
