@@ -149,25 +149,27 @@ SELECT jsonb_build_object(
 FROM p;
 
 -- name: UnreadProjectChanges :many
--- The caller's unread inbox entries about this project, newest first: what an open board highlights. The same entries
--- as the inbox shows and UnreadProjectCounts counts, so the three always agree.
-SELECT a.id,w.id AS item_id,w.number,a.field,coalesce(e.reacted_at,a.created_at)::timestamptz AS at,coalesce(rb.name,u.name)::text AS actor_name,
- (sqlc.arg(actor)::uuid=ANY(a.mentions) AND e.reaction IS NULL)::boolean AS mentions_me,
+-- The caller's unread inbox entries about this project, newest first: what an open board highlights, and an open item
+-- reads where they are. The same entries as the inbox shows and UnreadProjectCounts counts, so the three always agree.
+-- A reaction is to the caller's own comment, whose id it has; the board itself leaves it out.
+SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at::timestamptz AS at,u.name::text AS actor_name,
+ (sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,a.comment_id,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
-  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,coalesce(e.reaction,'')::text AS reaction
+  WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,(CASE WHEN a.field='reaction' THEN a.new_value ELSE '' END)::text AS reaction
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
-JOIN people u ON u.id=a.actor_id LEFT JOIN people rb ON rb.id=e.reacted_by
+JOIN people u ON u.id=a.actor_id
 WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY a.id DESC LIMIT 5000;
 
 -- name: UnreadProjectCounts :many
 -- How many unread inbox entries the caller has about each project they can read, archived ones too: together they are
--- the number on the inbox. Projects with none are left out.
+-- the number on the inbox. A project's own number leaves reactions to the caller's comments out. Projects with none
+-- are left out.
 WITH allowed AS MATERIALIZED (
  SELECT p.id,p.key FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 )
-SELECT p.key,count(*)::int AS unread
+SELECT p.key,count(*) FILTER (WHERE a.field<>'reaction')::int AS unread,count(*) FILTER (WHERE a.field='reaction')::int AS reactions
 FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
 WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
 GROUP BY p.key;
@@ -179,19 +181,19 @@ WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'proj
 
 -- name: RecentProjectChanges :many
 -- What other people changed after the given change, newest first, whether or not it notifies the caller. Imports and
--- reminders are nobody's change.
-SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at AS at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,
+-- reminders are nobody's change, and a reaction is not a change of the item.
+SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at AS at,u.name AS actor_name,(sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,a.comment_id,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,''::text AS reaction
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id JOIN people u ON u.id=a.actor_id
 WHERE a.id>sqlc.arg(after)::bigint AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
- AND a.actor_id<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code') AND a.via<>'import'
+ AND a.actor_id<>sqlc.arg(actor)::uuid AND a.field NOT IN ('reminder','code','reaction') AND a.via<>'import'
  AND NOT EXISTS(SELECT 1 FROM seen_changes s WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=a.id)
 ORDER BY a.id DESC LIMIT 200;
 
 -- name: MarkChangesRead :exec
 -- Changes the caller opened or read one by one: they leave the inbox, and no other place sends them.
--- A note of a reaction goes the same way, though the comment it is about is the caller's own.
+-- A reaction to the caller's comment goes the same way.
 WITH changes AS (
  SELECT a.id,a.actor_id FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE a.id=ANY(sqlc.arg(ids)::bigint[]) AND p.key=sqlc.arg(key)::text

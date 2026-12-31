@@ -15,8 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Reactions to comments. A reaction is not activity: it wakes no watcher. Only the comment's author hears of it, in
-// the inbox, unless they turned that off.
+// Reactions to comments. comment_reactions is who reacts with what now; the item's log keeps each reaction and each
+// one taken back, and never loses one. A reaction wakes no watcher: only the comment's author hears of it, as their
+// rules say. Taking it back tells nobody, and takes back what was not read yet.
 
 var QuickReactions = []string{"👍", "👎", "😄", "🎉", "😕", "❤️", "🚀", "👀"}
 
@@ -62,7 +63,7 @@ type Reacted struct {
 	MadeHere int32
 }
 
-// React adds the reaction or takes it off in tx, and tells the author or takes back the note not read yet. It is
+// React adds the reaction or takes it off in tx, logs it, and tells the author or takes back the note not read yet. It is
 // pgx.ErrNoRows when the comment is not there or its item is hidden from the person.
 func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	q := queries.New(tx)
@@ -80,17 +81,11 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	var err error
 	if r.Added {
 		changed, err = q.AddReaction(ctx, queries.AddReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji, Via: r.Via})
-		if err == nil && changed > 0 {
-			err = q.DeleteEarlierReactionEntry(ctx, queries.DeleteEarlierReactionEntryParams{CommentID: r.Comment, Actor: r.Actor})
-		}
-		if err == nil && changed > 0 {
-			err = noteReaction(ctx, tx, r)
-		}
 	} else {
 		changed, err = q.RemoveReaction(ctx, queries.RemoveReactionParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
-		if err == nil && changed > 0 {
-			_, err = q.DeleteReactionEntry(ctx, queries.DeleteReactionEntryParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji})
-		}
+	}
+	if err == nil && changed > 0 {
+		err = logReaction(ctx, tx, r)
 	}
 	if err != nil {
 		return Reacted{}, err
@@ -99,15 +94,26 @@ func React(ctx context.Context, tx pgx.Tx, r Reaction) (Reacted, error) {
 	return Reacted{Changed: changed > 0, MadeHere: made}, err
 }
 
-// noteReaction tells the author of the comment in their inbox.
-func noteReaction(ctx context.Context, tx pgx.Tx, r Reaction) error {
-	authors, err := queries.New(tx).ReactionAuthor(ctx, queries.ReactionAuthorParams{CommentID: r.Comment, Actor: r.Actor})
-	for _, author := range authors {
-		if err == nil {
-			err = notifications.AddReactionNotice(ctx, tx, r.Comment, author, r.Actor, r.Emoji)
-		}
+// logReaction adds the reaction, or its taking back, to the item's log. A reaction is queued for the comment's author;
+// one taken back takes back what the author was not told of or has not read.
+func logReaction(ctx context.Context, tx pgx.Tx, r Reaction) error {
+	q := queries.New(tx)
+	activity, err := q.LogReaction(ctx, queries.LogReactionParams{Actor: r.Actor, Added: r.Added, Emoji: r.Emoji, CommentID: r.Comment})
+	if err != nil {
+		return err
 	}
-	return err
+	if !r.Added {
+		earlier, err := q.ReactionTakenBack(ctx, queries.ReactionTakenBackParams{CommentID: r.Comment, Actor: r.Actor, Emoji: r.Emoji, Before: activity})
+		if err != nil || earlier == 0 {
+			return err
+		}
+		return notifications.TakeBackUnread(ctx, tx, earlier)
+	}
+	authors, err := q.ReactionAuthor(ctx, queries.ReactionAuthorParams{CommentID: r.Comment, Actor: r.Actor})
+	if err != nil || len(authors) == 0 {
+		return err
+	}
+	return notifications.QueueForPeople(ctx, tx, activity, authors)
 }
 
 func CommentReactions(ctx context.Context, db queries.DBTX, actor uuid.UUID, key string, item uuid.UUID, comment int64) ([]queries.CommentReactionsRow, error) {

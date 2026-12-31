@@ -17,7 +17,6 @@ erDiagram
     notification_channels }o--|| notification_channel_settings : "provider"
     notification_channels }o--|| notification_deliveries : "provider"
     oauth_grants }o--|| push_devices : "grant_id"
-    people }o--|| inbox_entries : "reacted_by"
     people }o--|| inbox_entries : "recipient_id"
     people }o--|| inbox_queue : "recipient_id"
     people }o--|| notification_accounts : "person_id"
@@ -60,13 +59,9 @@ erDiagram
 | first_activity_id | bigint | yes |  |
 | alerted | boolean |  | false |
 | shown_at | timestamp with time zone | yes |  |
-| reaction | text | yes |  |
-| reacted_by | uuid | yes |  |
-| reacted_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
-- FOREIGN KEY (reacted_by) REFERENCES people(id) ON DELETE CASCADE
 - FOREIGN KEY (recipient_id) REFERENCES people(id)
 - PRIMARY KEY (recipient_id, activity_id)
 - CREATE INDEX inbox_entries_activity ON inbox_entries (activity_id)

@@ -29,19 +29,22 @@ WHERE comment_id=sqlc.arg(comment_id)::bigint AND person_id=sqlc.arg(actor)::uui
 -- How many of the reactions with this emoji were made in kam, and not in a chat service.
 SELECT count(*)::int FROM comment_reactions WHERE comment_id=sqlc.arg(comment_id)::bigint AND emoji=sqlc.arg(emoji)::text AND via='';
 
--- name: DeleteEarlierReactionEntry :exec
--- The note of an earlier reaction to the comment, which the next one replaces, so that the channels tell of it again.
-DELETE FROM inbox_entries e USING item_activities a
-WHERE a.id=sqlc.arg(comment_id)::bigint AND e.recipient_id=a.actor_id AND e.activity_id=a.id AND e.reaction IS NOT NULL
- AND a.actor_id<>sqlc.arg(actor)::uuid;
+-- name: LogReaction :one
+-- The reaction in the item's log: the emoji as the new value, or as the old one when it was taken back.
+INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value,comment_id)
+SELECT a.item_id,sqlc.arg(actor)::uuid,'reaction',CASE WHEN sqlc.arg(added)::boolean THEN '' ELSE sqlc.arg(emoji)::text END,
+ CASE WHEN sqlc.arg(added)::boolean THEN sqlc.arg(emoji)::text ELSE '' END,a.id
+FROM item_comments a WHERE a.id=sqlc.arg(comment_id)::bigint
+RETURNING id;
 
 -- name: ReactionAuthor :many
 -- The author to tell of a reaction, unless they reacted themselves, are not a person, or may no longer read the item.
-SELECT a.actor_id FROM item_activities a JOIN work_items w ON w.id=a.item_id
-JOIN people u ON u.id=a.actor_id AND u.active AND u.kind='person' AND NOT u.machine
-WHERE a.id=sqlc.arg(comment_id)::bigint AND a.actor_id<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.actor_id,'project.read',false);
+SELECT a.author_id FROM item_comments a JOIN work_items w ON w.id=a.item_id
+JOIN people u ON u.id=a.author_id AND u.active AND u.kind='person' AND NOT u.machine
+WHERE a.id=sqlc.arg(comment_id)::bigint AND a.author_id<>sqlc.arg(actor)::uuid AND project_can(w.project_id,a.author_id,'project.read',false);
 
--- name: DeleteReactionEntry :execrows
--- A note not read yet goes when the reaction it tells of is taken back.
-DELETE FROM inbox_entries
-WHERE activity_id=sqlc.arg(comment_id)::bigint AND reacted_by=sqlc.arg(actor)::uuid AND reaction=sqlc.arg(emoji)::text AND read_at IS NULL;
+-- name: ReactionTakenBack :one
+-- The activity of the reaction that a person takes back: their latest with this emoji on the comment.
+SELECT coalesce((SELECT a.id FROM item_activities a WHERE a.comment_id=sqlc.arg(comment_id)::bigint AND a.field='reaction'
+ AND a.actor_id=sqlc.arg(actor)::uuid AND a.new_value=sqlc.arg(emoji)::text AND a.id<sqlc.arg(before)::bigint
+ ORDER BY a.id DESC LIMIT 1),0)::bigint AS id;

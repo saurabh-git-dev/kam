@@ -15,20 +15,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Entry is an inbox entry to add: a change for a person, the run of changes it ends, whether an alert told of that run
-// already, and for the note of a reaction, the emoji and who reacted.
+// Entry is an inbox entry to add: a change for a person, the run of changes it ends, and whether an alert told of that
+// run already.
 type Entry struct {
 	Recipient uuid.UUID
 	Activity  int64
 	First     *int64
 	Alerted   bool
-	Reaction  string
-	ReactedBy uuid.UUID
 }
 
 // AddEntry puts the entry in the person's inbox, shown when the rule of their inbox says, and queues its emails, pushes
-// and chat messages as the rules of those channels say. A machine gets none, except a bot the change mentions. A note of
-// a reaction replaces the earlier note of the change. It tells whether the inbox changed.
+// and chat messages as the rules of those channels say. A machine gets none, except a bot the change mentions. It tells
+// whether the inbox changed.
 func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 	q := queries.New(db)
 	w, err := weigh(ctx, q, e.Recipient, e.Activity)
@@ -41,30 +39,24 @@ func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 	if !decide.Receives(w.facts.Machine, w.facts.Kind == "bot", slices.Contains(w.change.Mentions, e.Recipient)) {
 		return false, nil
 	}
-	if e.Reaction != "" {
-		w.change = decide.AsReaction(w.change, e.ReactedBy)
-	}
 	add := queries.InsertEntryParams{Recipient: e.Recipient, ActivityID: e.Activity, FirstActivityID: e.First, Alerted: e.Alerted}
-	if e.Reaction != "" {
-		add.Reaction, add.ReactedBy = &e.Reaction, pgtype.UUID{Bytes: e.ReactedBy, Valid: true}
-	}
 	var inbox *int
 	if i := slices.IndexFunc(w.channels, func(c decide.Channel) bool { return c.Keeps }); i >= 0 {
 		if r, ok := w.choose(w.channels[i]); ok {
 			inbox = r.Minutes
 		}
 	}
-	if shown, ok := decide.ShownAt(inbox, e.Reaction != "", w.now, w.zone); ok {
+	if shown, ok := decide.ShownAt(inbox, w.change.Field == "reaction", w.now, w.zone); ok {
 		add.ShownAt = stamp(shown)
 	}
-	if w.facts.Seen && e.Reaction == "" {
+	if w.facts.Seen {
 		add.ReadAt = stamp(w.now)
 	}
 	added, err := q.InsertEntry(ctx, add)
-	if err != nil || len(added) == 0 {
+	if err != nil || added == 0 {
 		return false, err
 	}
-	if !added[0] || add.ReadAt.Valid || !w.facts.Member {
+	if add.ReadAt.Valid || !w.facts.Member {
 		return true, nil
 	}
 	for _, c := range w.channels {

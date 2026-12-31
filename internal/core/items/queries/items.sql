@@ -17,13 +17,15 @@ FROM work_items w JOIN projects p ON p.id=w.project_id WHERE p.key=sqlc.arg(key)
 -- come from the Development panel, which checks each repository with the reader's account. `part` picks what is read:
 -- '' everything, oldest first; 'comments' the comments of the threads `roots`; 'activity' a page of the log, newest
 -- first from before the row `before`, where a comment or the description is only named, and text_change says how the
--- description changed.
+-- description changed. Reactions to comments are left out unless `reactions`; comment_author names whose comment a
+-- reaction is on.
 SELECT a.id,c.reply_to,c.answers,a.field,a.created_at AS at,
  -- A comment brought back keeps the way it was first written.
  (CASE WHEN a.via='restore' THEN coalesce(c.via,'') ELSE a.via END)::text AS via,c.edited_at,u.name,a.actor_id AS actor_id,
  -- A bot that acted for someone, such as the bot of a code host completing an item when a pull request is merged.
  coalesce((SELECT x.name FROM people x WHERE x.id=a.on_behalf_of),'')::text AS on_behalf_of,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.old_value,'') ELSE '' END)::text AS old_person,(CASE WHEN a.field IN ('assignee','also assigned') THEN coalesce(a.new_value,'') ELSE '' END)::text AS new_person,(a.actor_id=sqlc.arg(actor)::uuid)::boolean AS mine,
  a.on_behalf_of AS on_behalf_of_id,a.comment_id,(a.comment_id IS NOT NULL AND (c.id IS NULL OR c.deleted_at IS NOT NULL))::boolean AS comment_gone,
+ (CASE WHEN a.field='reaction' THEN coalesce((SELECT x.name FROM people x WHERE x.id=c.author_id),'') ELSE '' END)::text AS comment_author,
  (CASE WHEN a.field='description' THEN (SELECT count(*) FROM item_text_versions v WHERE v.item_id=w.id AND v.comment_id IS NULL AND v.edited_at<=a.created_at) ELSE 0 END)::int AS description_version,
  (CASE WHEN a.field='code' THEN coalesce((SELECT o.kind FROM code_host_objects o WHERE o.id=a.code_object_id),'')
   WHEN coalesce(a.old_value,'')='' THEN ''
@@ -48,6 +50,7 @@ FROM work_items w JOIN projects p ON p.id=w.project_id JOIN item_activities a ON
  LEFT JOIN item_comments c ON c.id=a.comment_id
  -- A moved item's history names the statuses, cycles and modules of the projects it was in.
  CROSS JOIN LATERAL (SELECT array_append(ARRAY(SELECT k.project_id FROM item_former_keys k WHERE k.item_id=w.id),p.id) AS projects) f WHERE p.key=sqlc.arg(key)::text AND w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
+ AND (a.field<>'reaction' OR sqlc.arg(reactions)::boolean)
  AND CASE sqlc.arg(part)::text
   WHEN 'comments' THEN a.field='comment' AND c.deleted_at IS NULL AND coalesce(c.reply_to,c.id)=ANY(sqlc.arg(roots)::bigint[])
   WHEN 'activity' THEN sqlc.arg(before)::bigint=0 OR (a.created_at,a.id)<(SELECT b.created_at,b.id FROM item_activities b WHERE b.id=sqlc.arg(before)::bigint AND b.item_id=w.id)
@@ -204,12 +207,13 @@ SELECT count(*)::int FROM changed;
 
 -- name: MarkItemSeen :exec
 -- Someone who opened the item has seen its changes so far: nothing that waits has to reach the inbox or another notification channel.
--- Comments are the exception: each counts once it was read in the open item (MarkChangesRead), unless it is deleted.
+-- Comments and reactions to them are the exception: each counts once it was read in the open item (MarkChangesRead),
+-- unless the comment is deleted.
 WITH changes AS (
  SELECT a.id,a.actor_id,a.created_at AS at FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
- AND (a.field<>'comment' OR NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL))
+ AND (a.field NOT IN ('comment','reaction') OR NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NULL))
 ), saved AS (
  INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
  WHERE changes.actor_id<>sqlc.arg(actor)::uuid AND changes.at>now()-interval '30 days' ON CONFLICT DO NOTHING

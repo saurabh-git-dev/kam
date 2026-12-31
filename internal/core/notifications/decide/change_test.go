@@ -78,6 +78,7 @@ func TestWhoHears(t *testing.T) {
 		{Change{Field: "comment edited", Mentions: []uuid.UUID{ben}}, true},
 		{Change{Field: "comment deleted"}, false},
 		{Change{Field: "comment restored"}, false},
+		{Change{Field: "reaction", New: "👍"}, false},
 		{Change{Field: "state", Via: "import"}, false},
 		{Change{Field: "state", Via: "restore"}, false},
 	} {
@@ -95,10 +96,6 @@ func TestWhoHears(t *testing.T) {
 	}
 	if got := AddedMentions([]uuid.UUID{ann}, []uuid.UUID{ann, ben, cat}); !slices.Equal(got, []uuid.UUID{ben, cat}) {
 		t.Errorf("AddedMentions: %v", got)
-	}
-	r := AsReaction(Change{Field: "comment", Actor: ann, Mentions: []uuid.UUID{ben}}, cat)
-	if r.Field != "reaction" || r.Actor != cat || r.Mentions != nil {
-		t.Errorf("AsReaction: %+v", r)
 	}
 	for field, want := range map[string]string{"created": "item.created", "comment": "comment.created", "state": "item.changed"} {
 		if got := WebhookEvent(field); got != want {

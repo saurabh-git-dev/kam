@@ -16,17 +16,22 @@ SELECT a.item_id,a.actor_id,a.field,coalesce(a.old_value,'')::text AS old_value,
 FROM item_activities a JOIN work_items w ON w.id=a.item_id JOIN people p ON p.id=sqlc.arg(person)::uuid
 WHERE a.id=sqlc.arg(activity_id)::bigint;
 
--- name: InsertEntry :many
--- A note of a reaction replaces the earlier note of the change, unread and shown again; anything else is added once.
--- Returns whether the entry is new.
-INSERT INTO inbox_entries(recipient_id,activity_id,first_activity_id,alerted,shown_at,read_at,reaction,reacted_by,reacted_at)
+-- name: InsertEntry :execrows
+-- Each change is added once.
+INSERT INTO inbox_entries(recipient_id,activity_id,first_activity_id,alerted,shown_at,read_at)
 VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(first_activity_id)::bigint,sqlc.arg(alerted)::boolean,
- sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz,sqlc.narg(reaction)::text,sqlc.narg(reacted_by)::uuid,
- CASE WHEN sqlc.narg(reaction)::text IS NOT NULL THEN now() END)
-ON CONFLICT(recipient_id,activity_id) DO UPDATE SET reaction=excluded.reaction,reacted_by=excluded.reacted_by,
- reacted_at=excluded.reacted_at,read_at=NULL,shown_at=excluded.shown_at
- WHERE excluded.reaction IS NOT NULL
-RETURNING (xmax=0)::boolean AS added;
+ sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz)
+ON CONFLICT(recipient_id,activity_id) DO NOTHING;
+
+-- name: TakeBackUnread :exec
+WITH queued AS (
+ DELETE FROM notification_queue WHERE activity_id=sqlc.arg(activity_id)::bigint
+), waiting AS (
+ DELETE FROM inbox_queue WHERE activity_id=sqlc.arg(activity_id)::bigint
+), due AS (
+ DELETE FROM notification_deliveries WHERE activity_id=sqlc.arg(activity_id)::bigint
+)
+DELETE FROM inbox_entries WHERE activity_id=sqlc.arg(activity_id)::bigint AND read_at IS NULL;
 
 -- name: PendingDeliveries :many
 -- What waits to go out to the person and was not tried yet, in one channel or, without provider, in all of them.

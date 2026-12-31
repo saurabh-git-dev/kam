@@ -41,6 +41,8 @@ type CommentRef struct {
 	ReplyTo *int64 `json:"replyTo"`
 	// Deleted is true when the comment is deleted, or deleted for good.
 	Deleted bool `json:"deleted"`
+	// Author is whose comment a reaction is on, for a reaction only.
+	Author string `json:"author,omitempty"`
 }
 
 type DescriptionRef struct {
@@ -81,6 +83,12 @@ func activityOf(row queries.ItemHistoryRow, live map[int64]bool) Activity {
 			id = *row.CommentID
 		}
 		entry.Comment = &CommentRef{ID: id, ReplyTo: row.ReplyTo, Deleted: !live[id]}
+	case "reaction":
+		// The emoji is the new value of a reaction and the old one of a reaction taken back.
+		if row.CommentID != nil {
+			entry.Comment = &CommentRef{ID: *row.CommentID, ReplyTo: row.ReplyTo, Deleted: !live[*row.CommentID], Author: row.CommentAuthor}
+		}
+		entry.From, entry.To = optional(row.OldValue), optional(row.NewValue)
 	case "description":
 		entry.Description = &DescriptionRef{Version: int(row.DescriptionVersion), Change: row.TextChange}
 	case "code":

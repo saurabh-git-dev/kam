@@ -19,6 +19,12 @@ type PageQuery struct {
 	Before int64 `json:"before,omitempty"`
 }
 
+// ActivitiesQuery asks for a page of the log as PageQuery does, with the reactions to comments in it or not.
+type ActivitiesQuery struct {
+	Before    int64  `json:"before,omitempty"`
+	Reactions string `json:"reactions,omitempty" enum:"1" doc:"1 to list reactions to comments too."`
+}
+
 // pageScope is the item of a paged read and what the page is before. An item the caller may not read is not found.
 func (s Handlers) pageScope(c *gin.Context) (base.ItemScope, int64, bool) {
 	scope, ok := base.DetailScope(c)
@@ -107,7 +113,8 @@ func (s Handlers) ItemActivities(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	entries, err := s.Queries.ItemHistory(ctx, queries.ItemHistoryParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor, Part: "activity", Before: before, Page: activityPage + 1})
+	reactions := c.Query("reactions") == "1"
+	entries, err := s.Queries.ItemHistory(ctx, queries.ItemHistoryParams{Key: scope.Key, ItemID: scope.ItemID, Actor: scope.Actor, Part: "activity", Before: before, Page: activityPage + 1, Reactions: reactions})
 	if err != nil {
 		base.ItemError(c, err)
 		return

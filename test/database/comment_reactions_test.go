@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	inboxq "kam/internal/core/inbox/queries"
+	itemsq "kam/internal/core/items/queries"
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
@@ -57,6 +58,8 @@ func TestCommentReactions(t *testing.T) {
 	if err := db.QueryRow(ctx, addComment, item, author, "Hello").Scan(&comment); err != nil {
 		t.Fatal(err)
 	}
+	notifyNow(t, db)
+	exec("UPDATE work_items SET updated_at=now()-interval '1 day' WHERE id=$1", item)
 	react := func(who uuid.UUID, emoji string, added bool, via string) (items.Reacted, error) {
 		t.Helper()
 		tx, err := db.Begin(ctx)
@@ -64,6 +67,11 @@ func TestCommentReactions(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer tx.Rollback(ctx)
+		if via != "" {
+			if _, err := tx.Exec(ctx, "SELECT set_config('app.via','conversation:'||$1::text,true)", via); err != nil {
+				t.Fatal(err)
+			}
+		}
 		r, err := items.React(ctx, tx, items.Reaction{Actor: who, Key: "RCT", Item: item, Comment: comment, Emoji: emoji, Added: added, Via: via})
 		if err == nil {
 			err = tx.Commit(ctx)
@@ -78,15 +86,31 @@ func TestCommentReactions(t *testing.T) {
 			}
 		}
 	}
-	notes := func() int {
+	logged := func() int {
 		t.Helper()
-		return count("SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND activity_id=$2 AND reaction IS NOT NULL", author, comment)
+		return count("SELECT count(*) FROM item_activities WHERE comment_id=$1 AND field='reaction'", comment)
+	}
+	// The author's entries about reactions, unread ones only with unread.
+	entries := func(unread bool) int {
+		t.Helper()
+		return count(`SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id
+ WHERE e.recipient_id=$1 AND a.field='reaction' AND (NOT $2 OR e.read_at IS NULL)`, author, unread)
 	}
 
 	want(react(reader, "👍", true, ""))(true, 1)
 	want(react(reader, "👍", true, ""))(false, 1)
 	if n := count("SELECT count(*) FROM comment_reactions WHERE comment_id=$1", comment); n != 1 {
 		t.Fatalf("one reaction per person and emoji, got %d", n)
+	}
+	if logged() != 1 {
+		t.Fatalf("a reaction that changed nothing was logged: %d rows", logged())
+	}
+	var old, emoji string
+	if err := db.QueryRow(ctx, "SELECT coalesce(old_value,''),new_value FROM item_activities WHERE comment_id=$1 AND field='reaction'", comment).Scan(&old, &emoji); err != nil || old != "" || emoji != "👍" {
+		t.Fatalf("the reaction's row: %q %q %v", old, emoji, err)
+	}
+	if n := count("SELECT count(*) FROM work_items WHERE id=$1 AND updated_at>now()-interval '1 hour'", item); n != 0 {
+		t.Fatal("a reaction counted as a change of the item")
 	}
 	want(react(viewer, "👍", true, ""))(true, 2)
 	if _, err := react(outsider, "👍", true, ""); !errors.Is(err, pgx.ErrNoRows) {
@@ -97,22 +121,67 @@ func TestCommentReactions(t *testing.T) {
 		t.Fatalf("a reaction through another item's address: %v", err)
 	}
 	tx.Rollback(ctx)
+	if logged() != 2 {
+		t.Fatalf("a refused reaction was logged: %d rows", logged())
+	}
 
-	// The author hears of the latest one, and nothing goes elsewhere.
+	// The job tells the author of each reaction, in an entry of its own, and nobody else; nothing goes to webhooks.
+	notifyNow(t, db)
 	inbox, err := inboxq.New(db).ListInbox(ctx, inboxq.ListInboxParams{Actor: author})
-	if err != nil || len(inbox) != 1 || inbox[0].Reaction != "👍" || inbox[0].ActorID != viewer || inbox[0].ActorName != "Vic" {
+	if err != nil || len(inbox) != 2 || inbox[0].Field != "reaction" || inbox[0].Reaction != "👍" || inbox[0].ActorID != viewer ||
+		inbox[0].ActorName != "Vic" || inbox[0].CommentID != comment || inbox[0].NewValue != "Hello" || inbox[1].ActorID != reader {
 		t.Fatalf("the author's inbox: %+v, %v", inbox, err)
+	}
+	if n := count("SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='reaction' AND e.recipient_id<>$1", author); n != 0 {
+		t.Fatalf("%d others were told of a reaction", n)
 	}
 	if n := count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1", author); n != 0 {
 		t.Fatalf("a reaction was delivered %d times outside the inbox", n)
 	}
+	if n := count("SELECT count(*) FROM webhook_deliveries d JOIN item_activities a ON a.id=d.activity_id WHERE a.field='reaction'"); n != 0 {
+		t.Fatalf("a reaction went to %d webhooks", n)
+	}
+	// The project's own unread number leaves reactions out; the inbox counts them.
+	counts, err := projectsq.New(db).UnreadProjectCounts(ctx, author)
+	if err != nil || len(counts) != 1 || counts[0].Unread != 0 || counts[0].Reactions != 2 {
+		t.Fatalf("the unread counts: %+v, %v", counts, err)
+	}
+
+	// Taken back before it was read: the unread entry goes, the history keeps both, and nobody is told.
 	want(react(viewer, "👍", false, ""))(true, 1)
-	if notes() != 0 {
-		t.Fatal("the unread note stayed after the reaction was taken back")
+	notifyNow(t, db)
+	if entries(false) != 1 || logged() != 3 {
+		t.Fatalf("taken back: %d entries, %d rows in the log", entries(false), logged())
+	}
+	if err := db.QueryRow(ctx, "SELECT old_value,new_value FROM item_activities WHERE comment_id=$1 AND field='reaction' ORDER BY id DESC LIMIT 1", comment).Scan(&old, &emoji); err != nil || old != "👍" || emoji != "" {
+		t.Fatalf("the row of the reaction taken back: %q %q %v", old, emoji, err)
+	}
+	// Taken back while it still waited for the job: it is never told.
+	want(react(viewer, "🎉", true, ""))(true, 1)
+	want(react(viewer, "🎉", false, ""))(true, 0)
+	notifyNow(t, db)
+	if entries(false) != 1 {
+		t.Fatalf("a reaction taken back before the job ran was told: %d entries", entries(false))
+	}
+	// Taken back after it was read: the read entry stays.
+	if err := projectsq.New(db).MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "RCT", Actor: author, Ids: []int64{inbox[1].ActivityID}}); err != nil {
+		t.Fatal(err)
+	}
+	if entries(true) != 0 {
+		t.Fatal("the entry stayed unread after it was read")
+	}
+	want(react(reader, "👍", false, ""))(true, 0)
+	notifyNow(t, db)
+	if entries(false) != 1 {
+		t.Fatal("a read entry went when its reaction was taken back")
 	}
 	want(react(author, "🎉", true, ""))(true, 1)
-	if notes() != 0 {
+	notifyNow(t, db)
+	if entries(false) != 1 {
 		t.Fatal("the author was told of their own reaction")
+	}
+	if logged() != 7 {
+		t.Fatalf("the log should keep every reaction and every one taken back: %d rows", logged())
 	}
 
 	// A rule of their own without reactions: the author is not told.
@@ -120,50 +189,74 @@ func TestCommentReactions(t *testing.T) {
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
  SELECT id,0,0,'{comment}' FROM notification_channel_settings WHERE person_id=$1 AND provider='inbox'`, author)
 	want(react(reader, "🚀", true, ""))(true, 1)
-	if notes() != 0 {
+	notifyNow(t, db)
+	if entries(true) != 0 {
 		t.Fatal("the author was told though their rules leave reactions out")
 	}
 	exec(`UPDATE notification_rules r SET events='{comment,reaction}' FROM notification_channel_settings pl
  WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='inbox'`, author)
 	want(react(reader, "😕", true, ""))(true, 1)
-	if notes() != 1 {
+	notifyNow(t, db)
+	if entries(true) != 1 {
 		t.Fatal("the author was not told after turning it on again")
 	}
-	// Reading the comment reads the note, though the comment is the author's own.
-	if err := projectsq.New(db).MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "RCT", Actor: author, Ids: []int64{comment}}); err != nil {
+	// Opening the item does not read it: a reaction is read where its comment is, as a comment is.
+	unread, err := projectsq.New(db).UnreadProjectChanges(ctx, projectsq.UnreadProjectChangesParams{Key: "RCT", Actor: author})
+	if err != nil || len(unread) != 1 || unread[0].Field != "reaction" || unread[0].CommentID == nil || *unread[0].CommentID != comment || unread[0].Reaction != "😕" {
+		t.Fatalf("the unread changes: %+v, %v", unread, err)
+	}
+	if err := itemsq.New(db).MarkItemSeen(ctx, itemsq.MarkItemSeenParams{ItemID: item, Key: "RCT", Actor: author}); err != nil || entries(true) != 1 {
+		t.Fatal("opening the item read the reaction:", err)
+	}
+	if err := projectsq.New(db).MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "RCT", Actor: author, Ids: []int64{unread[0].ID}}); err != nil {
 		t.Fatal(err)
 	}
-	if n := count("SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", author); n != 0 {
-		t.Fatal("the note stayed unread after its comment was read")
+	if entries(true) != 0 {
+		t.Fatal("the reaction stayed unread after it was read")
 	}
 
-	// A channel whose rule asks for reactions gets one, told as the reaction by whoever made it, and another reaction
-	// after it was sent goes out again.
+	// A channel whose rule asks for reactions gets one, told as the reaction by whoever made it, with the comment.
 	exec(`INSERT INTO notification_channel_settings(person_id,provider) VALUES ($1,'email')`, author)
 	exec(`INSERT INTO notification_rules(place_id,position,minutes,events)
  SELECT id,0,60,'{reaction}' FROM notification_channel_settings WHERE person_id=$1 AND provider='email'`, author)
-	emails := func() int {
-		t.Helper()
-		return count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1 AND provider='email' AND activity_id=$2", author, comment)
-	}
 	want(react(viewer, "👀", true, ""))(true, 1)
-	if emails() != 1 {
-		t.Fatal("a reaction did not reach the channel whose rule asks for it")
+	notifyNow(t, db)
+	var told int64
+	if err := db.QueryRow(ctx, "SELECT activity_id FROM notification_deliveries WHERE person_id=$1 AND provider='email'", author).Scan(&told); err != nil {
+		t.Fatal("a reaction did not reach the channel whose rule asks for it:", err)
 	}
-	notices, err := notificationsq.New(db).ChannelNotices(ctx, notificationsq.ChannelNoticesParams{Provider: "email", PersonID: author, ActivityIds: []int64{comment}})
-	if err != nil || len(notices) != 1 || notices[0].Field != "reaction" || notices[0].ActorName != "Vic" || notices[0].Reaction != "👀" || notices[0].Mentioned {
+	notices, err := notificationsq.New(db).ChannelNotices(ctx, notificationsq.ChannelNoticesParams{Provider: "email", PersonID: author, ActivityIds: []int64{told}})
+	if err != nil || len(notices) != 1 || notices[0].Field != "reaction" || notices[0].ActorName != "Vic" || notices[0].Reaction != "👀" ||
+		notices[0].Comment != "Hello" || notices[0].Mentioned {
 		t.Fatalf("the notice: %+v, %v", notices, err)
 	}
-	exec("DELETE FROM notification_deliveries WHERE person_id=$1", author)
-	want(react(reader, "👏", true, ""))(true, 1)
-	if emails() != 1 {
-		t.Fatal("a later reaction did not go out again")
+	// Taking it back drops what still waits to go out.
+	want(react(viewer, "👀", false, ""))(true, 0)
+	if n := count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1", author); n != 0 {
+		t.Fatal("an email of a reaction taken back still waits")
 	}
 	exec("DELETE FROM notification_rules r USING notification_channel_settings pl WHERE pl.id=r.place_id AND pl.person_id=$1 AND pl.provider='email'", author)
 
-	// A reaction from a chat service does not count as made in kam, so it is not sent back.
+	// A reaction from a chat service is logged as made there, and does not count as made in kam.
 	want(react(viewer, "🚀", true, "slack"))(true, 1)
+	var via string
+	if err := db.QueryRow(ctx, "SELECT via FROM item_activities WHERE comment_id=$1 AND field='reaction' ORDER BY id DESC LIMIT 1", comment).Scan(&via); err != nil || via != "conversation:slack" {
+		t.Fatalf("the reaction from a chat service: %q %v", via, err)
+	}
 	want(react(reader, "🚀", false, ""))(true, 0)
+
+	// The history shows reactions only when asked; the line names whose comment it was.
+	history, _, err := items.ActivitiesPage(ctx, db, "RCT", item, reader, 0, 100, false)
+	if err != nil || len(history) != 1 || history[0].Field != "comment" {
+		t.Fatalf("the history without reactions: %+v, %v", history, err)
+	}
+	history, _, err = items.ActivitiesPage(ctx, db, "RCT", item, reader, 0, 100, true)
+	if err != nil || len(history) != logged()+1 || history[0].Field != "reaction" || history[0].CommentAuthor != "Ann" || history[0].OldValue != "🚀" {
+		t.Fatalf("the history with reactions: %+v, %v", history, err)
+	}
+	if all, err := items.ItemHistory(ctx, db, items.ItemHistoryParams{Key: "RCT", ItemID: item, Actor: reader}); err != nil || len(all) != 1 {
+		t.Fatalf("the whole history, as get_item reads it: %d rows, %v", len(all), err)
+	}
 
 	exec("DELETE FROM item_comments WHERE id=$1", comment)
 	if n := count("SELECT count(*) FROM comment_reactions"); n != 0 {

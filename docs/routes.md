@@ -191,7 +191,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/projects/:key/relation-items` | `internal/core/items/handlers_relations.go` `RelationItems` | items.RelationItemsQuery | 200 base.Page[core/items/queries.ExternalRelationItemsRow] |
 | GET `/api/v1/projects/:key/items/:item` | `internal/core/items/handlers_details.go` `ItemDetails` |  | 200 items.ItemAnswer |
 | GET `/api/v1/projects/:key/items/:item/comments` | `internal/core/items/handlers_history.go` `ItemComments` | items.PageQuery | 200 items.ItemCommentsAnswer |
-| GET `/api/v1/projects/:key/items/:item/activities` | `internal/core/items/handlers_history.go` `ItemActivities` | items.PageQuery | 200 items.ItemActivitiesAnswer |
+| GET `/api/v1/projects/:key/items/:item/activities` | `internal/core/items/handlers_history.go` `ItemActivities` | items.ActivitiesQuery | 200 items.ItemActivitiesAnswer |
 | GET `/api/v1/projects/:key/items/:item/activities/:entry` | `internal/core/items/handlers_history.go` `DescriptionChange` |  | 200 queries.DescriptionChangeRow |
 | POST `/api/v1/projects/:key/items/:item/viewed` | `internal/core/items/handlers_details.go` `ViewItem` |  | 204 |
 | POST `/api/v1/projects/:key/items/:item` | `internal/core/items/handlers_details.go` `EditItem` | items.EditItemInput | 204 |

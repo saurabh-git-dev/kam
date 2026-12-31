@@ -212,9 +212,10 @@ func LiveComment(row ItemHistoryRow) bool {
 }
 
 // ActivitiesPage reads up to `size` entries of an item's log before the entry `before` (0 for the newest), newest first.
-// A comment or the description is only named there. next is what the following page is before, or 0 at the start.
-func ActivitiesPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int) (rows []ItemHistoryRow, next int64, err error) {
-	rows, err = queries.New(db).ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "activity", Before: before, Page: int32(size + 1)})
+// A comment or the description is only named there, and reactions to comments are in it only with `reactions`. next
+// is what the following page is before, or 0 at the start.
+func ActivitiesPage(ctx context.Context, db queries.DBTX, key string, item, actor uuid.UUID, before int64, size int, reactions bool) (rows []ItemHistoryRow, next int64, err error) {
+	rows, err = queries.New(db).ItemHistory(ctx, queries.ItemHistoryParams{Key: key, ItemID: item, Actor: actor, Part: "activity", Before: before, Page: int32(size + 1), Reactions: reactions})
 	if len(rows) > size {
 		rows = rows[:size]
 		next = rows[size-1].ID

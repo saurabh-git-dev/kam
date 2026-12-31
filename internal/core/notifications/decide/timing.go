@@ -213,7 +213,7 @@ func ShownAt(ruleMinutes *int, reaction bool, now time.Time, zone *time.Location
 	return NextBundle(now, zone, *ruleMinutes), true
 }
 
-// Queue is when a change to a person enters the inbox. A comment, mention or assignment is ready at once. Anything
+// Queue is when a change to a person enters the inbox. A comment, mention, assignment or reaction is ready at once. Anything
 // else gathers with what waits for the person on the same item, from the earliest of since (carried from a change
 // this one goes on with) and waiting (the earliest start of what waits): two minutes from that start, or 20 seconds
 // from now if that comes first. What waits on the item moves to the same ready time.
@@ -232,7 +232,7 @@ func Queue(kind string, since, waiting *time.Time, now time.Time) (start, ready 
 
 // AtOnce tells whether a change of this kind enters the inbox at once, rather than gathering with others.
 func AtOnce(kind string) bool {
-	return kind == "comment" || kind == "mention" || kind == "assignment"
+	return kind == "comment" || kind == "mention" || kind == "assignment" || kind == "reaction"
 }
 
 // ReminderKind is the reminder an assignee gets for a due date on their today: overdue up to three days past it,

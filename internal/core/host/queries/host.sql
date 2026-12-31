@@ -78,7 +78,7 @@ FROM item_activities h JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.
 LEFT JOIN item_comments c ON c.id=h.comment_id
 JOIN people u ON u.id=h.actor_id
 LEFT JOIN project_states st ON h.field='state' AND st.project_id=p.id AND st.id::text=h.new_value
-WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid
+WHERE p.key=sqlc.arg(project_key)::text AND w.id=sqlc.arg(item_id)::uuid AND h.field<>'reaction'
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY h.created_at DESC,h.id DESC LIMIT 5;
 
@@ -125,9 +125,9 @@ JOIN work_items w ON w.project_id=p.id
 JOIN project_states st ON st.project_id=p.id AND st.id=w.state_id
 LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles cycle ON cycle.project_id=p.id AND cycle.id=w.cycle_id
--- A reminder is not work on the item, so it never counts as its latest activity.
+-- A reminder or a reaction is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT a.actor_id,a.field,a.comment_id,a.created_at AS at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code') ORDER BY a.created_at DESC,a.id DESC LIMIT 1
+ SELECT a.actor_id,a.field,a.comment_id,a.created_at AS at FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reminder','code','reaction') ORDER BY a.created_at DESC,a.id DESC LIMIT 1
 ) latest ON true
 LEFT JOIN people author ON author.id=latest.actor_id
 WHERE actor.id=sqlc.arg(actor)::uuid AND actor.active
@@ -195,9 +195,9 @@ SELECT w.id,p.key AS project_key,w.number,w.title,st.name AS status,st.state_gro
 FROM projects p JOIN work_items w ON w.project_id=p.id JOIN project_states st ON st.project_id=p.id AND st.id=w.state_id
 LEFT JOIN modules m ON m.project_id=p.id AND m.id=w.module_id
 LEFT JOIN cycles c ON c.project_id=p.id AND c.id=w.cycle_id
--- A reminder is not work on the item, so it never counts as its latest activity.
+-- A reminder or a reaction is not work on the item, so it never counts as its latest activity.
 LEFT JOIN LATERAL (
- SELECT h.created_at AS at FROM item_activities h WHERE h.item_id=w.id AND h.field NOT IN ('reminder','code') ORDER BY h.created_at DESC,h.id DESC LIMIT 1
+ SELECT h.created_at AS at FROM item_activities h WHERE h.item_id=w.id AND h.field NOT IN ('reminder','code','reaction') ORDER BY h.created_at DESC,h.id DESC LIMIT 1
 ) latest ON true
 CROSS JOIN LATERAL (SELECT lower(btrim(coalesce(m.name,''))) AS module,lower(btrim(coalesce(c.name,''))) AS cycle) names
 WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)

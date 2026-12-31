@@ -30,11 +30,11 @@ type Ties struct {
 	InThread bool
 }
 
-// Notifies tells whether a change tells anyone at all. Reminders tell their people themselves; code links, deleted and
-// restored comments tell nobody, nor does what an import or a restore writes. An edited comment tells only the people
-// it newly mentions.
+// Notifies tells whether a change is queued for its item's people, as the trigger queue_notification does. Reminders
+// and reactions queue themselves for their people; code links, deleted and restored comments tell nobody, nor does
+// what an import or a restore writes. An edited comment tells only the people it newly mentions.
 func Notifies(c Change) bool {
-	return !slices.Contains([]string{"reminder", "code", "comment deleted", "comment restored"}, c.Field) &&
+	return !slices.Contains([]string{"reminder", "code", "comment deleted", "comment restored", "reaction"}, c.Field) &&
 		(c.Field != "comment edited" || len(c.Mentions) > 0) && c.Via != "import" && c.Via != "restore"
 }
 
@@ -102,12 +102,6 @@ func Relations(c Change, person uuid.UUID, ties Ties) []string {
 		out = append(out, "created")
 	}
 	return out
-}
-
-// AsReaction is the change an inbox note of a reaction is weighed as: a reaction, by whoever made it, mentioning nobody.
-func AsReaction(c Change, by uuid.UUID) Change {
-	c.Field, c.Mentions, c.Actor = "reaction", nil, by
-	return c
 }
 
 // Receives tells whether a person gets an inbox entry at all: a machine does not, except a bot that was mentioned.

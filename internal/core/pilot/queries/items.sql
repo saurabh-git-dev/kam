@@ -128,9 +128,9 @@ WHERE p.key=sqlc.arg(key)::text AND w.archived_at IS NULL AND st.state_group NOT
 ORDER BY similarity(lower(w.title),lower(sqlc.arg(title)::text)) DESC,w.number LIMIT 1;
 
 -- name: ChangesSince :many
--- What others did to a work item after the person's own entries, for an undo that asks first.
+-- What others did to a work item after the person's own entries, for an undo that asks first. A reaction changes nothing.
 SELECT h.field,coalesce(pe.name,'')::text AS name FROM item_activities h LEFT JOIN people pe ON pe.id=h.actor_id
-WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.actor_id<>sqlc.arg(actor)::uuid AND h.id>sqlc.arg(after)::bigint ORDER BY h.id LIMIT 20;
+WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.actor_id<>sqlc.arg(actor)::uuid AND h.id>sqlc.arg(after)::bigint AND h.field<>'reaction' ORDER BY h.id LIMIT 20;
 
 -- name: ChangedBy :one
 -- Who last changed a field of a work item, other than the person.
@@ -141,7 +141,7 @@ WHERE h.item_id=sqlc.arg(item_id)::uuid AND h.field=sqlc.arg(field)::text AND h.
 SELECT id FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id=sqlc.arg(actor)::uuid AND created_at=now() ORDER BY id;
 
 -- name: OthersWorkedOn :one
-SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id<>sqlc.arg(actor)::uuid)::boolean AS others;
+SELECT EXISTS(SELECT 1 FROM item_activities WHERE item_id=sqlc.arg(item_id)::uuid AND actor_id<>sqlc.arg(actor)::uuid AND field<>'reaction')::boolean AS others;
 
 -- name: MarkPilotSource :exec
 SELECT set_config('app.via','pilot',true);

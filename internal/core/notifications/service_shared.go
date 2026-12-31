@@ -2,12 +2,9 @@ package notifications
 
 import (
 	"context"
-	"errors"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"kam/internal/core/notifications/decide"
 	"kam/internal/core/notifications/queries"
@@ -76,24 +73,9 @@ func SendReminders(ctx context.Context, db Starter) (int, error) {
 	return sent, tx.Commit(ctx)
 }
 
-// AddReactionNotice tells the author of a comment in their inbox that someone reacted to it, when their inbox takes reactions
-// on the item. The note replaces an earlier one of the comment.
-func AddReactionNotice(ctx context.Context, db queries.DBTX, comment int64, author, by uuid.UUID, emoji string) error {
-	w, err := weigh(ctx, queries.New(db), author, comment)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	wants := slices.ContainsFunc(w.channels, func(c decide.Channel) bool {
-		return c.Keeps && c.Enabled && !c.Hidden && slices.ContainsFunc(rulesOf(w.rules, c.Kind), func(r decide.Rule) bool {
-			return r.Takes("reaction", w.item)
-		})
-	})
-	if !wants {
-		return nil
-	}
-	_, err = AddEntry(ctx, db, Entry{Recipient: author, Activity: comment, Reaction: emoji, ReactedBy: by})
-	return err
+// TakeBackUnread takes back what tells of a change that was undone before it was read, such as a reaction taken back:
+// the job that would tell of it, what waits for the inbox or another channel, and every unread inbox entry. Entries
+// already read stay, and so does the change itself.
+func TakeBackUnread(ctx context.Context, db queries.DBTX, activity int64) error {
+	return queries.New(db).TakeBackUnread(ctx, activity)
 }

@@ -33,12 +33,8 @@ var getComment = Tool{Name: "get_comment", Description: "Read one comment of a w
 	Required:   []string{"key", "comment"}, run: readComment}
 
 var listActivities = Tool{Name: "list_activities", Description: "Read the history of a work item, newest first: who changed what and when, and who commented. Long histories come in pages.",
-	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before}, Required: []string{"key"}, run: readActivities}
-
-type pageInput struct {
-	Key    string
-	Before int64
-}
+	Properties: map[string]any{"key": text("Work item key, such as ATL-42"), "before": before,
+		"reactions": flag("Also list the emoji reactions to comments, and those taken back")}, Required: []string{"key"}, run: readActivities}
 
 func historyItem(ctx context.Context, t Tools, who Caller, key string) (string, uuid.UUID, error) {
 	project, item, err := commentItem(ctx, t, who, key)
@@ -211,7 +207,11 @@ func threadText(rows []items.ThreadCommentsRow, on commentFiles, asked int64, lo
 }
 
 func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (string, error) {
-	var input pageInput
+	var input struct {
+		Key       string
+		Before    int64
+		Reactions bool
+	}
 	if err := decode(raw, &input); err != nil {
 		return "", err
 	}
@@ -219,7 +219,7 @@ func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 	if err != nil {
 		return "", err
 	}
-	rows, next, err := items.ActivitiesPage(ctx, t.DB, project, item, who.Person, input.Before, activityTools)
+	rows, next, err := items.ActivitiesPage(ctx, t.DB, project, item, who.Person, input.Before, activityTools, input.Reactions)
 	if err != nil {
 		return "", err
 	}
@@ -246,6 +246,8 @@ func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 			fmt.Fprintf(&out, "%s the description\n", one.TextChange)
 		case "created":
 			fmt.Fprintf(&out, "created it as %q\n", line(one.NewValue))
+		case "reaction":
+			reactionLine(&out, one)
 		default:
 			fmt.Fprintf(&out, "changed %s from %q to %q\n", one.Field, line(one.OldValue), line(one.NewValue))
 		}
@@ -254,4 +256,17 @@ func readActivities(ctx context.Context, t Tools, who Caller, raw json.RawMessag
 		fmt.Fprintf(&out, "[Earlier history: call again with before %d]\n", next)
 	}
 	return out.String(), nil
+}
+
+// reactionLine writes a reaction to a comment, or one taken back, with the comment's ID.
+func reactionLine(out *strings.Builder, one items.ItemHistoryRow) {
+	var comment int64
+	if one.CommentID != nil {
+		comment = *one.CommentID
+	}
+	if one.NewValue != "" {
+		fmt.Fprintf(out, "reacted %s to %s's comment %d\n", one.NewValue, line(one.CommentAuthor), comment)
+		return
+	}
+	fmt.Fprintf(out, "removed reaction %s from %s's comment %d\n", one.OldValue, line(one.CommentAuthor), comment)
 }
