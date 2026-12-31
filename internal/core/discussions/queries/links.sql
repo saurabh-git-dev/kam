@@ -1,82 +1,123 @@
--- The conversations of a provider linked to work items. Each query checks the person's right on the item.
+-- The channels, threads and messages of a provider linked to work items, and the subscriptions that post an item's
+-- changes into a linked thread. Each query checks the person's right on the item.
+-- A place the provider names is in the workspace it is connected to now, so never in an archived channel.
 
--- name: LinkDiscussion :execrows
--- An existing link keeps who turned updates on, unless they are turned on now.
+-- name: LinkDiscussion :one
+-- The channel is made the first time something of it is linked, with nothing read from the provider. A link that
+-- exists stays as it is. With updates, the item is subscribed to the thread as the person.
 WITH target AS (
  SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ), found AS (
- SELECT o.id FROM external_conversation_objects o
- WHERE o.provider=sqlc.arg(provider)::text AND o.channel=sqlc.arg(channel)::text AND o.thread=sqlc.arg(thread)::text AND o.message=sqlc.arg(message)::text
+ SELECT c.id FROM discussion_channels c
+ WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NULL
+ ORDER BY c.created_at LIMIT 1
 ), made AS (
- INSERT INTO external_conversation_objects(provider,channel,thread,message)
- SELECT sqlc.arg(provider)::text,sqlc.arg(channel)::text,sqlc.arg(thread)::text,sqlc.arg(message)::text FROM target WHERE NOT EXISTS(SELECT 1 FROM found)
+ INSERT INTO discussion_channels(kind,source,key,created_by)
+ SELECT 'external',sqlc.arg(provider)::text,sqlc.arg(channel)::text,sqlc.arg(actor)::uuid FROM target WHERE NOT EXISTS(SELECT 1 FROM found)
  ON CONFLICT DO NOTHING RETURNING id
+), channel AS (
+ SELECT id FROM found UNION ALL SELECT id FROM made
+), linked AS (
+ INSERT INTO item_discussion_links(item_id,channel_id,thread_key,message_key,linked_by)
+ SELECT t.id,c.id,sqlc.arg(thread)::text,sqlc.arg(message)::text,sqlc.arg(actor)::uuid FROM target t,channel c
+ ON CONFLICT(item_id,channel_id,thread_key,message_key) DO UPDATE SET linked_by=item_discussion_links.linked_by
+ RETURNING id
+), subscribed AS (
+ INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by)
+ SELECT t.id,c.id,sqlc.arg(thread)::text,false,sqlc.arg(actor)::uuid FROM target t,channel c WHERE sqlc.arg(updates)::boolean
+ ON CONFLICT(item_id,channel_id,thread_key) DO UPDATE SET subscribed_by=excluded.subscribed_by,stopped_at=NULL
 )
-INSERT INTO item_external_conversation_links(item_id,object_id,linked_by,updates_by)
-SELECT t.id,o.id,sqlc.arg(actor)::uuid,CASE WHEN sqlc.arg(updates)::boolean THEN sqlc.arg(actor)::uuid END
-FROM target t,(SELECT id FROM found UNION ALL SELECT id FROM made) o
-ON CONFLICT(item_id,object_id) DO UPDATE SET updates_by=coalesce(excluded.updates_by,item_external_conversation_links.updates_by);
+SELECT count(*) FROM linked;
 
--- name: UnlinkDiscussion :execrows
-DELETE FROM item_external_conversation_links l USING external_conversation_objects o,work_items w,projects p
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND o.id=l.object_id AND w.id=l.item_id AND p.id=w.project_id
- AND o.provider=sqlc.arg(provider)::text AND o.channel=sqlc.arg(channel)::text AND o.thread=sqlc.arg(thread)::text AND o.message=sqlc.arg(message)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
+-- name: UnlinkDiscussion :one
+-- The thread's subscription and what waits for it go with its last link of the item.
+WITH removed AS (
+ DELETE FROM item_discussion_links l USING discussion_channels c,work_items w,projects p
+ WHERE l.item_id=sqlc.arg(item_id)::uuid AND c.id=l.channel_id AND w.id=l.item_id AND p.id=w.project_id
+  AND c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NULL
+  AND l.thread_key=sqlc.arg(thread)::text AND l.message_key=sqlc.arg(message)::text
+  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
+ RETURNING l.item_id,l.channel_id,l.thread_key,l.message_key
+), last AS (
+ SELECT r.item_id,r.channel_id,r.thread_key FROM removed r
+ WHERE NOT EXISTS(SELECT 1 FROM item_discussion_links o
+  WHERE o.item_id=r.item_id AND o.channel_id=r.channel_id AND o.thread_key=r.thread_key AND o.message_key<>r.message_key)
+), unsubscribed AS (
+ DELETE FROM item_subscriptions s USING last WHERE s.item_id=last.item_id AND s.channel_id=last.channel_id AND s.thread_key=last.thread_key
+), dropped AS (
+ DELETE FROM discussion_posts x USING last WHERE x.item_id=last.item_id AND x.channel_id=last.channel_id AND x.thread_key=last.thread_key
+)
+SELECT count(*) FROM removed;
 
--- name: DiscussionItems :many
+-- name: ListLinkedItems :many
 SELECT w.id,p.key AS project_key,w.number
-FROM external_conversation_objects o JOIN item_external_conversation_links l ON l.object_id=o.id
+FROM discussion_channels c JOIN item_discussion_links l ON l.channel_id=c.id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-WHERE o.provider=sqlc.arg(provider)::text AND o.channel=sqlc.arg(channel)::text AND o.thread=sqlc.arg(thread)::text AND o.message=sqlc.arg(message)::text
+WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NULL
+ AND l.thread_key=sqlc.arg(thread)::text AND l.message_key=sqlc.arg(message)::text
  AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY w.number;
 
--- name: ItemDiscussionLinks :many
-SELECT o.id,o.channel,o.thread,o.message,l.linked_at,l.linked_by,(l.updates_by IS NOT NULL)::boolean AS updates,
- ARRAY(SELECT x.activity_id FROM external_conversation_posts x WHERE x.item_id=l.item_id AND x.object_id=l.object_id AND x.shared_by IS NOT NULL ORDER BY x.activity_id)::bigint[] AS shared
-FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
+-- name: ListItemDiscussionLinks :many
+-- updates: the item is subscribed to the link's thread, and the provider has not stopped it.
+SELECT l.id,c.key AS channel,l.thread_key,l.message_key,l.linked_at,l.linked_by,
+ EXISTS(SELECT 1 FROM item_subscriptions s WHERE s.item_id=l.item_id AND s.channel_id=l.channel_id AND s.thread_key=l.thread_key AND s.stopped_at IS NULL)::boolean AS updates,
+ ARRAY(SELECT x.activity_id FROM discussion_posts x WHERE x.item_id=l.item_id AND x.channel_id=l.channel_id AND x.thread_key=l.thread_key AND x.shared_by IS NOT NULL ORDER BY x.activity_id)::bigint[] AS shared
+FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
 JOIN people u ON u.id=sqlc.arg(actor)::uuid AND u.active
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AND o.provider=sqlc.arg(provider)::text
+WHERE l.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AND c.source=sqlc.arg(provider)::text
  AND project_can(p.id,u.id,'project.read',false)
-ORDER BY l.linked_at DESC,o.channel,o.thread LIMIT 25;
+ORDER BY l.linked_at DESC,c.key,l.thread_key LIMIT 25;
 
--- name: WritableDiscussionLink :one
-SELECT o.channel,o.thread,o.message
-FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
+-- name: GetWritableDiscussionLink :one
+SELECT c.key AS channel,l.thread_key,l.message_key
+FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint AND p.key=sqlc.arg(project_key)::text
- AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
+WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
+ AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
--- name: SetDiscussionUpdates :execrows
--- Turning updates off drops the changes that wait; shared comments stay.
+-- name: SubscribeLinkedThread :execrows
+-- The item's changes are posted into the link's thread as the person, without its comments.
+INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by)
+SELECT l.item_id,l.channel_id,l.thread_key,false,sqlc.arg(actor)::uuid
+FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
+JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
+WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
+ AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
+ON CONFLICT(item_id,channel_id,thread_key) DO UPDATE SET subscribed_by=excluded.subscribed_by,stopped_at=NULL;
+
+-- name: UnsubscribeLinkedThread :one
+-- The changes that wait for the subscription go with it; shared comments stay. It counts the link, so a thread that
+-- was not subscribed is no error.
 WITH link AS (
- SELECT l.item_id,l.object_id FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
+ SELECT l.item_id,l.channel_id,l.thread_key FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
  JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
- WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint AND p.key=sqlc.arg(project_key)::text
-  AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
-), dropped AS (
- DELETE FROM external_conversation_posts x USING link
- WHERE x.item_id=link.item_id AND x.object_id=link.object_id AND x.shared_by IS NULL AND NOT sqlc.arg(updates)::boolean
+ WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
+  AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
+), removed AS (
+ DELETE FROM item_subscriptions s USING link WHERE s.item_id=link.item_id AND s.channel_id=link.channel_id AND s.thread_key=link.thread_key
 )
-UPDATE item_external_conversation_links t SET updates_by=CASE WHEN sqlc.arg(updates)::boolean THEN sqlc.arg(actor)::uuid END
-FROM link WHERE t.item_id=link.item_id AND t.object_id=link.object_id;
+SELECT count(*) FROM link;
 
 -- name: ShareDiscussionComment :execrows
-INSERT INTO external_conversation_posts(item_id,object_id,activity_id,shared_by,due_at)
-SELECT l.item_id,l.object_id,c.id,sqlc.arg(actor)::uuid,now()
-FROM item_external_conversation_links l JOIN external_conversation_objects o ON o.id=l.object_id
+INSERT INTO discussion_posts(item_id,channel_id,thread_key,activity_id,shared_by,due_at)
+SELECT l.item_id,l.channel_id,l.thread_key,m.id,sqlc.arg(actor)::uuid,now()
+FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
 JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-JOIN item_comments c ON c.id=sqlc.arg(comment_id)::bigint AND c.item_id=l.item_id AND c.deleted_at IS NULL
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint AND p.key=sqlc.arg(project_key)::text
- AND o.provider=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
+JOIN item_comments m ON m.id=sqlc.arg(comment_id)::bigint AND m.item_id=l.item_id AND m.deleted_at IS NULL
+WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND p.key=sqlc.arg(project_key)::text
+ AND c.source=sqlc.arg(provider)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ON CONFLICT DO NOTHING;
 
--- name: CountDiscussions :one
--- The provider's conversations that are linked to a work item.
-SELECT count(*) FROM external_conversation_objects o
-WHERE o.provider=sqlc.arg(provider)::text AND EXISTS(SELECT 1 FROM item_external_conversation_links l WHERE l.object_id=o.id);
+-- name: CountLinkedDiscussions :one
+-- The provider's channels, threads and messages that are linked to a work item.
+SELECT count(*) FROM (
+ SELECT DISTINCT l.channel_id,l.thread_key,l.message_key
+ FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id WHERE c.source=sqlc.arg(provider)::text
+) linked;
 
--- name: ClearDiscussion :exec
-DELETE FROM external_conversation_objects WHERE provider=sqlc.arg(provider)::text;
+-- name: DeleteProviderChannels :exec
+-- The provider's channels go with their links, subscriptions, members and messages.
+DELETE FROM discussion_channels WHERE source=sqlc.arg(provider)::text;

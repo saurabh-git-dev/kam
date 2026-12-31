@@ -1,25 +1,27 @@
--- The changes of items that wait for their linked conversations, sent by the job of core through the provider.
+-- The changes of items that wait for a channel or a thread of it, sent by the job of core through the provider.
 
 -- name: LeaseDiscussionPosts :many
--- The posts of one link that are due, and those due soon after, so that quick changes go together. Each attempt waits
--- twice as long as the one before.
+-- The posts of one item for one place that are due, and those due soon after, so that quick changes go together.
+-- Each attempt waits twice as long as the one before.
 WITH next AS (
- SELECT x.item_id,x.object_id FROM external_conversation_posts x WHERE x.sent_at IS NULL AND x.due_at<=now() ORDER BY x.due_at LIMIT 1 FOR UPDATE SKIP LOCKED
+ SELECT x.item_id,x.channel_id,x.thread_key FROM discussion_posts x WHERE x.sent_at IS NULL AND x.due_at<=now() ORDER BY x.due_at LIMIT 1 FOR UPDATE SKIP LOCKED
 )
-UPDATE external_conversation_posts x SET attempts=x.attempts+1,due_at=now()+interval '1 minute'*(2^(x.attempts+1))
-FROM next WHERE x.item_id=next.item_id AND x.object_id=next.object_id AND x.sent_at IS NULL AND x.due_at<=now()+interval '20 seconds'
-RETURNING x.item_id,x.object_id,x.activity_id,x.attempts;
+UPDATE discussion_posts x SET attempts=x.attempts+1,due_at=now()+interval '1 minute'*(2^(x.attempts+1))
+FROM next WHERE x.item_id=next.item_id AND x.channel_id=next.channel_id AND x.thread_key=next.thread_key
+ AND x.sent_at IS NULL AND x.due_at<=now()+interval '20 seconds'
+RETURNING x.item_id,x.channel_id,x.thread_key,x.activity_id,x.attempts;
 
--- name: DiscussionPosts :many
--- Where the posts of a link go, and who turned updates on or shared each one.
-SELECT o.provider,o.channel,o.thread,o.message,x.activity_id,coalesce(x.shared_by,l.updates_by)::uuid AS sharer_id
-FROM external_conversation_posts x JOIN item_external_conversation_links l ON l.item_id=x.item_id AND l.object_id=x.object_id
-JOIN external_conversation_objects o ON o.id=x.object_id
-WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.object_id=sqlc.arg(object_id)::bigint AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[])
- AND x.sent_at IS NULL AND coalesce(x.shared_by,l.updates_by) IS NOT NULL;
+-- name: ListDiscussionPosts :many
+-- Where the posts of an item for one place go, and who subscribed the item or shared each one.
+SELECT c.source,c.key AS channel,x.activity_id,coalesce(x.shared_by,s.subscribed_by)::uuid AS sharer_id
+FROM discussion_posts x JOIN discussion_channels c ON c.id=x.channel_id
+LEFT JOIN item_subscriptions s ON s.id=x.subscription_id
+WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text
+ AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[])
+ AND x.sent_at IS NULL AND coalesce(x.shared_by,s.subscribed_by) IS NOT NULL;
 
--- name: DiscussionChanges :many
--- The changes of a work item to post, each with who turned updates on or shared it. That person must still be able
+-- name: ListDiscussionChanges :many
+-- The changes of a work item to post, each with who subscribed the item or shared it. That person must still be able
 -- to edit the item; otherwise the change is left out.
 WITH x AS (
  SELECT unnest(sqlc.arg(activity_ids)::bigint[]) AS activity_id,unnest(sqlc.arg(sharers)::uuid[]) AS sharer_id
@@ -41,31 +43,34 @@ WHERE project_can(p.id,sharer.id,'items.write',false)
 ORDER BY h.created_at,h.id;
 
 -- name: FinishDiscussionPosts :exec
--- Delivered comments are kept, so the same one is not shared to a conversation twice.
+-- Delivered comments are kept, so the same one is not shared to a place twice.
 WITH kept AS (
- UPDATE external_conversation_posts x SET sent_at=now()
- WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.object_id=sqlc.arg(object_id)::bigint AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[])
-  AND x.shared_by IS NOT NULL AND sqlc.arg(delivered)::boolean
+ UPDATE discussion_posts x SET sent_at=now()
+ WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text
+  AND x.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND x.shared_by IS NOT NULL AND sqlc.arg(delivered)::boolean
 )
-DELETE FROM external_conversation_posts d
-WHERE d.item_id=sqlc.arg(item_id)::uuid AND d.object_id=sqlc.arg(object_id)::bigint AND d.activity_id=ANY(sqlc.arg(activity_ids)::bigint[])
- AND (d.shared_by IS NULL OR NOT sqlc.arg(delivered)::boolean);
+DELETE FROM discussion_posts d
+WHERE d.item_id=sqlc.arg(item_id)::uuid AND d.channel_id=sqlc.arg(channel_id)::uuid AND d.thread_key=sqlc.arg(thread_key)::text
+ AND d.activity_id=ANY(sqlc.arg(activity_ids)::bigint[]) AND (d.shared_by IS NULL OR NOT sqlc.arg(delivered)::boolean);
 
--- name: StopDiscussionUpdates :exec
+-- name: StopSubscription :exec
+-- The provider can no longer post there: the subscription stops, and the changes that wait for it are dropped.
 WITH dropped AS (
- DELETE FROM external_conversation_posts x WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.object_id=sqlc.arg(object_id)::bigint AND x.shared_by IS NULL
+ DELETE FROM discussion_posts x
+ WHERE x.item_id=sqlc.arg(item_id)::uuid AND x.channel_id=sqlc.arg(channel_id)::uuid AND x.thread_key=sqlc.arg(thread_key)::text AND x.shared_by IS NULL
 )
-UPDATE item_external_conversation_links l SET updates_by=NULL WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.object_id=sqlc.arg(object_id)::bigint;
+UPDATE item_subscriptions s SET stopped_at=now()
+WHERE s.item_id=sqlc.arg(item_id)::uuid AND s.channel_id=sqlc.arg(channel_id)::uuid AND s.thread_key=sqlc.arg(thread_key)::text AND s.stopped_at IS NULL;
 
--- name: DropProviderPosts :exec
+-- name: DeleteProviderPosts :exec
 -- What waits for a provider that is not connected: it could not be posted, and is not posted after it connects again.
-DELETE FROM external_conversation_posts x USING external_conversation_objects o
-WHERE o.id=x.object_id AND o.provider=sqlc.arg(provider)::text AND x.sent_at IS NULL;
+DELETE FROM discussion_posts x USING discussion_channels c
+WHERE c.id=x.channel_id AND c.source=sqlc.arg(provider)::text AND x.sent_at IS NULL;
 
--- name: CancelUndonePosts :exec
--- A conversation that has not been told about a change does not hear about its undo either, as core does for people.
+-- name: DeleteUndonePosts :exec
+-- A place that has not been told about a change does not hear about its undo either, as core does for people.
 WITH waiting AS (
- DELETE FROM external_conversation_posts x WHERE x.activity_id=ANY(sqlc.arg(undone)::bigint[]) AND x.sent_at IS NULL RETURNING x.item_id,x.object_id
+ DELETE FROM discussion_posts x WHERE x.activity_id=ANY(sqlc.arg(undone)::bigint[]) AND x.sent_at IS NULL RETURNING x.item_id,x.channel_id,x.thread_key
 )
-DELETE FROM external_conversation_posts r WHERE r.activity_id=ANY(sqlc.arg(reverted)::bigint[])
- AND (r.item_id,r.object_id) IN (SELECT item_id,object_id FROM waiting);
+DELETE FROM discussion_posts r WHERE r.activity_id=ANY(sqlc.arg(reverted)::bigint[])
+ AND (r.item_id,r.channel_id,r.thread_key) IN (SELECT item_id,channel_id,thread_key FROM waiting);

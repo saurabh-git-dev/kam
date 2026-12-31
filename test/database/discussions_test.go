@@ -94,7 +94,7 @@ func (c discussionTest) change(field, via string) int64 {
 
 func (c discussionTest) waiting() int {
 	c.t.Helper()
-	return c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NULL")
+	return c.count("SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL")
 }
 
 func (c discussionTest) link() int64 {
@@ -115,8 +115,8 @@ func TestDiscussions(t *testing.T) {
 	if linked, err := c.as(c.viewer).Link(ctx, c.item, c.place, true); err != nil || linked {
 		t.Fatalf("a viewer may not link: %v %v", linked, err)
 	}
-	if c.count("SELECT count(*) FROM external_conversation_objects") != 0 {
-		t.Fatal("a refused link leaves no conversation behind")
+	if c.count("SELECT count(*) FROM discussion_channels") != 0 {
+		t.Fatal("a refused link leaves no channel behind")
 	}
 	if linked, err := c.as(c.owner).Link(ctx, c.item, c.place, false); err != nil || !linked {
 		t.Fatalf("the owner links: %v %v", linked, err)
@@ -190,7 +190,7 @@ func TestDiscussions(t *testing.T) {
 	if err := c.as(c.owner).SetUpdates(ctx, "TST", c.item, link, false); err != nil {
 		t.Fatal(err)
 	}
-	if c.waiting() != 1 || c.count("SELECT count(*) FROM external_conversation_posts WHERE shared_by IS NOT NULL") != 1 {
+	if c.waiting() != 1 || c.count("SELECT count(*) FROM discussion_posts WHERE shared_by IS NOT NULL") != 1 {
 		t.Fatalf("only the shared comment waits, got %d", c.waiting())
 	}
 
@@ -208,7 +208,7 @@ func TestDiscussions(t *testing.T) {
 	if removed, err := c.as(c.owner).Unlink(ctx, c.item, c.place); err != nil || !removed {
 		t.Fatalf("the owner unlinks: %v %v", removed, err)
 	}
-	if c.count("SELECT count(*) FROM external_conversation_posts") != 0 {
+	if c.count("SELECT count(*) FROM discussion_posts")+c.count("SELECT count(*) FROM item_subscriptions") != 0 {
 		t.Fatal("the posts of a link go with it")
 	}
 
@@ -223,7 +223,7 @@ func TestDiscussions(t *testing.T) {
 	if err := links.Clear(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if c.count("SELECT count(*) FROM external_conversation_objects WHERE provider='chatkind'") != 0 || c.count("SELECT count(*) FROM item_external_conversation_links") != 1 {
-		t.Fatal("clearing forgets only the provider's conversations")
+	if c.count("SELECT count(*) FROM discussion_channels WHERE source='chatkind'") != 0 || c.count("SELECT count(*) FROM item_discussion_links") != 1 || c.count("SELECT count(*) FROM item_subscriptions") != 1 {
+		t.Fatal("clearing forgets only the provider's channels")
 	}
 }

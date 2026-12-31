@@ -61,7 +61,7 @@ func (l actingLinks) LinkedItems(ctx context.Context, place host.DiscussionPlace
 	if nobody != nil {
 		return nil, nobody
 	}
-	rows, err := l.s.queries(l.tx).DiscussionItems(ctx, queries.DiscussionItemsParams{Actor: person, Provider: l.kind,
+	rows, err := l.s.queries(l.tx).ListLinkedItems(ctx, queries.ListLinkedItemsParams{Actor: person, Provider: l.kind,
 		Channel: place.Channel, Thread: place.Thread, Message: place.Message})
 	found := make([]host.Found, len(rows))
 	for i, row := range rows {
@@ -75,10 +75,10 @@ func (l actingLinks) Links(ctx context.Context, key string, item uuid.UUID) ([]h
 	if nobody != nil {
 		return nil, nobody
 	}
-	rows, err := l.s.queries(l.tx).ItemDiscussionLinks(ctx, queries.ItemDiscussionLinksParams{Actor: person, ItemID: item, ProjectKey: key, Provider: l.kind})
+	rows, err := l.s.queries(l.tx).ListItemDiscussionLinks(ctx, queries.ListItemDiscussionLinksParams{Actor: person, ItemID: item, ProjectKey: key, Provider: l.kind})
 	found := make([]host.DiscussionLink, len(rows))
 	for i, row := range rows {
-		found[i] = host.DiscussionLink{ID: row.ID, DiscussionPlace: host.DiscussionPlace{Channel: row.Channel, Thread: row.Thread, Message: row.Message},
+		found[i] = host.DiscussionLink{ID: row.ID, DiscussionPlace: host.DiscussionPlace{Channel: row.Channel, Thread: row.ThreadKey, Message: row.MessageKey},
 			LinkedAt: row.LinkedAt.Time, LinkedBy: row.LinkedBy, Updates: row.Updates, Shared: row.Shared}
 	}
 	return found, err
@@ -89,8 +89,8 @@ func (l actingLinks) WritableLink(ctx context.Context, key string, item uuid.UUI
 	if nobody != nil {
 		return host.DiscussionPlace{}, nobody
 	}
-	row, err := l.s.queries(l.tx).WritableDiscussionLink(ctx, queries.WritableDiscussionLinkParams{Actor: person, ItemID: item, ObjectID: link, ProjectKey: key, Provider: l.kind})
-	return host.DiscussionPlace{Channel: row.Channel, Thread: row.Thread, Message: row.Message}, err
+	row, err := l.s.queries(l.tx).GetWritableDiscussionLink(ctx, queries.GetWritableDiscussionLinkParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key, Provider: l.kind})
+	return host.DiscussionPlace{Channel: row.Channel, Thread: row.ThreadKey, Message: row.MessageKey}, err
 }
 
 func (l actingLinks) SetUpdates(ctx context.Context, key string, item uuid.UUID, link int64, on bool) error {
@@ -98,8 +98,14 @@ func (l actingLinks) SetUpdates(ctx context.Context, key string, item uuid.UUID,
 	if nobody != nil {
 		return nobody
 	}
-	changed, err := l.s.queries(l.tx).SetDiscussionUpdates(ctx, queries.SetDiscussionUpdatesParams{Actor: person, ItemID: item, ObjectID: link, ProjectKey: key,
-		Provider: l.kind, Updates: on})
+	q := l.s.queries(l.tx)
+	var changed int64
+	var err error
+	if on {
+		changed, err = q.SubscribeLinkedThread(ctx, queries.SubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key, Provider: l.kind})
+	} else {
+		changed, err = q.UnsubscribeLinkedThread(ctx, queries.UnsubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key, Provider: l.kind})
+	}
 	if err == nil && changed == 0 {
 		err = pgx.ErrNoRows
 	}
@@ -111,15 +117,15 @@ func (l actingLinks) Share(ctx context.Context, key string, item uuid.UUID, link
 	if nobody != nil {
 		return false, nobody
 	}
-	shared, err := l.s.queries(l.tx).ShareDiscussionComment(ctx, queries.ShareDiscussionCommentParams{Actor: person, ItemID: item, ObjectID: link, ProjectKey: key,
+	shared, err := l.s.queries(l.tx).ShareDiscussionComment(ctx, queries.ShareDiscussionCommentParams{Actor: person, ItemID: item, LinkID: link, ProjectKey: key,
 		Provider: l.kind, CommentID: comment})
 	return shared > 0, err
 }
 
 func (l links) Count(ctx context.Context) (int64, error) {
-	return l.s.queries(l.tx).CountDiscussions(ctx, l.kind)
+	return l.s.queries(l.tx).CountLinkedDiscussions(ctx, l.kind)
 }
 
 func (l links) Clear(ctx context.Context) error {
-	return l.s.queries(l.tx).ClearDiscussion(ctx, l.kind)
+	return l.s.queries(l.tx).DeleteProviderChannels(ctx, l.kind)
 }

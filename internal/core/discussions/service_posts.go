@@ -16,6 +16,12 @@ import (
 // postAttempts is how often a post is tried before it is given up.
 const postAttempts = 5
 
+// postPlace is where the changes of one item wait to be posted: a channel, or a thread of it.
+type postPlace struct {
+	item, channel uuid.UUID
+	thread        string
+}
+
 // SendPosts posts the due changes of one linked conversation through its provider, and says whether there were any.
 // Several kam processes can run it together.
 func (s Service) SendPosts(ctx context.Context) (bool, error) {
@@ -25,33 +31,33 @@ func (s Service) SendPosts(ctx context.Context) (bool, error) {
 	if err != nil || len(leased) == 0 {
 		return false, err
 	}
-	item, object := leased[0].ItemID, leased[0].ObjectID
+	place := postPlace{leased[0].ItemID, leased[0].ChannelID, leased[0].ThreadKey}
 	ids := make([]int64, 0, len(leased))
 	var attempts int32
 	for _, row := range leased {
 		ids = append(ids, row.ActivityID)
 		attempts = max(attempts, row.Attempts)
 	}
-	delivery, err := s.deliver(ctx, item, object, ids)
+	delivery, err := s.deliver(ctx, place, ids)
 	if delivery == discussion.Gone {
 		// The provider can no longer post here, so updates show as off instead of failing on every change.
-		err = errors.Join(err, s.Queries.StopDiscussionUpdates(ctx, queries.StopDiscussionUpdatesParams{ItemID: item, ObjectID: object}))
+		err = errors.Join(err, s.Queries.StopSubscription(ctx, queries.StopSubscriptionParams{ItemID: place.item, ChannelID: place.channel, ThreadKey: place.thread}))
 	} else if err != nil && attempts < postAttempts {
 		// The lease has already set the next attempt.
 		return true, err
 	}
-	return true, errors.Join(err, s.Queries.FinishDiscussionPosts(ctx, queries.FinishDiscussionPostsParams{ItemID: item, ObjectID: object,
+	return true, errors.Join(err, s.Queries.FinishDiscussionPosts(ctx, queries.FinishDiscussionPostsParams{ItemID: place.item, ChannelID: place.channel, ThreadKey: place.thread,
 		ActivityIds: ids, Delivered: delivery == discussion.Delivered && err == nil}))
 }
 
 // deliver hands the changes to the provider of the conversation. Whoever turned updates on, or shared a comment, must
 // still be able to edit the item; otherwise the change is dropped. With nothing left, nothing is delivered.
-func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids []int64) (discussion.Delivery, error) {
-	posts, err := s.Queries.DiscussionPosts(ctx, queries.DiscussionPostsParams{ItemID: item, ObjectID: object, ActivityIds: ids})
+func (s Service) deliver(ctx context.Context, place postPlace, ids []int64) (discussion.Delivery, error) {
+	posts, err := s.Queries.ListDiscussionPosts(ctx, queries.ListDiscussionPostsParams{ItemID: place.item, ChannelID: place.channel, ThreadKey: place.thread, ActivityIds: ids})
 	if err != nil || len(posts) == 0 {
 		return discussion.Failed, err
 	}
-	kind := posts[0].Provider
+	kind := posts[0].Source
 	driver, found := discussion.Lookup(kind)
 	p, plugged := provider.Lookup(discussion.Drivers.Name, kind)
 	if !found || !plugged || driver.Post == nil {
@@ -61,7 +67,7 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 	for i, post := range posts {
 		activities[i], sharers[i] = post.ActivityID, post.SharerID
 	}
-	rows, err := s.Queries.DiscussionChanges(ctx, queries.DiscussionChangesParams{ItemID: item, ActivityIds: activities, Sharers: sharers})
+	rows, err := s.Queries.ListDiscussionChanges(ctx, queries.ListDiscussionChangesParams{ItemID: place.item, ActivityIds: activities, Sharers: sharers})
 	if err != nil || len(rows) == 0 {
 		return discussion.Failed, err
 	}
@@ -72,8 +78,7 @@ func (s Service) deliver(ctx context.Context, item uuid.UUID, object int64, ids 
 			ChangedIcon: row.ChangedIcon, OldState: row.OldState, OldGroup: row.OldGroup, OldIcon: row.OldIcon, ChangedAssignee: row.ChangedAssignee,
 			SelfAssigned: row.SelfAssigned, Comment: row.Comment}
 	}
-	first := posts[0]
-	delivery, err := driver.Post(s.Plug(p))(ctx, host.DiscussionPlace{Channel: first.Channel, Thread: first.Thread, Message: first.Message}, changes)
+	delivery, err := driver.Post(s.Plug(p))(ctx, host.DiscussionPlace{Channel: posts[0].Channel, Thread: place.thread}, changes)
 	s.SaveIntegrationError(ctx, kind, "Posting to a conversation", err)
 	return delivery, err
 }

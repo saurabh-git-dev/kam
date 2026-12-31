@@ -535,7 +535,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("the reply belongs in the thread")
 	}
 	linked := click("UOWNER", report, "Link thread", "Linked this thread to TST-2")
-	threads := func() string { return query("SELECT count(*)::text FROM item_external_conversation_links") }
+	threads := func() string { return query("SELECT count(*)::text FROM item_discussion_links") }
 	again := click("UOWNER", linked, "Unlink", "Unlinked this thread from TST-2")
 	if threads() != "0" {
 		t.Fatal("the thread is still linked")
@@ -560,7 +560,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		t.Fatal("nothing should be created before the click")
 	}
 	click("UOWNER", create, "Create", "Created TST-4")
-	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||t.thread FROM work_items w JOIN item_external_conversation_links l ON l.item_id=w.id JOIN external_conversation_objects t ON t.id=l.object_id WHERE number=4`); got != "Search is slow|Steps: open search|high|bug|1700000000.000001" {
+	if got := query(`SELECT w.title||'|'||w.description||'|'||w.priority||'|'||(SELECT b.default_key FROM item_labels x JOIN labels b ON b.id=x.label_id WHERE x.item_id=w.id AND b.default_key='bug')||'|'||l.thread_key FROM work_items w JOIN item_discussion_links l ON l.item_id=w.id WHERE number=4`); got != "Search is slow|Steps: open search|high|bug|1700000000.000001" {
 		t.Fatalf("unexpected item %s", got)
 	}
 
@@ -614,7 +614,7 @@ func TestSlackPilotMessages(t *testing.T) {
 			t.Fatalf("description should not have %q: %s", part, text)
 		}
 	}
-	if query("SELECT o.thread FROM item_external_conversation_links t JOIN external_conversation_objects o ON o.id=t.object_id JOIN work_items w ON w.id=t.item_id WHERE number=6") != thread {
+	if query("SELECT l.thread_key FROM item_discussion_links l JOIN work_items w ON w.id=l.item_id WHERE number=6") != thread {
 		t.Fatal("the thread should be linked")
 	}
 	exec("DELETE FROM work_items WHERE number=6")

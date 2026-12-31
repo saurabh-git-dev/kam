@@ -72,10 +72,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix <!channel> login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, owner)
 	var thread int64
-	if err := db.QueryRow(ctx, "INSERT INTO external_conversation_objects(provider,channel,thread) VALUES ('slack','C123','1234567890.000001') RETURNING id").Scan(&thread); err != nil {
+	if err := db.QueryRow(ctx, `WITH channel AS (INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack','C123') RETURNING id)
+ INSERT INTO item_discussion_links(item_id,channel_id,thread_key,linked_by) SELECT $1,id,'1234567890.000001',$2 FROM channel RETURNING id`, item, owner).Scan(&thread); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by) VALUES ($1,$2,$3)", item, thread, owner)
 	state := func(group string) string {
 		var id string
 		if err := db.QueryRow(ctx, "SELECT id::text FROM project_states WHERE project_id=$1 AND state_group=$2", project.ID, group).Scan(&id); err != nil {
@@ -157,7 +157,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	}
 	run := func(want int) string {
 		t.Helper()
-		exec("UPDATE external_conversation_posts SET due_at=now() WHERE sent_at IS NULL")
+		exec("UPDATE discussion_posts SET due_at=now() WHERE sent_at IS NULL")
 		posts = nil
 		for {
 			sent, err := discussions.NewService(&s).SendPosts(ctx)

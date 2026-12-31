@@ -31,7 +31,7 @@ func (s Service) DropUnconnected(ctx context.Context) error {
 		}
 		connected, err := connector.Connected(ctx, s.App.Plug(p))
 		if err == nil && !connected {
-			err = s.Queries.DropProviderPosts(ctx, driver.Kind)
+			err = s.Queries.DeleteProviderPosts(ctx, driver.Kind)
 		}
 		if err != nil {
 			return err

@@ -71,15 +71,16 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	}
 	item := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Fix login',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", item, project.ID, admin)
-	var thread int64
+	var channel uuid.UUID
 	link := func() {
 		t.Helper()
-		if err := db.QueryRow(ctx, "INSERT INTO external_conversation_objects(provider,channel,thread) VALUES ('slack','C123','1234567890.000001') RETURNING id").Scan(&thread); err != nil {
+		if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack','C123') RETURNING id").Scan(&channel); err != nil {
 			t.Fatal(err)
 		}
+		exec("INSERT INTO item_discussion_links(item_id,channel_id,thread_key,linked_by) VALUES ($1,$2,'1234567890.000001',$3)", item, channel, admin)
 	}
 	link()
-	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by,updates_by) VALUES ($1,$2,$3,$3)", item, thread, admin)
+	exec("INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by) VALUES ($1,$2,'1234567890.000001',false,$3)", item, channel, admin)
 
 	posted := 0
 	oldClient := slackkit.Client
@@ -130,7 +131,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 		if err := db.QueryRow(ctx, "INSERT INTO item_activities(item_id,actor_id,field,new_value) VALUES ($1,$2,'priority','high') RETURNING id", item, admin).Scan(&activity); err != nil {
 			t.Fatal(err)
 		}
-		exec("INSERT INTO external_conversation_posts(item_id,object_id,activity_id,due_at) VALUES ($1,$2,$3,now()) ON CONFLICT (item_id,object_id,activity_id) DO UPDATE SET due_at=now()", item, thread, activity)
+		exec("INSERT INTO discussion_posts(item_id,channel_id,thread_key,activity_id,subscription_id,due_at) SELECT s.item_id,s.channel_id,s.thread_key,$3,s.id,now() FROM item_subscriptions s WHERE s.item_id=$1 AND s.channel_id=$2 ON CONFLICT (item_id,channel_id,thread_key,activity_id) DO UPDATE SET due_at=now()", item, channel, activity)
 	}
 	round := func() {
 		t.Helper()
@@ -152,15 +153,15 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	send("/disconnect", "{}", 204)
 	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T123' AND disconnected_at IS NOT NULL AND sealed_token IS NULL AND sealed_signing_secret IS NULL", 1)
 	count("SELECT count(*) FROM slack_account_links", 2)
-	count("SELECT count(*) FROM item_external_conversation_links WHERE updates_by IS NOT NULL", 1)
+	count("SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL", 1)
 	send("", "", 200, `"connected":false`, `"kept":{"teamName":"Acme","threads":1,"accounts":2}`)
 	send("/verify", "{}", 404)
 
 	// What is due while it is disconnected is dropped; updates stay on and nothing of it is posted later.
 	change()
 	round()
-	count("SELECT count(*) FROM external_conversation_posts", 0)
-	count("SELECT count(*) FROM item_external_conversation_links WHERE updates_by IS NOT NULL", 1)
+	count("SELECT count(*) FROM discussion_posts", 0)
+	count("SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL", 1)
 
 	// The same workspace comes back with everything that was linked to it.
 	send("", `{"botToken":"xoxb-acme"}`, 204)
@@ -183,7 +184,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	send("", `{"botToken":"xoxb-beta","replace":true}`, 204)
 	count("SELECT count(*) FROM slack_workspace_connections WHERE team_id='T999' AND disconnected_at IS NULL", 1)
 	count("SELECT count(*) FROM slack_account_links", 0)
-	count("SELECT count(*) FROM item_external_conversation_links", 0)
+	count("SELECT count(*) FROM item_discussion_links", 0)
 
 	// An app installed in another workspace waits, and connects only when the admin says to replace the one kept.
 	send("/disconnect", "{}", 204)
@@ -205,11 +206,10 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	// Removing Slack data removes the workspace with everything of it.
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T777','U1')", admin)
 	link()
-	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by) VALUES ($1,$2,$3)", item, thread, admin)
 	send("/disconnect", "{}", 204)
 	send("/remove", "{}", 204)
 	count("SELECT count(*) FROM slack_workspace_connections", 0)
 	count("SELECT count(*) FROM slack_account_links", 0)
-	count("SELECT count(*) FROM external_conversation_objects", 0)
+	count("SELECT count(*) FROM discussion_channels", 0)
 	send("", "", 200, `"connected":false`)
 }

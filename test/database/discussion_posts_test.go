@@ -60,7 +60,7 @@ func TestDiscussionPosts(t *testing.T) {
 	// send runs the job until nothing is due, and says which fields each post carried.
 	send := func() [][]string {
 		t.Helper()
-		c.exec("UPDATE external_conversation_posts SET due_at=now() WHERE sent_at IS NULL")
+		c.exec("UPDATE discussion_posts SET due_at=now() WHERE sent_at IS NULL")
 		postingPlaces, postingChanges = nil, nil
 		for {
 			sent, err := s.SendPosts(ctx)
@@ -92,7 +92,7 @@ func TestDiscussionPosts(t *testing.T) {
 	if got := send(); len(got) != 1 || len(got[0]) != 2 || postingPlaces[0] != c.place || postingChanges[0][0].ProjectKey != "TST" || postingChanges[0][0].ActorName != "Casey" {
 		t.Fatalf("one post with both changes: %v %+v", got, postingChanges)
 	}
-	if c.count("SELECT count(*) FROM external_conversation_posts") != 0 {
+	if c.count("SELECT count(*) FROM discussion_posts") != 0 {
 		t.Fatal("delivered changes are forgotten")
 	}
 
@@ -124,11 +124,11 @@ func TestDiscussionPosts(t *testing.T) {
 		t.Fatal(err)
 	}
 	postingDelivery, postingErr = discussion.Failed, errors.New("try later")
-	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
+	if got := send(); len(got) != 1 || c.count("SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL AND attempts=1 AND due_at>now()") != 1 {
 		t.Fatalf("a failed post waits for its next attempt: %v", got)
 	}
 	postingDelivery, postingErr = discussion.Delivered, nil
-	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM external_conversation_posts WHERE sent_at IS NOT NULL") != 1 {
+	if got := send(); len(got) != 1 || got[0][0] != "comment" || c.count("SELECT count(*) FROM discussion_posts WHERE sent_at IS NOT NULL") != 1 {
 		t.Fatalf("the shared comment is kept as sent: %v", got)
 	}
 

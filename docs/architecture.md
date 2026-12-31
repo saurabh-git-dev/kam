@@ -152,10 +152,12 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     provider's own queries and the point contracts that take one (`notification.Core`, `codehost.Core`). Every unit
     is marked as the provider's, so what it changes in work items shows as made in that service. The provider calls
     its outside service before or after a unit, never inside it.
-  - **Linked conversations** are core's (`core/discussions`): which conversation follows which item, with whose
-    updates, and the changes that wait for it, queued by core's trigger on item activities. A core job hands them to
-    the provider's `discussion.Driver.Post`, which only delivers and says delivered, gone or failed; core keeps the retries,
-    turns updates off for a conversation that is gone, and drops waiting posts on an undo.
+  - **Discussions** are core's (`core/discussions`): the channels of a provider that kam knows of, which channel,
+    thread or message of one is linked to which item, the subscriptions that post an item's changes into a linked
+    thread as the person who turned them on, and the changes that wait for one, queued by core's trigger on item
+    activities. A core job hands them to the provider's `discussion.Driver.Post`, which only delivers and says
+    delivered, gone or failed; core keeps the retries, stops the subscription of a thread that is gone, and drops
+    waiting posts on an undo.
   - **Hooks**: a `discussion.Driver` gives core `Post`, for the changes it delivers. The provider itself says whether it is
     connected (`provider.Connector`, for the first steps of setup), passes on a reaction made in kam (`discussion.Reactor`)
     and removes a deleted person (`provider.PersonRemover`), as every provider that keeps something of people does,

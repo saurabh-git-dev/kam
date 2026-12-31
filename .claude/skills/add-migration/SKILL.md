@@ -11,7 +11,7 @@ here with the person's yes.
 Every change to the database is a migration, and every migration has an owner:
 
 - **Core:** `internal/core/migrations/NNNN_<area>_<what>.sql`, one numbering for all of core. The area comes first
-  (accounts, apps, projects, items, externalconversations, wiki, notifications, ai, pilot, reminders, codehosts,
+  (accounts, apps, projects, items, discussions, wiki, notifications, ai, pilot, reminders, codehosts,
   webhooks, imports, backups, health), so `docs/schema/<area>.md` knows where a table belongs. Tables, functions and triggers are all migrations.
   A table in a file of another area says its own on the line before it (`-- area: projects`).
 - **An integration:** `internal/integrations/<kind>/migrations/NNNN_<kind>_<what>.sql`, numbered per integration.

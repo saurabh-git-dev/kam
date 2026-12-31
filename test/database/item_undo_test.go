@@ -226,17 +226,18 @@ func TestItemUndo(t *testing.T) {
 
 	// What waited to be told of the change and of its revert goes: the person's notification and both posts into the
 	// linked conversation.
-	var object int64
-	if err := db.QueryRow(ctx, "INSERT INTO external_conversation_objects(provider,channel,thread) VALUES ('chatkind','C1','100.1') RETURNING id").Scan(&object); err != nil {
+	var channel uuid.UUID
+	if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','chatkind','C1') RETURNING id").Scan(&channel); err != nil {
 		t.Fatal(err)
 	}
-	exec("INSERT INTO item_external_conversation_links(item_id,object_id,linked_by,updates_by) VALUES ($1,$2,$3,$3)", item, object, owner)
+	exec("INSERT INTO item_discussion_links(item_id,channel_id,thread_key,linked_by) VALUES ($1,$2,'100.1',$3)", item, channel, owner)
+	exec("INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by) VALUES ($1,$2,'100.1',false,$3)", item, channel, owner)
 	told := command(owner, move(first))
 	exec("INSERT INTO inbox_entries(item_activity_id,recipient_id,at) VALUES ($1,$2,now())", told[0], other)
 	exec("INSERT INTO notification_deliveries(person_id,entry_id,provider,due_at) SELECT $1,id,'slack',now() FROM inbox_entries WHERE recipient_id=$1 AND item_activity_id=$2", other, told[0])
-	want("SELECT count(*) FROM external_conversation_posts WHERE item_id=$1 AND sent_at IS NULL", "1", item)
+	want("SELECT count(*) FROM discussion_posts WHERE item_id=$1 AND sent_at IS NULL", "1", item)
 	undone(owner, told)
 	want("SELECT count(*) FROM notification_deliveries n JOIN inbox_entries e ON e.id=n.entry_id WHERE e.item_activity_id=$1", "0", told[0])
-	want("SELECT count(*) FROM external_conversation_posts WHERE item_id=$1", "0", item)
+	want("SELECT count(*) FROM discussion_posts WHERE item_id=$1", "0", item)
 	want("SELECT count(*) FROM item_activities WHERE item_id=$1 AND actor_id=$2 AND field='state' AND id>$3", "1", item, owner, told[0])
 }
