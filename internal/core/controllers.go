@@ -62,7 +62,7 @@ func newControllers(c *services.Core) controllers {
 		Bots:          bots.NewHandlers(b, c.Bots),
 		CodeHosts:     codehosts.NewHandlers(b, c.CodeHosts),
 		Imports:       imports.NewHandlers(b, c.Imports),
-		Inbox:         inbox.NewHandlers(b),
+		Inbox:         inbox.NewHandlers(b, c.Inbox),
 		Notifications: notifications.NewHandlers(b, c.Notifications),
 		Items:         items.NewHandlers(b, c.Files, c.Items, c.Bots),
 		MCP:           mcp.NewHandlers(b, c.Pilot, c.Items, c.OAuth),

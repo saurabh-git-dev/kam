@@ -73,7 +73,7 @@ func TestMembers(t *testing.T) {
 		}
 		var inbox string
 		harness.Eventually(t, func() bool {
-			inbox = string(people.Admin.Get(t, "/api/v1/inbox").Want(200).Body)
+			inbox = string(people.Admin.Get(t, "/api/v1/inbox/entries").Want(200).Body)
 			return strings.Contains(inbox, "Hello @Ada Admin, look")
 		})
 		if !strings.Contains(inbox, "Hello @Ada Admin, look") {

@@ -1,76 +1,83 @@
 package inbox
 
 import (
+	"errors"
 	"strconv"
 
 	"kam/internal/core/app"
 	"kam/internal/core/base"
-	"kam/internal/core/inbox/queries"
 
 	"github.com/gin-gonic/gin"
 )
 
-func (s Handlers) Inbox(c *gin.Context) {
-	p := base.Me(c)
-	before, ok := base.NumberCursor(c)
-	if !ok {
+// kinds are the kinds of entry the caller reads: all of them for the person, and for an app the ones it was allowed.
+func (s Handlers) kinds(c *gin.Context) []string {
+	me := base.Me(c)
+	return s.Inbox.Kinds(!me.Web, me.Rights)
+}
+
+// Entries is one page of the caller's inbox, every kind together, newest first.
+func (s Handlers) Entries(c *gin.Context) {
+	limit := PageSize
+	if raw := c.Query("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > PageSize {
+			base.Problem(c, base.BadRequest, "limit is 1 to 100.")
+			return
+		}
+		limit = n
+	}
+	page := Page{Kinds: s.kinds(c), Cursor: c.Query(base.CursorParam), Unread: c.Query("unread") == "1", Limit: limit}
+	entries, next, err := s.Inbox.List(c.Request.Context(), base.Me(c).ID, page)
+	if errors.Is(err, ErrBadCursor) {
+		base.Problem(c, base.BadRequest, err.Error())
 		return
 	}
-	rows, err := ListInbox(c.Request.Context(), s.DB, queries.ListInboxParams{Actor: p.ID, Before: before, Unread: c.Query("unread") == "1"})
 	if err != nil {
 		base.Fail(c, err)
 		return
 	}
-	// A page holds 100 entries, newest first; the next one starts below the lowest id shown.
-	lowest := int64(0)
-	for _, row := range rows {
-		if lowest == 0 || row.ActivityID < lowest {
-			lowest = row.ActivityID
-		}
-	}
-	base.List(c, rows, base.NextNumber(len(rows) == 100, lowest))
+	base.List(c, entries, next)
 }
 
-func (s Handlers) ReadInbox(c *gin.Context) {
-	p := base.Me(c)
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+// Unread is how many entries of the caller's inbox are unread, of every kind.
+func (s Handlers) Unread(c *gin.Context) {
+	n, err := s.Inbox.Unread(c.Request.Context(), base.Me(c).ID, s.kinds(c))
 	if err != nil {
-		base.Problem(c, base.BadRequest, "")
+		base.Fail(c, err)
 		return
 	}
-	s.updateSeen(c, p, []int64{id}, true)
+	c.JSON(200, UnreadAnswer{Unread: n})
 }
 
-// ReadAllInbox marks every unread entry as read, also those on pages the web app has not loaded.
-func (s Handlers) ReadAllInbox(c *gin.Context) {
-	p := base.Me(c)
-	if _, err := s.Queries.ReadAllInbox(c.Request.Context(), p.ID); err != nil {
-		base.Problem(c, base.Internal, "")
-		return
-	}
-	s.Announce(c.Request.Context(), app.PersonChannel(p.ID))
-	c.Status(204)
-}
-
-func (s Handlers) SetInboxSeen(c *gin.Context) {
-	var input SetInboxSeenInput
+// SetEntriesSeen marks entries of the caller's inbox read or unread.
+func (s Handlers) SetEntriesSeen(c *gin.Context) {
+	var input SetEntriesSeenInput
 	if !base.Bind(c, &input) {
 		return
 	}
-	s.updateSeen(c, base.Me(c), input.IDs, *input.Seen)
-}
-
-func (s Handlers) updateSeen(c *gin.Context, p app.Person, ids []int64, seen bool) {
-	n, err := s.Queries.ReadInbox(c.Request.Context(), queries.ReadInboxParams{Actor: p.ID, Ids: ids, Seen: seen})
+	me := base.Me(c)
+	n, err := s.Inbox.SetSeen(c.Request.Context(), me.ID, s.kinds(c), input.IDs, *input.Seen)
 	if err != nil {
-		base.Problem(c, base.Internal, "")
+		base.Fail(c, err)
 		return
 	}
 	if n == 0 {
 		base.Problem(c, base.NotFound, "")
 		return
 	}
-	s.Announce(c.Request.Context(), app.PersonChannel(p.ID))
+	s.Announce(c.Request.Context(), app.PersonChannel(me.ID))
+	c.Status(204)
+}
+
+// ReadAllEntries marks every unread entry read, also those on pages not loaded.
+func (s Handlers) ReadAllEntries(c *gin.Context) {
+	me := base.Me(c)
+	if err := s.Inbox.ReadAll(c.Request.Context(), me.ID, s.kinds(c)); err != nil {
+		base.Fail(c, err)
+		return
+	}
+	s.Announce(c.Request.Context(), app.PersonChannel(me.ID))
 	c.Status(204)
 }
 
@@ -84,12 +91,17 @@ func (s Handlers) MyWork(c *gin.Context) {
 	base.List(c, rows, "")
 }
 
-type InboxQuery struct {
+type EntriesQuery struct {
 	base.Paging
 	Unread string `json:"unread,omitempty" enum:"1" doc:"1 for unread entries only."`
+	Limit  int    `json:"limit,omitempty" doc:"How many entries, 1 to 100. 100 when left out."`
 }
 
-type SetInboxSeenInput struct {
-	IDs  []int64 `json:"ids" check:"required,max=100"`
+type UnreadAnswer struct {
+	Unread int64 `json:"unread"`
+}
+
+type SetEntriesSeenInput struct {
+	IDs  []int64 `json:"ids" check:"required,min=1,max=100"`
 	Seen *bool   `json:"seen" check:"required"`
 }

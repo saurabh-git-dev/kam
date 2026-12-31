@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	inboxq "kam/internal/core/inbox/queries"
 	"kam/internal/core/items"
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
@@ -71,10 +70,7 @@ func TestCommentHistory(t *testing.T) {
 	// Who has which unread inbox entries, as the inbox lists them, and how many the inbox counts for them.
 	inbox := func(person uuid.UUID) string {
 		t.Helper()
-		rows, err := inboxq.New(db).ListInbox(ctx, inboxq.ListInboxParams{Actor: person, Unread: true})
-		if err != nil {
-			t.Fatal(err)
-		}
+		rows := itemEntries(t, db, person, true)
 		counts, err := projectsq.New(db).UnreadProjectCounts(ctx, person)
 		if err != nil {
 			t.Fatal(err)

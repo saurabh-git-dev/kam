@@ -163,7 +163,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | PUT `/api/v1/notifications/places/:provider` | `internal/core/notifications/handlers_notifications.go` `SetNotificationPlace` | notifications.Place | 204 |
 | PUT `/api/v1/notifications/places/:provider/reminders` | `internal/core/notifications/handlers_notifications.go` `SetPlaceReminders` | notifications.SetPlaceRemindersInput | 204 |
 | POST `/api/v1/notifications/places/:provider/reset` | `internal/core/notifications/handlers_notifications.go` `ResetNotificationPlace` |  | 204 |
-| POST `/api/v1/notifications/web` | `internal/core/notifications/handlers_notifications.go` `WebNotifications` |  | 200 base.Page[core/inbox/queries.ListInboxRow] |
+| POST `/api/v1/notifications/web` | `internal/core/notifications/handlers_notifications.go` `WebNotifications` |  | 200 base.Page[core/inbox.ItemEntryDetail] |
 | PUT `/api/v1/notifications/quiet` | `internal/core/notifications/handlers_notifications.go` `SetQuietHours` | notifications.Quiet | 204 |
 | POST `/api/v1/notifications/snooze` | `internal/core/notifications/handlers_notifications.go` `SnoozeNotifications` | notifications.SnoozeNotificationsInput | 204 |
 | GET `/api/v1/notifications/live` | `internal/core/notifications/handlers_notifications.go` `LiveChanges` |  | 200 queries.LiveChangeSettingsRow |
@@ -172,13 +172,10 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/integrations/delivery` | `internal/core/notifications/handlers_delivery.go` `SetDelivery` | notifications.SetDeliveryInput | 204 |
 | POST `/api/v1/integrations/delivery/push` | `internal/core/notifications/handlers_delivery.go` `SetPush` | notifications.SetPushInput | 204 |
 | GET `/api/v1/notifications/read/events` | `internal/core/inbox/handlers_read_stream.go` `ReadStream` |  | 200 text/event-stream |
-| GET `/api/v1/inbox` | `internal/core/inbox/handlers_inbox.go` `Inbox` | inbox.InboxQuery | 200 base.Page[core/inbox/queries.ListInboxRow] |
-| POST `/api/v1/inbox/:id/read` | `internal/core/inbox/handlers_inbox.go` `ReadInbox` |  | 204 |
-| POST `/api/v1/inbox/read-all` | `internal/core/inbox/handlers_inbox.go` `ReadAllInbox` |  | 204 |
-| POST `/api/v1/inbox/seen` | `internal/core/inbox/handlers_inbox.go` `SetInboxSeen` | inbox.SetInboxSeenInput | 204 |
-| GET `/api/v1/inbox/reminders` | `internal/core/inbox/handlers_reminders.go` `ReminderInbox` | inbox.InboxQuery | 200 base.Page[core/inbox/queries.ReminderEntriesRow] |
-| POST `/api/v1/inbox/reminders/seen` | `internal/core/inbox/handlers_reminders.go` `SetReminderSeen` | inbox.SetInboxSeenInput | 204 |
-| POST `/api/v1/inbox/reminders/read-all` | `internal/core/inbox/handlers_reminders.go` `ReadAllReminders` |  | 204 |
+| GET `/api/v1/inbox/entries` | `internal/core/inbox/handlers_inbox.go` `Entries` | inbox.EntriesQuery | 200 base.Page[core/inbox.Entry] |
+| GET `/api/v1/inbox/unread` | `internal/core/inbox/handlers_inbox.go` `Unread` |  | 200 inbox.UnreadAnswer |
+| POST `/api/v1/inbox/entries/seen` | `internal/core/inbox/handlers_inbox.go` `SetEntriesSeen` | inbox.SetEntriesSeenInput | 204 |
+| POST `/api/v1/inbox/entries/read-all` | `internal/core/inbox/handlers_inbox.go` `ReadAllEntries` |  | 204 |
 | GET `/api/v1/my-work` | `internal/core/inbox/handlers_inbox.go` `MyWork` |  | 200 base.Page[core/inbox/queries.MyWorkRow] |
 
 ## items

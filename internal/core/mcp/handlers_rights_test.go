@@ -17,6 +17,8 @@ func TestEveryToolHasAPermission(t *testing.T) {
 	for _, one := range engine.AgentChanges {
 		used[one.Right] = true
 	}
+	// A tool with no right of its own reads only what the person's own is, such as their inbox.
+	delete(used, "")
 	for right := range used {
 		if !slices.Contains(oauth.MCPRights, right) {
 			t.Errorf("%s cannot be allowed", right)

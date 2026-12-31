@@ -18,7 +18,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	scoped.PUT("/notifications/places/:provider", s.SetNotificationPlace).Reads(Place{}).Returns(204, nil).Problems(400)
 	scoped.PUT("/notifications/places/:provider/reminders", s.SetPlaceReminders).Reads(SetPlaceRemindersInput{}).Returns(204, nil).Problems(400)
 	scoped.POST("/notifications/places/:provider/reset", s.ResetNotificationPlace).Returns(204, nil).Problems(400)
-	scoped.POST("/notifications/web", s.WebNotifications).Returns(200, base.Page[inbox.Entry]{})
+	scoped.POST("/notifications/web", s.WebNotifications).Returns(200, base.Page[inbox.ItemEntryDetail]{})
 	scoped.PUT("/notifications/quiet", s.SetQuietHours).Reads(Quiet{}).Returns(204, nil).Problems(400)
 	scoped.POST("/notifications/snooze", s.SnoozeNotifications).Reads(SnoozeNotificationsInput{}).Returns(204, nil).Problems(400)
 	scoped.GET("/notifications/live", s.LiveChanges).Returns(200, queries.LiveChangeSettingsRow{})

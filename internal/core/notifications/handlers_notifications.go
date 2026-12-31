@@ -208,7 +208,7 @@ func (s Handlers) WebNotifications(c *gin.Context) {
 		return
 	}
 	if d.Push {
-		base.List(c, []inbox.Entry{}, "")
+		base.List(c, []inbox.ItemEntryDetail{}, "")
 		return
 	}
 	rows, err := s.Service.ClaimAlerts(ctx, actor.ID, false)

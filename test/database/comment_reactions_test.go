@@ -5,7 +5,6 @@ import (
 	"os"
 	"testing"
 
-	inboxq "kam/internal/core/inbox/queries"
 	itemsq "kam/internal/core/items/queries"
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
@@ -127,10 +126,10 @@ func TestCommentReactions(t *testing.T) {
 
 	// The job tells the author of each reaction, in an entry of its own, and nobody else; nothing goes to webhooks.
 	notifyNow(t, db)
-	inbox, err := inboxq.New(db).ListInbox(ctx, inboxq.ListInboxParams{Actor: author})
-	if err != nil || len(inbox) != 2 || inbox[0].Field != "reaction" || inbox[0].Reaction != "👍" || inbox[0].ActorID != viewer ||
+	inbox := itemEntries(t, db, author, false)
+	if len(inbox) != 2 || inbox[0].Field != "reaction" || inbox[0].Reaction != "👍" || inbox[0].ActorID != viewer ||
 		inbox[0].ActorName != "Vic" || inbox[0].CommentID != comment || inbox[0].NewValue != "Hello" || inbox[1].ActorID != reader {
-		t.Fatalf("the author's inbox: %+v, %v", inbox, err)
+		t.Fatalf("the author's inbox: %+v", inbox)
 	}
 	if n := count("SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id WHERE a.field='reaction' AND e.recipient_id<>$1", author); n != 0 {
 		t.Fatalf("%d others were told of a reaction", n)

@@ -14,8 +14,6 @@ import (
 	notificationsq "kam/internal/core/notifications/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	inboxq "kam/internal/core/inbox/queries"
-
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
 	"kam/internal/core/notifications/decide"
@@ -152,9 +150,8 @@ func TestNotificationRules(t *testing.T) {
 	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND at IS NULL", worker); got != "2" {
 		t.Fatal("hidden entries:", got)
 	}
-	inbox, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
-	if err != nil || len(inbox) != 0 {
-		t.Fatal("the inbox does not count comments", len(inbox), err)
+	if inbox := itemEntries(t, db, worker, false); len(inbox) != 0 {
+		t.Fatal("the inbox does not count comments", len(inbox))
 	}
 	reset()
 
@@ -183,14 +180,12 @@ func TestNotificationRules(t *testing.T) {
 	if got := text("SELECT count(DISTINCT due_at)::text||'/'||bool_and(due_at>now() AND due_at<=now()+interval '30 minutes' AND date_part('minute',due_at)::int%30=0)::text FROM notification_deliveries WHERE person_id=$1 AND provider='web' AND minutes=30", worker); got != "1/true" {
 		t.Fatal("one bundle:", got)
 	}
-	inbox, err = q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
-	if err != nil || len(inbox) != 0 {
-		t.Fatal("the inbox bundle waits", len(inbox), err)
+	if inbox := itemEntries(t, db, worker, false); len(inbox) != 0 {
+		t.Fatal("the inbox bundle waits", len(inbox))
 	}
 	exec("UPDATE inbox_entries SET at=now()")
-	inbox, err = q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
-	if err != nil || len(inbox) != 3 {
-		t.Fatal("the inbox bundle arrived", len(inbox), err)
+	if inbox := itemEntries(t, db, worker, false); len(inbox) != 3 {
+		t.Fatal("the inbox bundle arrived", len(inbox))
 	}
 	exec("UPDATE people SET time_zone='Asia/Kolkata' WHERE id=$1", worker)
 	// Changing a place moves what waits for it to the new rules, and drops what no longer matches.

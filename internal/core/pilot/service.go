@@ -2,6 +2,7 @@ package pilot
 
 import (
 	"context"
+	"kam/internal/core/inbox"
 	"kam/internal/core/reminders"
 	"time"
 
@@ -22,6 +23,8 @@ type Service struct {
 	AI        ai.Service
 	// Reminders is the person's own reminders, which Pilot's tools change at once.
 	Reminders *reminders.Service
+	// Inbox is the person's own inbox, which Pilot reads.
+	Inbox *inbox.Service
 }
 
 func NewService(a *app.App) Service {

@@ -175,7 +175,7 @@ func TestOAuth(t *testing.T) {
 		b.call(200, "GET", "/api/me", nil)
 		// A change cannot be sent around, so the page renews first.
 		old()
-		b.call(401, "POST", "/api/v1/inbox/seen", object{})
+		b.call(401, "POST", "/api/v1/inbox/entries/seen", object{})
 		web := []string{"grant_type", "refresh_token", "client_id", oauth.WebApp}
 		if res := form(oauth.OAuthPath+"/token", nil, b.cookies, web...); res.Code != 403 {
 			t.Fatal("another site renewed the session", res.Code)

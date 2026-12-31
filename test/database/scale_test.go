@@ -12,7 +12,7 @@ import (
 	itemsq "kam/internal/core/items/queries"
 	projectsq "kam/internal/core/projects/queries"
 
-	inboxq "kam/internal/core/inbox/queries"
+	"kam/internal/core/inbox"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -119,12 +119,12 @@ func TestScale(t *testing.T) {
 
 	t.Run("the inbox", func(t *testing.T) {
 		quick(t, "the inbox of 30,000 changes", 100*time.Millisecond, func() {
-			rows, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: s.member})
+			rows, _, err := inboxOf(db).List(ctx, s.member, inbox.Page{Kinds: []string{"item", "reminder"}, Limit: inbox.PageSize})
 			if err != nil || len(rows) != 100 {
 				t.Fatalf("inbox %d: %v", len(rows), err)
 			}
 			for i := 1; i < len(rows); i++ {
-				if rows[i].At.Time.After(rows[i-1].At.Time) {
+				if rows[i].At.After(rows[i-1].At) {
 					t.Fatal("the inbox should show the newest first")
 				}
 			}

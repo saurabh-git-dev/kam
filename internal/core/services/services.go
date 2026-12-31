@@ -62,7 +62,7 @@ func New(a *app.App) *Core {
 		Items:                items.NewService(a),
 		ExternalConversation: externalconversations.NewService(a),
 		Notifications:        notifications.NewService(a),
-		Inbox:                inbox.NewService(a),
+		Inbox:                inbox.NewService(a, reminders.InboxKind()),
 		OAuth:                oauth.New(a),
 		Releases:             settings.NewReleases(a),
 		Reminders:            reminders.NewService(a),
@@ -71,7 +71,7 @@ func New(a *app.App) *Core {
 		AI:                   ai.NewService(a),
 	}
 	c.Pilot = pilot.NewService(a)
-	c.Pilot.CodeHosts, c.Pilot.Reminders = c.CodeHosts, &c.Reminders
+	c.Pilot.CodeHosts, c.Pilot.Reminders, c.Pilot.Inbox = c.CodeHosts, &c.Reminders, &c.Inbox
 	c.Bots = bots.NewService(a, c.Pilot.Bot())
 	c.Board.Bots = c.Bots
 	c.Host = host.NewService(a)

@@ -11,7 +11,6 @@ import (
 	projectsq "kam/internal/core/projects/queries"
 
 	"kam/internal/core/inbox"
-	inboxq "kam/internal/core/inbox/queries"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -232,9 +231,9 @@ func TestInboxPipeline(t *testing.T) {
 	arrived("due date", "2030-01-01", "2030-01-02", "1 minute")
 	arrived("due date", "2030-01-02", "2030-01-03", "1 minute")
 	arrived("due date", "2030-01-03", "2030-01-04", "1 minute")
-	listed, err := inbox.ListInbox(ctx, db, inbox.ListParams{Actor: worker, Unread: true})
-	if err != nil || len(listed) != 3 {
-		t.Fatalf("three changes listed as %d entries: %v", len(listed), err)
+	listed := itemEntries(t, db, worker, true)
+	if len(listed) != 3 {
+		t.Fatalf("three changes listed as %d entries", len(listed))
 	}
 	if n := listed[0]; n.OldValue != "2030-01-03" || n.NewValue != "2030-01-04" || n.RunOldValue != "2030-01-01" || listed[2].RunOldValue != "2030-01-01" {
 		t.Fatalf("the newest entry tells of the run: %+v", n)
@@ -244,8 +243,8 @@ func TestInboxPipeline(t *testing.T) {
 		t.Fatalf("three changes count as three: %+v %v", counts, err)
 	}
 	exec("UPDATE inbox_entries SET read_at=now() WHERE item_activity_id=(SELECT max(id) FROM item_activities)")
-	if listed, err = inbox.ListInbox(ctx, db, inbox.ListParams{Actor: worker}); err != nil || listed[0].RunOldValue != "2030-01-03" || listed[1].RunOldValue != "2030-01-01" {
-		t.Fatalf("a read entry stands alone: %+v %v", listed, err)
+	if listed = itemEntries(t, db, worker, false); listed[0].RunOldValue != "2030-01-03" || listed[1].RunOldValue != "2030-01-01" {
+		t.Fatalf("a read entry stands alone: %+v", listed)
 	}
 	clear()
 
@@ -269,12 +268,8 @@ func TestInboxPipeline(t *testing.T) {
 		for _, row := range counts {
 			counted += int(row.Unread)
 		}
-		inbox, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: who})
-		if err != nil {
-			t.Fatal(err)
-		}
 		listed := 0
-		for _, row := range inbox {
+		for _, row := range itemEntries(t, db, who, false) {
 			if !row.Seen {
 				listed++
 			}
@@ -378,17 +373,21 @@ func TestInboxPipeline(t *testing.T) {
 	if _, err := notifications.AddEntry(ctx, db, notifications.Entry{Recipient: worker, Activity: commentID}); err != nil {
 		t.Fatal(err)
 	}
-	inbox := func(on bool) {
+	var entry int64
+	if err := db.QueryRow(ctx, "SELECT id FROM inbox_entries WHERE recipient_id=$1 AND item_activity_id=$2", worker, commentID).Scan(&entry); err != nil {
+		t.Fatal(err)
+	}
+	mark := func(on bool) {
 		t.Helper()
-		if n, err := q.ReadInbox(ctx, inboxq.ReadInboxParams{Actor: worker, Ids: []int64{commentID}, Seen: on}); err != nil || n != 1 {
+		if n, err := inboxOf(db).SetSeen(ctx, worker, []string{"item"}, []int64{entry}, on); err != nil || n != 1 {
 			t.Fatal(n, err)
 		}
 	}
-	inbox(true)
+	mark(true)
 	if got := unread(worker); got != "" {
 		t.Fatalf("read in the inbox: %q", got)
 	}
-	inbox(false)
+	mark(false)
 	if got := unread(worker); got != "comment by Casey" {
 		t.Fatalf("marked unread in the inbox: %q", got)
 	}
@@ -428,9 +427,9 @@ func TestInboxPipeline(t *testing.T) {
 		INSERT INTO inbox_entries(item_activity_id,recipient_id,at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
 	pages := func(unreadOnly bool) (all, unseen int) {
 		t.Helper()
-		var before *int64
+		cursor := ""
 		for {
-			rows, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Before: before, Unread: unreadOnly})
+			rows, next, err := inboxOf(db).List(ctx, worker, inbox.Page{Kinds: []string{"item"}, Cursor: cursor, Unread: unreadOnly, Limit: inbox.PageSize})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -439,13 +438,11 @@ func TestInboxPipeline(t *testing.T) {
 				if !row.Seen {
 					unseen++
 				}
-				if before == nil || row.ActivityID < *before {
-					before = &row.ActivityID
-				}
 			}
-			if len(rows) < 100 {
+			if next == "" {
 				return all, unseen
 			}
+			cursor = next
 		}
 	}
 	if all, unseen := pages(false); all != 150 || unseen != 100 {
@@ -454,15 +451,16 @@ func TestInboxPipeline(t *testing.T) {
 	if all, unseen := pages(true); all != 100 || unseen != 100 {
 		t.Fatalf("unread pages: %d entries, %d unread, want 100 unread only", all, unseen)
 	}
-	if n, err := q.ReadAllInbox(ctx, worker); err != nil || n != 100 {
-		t.Fatalf("marking all read: %d %v, want 100", n, err)
+	if err := inboxOf(db).ReadAll(ctx, worker, []string{"item"}); err != nil {
+		t.Fatalf("marking all read: %v", err)
 	}
 	if all, _ := pages(true); all != 0 {
 		t.Fatalf("%d entries unread after marking all read", all)
 	}
 	var left int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", worker).Scan(&left); err != nil || left != 1 {
-		t.Fatalf("%d entries unread, want the one about a project the worker can't read %v", left, err)
+	// The one about a project the worker can't read is marked too: it shows nowhere, read or not.
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries WHERE recipient_id=$1 AND read_at IS NULL", worker).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d entries unread after marking all read %v", left, err)
 	}
 	if got := unread(worker); got != "" {
 		t.Fatalf("marked all read, the board still has %q", got)

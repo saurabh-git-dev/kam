@@ -181,6 +181,11 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
   notices the person may still read, as `notification.Notice`; the channel words them itself and answers sent, later or
   failed for good, and keeps its own retries. Root turns each channel but the inbox on or off for everyone. Nothing in
   notifications calls AI (`TestLayout`).
+- **Inbox kinds** (`inbox.Kind`, `internal/core/inbox/kind.go`): the inbox is one table, `inbox_entries`, whose entries
+  are of a kind with one reference column each (`item_activity_id`, `reminder_run_id`). The inbox picks a page by
+  time and id; each kind then says what its entries show and checks who may see them, and does what follows a mark
+  (an item entry marks its change seen on boards). The item kind is the inbox's own; the reminders area offers the
+  reminder kind, registered in `core/services`. Web, Pilot and MCP read the one list, with one cursor.
 - **The cores of its points** are in `provider.Plug.Cores`: `App.Plug` (`internal/core/app`) hands a provider the core
   of each point it names and nothing else, as each point's own type, from what its service answers (`App.Cores`, set
   by `services.New`). The provider takes each out with `provider.CoreOf[pilot.Core](p)` or

@@ -990,7 +990,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 	post(204, "viewer", "/items/"+a+"/watch", object{"watching": false})
 	comment(201, "owner", "Hello "+at("viewer")+" and "+at("viewer")+", "+at("outsider")+", "+at("owner"))
 	expect("a mention reaches people who do not watch, but not those without access or the author", map[string]string{"viewer": "mention", "outsider": "", "owner": "", "member": ""})
-	if got := call(200, "viewer", http.MethodGet, "/inbox", nil); !strings.Contains(got, "Hello @viewer and @viewer, @outsider, @owner") || !strings.Contains(got, `"mentioned":true`) {
+	if got := call(200, "viewer", http.MethodGet, "/inbox/entries", nil); !strings.Contains(got, "Hello @viewer and @viewer, @outsider, @owner") || !strings.Contains(got, `"mentioned":true`) {
 		t.Fatalf("the inbox must show names, not ids: %s", got)
 	}
 	said := query("SELECT max(id)::text FROM item_activities WHERE field='comment'")

@@ -8,7 +8,7 @@ ALTER TABLE inbox_entries RENAME COLUMN shown_at TO at;
 ALTER TABLE inbox_entries RENAME CONSTRAINT inbox_entries_activity_id_fkey TO inbox_entries_item_activity_id_fkey;
 ALTER INDEX inbox_entries_activity RENAME TO inbox_entries_item_activity;
 ALTER TABLE inbox_entries
- ADD COLUMN id bigint GENERATED ALWAYS AS IDENTITY,
+ ADD COLUMN id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
  ADD COLUMN kind text DEFAULT 'item'::text NOT NULL,
  ADD COLUMN reminder_run_id bigint,
  ALTER COLUMN item_activity_id DROP NOT NULL,

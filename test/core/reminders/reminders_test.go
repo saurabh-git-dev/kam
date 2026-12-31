@@ -97,24 +97,28 @@ func TestReminders(t *testing.T) {
 	}
 	var inbox struct {
 		Items []struct {
-			ID    int64  `json:"id"`
-			Title string `json:"title"`
-			Body  string `json:"body"`
-			Seen  bool   `json:"seen"`
+			ID     int64  `json:"id"`
+			Kind   string `json:"kind"`
+			Title  string `json:"title"`
+			Seen   bool   `json:"seen"`
+			Detail struct {
+				RunID int64  `json:"runId"`
+				Body  string `json:"body"`
+			} `json:"detail"`
 		} `json:"items"`
 	}
-	me.Get(t, "/api/v1/inbox/reminders?unread=1").Want(200).JSON(&inbox)
-	if len(inbox.Items) != 1 || inbox.Items[0].Body != "Write **yesterday** down" || inbox.Items[0].Seen {
+	me.Get(t, "/api/v1/inbox/entries?unread=1").Want(200).JSON(&inbox)
+	if len(inbox.Items) != 1 || inbox.Items[0].Kind != "reminder" || inbox.Items[0].Detail.Body != "Write **yesterday** down" || inbox.Items[0].Seen {
 		t.Fatalf("inbox %+v", inbox.Items)
 	}
-	people.Admin.Post(t, "/api/v1/inbox/reminders/seen", map[string]any{"ids": []int64{inbox.Items[0].ID}, "seen": true}).Want(404)
-	runID := inbox.Items[0].ID
-	me.Post(t, "/api/v1/inbox/reminders/seen", map[string]any{"ids": []int64{runID}, "seen": true}).Want(204)
-	me.Get(t, "/api/v1/inbox/reminders?unread=1").Want(200).JSON(&inbox)
+	people.Admin.Post(t, "/api/v1/inbox/entries/seen", map[string]any{"ids": []int64{inbox.Items[0].ID}, "seen": true}).Want(404)
+	runID := inbox.Items[0].Detail.RunID
+	me.Post(t, "/api/v1/inbox/entries/seen", map[string]any{"ids": []int64{inbox.Items[0].ID}, "seen": true}).Want(204)
+	me.Get(t, "/api/v1/inbox/entries?unread=1").Want(200).JSON(&inbox)
 	if len(inbox.Items) != 0 {
 		t.Fatalf("still unread %+v", inbox.Items)
 	}
-	me.Post(t, "/api/v1/inbox/reminders/read-all", nil).Want(204)
+	me.Post(t, "/api/v1/inbox/entries/read-all", nil).Want(204)
 
 	// A snoozed run leaves the inbox until its time; only its owner can snooze it.
 	run := "/api/v1/reminders/runs/" + strconv.FormatInt(runID, 10)
@@ -127,7 +131,7 @@ func TestReminders(t *testing.T) {
 	if snoozed.Until == "" {
 		t.Fatal("no time to come back")
 	}
-	me.Get(t, "/api/v1/inbox/reminders").Want(200).JSON(&inbox)
+	me.Get(t, "/api/v1/inbox/entries").Want(200).JSON(&inbox)
 	if len(inbox.Items) != 0 {
 		t.Fatalf("a snoozed run shows %+v", inbox.Items)
 	}

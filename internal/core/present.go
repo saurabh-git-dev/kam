@@ -7,8 +7,6 @@ import (
 	boardq "kam/internal/core/board/queries"
 	"kam/internal/core/calendar"
 	"kam/internal/core/codehosts"
-	"kam/internal/core/inbox"
-	inboxq "kam/internal/core/inbox/queries"
 	itemsq "kam/internal/core/items/queries"
 	peopleq "kam/internal/core/people/queries"
 	"kam/internal/core/pilot"
@@ -24,8 +22,6 @@ import (
 // reads a NOT NULL timestamptz as pgtype.Timestamptz, which can be. The answer check in the integration tests holds
 // every real answer to it.
 func present(registry *spec.Registry) {
-	registry.Present(inbox.Entry{}, "at")
-	registry.Present(inboxq.ReminderEntriesRow{}, "createdAt")
 	registry.Present(wikiq.WikiPageRow{}, "updatedAt")
 	registry.Present(wikiq.DeletedWikiPagesRow{}, "deletedAt")
 	registry.Present(wikiq.WikiVersionsRow{}, "editedAt")

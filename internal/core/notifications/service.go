@@ -4,7 +4,6 @@ package notifications
 
 import (
 	"kam/internal/core/app"
-	"kam/internal/core/inbox"
 	"kam/internal/core/notifications/channels"
 	"kam/internal/core/notifications/queries"
 )
@@ -12,10 +11,9 @@ import (
 type Service struct {
 	*app.App
 	Queries *queries.Queries
-	Inbox   inbox.Service
 }
 
 func NewService(a *app.App) Service {
 	channels.Register()
-	return Service{App: a, Queries: queries.New(a.DB), Inbox: inbox.NewService(a)}
+	return Service{App: a, Queries: queries.New(a.DB)}
 }

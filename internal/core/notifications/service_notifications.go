@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s Service) ClaimAlerts(ctx context.Context, person uuid.UUID, push bool) ([]inbox.Entry, error) {
+func (s Service) ClaimAlerts(ctx context.Context, person uuid.UUID, push bool) ([]inbox.ItemEntryDetail, error) {
 	tx, err := s.DB.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -23,7 +23,7 @@ func (s Service) ClaimAlerts(ctx context.Context, person uuid.UUID, push bool) (
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := s.Inbox.List(ctx, tx, inbox.ListParams{Actor: person, WebOnly: true, Ids: ids})
+	rows, err := inbox.ItemAlerts(ctx, tx, person, ids)
 	if err != nil {
 		return nil, err
 	}

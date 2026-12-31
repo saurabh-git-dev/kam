@@ -276,7 +276,8 @@ func TestPilotSummaries(t *testing.T) {
 	hasNot(call("member", "GET", "/pilot/sessions", "", 200), summarized.Chat)
 
 	// The tools use the caller's access and say when an item they can see is linked to one they cannot.
-	tools := engine.Tools{Queries: pilotq.New(db), DB: db}
+	service := inboxOf(db)
+	tools := engine.Tools{Queries: pilotq.New(db), DB: db, Inbox: &service}
 	who := engine.Caller{Person: member, Projects: []string{"TST"}}
 	tool := func(who engine.Caller, name, input string, failed bool) string {
 		t.Helper()
@@ -372,15 +373,16 @@ func TestPilotSummaries(t *testing.T) {
 		t.Fatalf("today with no zone = %q %v, want the UTC day", sqlDay, err)
 	}
 	_ = elsewhere.Rollback(ctx)
-	// The inbox comes newest first, in pages that follow on from the before value, and only from the chat's projects.
+	// The inbox comes newest first, in pages that follow on from the cursor, and only from the chat's projects.
 	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,new_value) SELECT w.id,$2,'priority',v FROM work_items w
 		JOIN projects p ON p.id=w.project_id, unnest(array['inbox-old','inbox-mid','inbox-new']) v WHERE p.key='TST' AND w.number=1 ORDER BY v DESC RETURNING id)
 		INSERT INTO inbox_entries(item_activity_id,recipient_id,at) SELECT id,$1,now() FROM a`, member, owner)
 	first := tool(who, "list_inbox", `{"unread":true,"limit":2}`, false)
-	has(first, "TST-1", "inbox-new", "inbox-mid", "More: call again with before=")
+	has(first, "TST-1", "inbox-new", "inbox-mid", "More: call again with cursor=")
 	hasNot(first, "inbox-old")
-	next := first[strings.LastIndex(first, "before=")+len("before=") : strings.LastIndex(first, ".")]
-	has(tool(who, "list_inbox", `{"unread":true,"limit":2,"before":`+next+`}`, false), "inbox-old")
+	next := first[strings.LastIndex(first, "cursor=")+len("cursor=") : strings.LastIndex(first, ".")]
+	has(tool(who, "list_inbox", `{"unread":true,"limit":2,"cursor":"`+next+`"}`, false), "inbox-old")
+	tool(who, "list_inbox", `{"cursor":"not ours"}`, true)
 	hasNot(tool(engine.Caller{Person: member, Projects: []string{"DAY"}}, "list_inbox", `{}`, false), "inbox-new")
 	tool(engine.Caller{Person: member, Projects: []string{"TST"}, Shared: true}, "list_inbox", `{}`, true)
 	// The person's own reminder runs come with it, and nobody else's.
@@ -388,7 +390,7 @@ func TestPilotSummaries(t *testing.T) {
 		, x AS (INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,deliver_at) SELECT id,person_id,now(),'sent','Lie down',now() FROM r RETURNING id,person_id)
 		INSERT INTO inbox_entries(recipient_id,kind,reminder_run_id,at) SELECT person_id,'reminder',id,now() FROM x`, member, owner)
 	runs := tool(who, "list_inbox", `{"unread":true}`, false)
-	has(runs, "reminder inbox-nap · sent: Lie down", "inbox-old")
+	has(runs, "reminder: inbox-nap · Lie down", "inbox-old")
 	hasNot(runs, "inbox-theirs")
 	tool(who, "get_item", `{"key":"TST-1","person":"`+owner.String()+`"}`, true)
 	tool(who, "delete_item", `{"key":"TST-1"}`, true)

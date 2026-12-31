@@ -188,3 +188,16 @@ DELETE FROM reminder_runs WHERE id IN (SELECT id FROM reminder_runs WHERE create
 -- name: DiscardRemovedReminders :execrows
 -- Their runs go with them.
 DELETE FROM reminders WHERE id IN (SELECT id FROM reminders WHERE deleted_at<now()-interval '90 days' LIMIT 100);
+
+-- name: InboxRuns :many
+-- The person's inbox entries of these ids that are runs of their own reminders, while their role keeps reminders.
+SELECT e.id AS entry_id,x.id,x.reminder_id,r.kind,r.title,x.body,x.status,x.reason,r.session_id,x.message_id
+FROM inbox_entries e JOIN reminder_runs x ON x.id=e.reminder_run_id JOIN reminders r ON r.id=x.reminder_id
+WHERE e.id=ANY(sqlc.arg(ids)::bigint[]) AND e.recipient_id=sqlc.arg(person)::uuid AND x.person_id=sqlc.arg(person)::uuid
+ AND can(sqlc.arg(person)::uuid,'reminders.read');
+
+-- name: UnreadRuns :one
+-- What InboxRuns would show unread.
+SELECT count(*) FROM inbox_entries e JOIN reminder_runs x ON x.id=e.reminder_run_id
+WHERE e.recipient_id=sqlc.arg(person)::uuid AND e.kind='reminder' AND e.read_at IS NULL AND e.at<=now()
+ AND x.person_id=sqlc.arg(person)::uuid AND can(sqlc.arg(person)::uuid,'reminders.read');

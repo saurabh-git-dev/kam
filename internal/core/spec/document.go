@@ -85,6 +85,9 @@ func (reg *Registry) Document(codes ProblemCodes) Schema {
 	for _, tag := range sortedKeys(tags) {
 		tagList = append(tagList, Schema{"name": tag})
 	}
+	for _, t := range reg.described {
+		schemas.Of(t)
+	}
 	schemas.Components["Problem"] = problemSchema(codes)
 	schemas.Components["FieldError"] = Schema{"type": "object", "required": []any{"detail", "pointer"}, "additionalProperties": false, "properties": Schema{
 		"pointer": Schema{"type": "string", "description": "A JSON pointer into the request body, such as #/title."},

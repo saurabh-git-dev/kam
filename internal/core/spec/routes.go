@@ -28,6 +28,8 @@ type Registry struct {
 	// database keeps them: a controller that answers fewer values maps the row to its own type with an enum tag.
 	fields map[reflect.Type]map[string]FieldRule
 	named  map[reflect.Type]string
+	// described are types no route names, which a field of any type can hold: see Describe.
+	described []reflect.Type
 }
 
 type FieldRule struct {
@@ -54,6 +56,14 @@ func (reg *Registry) Named(value any, name string) {
 }
 
 func (g *Group) Named(value any, name string) { g.registry.Named(value, name) }
+
+// Describe puts the schemas of these types into the description although no route names them, because a field of any
+// type holds them, such as the detail of an inbox entry that its kind gives.
+func (g *Group) Describe(values ...any) {
+	for _, value := range values {
+		g.registry.described = append(g.registry.described, reflect.TypeOf(value))
+	}
+}
 
 // Present says that these fields of a struct are never null, though their Go type could be: a NOT NULL timestamptz
 // that sqlc reads as pgtype.Timestamptz, say. The answer check holds the real answers to it.

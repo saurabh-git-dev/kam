@@ -18,6 +18,7 @@ import (
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
+	"kam/internal/core/inbox"
 	"kam/internal/core/items"
 	"kam/internal/core/pilot/queries"
 	"kam/internal/core/reminders"
@@ -83,6 +84,9 @@ type Caller struct {
 	Via string
 	// Here is the place outside kam where the question was asked, for a reminder posted there. Empty elsewhere.
 	Here Here
+	// InboxKinds are the kinds of inbox entry list_inbox reads: for an agent, those its app was allowed. Nil is every
+	// kind, for Pilot, which reads as the person.
+	InboxKinds []string
 	// Did hears of each reminder a tool made or changed, for the surface's buttons. Nil where nobody listens.
 	Did func(pilot.Action)
 	// Offer hears of the answers Pilot offered the person to choose from. Nil where the surface reads them from the
@@ -179,6 +183,8 @@ type Tools struct {
 	Sources Sources
 	// Reminders may be nil, where no reminder tool is offered.
 	Reminders *reminders.Service
+	// Inbox may be nil, where the inbox is not read.
+	Inbox *inbox.Service
 }
 
 // inputError is safe to show to the model, so it can correct its request.
@@ -241,7 +247,7 @@ var lookups = []Tool{
 var List = withSaysMore(slices.Concat(lookups, []Tool{listComments, getComment, listActivities}, sourceTools, suggestTools(), []Tool{moveTool, listReminders}, reminderChanges, []Tool{listInbox, worldTime, offerChoices, showItems, greetBack}, sessionTools, subTools, []Tool{questionKind, collectTool, askAdvisor}, memoryTools, noteTools))
 
 // Lookups is for agents that people connect. They only read. Pilot learns the projects from its context instead.
-var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders}, MemoryLookups)
+var Lookups = slices.Concat([]Tool{{Name: "list_projects", Description: "List the projects that are available, with their keys and names.", Properties: map[string]any{}, run: listProjects}}, lookups, []Tool{listMembers, listComments, getComment, listActivities, listReactions, listReminders, listInbox}, MemoryLookups)
 
 func LookupRight(tool Tool) string {
 	switch tool.Name {
@@ -251,6 +257,9 @@ func LookupRight(tool Tool) string {
 		return "reminders.read"
 	case "list_memories":
 		return "memories.read"
+	case "list_inbox":
+		// The person's own: every connection may read it, each kind only with that kind's right.
+		return ""
 	}
 	return "project.read"
 }

@@ -12,7 +12,7 @@ import (
 
 // testAppRights checks the two lists of an app, named with role permissions, and that the role of the person counts as it is at that moment.
 func testAppRights(t *testing.T, owner, person *browser, robin uuid.UUID, exec func(string, ...any), add func(...string) string, connect func(string, ...string) string, query func(string) string, api func(int, string, string, string)) {
-	const work, wiki, inbox = "/api/v1/projects", "/api/v1/wiki", "/api/v1/inbox"
+	const work, wiki, inbox = "/api/v1/projects", "/api/v1/wiki", "/api/v1/inbox/entries"
 	id := add(oauth.ReadProject, oauth.ReadWiki, oauth.WriteWiki, oauth.WriteComments)
 	// Nobody else signs in with it, changes it or gets a secret, not even an owner of this kam.
 	if got := owner.call(400, "GET", "/api/oauth/request?"+query(id), nil); !strings.Contains(got, "someone else") {
