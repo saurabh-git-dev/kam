@@ -19,7 +19,7 @@ the packages you mean.
 | Go in one area or one integration | `go build ./...`, `go vet` and `go test` on its folder; its own database or end-to-end suite, such as `bash scripts/test-db.sh ./test/database -run TestName` or `bash scripts/e2e.sh ./test/core/<area>/...` | The full `test-db.sh`, other areas' suites |
 | A migration, a query, a trigger | The above, and `bash scripts/test-db.sh -run 'TestMigrations\|TestFold' ./test/database` | The full run, until the phase is done |
 | A contract in `internal/contracts`, a host service, `internal/layout_test.go` rules | `go build ./...`, `go test ./internal/... ./test/contracts/...` and the suites of the areas that use it | |
-| Only `ui/` | `pnpm --dir ui test` (it formats, lints and type-checks too). While working, `pnpm --dir ui exec vitest run <file>` | Any Go test, `test-db.sh`, `e2e.sh` |
+| Only `ui/` | `pnpm --dir ui exec tsc --noEmit` and `pnpm --dir ui test` (it checks the format and lints, but does not type-check). While working, `pnpm --dir ui exec vitest run <file>` | Any Go test, `test-db.sh`, `e2e.sh` |
 | Only docs, comments, a skill, `.progress/` | Nothing. `scripts/check-commits.sh` if a commit was made | Everything else |
 
 `gofmt -l` and `go build ./...` are quick: run them every time Go changed.
@@ -31,7 +31,8 @@ branch that will be merged, once:
 
 1. `bash scripts/test-db.sh` in full, if any Go, query or migration changed.
 2. `bash scripts/e2e.sh` in full, if a route, a permission, a contract or more than one area changed. Otherwise
-   only the suites of the areas touched.
+   only the suites of the areas touched. In a fresh worktree run `pnpm --dir ui build` first: two suites read the built
+   web app and answer 404 without it.
 3. `pnpm --dir ui test`, if `ui/` changed and it has not run on the last UI commit.
 
 A failure is fixed and **only the failing packages** run again; the full run is repeated only if the fix reached
