@@ -16,7 +16,7 @@ func callID() string {
 	return "call_" + hex.EncodeToString(random)
 }
 
-func own(value any) *ai.Own {
+func asOwn(value any) *ai.Own {
 	raw, err := json.Marshal(value)
 	if err != nil {
 		panic(err) // Strings always encode.
@@ -31,7 +31,7 @@ func compose(reply ai.Reply, pieces []piece, final response) (ai.Reply, error) {
 	for i, one := range pieces {
 		var mine *ai.Own
 		if one.ThoughtSignature != "" {
-			mine = own(map[string]string{"thoughtSignature": one.ThoughtSignature})
+			mine = asOwn(map[string]string{"thoughtSignature": one.ThoughtSignature})
 		}
 		switch {
 		case one.FunctionCall != nil:
@@ -84,7 +84,7 @@ func compose(reply ai.Reply, pieces []piece, final response) (ai.Reply, error) {
 			blocks = append(blocks, ai.Block{Kind: ai.KindText, Text: one.Text, Own: mine})
 		case mine != nil:
 			// A signature that came after everything else goes back alone, as it came.
-			blocks = append(blocks, ai.Block{Kind: ai.KindOpaque, Own: own(map[string]string{"text": "", "thoughtSignature": one.ThoughtSignature})})
+			blocks = append(blocks, ai.Block{Kind: ai.KindOpaque, Own: asOwn(map[string]string{"text": "", "thoughtSignature": one.ThoughtSignature})})
 		}
 	}
 	// Google tells the pages of all searches together, so they are those of the last one.

@@ -76,7 +76,7 @@ func TestProviders(t *testing.T) {
 	// The plan relies on the Go registry refusing kinds it doesn't know; the API must say so before reading anything.
 	t.Run("a provider kind kam doesn't know is refused", func(t *testing.T) {
 		_, mark := outside.Since(0)
-		for _, kind := range []string{"gemini", "Anthropic", "anthropic%20", "claude", "openrouter"} {
+		for _, kind := range []string{"mistral", "Anthropic", "anthropic%20", "claude", "openrouter"} {
 			people.Admin.Post(t, accounts+"/"+kind, account(fakeKey)).Want(404)
 			people.Admin.Get(t, accounts+"/"+kind).Want(404)
 			people.Admin.Post(t, registry+"/"+kind+"/defaults", nil).Want(404)
