@@ -15,7 +15,7 @@ func TestEnumValues(t *testing.T) {
 		"a,b":                 {"a", "b"},
 		"@codehost":           {"gitlab", "gitea", "forgejo", "github"},
 		"@codehost-connected": {"gitlab", "gitea", "forgejo"},
-		"@ai":                 {"anthropic", "openai"},
+		"@ai":                 {"anthropic", "openai", "gemini"},
 		"@signin":             {"oidc", "google", "github"},
 		"@importer":           {"linear", "jira", "github"},
 	} {

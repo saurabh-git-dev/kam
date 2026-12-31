@@ -14,6 +14,7 @@ import (
 	"kam/internal/imports/linear"
 	"kam/internal/integrations/anthropic"
 	"kam/internal/integrations/forgejo"
+	"kam/internal/integrations/gemini"
 	"kam/internal/integrations/gitea"
 	githubcode "kam/internal/integrations/github"
 	"kam/internal/integrations/gitlab"
@@ -28,7 +29,7 @@ import (
 // read for Forgejo.
 var All = []provider.Provider{
 	gitlab.New(), gitea.New(), forgejo.New(), githubcode.New(), // code hosts
-	anthropic.New(), openai.New(), // models for Pilot
+	anthropic.New(), openai.New(), gemini.New(), // models for Pilot
 	oidc.New(), google.New(), githubsignin.New(), // sign-in: OpenID Connect is meant when none is named
 	slack.New(),                                             // chat
 	linear.New(), jira.New(), githubimport.New(), csv.New(), // importers of work items, apart from the integrations

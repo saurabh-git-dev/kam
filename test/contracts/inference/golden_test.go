@@ -270,3 +270,60 @@ func TestGoldenFallback(t *testing.T) {
 	answer, err := p.Complete(t.Context(), goldenRequest())
 	golden(t, "fallback", g, answer, err, reports)
 }
+
+func geminiStream(chunks ...string) string {
+	var out strings.Builder
+	for _, one := range chunks {
+		fmt.Fprintf(&out, "data: %s\n\n", one)
+	}
+	return out.String()
+}
+
+const geminiUsage = `"modelVersion":"gemini-helium","usageMetadata":{"promptTokenCount":1000,"toolUsePromptTokenCount":50,"cachedContentTokenCount":300,"candidatesTokenCount":60,"thoughtsTokenCount":40,"totalTokenCount":1150}`
+
+func TestGoldenGemini(t *testing.T) {
+	search := `{"thoughtSignature":"sig1","toolCall":{"toolType":"GOOGLE_SEARCH_WEB","args":{"queries":["kam docs"]},"id":"gs_1"}}`
+	found := `{"thoughtSignature":"sig2","toolResponse":{"toolType":"GOOGLE_SEARCH_WEB","response":{"search_suggestions":"x"},"id":"gs_1"}}`
+	page := `{"toolCall":{"toolType":"URL_CONTEXT","args":{"urls":["https://docs.example.com/a"]},"id":"uc_1"}}`
+	read := `{"toolResponse":{"toolType":"URL_CONTEXT","response":{"url_metadata":[{"retrieved_url":"https://docs.example.com/a","url_retrieval_status":"URL_RETRIEVAL_STATUS_SUCCESS"}]},"id":"uc_1"}}`
+	g := &goldenTransport{t: t, answers: []string{
+		`{"models":[{"name":"models/gemini-helium","displayName":"Gemini Helium","inputTokenLimit":1048576,"outputTokenLimit":65536,"supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]}]}`,
+		geminiStream(
+			`{"candidates":[{"content":{"role":"model","parts":[{"text":"Which item?","thought":true}]}}],"modelVersion":"gemini-helium"}`,
+			`{"candidates":[{"content":{"role":"model","parts":[{"text":"Let me look."},`+search+`]}}]}`,
+			`{"candidates":[{"content":{"role":"model","parts":[`+found+`,`+page+`,`+read+`]}}]}`,
+			`{"candidates":[{"content":{"role":"model","parts":[{"text":"Found "},{"text":"it."},{"text":"","thoughtSignature":"sig3"}]}}]}`,
+			`{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"name":"get_item","args":{"key":"TST-2"},"id":"fc_2"},"thoughtSignature":"sig4"}]},"finishReason":"STOP","groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://docs.example.com","title":"Docs"}}]}}],`+geminiUsage+`}`,
+		),
+		geminiStream(
+			`{"candidates":[{"content":{"role":"model","parts":[{"text":"Done, but"}]}}],"modelVersion":"gemini-helium"}`,
+			`{"candidates":[{"content":{"role":"model","parts":[]},"finishReason":"MAX_TOKENS"}],`+geminiUsage+`}`,
+		),
+		`{"candidates":[{"content":{"role":"model","parts":[{"text":"{\"summary\":\"S\"}"}]},"finishReason":"STOP"}],"modelVersion":"gemini-helium","usageMetadata":{"promptTokenCount":50,"candidatesTokenCount":10}}`,
+		`{"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"},"modelVersion":"gemini-helium","usageMetadata":{"promptTokenCount":50}}`,
+		`429 {"error":{"code":429,"message":"Slow down","status":"RESOURCE_EXHAUSTED"}}`,
+		`{"name":"models/gemini-helium","displayName":"Gemini Helium"}`,
+		`400 {"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com"}]}}`,
+	}}
+	history := append(slices.Clone(goldenHistory), engine.Message{Role: "assistant", Content: json.RawMessage(`[{"kind":"search","id":"ws_0","query":"kam","found":[{"url":"https://kam.example.com"}]},{"kind":"text","text":"It is kam."}]`)},
+		engine.Message{Role: "user", Content: json.RawMessage(`[{"kind":"text","text":"Thanks."}]`)})
+	one := engine.Provider{Kind: "gemini", Key: "AIza-golden", Model: "gemini-helium", Effort: "high", MaxOutput: 64_000}
+	p := engine.Providers{HTTP: &http.Client{Transport: g}, List: []engine.Provider{one}, Instructions: "Be brief."}
+	models, modelsErr := model(one).Models(t.Context(), settings(one, p.HTTP))
+	var heard []string
+	var steps []engine.Step
+	var thought []bool
+	reply, err := p.Chat(t.Context(), history, engine.Web{On: true}, goldenOffers, false,
+		engine.Hears{Said: func(text string) { heard = append(heard, text) }, Thinks: func(now bool) { thought = append(thought, now) }, Thought: func(text string) { heard = append(heard, "thought: "+text) }, Looked: func(step engine.Step, running bool) { steps = append(steps, step) }})
+	// Limited to some websites, which Gemini cannot do, it gets no web tools.
+	p.List[0].Effort = ""
+	last, lastErr := p.Chat(t.Context(), goldenHistory, engine.Web{On: true, Sites: []string{"docs.example.com"}}, nil, true, engine.Hears{Said: func(string) {}})
+	p.List[0].Effort = "low"
+	answer, answerErr := p.Complete(t.Context(), goldenRequest())
+	declined, declinedErr := p.Complete(t.Context(), goldenRequest())
+	_, busyErr := p.Complete(t.Context(), goldenRequest())
+	checkErr := model(one).Check(t.Context(), settings(one, p.HTTP))
+	badErr := model(one).Check(t.Context(), settings(one, p.HTTP))
+	golden(t, "gemini", g, models, modelsErr, reply, err, heard, thought, steps, last, lastErr, answer, answerErr, declined, declinedErr, busyErr, engine.Failure(busyErr), engine.Explain(busyErr), engine.Reason(busyErr),
+		checkErr, badErr, engine.Failure(badErr), errors.Is(badErr, engine.ErrKey))
+}
