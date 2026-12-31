@@ -70,15 +70,18 @@ func (Provider) Chat(ctx context.Context, s ai.Settings, turn ai.Turn) (ai.Reply
 	}
 	body := request(turn.Rules, history, turn.MaxTokens, turn.Effort, turn.Thought != nil)
 	config := map[string]any{}
-	if list := tools(turn); len(list) > 0 {
-		body["tools"], body["toolConfig"] = list, config
-	}
 	if web {
 		// Without this, Gemini refuses web tools beside kam's own, and nobody would see what it looked at.
 		config["includeServerSideToolInvocations"] = true
 	}
 	if turn.Last {
 		config["functionCallingConfig"] = map[string]any{"mode": "NONE"}
+	}
+	if list := tools(turn); len(list) > 0 {
+		body["tools"] = list
+		if len(config) > 0 {
+			body["toolConfig"] = config
+		}
 	}
 	started := time.Now()
 	stream, err := post(ctx, s, "streamGenerateContent?alt=sse", body)

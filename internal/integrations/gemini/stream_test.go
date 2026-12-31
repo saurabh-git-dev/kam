@@ -113,7 +113,7 @@ func TestChatReadsAReplyInPieces(t *testing.T) {
 		t.Errorf("asked %s with the key %q", g.paths[0], g.keys[0])
 	}
 	wantBody := `{"contents":[{"role":"user","parts":[{"text":"Hi"}]}],"generationConfig":{"maxOutputTokens":64000,"thinkingConfig":{"includeThoughts":true,"thinkingLevel":"high"}},` +
-		`"systemInstruction":{"parts":[{"text":"Be brief."}]},"toolConfig":{},"tools":[{"functionDeclarations":[` +
+		`"systemInstruction":{"parts":[{"text":"Be brief."}]},"tools":[{"functionDeclarations":[` +
 		`{"description":"Read an item.","name":"get_item","parametersJsonSchema":{"properties":{"key":{"type":"string"}},"required":["key"],"type":"object"}},` +
 		`{"description":"List items.","name":"list_items","parametersJsonSchema":{"properties":{},"required":[],"type":"object"}},` +
 		`{"description":"Find.","name":"x_find","parametersJsonSchema":{"type":"object","additionalProperties":false}}]}]}`
@@ -185,6 +185,10 @@ func TestChatLooksOnTheWeb(t *testing.T) {
 		`{"kind":"page","id":"t2-2","failed":true,"url":"https://b.example/y","own":{"provider":"gemini","data":{}}},{"kind":"opaque","own":{"provider":"gemini","data":` + pages + `}},{"kind":"text","text":"Found it."}]`
 	if string(reply.Content) != want {
 		t.Errorf("saved %s\nwant  %s", reply.Content, want)
+	}
+	other := toolResponse{}
+	if err := json.Unmarshal([]byte(`{"response":{"urlMetadata":[{"retrievedUrl":"https://b.example/y","urlRetrievalStatus":"URL_RETRIEVAL_STATUS_UNSAFE"}]}}`), &other); err != nil || !other.failed("https://b.example/y") || other.failed("https://a.example/x") {
+		t.Errorf("the other spelling of a page that failed: %+v, %v", other, err)
 	}
 
 	// A turn limited to some websites gets no web tools, since Gemini cannot limit them, and the lookups of before as notes.

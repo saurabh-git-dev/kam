@@ -18,11 +18,27 @@ type toolCall struct {
 type toolResponse struct {
 	ID, ToolType string
 	Response     struct {
-		Pages []struct {
-			URL    string `json:"retrieved_url"`
-			Status string `json:"url_retrieval_status"`
-		} `json:"url_metadata"`
+		Pages      []retrieved `json:"url_metadata"`
+		PagesCamel []retrieved `json:"urlMetadata"`
 	}
+}
+
+// retrieved is how reading one page went. Google's documents write these names in both ways.
+type retrieved struct {
+	URL         string `json:"retrieved_url"`
+	Status      string `json:"url_retrieval_status"`
+	URLCamel    string `json:"retrievedUrl"`
+	StatusCamel string `json:"urlRetrievalStatus"`
+}
+
+// failed reports whether Gemini says that it could not read the page.
+func (r toolResponse) failed(address string) bool {
+	for _, got := range append(r.Response.Pages, r.Response.PagesCamel...) {
+		if got.URL+got.URLCamel == address && got.Status+got.StatusCamel != "URL_RETRIEVAL_STATUS_SUCCESS" {
+			return true
+		}
+	}
+	return false
 }
 
 func (c toolCall) searches() bool { return strings.HasPrefix(c.ToolType, "GOOGLE_SEARCH") }
@@ -61,11 +77,7 @@ func lookups(call toolCall, answer *toolResponse, raw json.RawMessage) []ai.Bloc
 		if i > 0 {
 			page.ID, page.Own = call.ID+"-"+strconv.Itoa(i+1), &ai.Own{Provider: kind, Data: json.RawMessage(`{}`)}
 		}
-		if answer != nil {
-			for _, got := range answer.Response.Pages {
-				page.Failed = page.Failed || got.URL == address && got.Status != "URL_RETRIEVAL_STATUS_SUCCESS"
-			}
-		}
+		page.Failed = answer != nil && answer.failed(address)
 		pages = append(pages, page)
 	}
 	return pages
