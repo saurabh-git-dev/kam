@@ -15,13 +15,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Entry is an inbox entry to add: a change for a person, the run of changes it ends, and whether an alert told of that
-// run already.
+// Entry is an inbox entry to add: a change for a person.
 type Entry struct {
 	Recipient uuid.UUID
 	Activity  int64
-	First     *int64
-	Alerted   bool
 }
 
 // AddEntry puts the entry in the person's inbox, shown when the rule of their inbox says, and queues its emails, pushes
@@ -39,7 +36,7 @@ func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 	if !decide.Receives(w.facts.Machine, w.facts.Kind == "bot", slices.Contains(w.change.Mentions, e.Recipient)) {
 		return false, nil
 	}
-	add := queries.InsertEntryParams{Recipient: e.Recipient, ActivityID: e.Activity, FirstActivityID: e.First, Alerted: e.Alerted}
+	add := queries.InsertEntryParams{Recipient: e.Recipient, ActivityID: e.Activity}
 	var inbox *int
 	if i := slices.IndexFunc(w.channels, func(c decide.Channel) bool { return c.Keeps }); i >= 0 {
 		if r, ok := w.choose(w.channels[i]); ok {

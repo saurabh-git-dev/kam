@@ -90,7 +90,7 @@ func TestSlackNotifications(t *testing.T) {
 		}
 		exec("INSERT INTO item_activities(item_id,actor_id,field,new_value) VALUES ($1,$2,$3,$4)", item, actor, field, value)
 	}
-	arrive := func() { notifyNow(t, db); exec("UPDATE inbox_queue SET ready_at=now()"); notifyNow(t, db) }
+	arrive := func() { notifyNow(t, db); exec("UPDATE notification_queue SET ready_at=now()"); notifyNow(t, db) }
 	due := func() { arrive(); exec("UPDATE notification_deliveries SET due_at=now() WHERE provider='slack'") }
 
 	var messages, updates []string
@@ -363,14 +363,11 @@ func TestSlackNotifications(t *testing.T) {
 	delta("priority", "low", "medium")
 	delta("priority", "medium", "high")
 	webDue()
-	merged := preferences("POST", "/web", "{}", 200)
-	contains(merged, `"oldValue":"low"`, `"newValue":"high"`)
-	if strings.Contains(merged, "medium") {
-		t.Fatal("intermediate priority escaped")
-	}
+	// Each change is an entry of its own; the newest tells of the run from where it started.
+	contains(preferences("POST", "/web", "{}", 200), `"oldValue":"medium"`, `"newValue":"high"`, `"runOldValue":"low"`)
 	var history int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1 AND a.field='priority' AND e.first_activity_id<>a.id", worker).Scan(&history); err != nil || history != 1 {
-		t.Fatal("two changes are one entry")
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1 AND a.field='priority' AND a.old_value IN ('low','medium')", worker).Scan(&history); err != nil || history != 2 {
+		t.Fatalf("two changes are two entries: %d %v", history, err)
 	}
 	change(items[0], owner, "comment", "Mistake")
 	exec("DELETE FROM item_comments WHERE body='Mistake'")

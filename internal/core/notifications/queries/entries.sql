@@ -18,16 +18,15 @@ WHERE a.id=sqlc.arg(activity_id)::bigint;
 
 -- name: InsertEntry :execrows
 -- Each change is added once.
-INSERT INTO inbox_entries(recipient_id,activity_id,first_activity_id,alerted,shown_at,read_at)
-VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(first_activity_id)::bigint,sqlc.arg(alerted)::boolean,
- sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz)
+INSERT INTO inbox_entries(recipient_id,activity_id,shown_at,read_at)
+VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz)
 ON CONFLICT(recipient_id,activity_id) DO NOTHING;
 
 -- name: TakeBackUnread :exec
 WITH queued AS (
- DELETE FROM notification_queue WHERE activity_id=sqlc.arg(activity_id)::bigint
+ DELETE FROM item_change_queue WHERE activity_id=sqlc.arg(activity_id)::bigint
 ), waiting AS (
- DELETE FROM inbox_queue WHERE activity_id=sqlc.arg(activity_id)::bigint
+ DELETE FROM notification_queue WHERE item_activity_id=sqlc.arg(activity_id)::bigint
 ), due AS (
  DELETE FROM notification_deliveries WHERE activity_id=sqlc.arg(activity_id)::bigint
 )

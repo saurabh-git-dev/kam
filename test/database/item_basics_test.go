@@ -653,7 +653,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		waiting := func(item string) string {
 			t.Helper()
 			notifyNow(t, db)
-			return query("SELECT count(*)::text FROM inbox_queue q JOIN item_activities x ON x.id=q.activity_id WHERE x.item_id=$1 AND x.field='blocked'", item)
+			return query("SELECT count(*)::text FROM notification_queue q JOIN item_activities x ON x.id=q.item_activity_id WHERE x.item_id=$1 AND x.field='blocked'", item)
 		}
 		move(204, "owner", a, open, false)
 		move(204, "owner", b, open, false)
@@ -686,7 +686,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		post(204, "owner", "/blocked-rule", object{"rule": "warn"})
 
 		// The last blocker is finished, opened again, and finished: only people who follow the item hear it, and once.
-		if _, err := db.Exec(ctx, "DELETE FROM inbox_queue"); err != nil {
+		if _, err := db.Exec(ctx, "DELETE FROM notification_queue"); err != nil {
 			t.Fatal(err)
 		}
 		post(204, "owner", "/items/"+b+"/watch", object{"watching": true})

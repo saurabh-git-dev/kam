@@ -338,7 +338,7 @@ func TestSlackPilotMessages(t *testing.T) {
 		return query("SELECT count(*)::text FROM notification_deliveries WHERE provider='slack'")
 	}
 	notifyNow(t, db)
-	query("WITH x AS (UPDATE inbox_queue SET ready_at=now() RETURNING 1) SELECT count(*)::text FROM x")
+	query("WITH x AS (UPDATE notification_queue SET ready_at=now() RETURNING 1) SELECT count(*)::text FROM x")
 	notifyNow(t, db)
 	if waiting() != "1" {
 		t.Fatal("the creator, who watches it, should hear about the change")

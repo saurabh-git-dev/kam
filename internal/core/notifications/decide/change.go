@@ -5,6 +5,7 @@ package decide
 
 import (
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -18,6 +19,7 @@ type Change struct {
 	Old, New string
 	Via      string
 	Mentions []uuid.UUID
+	At       time.Time
 }
 
 // Ties are how a person stands to the changed item, read from the database before deciding.

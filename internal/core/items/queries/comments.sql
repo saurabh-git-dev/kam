@@ -72,9 +72,9 @@ WITH marked AS (
 ), events AS (
  SELECT a.id FROM item_activities a JOIN marked ON a.comment_id=marked.id
 ), queued AS (
- DELETE FROM notification_queue q USING events e WHERE q.activity_id=e.id
+ DELETE FROM item_change_queue q USING events e WHERE q.activity_id=e.id
 ), waiting AS (
- DELETE FROM inbox_queue q USING events e WHERE q.activity_id=e.id
+ DELETE FROM notification_queue q USING events e WHERE q.item_activity_id=e.id
 ), due AS (
  DELETE FROM notification_deliveries d USING events e WHERE d.activity_id=e.id
 ), hooks AS (

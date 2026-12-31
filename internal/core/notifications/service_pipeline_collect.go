@@ -13,8 +13,8 @@ import (
 )
 
 // collect puts the change in the queue of the person's inbox, when a channel of theirs wants it: at once for what
-// is about them, else to gather with what waits for them on the item. first and since carry on a run of changes.
-func (t *notifier) collect(person uuid.UUID, first *int64, since *time.Time) error {
+// is about them, else to gather with what waits for them on the item.
+func (t *notifier) collect(person uuid.UUID) error {
 	wanted, err := t.wanted(person)
 	if err != nil || !wanted {
 		return err
@@ -30,15 +30,14 @@ func (t *notifier) collect(person uuid.UUID, first *int64, since *time.Time) err
 			earliest = &waiting.Time
 		}
 	}
-	start, ready := decide.Queue(kind, since, earliest, t.now)
+	start, ready := decide.Queue(kind, earliest, t.now)
 	if !decide.AtOnce(kind) {
 		err := t.q.ReadyOnItem(t.ctx, queries.ReadyOnItemParams{Ready: stamp(ready), Recipient: person, ItemID: t.change.Item})
 		if err != nil {
 			return err
 		}
 	}
-	return t.q.Enqueue(t.ctx, queries.EnqueueParams{Recipient: person, ActivityID: t.change.ID, FirstActivityID: first,
-		StartedAt: stamp(start), ReadyAt: stamp(ready)})
+	return t.q.Enqueue(t.ctx, queries.EnqueueParams{Recipient: person, ActivityID: t.change.ID, StartedAt: stamp(start), ReadyAt: stamp(ready)})
 }
 
 // wanted tells whether any channel of the person has a rule that takes the change.
@@ -69,34 +68,15 @@ func (t *notifier) wanted(person uuid.UUID) (bool, error) {
 	return false, nil
 }
 
-// fill moves what waited long enough into inboxes. An unread entry that the change goes on with gives way to it, which
-// keeps where that run started and whether an alert told of it.
+// fill moves what waited long enough into inboxes, each change as an entry of its own.
 func fill(ctx context.Context, db queries.DBTX) ([]uuid.UUID, error) {
-	q := queries.New(db)
-	rows, err := q.ClaimReady(ctx)
+	rows, err := queries.New(db).ClaimReady(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var touched []uuid.UUID
 	for _, r := range rows {
-		change := decide.Change{ID: r.ID, Item: r.ItemID, Field: r.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions}
-		first, told := r.FirstActivityID, false
-		before, err := q.UnreadOnItem(ctx, queries.UnreadOnItemParams{ItemID: r.ItemID, Field: r.Field, Before: r.ID,
-			Recipient: pgtype.UUID{Bytes: r.Recipient, Valid: true}})
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range before {
-			prev := decide.Change{ID: p.ID, Item: r.ItemID, Field: p.Field, Old: p.OldValue, New: p.NewValue, Mentions: p.Mentions}
-			if !decide.Merges(decide.Change{ID: p.FirstID, Old: p.FirstOld}, prev, change, r.Recipient) {
-				continue
-			}
-			first, told = &p.FirstID, told || p.Alerted
-			if err := q.DropEntry(ctx, queries.DropEntryParams{Recipient: r.Recipient, ActivityID: p.ID}); err != nil {
-				return nil, err
-			}
-		}
-		added, err := AddEntry(ctx, db, Entry{Recipient: r.Recipient, Activity: r.ID, First: first, Alerted: told})
+		added, err := AddEntry(ctx, db, Entry{Recipient: r.Recipient, Activity: r.ActivityID})
 		if err != nil {
 			return nil, err
 		}

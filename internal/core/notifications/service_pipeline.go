@@ -103,16 +103,9 @@ type notifier struct {
 	followers []decide.Follower
 }
 
-// waited is what a person was going to hear of a change that this one goes on with: where that run of changes started,
-// and since when it waits.
-type waited struct {
-	first int64
-	since time.Time
-}
-
 func (t *notifier) notify(row queries.ClaimQueuedRow) error {
 	t.change = decide.Change{ID: row.ActivityID, Item: row.ItemID, Actor: row.ActorID, Field: row.Field, Old: row.OldValue,
-		New: row.NewValue, Via: row.Via, Mentions: row.Mentions}
+		New: row.NewValue, Via: row.Via, Mentions: row.Mentions, At: row.CreatedAt.Time}
 	t.comment = row.CommentID
 	if row.Recipients == nil {
 		if gone, err := t.dissolved(); gone || err != nil {
@@ -129,11 +122,7 @@ func (t *notifier) notify(row queries.ClaimQueuedRow) error {
 	if row.Recipients != nil {
 		return t.notifyOnly(row.Recipients)
 	}
-	carried, undone, err := t.takeWaiting()
-	if err != nil {
-		return err
-	}
-	told, err := t.takeUndoneEntries(&undone)
+	undone, told, err := t.takeUndone()
 	if err != nil {
 		return err
 	}
@@ -144,13 +133,7 @@ func (t *notifier) notify(row queries.ClaimQueuedRow) error {
 		}
 	}
 	for _, person := range decide.Recipients(t.change, t.followers, undone, told, thread) {
-		w, ok := carried[person]
-		var first *int64
-		var since *time.Time
-		if ok {
-			first, since = &w.first, &w.since
-		}
-		if err := t.collect(person, first, since); err != nil {
+		if err := t.collect(person); err != nil {
 			return err
 		}
 	}
@@ -190,7 +173,7 @@ func (t *notifier) notifyOnly(people []uuid.UUID) error {
 		if err := t.q.DropEntry(t.ctx, queries.DropEntryParams(key)); err != nil {
 			return err
 		}
-		if err := t.collect(person, nil, nil); err != nil {
+		if err := t.collect(person); err != nil {
 			return err
 		}
 	}
@@ -205,54 +188,79 @@ func (t *notifier) dissolved() (bool, error) {
 	return !exists, err
 }
 
-// takeWaiting takes out of the queue what this change goes on with. Whom it undoes are not told of it; the others hear
-// of it as one run with what they were waiting for.
-func (t *notifier) takeWaiting() (map[uuid.UUID]waited, []uuid.UUID, error) {
-	rows, err := t.q.WaitingOnItem(t.ctx, queries.WaitingOnItemParams{ItemID: t.change.Item, Field: t.change.Field, Before: t.change.ID})
+// takeUndone drops what each person has not read yet of the run of changes this one sets back. Still waiting, it goes
+// at once. In the inbox, only when every change of the run was made by whoever sets it back, a short while before:
+// someone who changed something by mistake sets it back without telling anyone. Otherwise the change back is told as
+// any other. It says who are not told of the change back, and who an alert already told of the run, to hear of it.
+func (t *notifier) takeUndone() (undone, told []uuid.UUID, err error) {
+	rows, err := t.q.UnreadOnItem(t.ctx, queries.UnreadOnItemParams{ItemID: t.change.Item, Field: t.change.Field, Before: t.change.ID})
 	if err != nil {
 		return nil, nil, err
 	}
-	carried := map[uuid.UUID]waited{}
-	var undone []uuid.UUID
-	for _, r := range rows {
-		prev := decide.Change{ID: r.ID, Item: t.change.Item, Field: r.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions}
-		if !decide.Carries(prev, t.change, r.RecipientID) {
+	// What each person would lose: the changes of the run that this one goes on with, newest first.
+	taken := map[uuid.UUID][]decide.Unread{}
+	first := int64(0)
+	for person, unread := range byRecipient(rows, t.change) {
+		start := decide.UndoStart(unread, t.change, person)
+		if start < 0 {
 			continue
 		}
-		if err := t.q.DropWaiting(t.ctx, queries.DropWaitingParams{Recipient: r.RecipientID, ActivityID: r.ID}); err != nil {
+		taken[person] = slices.DeleteFunc(slices.Clone(unread[:start+1]), func(u decide.Unread) bool { return !decide.Continues(u.Change, t.change) })
+		if first == 0 || unread[start].ID < first {
+			first = unread[start].ID
+		}
+	}
+	var run []decide.RunChange
+	if len(taken) > 0 {
+		if run, err = t.changesOfRun(first); err != nil {
 			return nil, nil, err
 		}
-		first := decide.Change{ID: r.FirstID, Old: r.FirstOld}
-		if decide.Undoes(first, prev, t.change, r.RecipientID) {
-			undone = append(undone, r.RecipientID)
-		} else if _, seen := carried[r.RecipientID]; !seen {
-			carried[r.RecipientID] = waited{first: r.FirstID, since: r.StartedAt.Time}
-		}
 	}
-	return carried, undone, nil
-}
-
-// takeUndoneEntries drops the unread entries that this change undoes. Whoever an alert already told hears of the way
-// back; the others hear nothing.
-func (t *notifier) takeUndoneEntries(undone *[]uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := t.q.UnreadOnItem(t.ctx, queries.UnreadOnItemParams{ItemID: t.change.Item, Field: t.change.Field, Before: t.change.ID})
-	if err != nil {
-		return nil, err
-	}
-	var told []uuid.UUID
-	for _, r := range rows {
-		prev := decide.Change{ID: r.ID, Item: t.change.Item, Field: r.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions}
-		if !decide.Undoes(decide.Change{ID: r.FirstID, Old: r.FirstOld}, prev, t.change, r.RecipientID) {
+	for person, changes := range taken {
+		from := changes[len(changes)-1].ID
+		inInbox := slices.ContainsFunc(changes, func(u decide.Unread) bool { return !u.Waiting })
+		if inInbox && !decide.QuickUndo(slices.DeleteFunc(slices.Clone(run), func(c decide.RunChange) bool { return c.ID < from }), t.change, person) {
 			continue
 		}
-		if err := t.q.DropEntry(t.ctx, queries.DropEntryParams{Recipient: r.RecipientID, ActivityID: r.ID}); err != nil {
-			return nil, err
+		alerted := false
+		for _, u := range changes {
+			key := queries.DropWaitingParams{Recipient: person, ActivityID: u.ID}
+			if u.Waiting {
+				err = t.q.DropWaiting(t.ctx, key)
+			} else {
+				err = t.q.DropEntry(t.ctx, queries.DropEntryParams(key))
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			alerted = alerted || u.Alerted
 		}
-		if r.Alerted {
-			told = append(told, r.RecipientID)
+		if alerted {
+			told = append(told, person)
 		} else {
-			*undone = append(*undone, r.RecipientID)
+			undone = append(undone, person)
 		}
 	}
-	return told, nil
+	return undone, told, nil
+}
+
+// changesOfRun reads the changes of the field from first on, up to this one.
+func (t *notifier) changesOfRun(first int64) ([]decide.RunChange, error) {
+	rows, err := t.q.ChangesOfRun(t.ctx, queries.ChangesOfRunParams{ItemID: t.change.Item, Field: t.change.Field, First: first, Before: t.change.ID})
+	run := make([]decide.RunChange, len(rows))
+	for i, r := range rows {
+		run[i] = decide.RunChange{Change: decide.Change{ID: r.ID, Item: t.change.Item, Actor: r.ActorID, Field: t.change.Field,
+			Old: r.OldValue, New: r.NewValue, At: r.CreatedAt.Time}, ReadBy: r.ReadBy}
+	}
+	return run, err
+}
+
+// byRecipient sorts what people have not read yet of the field by person, newest first as the rows come.
+func byRecipient(rows []queries.UnreadOnItemRow, next decide.Change) map[uuid.UUID][]decide.Unread {
+	out := map[uuid.UUID][]decide.Unread{}
+	for _, r := range rows {
+		out[r.RecipientID] = append(out[r.RecipientID], decide.Unread{Change: decide.Change{ID: r.ID, Item: next.Item, Actor: r.ActorID,
+			Field: next.Field, Old: r.OldValue, New: r.NewValue, Mentions: r.Mentions, At: r.CreatedAt.Time}, Waiting: r.Waiting, Alerted: r.Alerted})
+	}
+	return out
 }

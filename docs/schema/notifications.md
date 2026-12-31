@@ -9,17 +9,15 @@ Made from the migrations of `internal/core/migrations/*_notifications_*.sql`. Wr
 erDiagram
     inbox_entries }o--|| notification_deliveries : "person_id, activity_id"
     item_activities }o--|| inbox_entries : "activity_id"
-    item_activities }o--|| inbox_entries : "first_activity_id"
-    item_activities }o--|| inbox_queue : "activity_id"
-    item_activities }o--|| inbox_queue : "first_activity_id"
-    item_activities }o--|| notification_queue : "activity_id"
+    item_activities }o--|| item_change_queue : "activity_id"
+    item_activities }o--|| notification_queue : "item_activity_id"
     notification_channel_settings }o--|| notification_rules : "place_id"
     notification_channels }o--|| notification_channel_settings : "provider"
     notification_channels }o--|| notification_deliveries : "provider"
     oauth_grants }o--|| push_devices : "grant_id"
     people }o--|| inbox_entries : "recipient_id"
-    people }o--|| inbox_queue : "recipient_id"
     people }o--|| notification_accounts : "person_id"
+    people }o--|| notification_queue : "recipient_id"
     person_roles }o--|| browser_notification_windows : "person_id"
     person_roles }o--|| notification_channel_settings : "person_id"
     person_roles }o--|| notification_deliveries : "person_id"
@@ -56,32 +54,25 @@ erDiagram
 | activity_id | bigint |  |  |
 | recipient_id | uuid |  |  |
 | read_at | timestamp with time zone | yes |  |
-| first_activity_id | bigint | yes |  |
 | alerted | boolean |  | false |
 | shown_at | timestamp with time zone | yes |  |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
-- FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
 - FOREIGN KEY (recipient_id) REFERENCES people(id)
 - PRIMARY KEY (recipient_id, activity_id)
 - CREATE INDEX inbox_entries_activity ON inbox_entries (activity_id)
-- CREATE INDEX inbox_entries_first_activity ON inbox_entries (first_activity_id) WHERE (first_activity_id IS NOT NULL)
 
-## inbox_queue
+## item_change_queue
 
 | Column | Type | Null | Default |
 |---|---|---|---|
-| recipient_id | uuid |  |  |
+| id | bigint |  | identity |
 | activity_id | bigint |  |  |
-| first_activity_id | bigint | yes |  |
-| started_at | timestamp with time zone |  | now() |
-| ready_at | timestamp with time zone |  |  |
+| recipients | uuid[] | yes |  |
 
 - FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
-- FOREIGN KEY (first_activity_id) REFERENCES item_activities(id) ON DELETE SET NULL
-- FOREIGN KEY (recipient_id) REFERENCES people(id) ON DELETE CASCADE
-- PRIMARY KEY (recipient_id, activity_id)
-- CREATE INDEX inbox_queue_ready ON inbox_queue (ready_at)
+- PRIMARY KEY (id)
+- CREATE INDEX item_change_queue_activity ON item_change_queue (activity_id)
 
 ## notification_accounts
 
@@ -151,13 +142,15 @@ erDiagram
 
 | Column | Type | Null | Default |
 |---|---|---|---|
-| id | bigint |  | identity |
-| activity_id | bigint |  |  |
-| recipients | uuid[] | yes |  |
+| recipient_id | uuid |  |  |
+| item_activity_id | bigint |  |  |
+| started_at | timestamp with time zone |  | now() |
+| ready_at | timestamp with time zone |  |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
-- PRIMARY KEY (id)
-- CREATE INDEX notification_queue_activity ON notification_queue (activity_id)
+- FOREIGN KEY (item_activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+- FOREIGN KEY (recipient_id) REFERENCES people(id) ON DELETE CASCADE
+- PRIMARY KEY (recipient_id, item_activity_id)
+- CREATE INDEX notification_queue_ready ON notification_queue (ready_at)
 
 ## notification_rules
 

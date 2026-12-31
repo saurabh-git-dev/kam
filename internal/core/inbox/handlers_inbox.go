@@ -16,7 +16,7 @@ func (s Handlers) Inbox(c *gin.Context) {
 	if !ok {
 		return
 	}
-	rows, err := s.Queries.ListInbox(c.Request.Context(), queries.ListInboxParams{Actor: p.ID, Before: before, Unread: c.Query("unread") == "1"})
+	rows, err := ListInbox(c.Request.Context(), s.DB, queries.ListInboxParams{Actor: p.ID, Before: before, Unread: c.Query("unread") == "1"})
 	if err != nil {
 		base.Fail(c, err)
 		return

@@ -77,7 +77,7 @@ func TestNotificationRules(t *testing.T) {
 			exec("INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,$3,'',$4)", item, owner, field, next)
 		}
 		notifyNow(t, db)
-		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
+		exec("UPDATE notification_queue SET ready_at=now()-interval '1 second'")
 		notifyNow(t, db)
 	}
 	waiting := func() string {
@@ -87,7 +87,7 @@ func TestNotificationRules(t *testing.T) {
  FROM notification_deliveries n JOIN item_activities a ON a.id=n.activity_id WHERE n.person_id=$1`, worker)
 	}
 	clear := func() {
-		exec("DELETE FROM inbox_queue")
+		exec("DELETE FROM notification_queue")
 		exec("DELETE FROM inbox_entries")
 	}
 	// set replaces one place of the worker with rules as "timing|priorities|relations|events|projects". Timing is the
@@ -256,7 +256,7 @@ func TestNotificationRules(t *testing.T) {
 	if err := q.MarkChangesRead(ctx, projectsq.MarkChangesReadParams{Key: "TST", Actor: worker, Ids: states}); err != nil {
 		t.Fatal(err)
 	}
-	if got := text("SELECT count(*)::text FROM inbox_queue WHERE recipient_id=$1", worker); got != "0" {
+	if got := text("SELECT count(*)::text FROM notification_queue WHERE recipient_id=$1", worker); got != "0" {
 		t.Fatal("a change in the quiet time that was read still waits")
 	}
 	if got := text(`SELECT string_agg(a.field||':'||(e.read_at IS NOT NULL),',' ORDER BY a.id) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1`, worker); got != "state:true,comment:false,description:false" {

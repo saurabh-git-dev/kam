@@ -1,15 +1,18 @@
 package notifications
 
 import (
+	"cmp"
 	"context"
 	"errors"
-	"kam/internal/core/app"
 	"slices"
 	"time"
+
+	"kam/internal/core/app"
 
 	"kam/internal/contracts/extension"
 	"kam/internal/contracts/points/notification"
 	"kam/internal/contracts/provider"
+	"kam/internal/core/notifications/decide"
 	"kam/internal/core/notifications/queries"
 	"kam/internal/platform/email"
 
@@ -225,14 +228,40 @@ func (c channelCore) RemoveAllAccounts(ctx context.Context, tx pgx.Tx) error {
 // notices are the changes as the person may read them now. With a channel, only those still waiting for it and unseen.
 func (s Service) notices(ctx context.Context, channel string, person uuid.UUID, activities []int64) ([]notification.Notice, error) {
 	rows, err := s.Queries.ChannelNotices(ctx, queries.ChannelNoticesParams{Provider: channel, PersonID: person, ActivityIds: activities})
-	notices := make([]notification.Notice, len(rows))
+	if err != nil {
+		return nil, err
+	}
+	return inRuns(rows, person), nil
+}
+
+// inRuns tells a run of changes of one field as its last change, with the priority its first one started from, in the
+// order the changes were made.
+func inRuns(rows []queries.ChannelNoticesRow, person uuid.UUID) []notification.Notice {
+	slices.SortFunc(rows, func(a, b queries.ChannelNoticesRow) int { return cmp.Compare(a.ActivityID, b.ActivityID) })
+	changes := make([]decide.Change, len(rows))
 	for i, row := range rows {
-		notices[i] = notification.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
+		changes[i] = decide.Change{ID: row.ActivityID, Item: row.ItemID, Field: row.ActivityField, Old: row.ActivityOld, New: row.ActivityNew}
+		if row.Mentioned {
+			changes[i].Mentions = []uuid.UUID{person}
+		}
+	}
+	starts := decide.Runs(changes, person)
+	last := map[int]int{}
+	for i, start := range starts {
+		last[start] = i
+	}
+	var notices []notification.Notice
+	for i, row := range rows {
+		if last[starts[i]] != i {
+			continue
+		}
+		notices = append(notices, notification.Notice{ActivityID: row.ActivityID, ItemID: row.ItemID, ProjectKey: row.ProjectKey, Number: row.Number, Title: row.Title,
 			State: row.State, StateGroup: row.StateGroup, StateIcon: row.StateIcon, Priority: row.Priority, Labels: row.Labels, Assignee: row.Assignee, DueDate: row.DueDate,
 			Module: row.Module, Cycle: row.Cycle, Field: row.Field, ActorName: row.ActorName, At: row.At, ChangedState: row.ChangedState, ChangedIcon: row.ChangedIcon,
-			PriorPriority: row.PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Reaction: row.Reaction, Mentioned: row.Mentioned, CanEdit: row.CanEdit}
+			PriorPriority: rows[starts[i]].PriorPriority, NextPriority: row.NextPriority, Comment: row.Comment, Reaction: row.Reaction, Mentioned: row.Mentioned, CanEdit: row.CanEdit})
 	}
-	return notices, err
+	slices.SortStableFunc(notices, func(a, b notification.Notice) int { return a.At.Time.Compare(b.At.Time) })
+	return notices
 }
 
 // batchesPerRound keeps one round of a busy channel from holding up the others.

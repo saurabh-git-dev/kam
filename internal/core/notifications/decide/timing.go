@@ -213,19 +213,17 @@ func ShownAt(ruleMinutes *int, reaction bool, now time.Time, zone *time.Location
 	return NextBundle(now, zone, *ruleMinutes), true
 }
 
-// Queue is when a change to a person enters the inbox. A comment, mention, assignment or reaction is ready at once. Anything
-// else gathers with what waits for the person on the same item, from the earliest of since (carried from a change
-// this one goes on with) and waiting (the earliest start of what waits): two minutes from that start, or 20 seconds
-// from now if that comes first. What waits on the item moves to the same ready time.
-func Queue(kind string, since, waiting *time.Time, now time.Time) (start, ready time.Time) {
+// Queue is when a change to a person enters the inbox. A comment, mention, assignment or reaction is ready at once.
+// Anything else gathers with what waits for the person on the same item, from waiting, the earliest start of what
+// waits: two minutes from that start, or 20 seconds from now if that comes first. What waits on the item moves to the
+// same ready time.
+func Queue(kind string, waiting *time.Time, now time.Time) (start, ready time.Time) {
 	if AtOnce(kind) {
 		return now, now
 	}
 	start = now
-	for _, t := range []*time.Time{since, waiting} {
-		if t != nil && t.Before(start) {
-			start = *t
-		}
+	if waiting != nil && waiting.Before(start) {
+		start = *waiting
 	}
 	return start, minTime(start.Add(2*time.Minute), now.Add(20*time.Second))
 }

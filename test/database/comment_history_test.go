@@ -99,7 +99,7 @@ func TestCommentHistory(t *testing.T) {
 		}
 	}
 	queued := func() string {
-		return text("SELECT coalesce(string_agg(a.field,' ' ORDER BY q.id),'') FROM notification_queue q JOIN item_activities a ON a.id=q.activity_id")
+		return text("SELECT coalesce(string_agg(a.field,' ' ORDER BY q.id),'') FROM item_change_queue q JOIN item_activities a ON a.id=q.activity_id")
 	}
 
 	before := log()

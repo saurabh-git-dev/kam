@@ -244,20 +244,20 @@ func TestQueue(t *testing.T) {
 	early := now.Add(-time.Minute)
 	earlier := now.Add(-110 * time.Second)
 	for _, one := range []struct {
-		name           string
-		kind           string
-		since, waiting *time.Time
-		start, ready   time.Time
+		name         string
+		kind         string
+		waiting      *time.Time
+		start, ready time.Time
 	}{
-		{"a comment is ready", "comment", ptr(early), nil, now, now},
-		{"a mention is ready", "mention", nil, nil, now, now},
-		{"an assignment is ready", "assignment", nil, nil, now, now},
-		{"a reaction is ready", "reaction", nil, ptr(early), now, now},
-		{"a change waits twenty seconds", "state", nil, nil, now, now.Add(20 * time.Second)},
-		{"gathers with what waits", "state", nil, ptr(early), early, now.Add(20 * time.Second)},
-		{"two minutes at most", "state", ptr(earlier), ptr(early), earlier, earlier.Add(2 * time.Minute)},
+		{"a comment is ready", "comment", ptr(early), now, now},
+		{"a mention is ready", "mention", nil, now, now},
+		{"an assignment is ready", "assignment", nil, now, now},
+		{"a reaction is ready", "reaction", ptr(early), now, now},
+		{"a change waits twenty seconds", "state", nil, now, now.Add(20 * time.Second)},
+		{"gathers with what waits", "state", ptr(early), early, now.Add(20 * time.Second)},
+		{"two minutes at most", "state", ptr(earlier), earlier, earlier.Add(2 * time.Minute)},
 	} {
-		start, ready := Queue(one.kind, one.since, one.waiting, now)
+		start, ready := Queue(one.kind, one.waiting, now)
 		if !start.Equal(one.start) || !ready.Equal(one.ready) {
 			t.Errorf("%s: got %v %v", one.name, start, ready)
 		}

@@ -133,37 +133,6 @@ func TestContinues(t *testing.T) {
 	}
 }
 
-func TestUndoesAndMerges(t *testing.T) {
-	first := Change{ID: 1, Item: task, Field: "state", Old: "todo", New: "doing"}
-	back := Change{ID: 2, Item: task, Field: "state", Old: "doing", New: "todo"}
-	on := Change{ID: 2, Item: task, Field: "state", Old: "doing", New: "done"}
-	if !Undoes(first, first, back, ann) || Undoes(first, first, on, ann) {
-		t.Error("a state set back undoes, one set on does not")
-	}
-	if Merges(first, first, back, ann) || !Merges(first, first, on, ann) {
-		t.Error("a state set on merges, one set back does not")
-	}
-	mentioned := first
-	mentioned.Mentions = []uuid.UUID{ann}
-	if Undoes(mentioned, mentioned, back, ann) || Merges(mentioned, mentioned, on, ann) {
-		t.Error("a mention never folds")
-	}
-	on.Mentions = []uuid.UUID{ann}
-	if Merges(first, first, on, ann) {
-		t.Error("a change that mentions them stands alone")
-	}
-	assigned := Change{ID: 1, Item: task, Field: "assignee", Old: cat.String(), New: ann.String()}
-	handed := Change{ID: 2, Item: task, Field: "assignee", Old: ann.String(), New: ben.String()}
-	if !Undoes(assigned, assigned, handed, ann) || Undoes(assigned, assigned, handed, cat) {
-		t.Error("handing on undoes it for whom it assigned, only")
-	}
-	labelled := Change{ID: 1, Item: task, Field: "label", New: ann.String()}
-	unlabelled := Change{ID: 2, Item: task, Field: "label", Old: ann.String(), New: "x"}
-	if Undoes(labelled, labelled, unlabelled, ann) {
-		t.Error("a label is never a person")
-	}
-}
-
 func TestFollowersAt(t *testing.T) {
 	now := []Follower{
 		{Person: ann, Watching: true, Assigned: true},

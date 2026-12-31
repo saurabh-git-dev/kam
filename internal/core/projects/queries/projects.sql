@@ -202,7 +202,7 @@ WITH changes AS (
  INSERT INTO seen_changes(person_id,activity_id) SELECT sqlc.arg(actor)::uuid,changes.id FROM changes
  WHERE changes.actor_id<>sqlc.arg(actor)::uuid ON CONFLICT DO NOTHING
 ), waiting AS (
- DELETE FROM inbox_queue q USING changes WHERE q.activity_id=changes.id AND q.recipient_id=sqlc.arg(actor)::uuid
+ DELETE FROM notification_queue q USING changes WHERE q.item_activity_id=changes.id AND q.recipient_id=sqlc.arg(actor)::uuid
 ), alerts AS (
  DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
 )

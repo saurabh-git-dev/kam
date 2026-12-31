@@ -64,7 +64,7 @@ func TestDueReminders(t *testing.T) {
 	inbox := func(person uuid.UUID) string {
 		t.Helper()
 		notifyNow(t, db)
-		exec("UPDATE inbox_queue SET ready_at=now()-interval '1 second'")
+		exec("UPDATE notification_queue SET ready_at=now()-interval '1 second'")
 		notifyNow(t, db)
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(w.title||':'||a.new_value,' ' ORDER BY w.title),'') FROM inbox_entries e
