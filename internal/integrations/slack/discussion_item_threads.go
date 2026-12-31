@@ -2,7 +2,6 @@ package slack
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -10,11 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
-// What the web app shows of an item's Slack threads: the threads tracked for it, and the Slack messages of its
-// comments. Each is read as the person who asks, who must be able to read the item and have a Slack account.
+// What the web app shows of the Slack messages of an item's comments. They are read as the person who asks, who must
+// be able to read the item and have a Slack account.
 
 type itemScope struct {
 	Key   string
@@ -73,73 +71,6 @@ func (h handlers) ListCommentMessages(c *gin.Context) {
 	c.JSON(http.StatusOK, Page[CommentMessage]{Items: links})
 }
 
-func (h handlers) ListItemThreads(c *gin.Context) {
-	scope, ok := h.itemScope(c)
-	if !ok {
-		return
-	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 2500*time.Millisecond)
-	defer cancel()
-	links := make([]ItemThread, 0)
-	threads, err := h.as(scope.Actor).Discussions.Links(ctx, scope.Key, scope.Item)
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	var member queries.SlackMemberRow
-	if len(threads) > 0 {
-		member, err = h.store.SlackMember(ctx, scope.Actor)
-	}
-	if len(threads) == 0 || errors.Is(err, pgx.ErrNoRows) {
-		c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
-		return
-	}
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	token, err := h.open(member.SealedToken, TokenScope)
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	var linkers []uuid.UUID
-	for _, thread := range threads {
-		if thread.LinkedBy.Valid {
-			linkers = append(linkers, thread.LinkedBy.Bytes)
-		}
-	}
-	people, err := h.people.Names(ctx, linkers)
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	names := make(map[uuid.UUID]string, len(people))
-	for _, person := range people {
-		names[person.ID] = person.Name
-	}
-	channels := Channels{Ctx: ctx, Token: string(token), Member: member.SlackUserID}
-	for _, thread := range threads {
-		source := ThreadSource{Channel: thread.Channel, Thread: thread.Thread}
-		if !source.Valid() {
-			continue
-		}
-		if name, visible := channels.Look(source.Channel); visible {
-			shared := thread.Shared
-			if shared == nil {
-				shared = []int64{}
-			}
-			var linkedBy string
-			if thread.LinkedBy.Valid {
-				linkedBy = names[thread.LinkedBy.Bytes]
-			}
-			links = append(links, ItemThread{Channel: name, ID: thread.ID, LinkedAt: thread.LinkedAt, LinkedBy: linkedBy,
-				Shared: shared, Updates: thread.Updates, URL: source.Link(source.Thread)})
-		}
-	}
-	c.JSON(http.StatusOK, Page[ItemThread]{Items: links})
-}
-
 type Page[T any] struct {
 	Items []T    `json:"items"`
 	Next  string `json:"next"`
@@ -149,14 +80,4 @@ type CommentMessage struct {
 	Channel   string `json:"channel"`
 	CommentID int64  `json:"commentId"`
 	URL       string `json:"url" format:"uri"`
-}
-
-type ItemThread struct {
-	Channel  string    `json:"channel"`
-	ID       int64     `json:"id"`
-	LinkedAt time.Time `json:"linkedAt"`
-	LinkedBy string    `json:"linkedBy"`
-	Shared   []int64   `json:"shared"`
-	Updates  bool      `json:"updates"`
-	URL      string    `json:"url" format:"uri"`
 }

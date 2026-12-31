@@ -13,7 +13,6 @@ import (
 	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
 )
 
 // threadLink is the link of the address's thread, or false after answering a request with a wrong one.
@@ -64,37 +63,6 @@ func (h handlers) slackThreadForPosting(c *gin.Context, ctx context.Context, sco
 		return id, false
 	}
 	return id, true
-}
-
-// UnlinkThread needs only edit access to the item, so a link can be removed after the bot or the person has left
-// the channel.
-func (h handlers) UnlinkThread(c *gin.Context) {
-	scope, ok := h.itemScope(c)
-	if !ok {
-		return
-	}
-	id, ok := h.threadLink(c)
-	if !ok {
-		return
-	}
-	ctx := c.Request.Context()
-	removed := false
-	err := h.plug.Host.InTx(ctx, func(work host.Tx) error {
-		conversations := work.As(scope.Actor).Discussions
-		place, err := conversations.WritableLink(ctx, scope.Key, scope.Item, id)
-		if err == nil {
-			removed, err = conversations.Unlink(ctx, scope.Item, place)
-		}
-		return err
-	})
-	if err == nil && !removed {
-		err = pgx.ErrNoRows
-	}
-	if err != nil {
-		h.itemError(c, err)
-		return
-	}
-	c.Status(http.StatusNoContent)
 }
 
 func (h handlers) ShareComment(c *gin.Context) {

@@ -455,13 +455,24 @@ API. [docs/mcp](mcp/README.md) describes the protocol and each tool's request an
 #### Linked Slack threads
 
 Link a thread with the **Link to kam work item** message shortcut, or create a work item from a message. Tick **Post status
-and assignee changes in this thread** to have kam reply there, or switch it later under **Slack threads** on the work
-item. **Unlink** removes the link there, or write `@kam unlink this` in the thread.
+and assignee changes in this thread** to have kam reply there, or turn it on later with **Post updates here…** under
+**Linked threads** on the work item. **Unlink** removes the link there, or write `@kam unlink this` in the thread.
 It is off by default because everyone in the channel can read the replies. Comments stay in kam until someone chooses
 **Share to #channel** under one.
 
 You need edit access to the work item and membership of the channel. When switching it on in kam, kam's Slack app must be in the
 channel too: type `/invite @kam`, with the app's name in your Slack. Updates stop if the person who turned them on loses access, or the app is removed.
+
+#### Messages kept in kam
+
+**Keep this thread's messages in kam** under **Linked threads** stores a linked thread, with its earlier messages, and
+shows it on the work item to read. The **Discussions** page lists the channels kam keeps messages of. Someone who
+manages discussions adds a channel there and chooses what is kept: nothing, the linked threads, or the whole channel,
+with earlier messages of up to a year. Slack posts a notice in the channel or thread when this is turned on.
+
+Only the members of a channel read its messages in kam: the people in the channel in Slack whose Slack account is
+linked, and people whom someone who manages discussions added on the page. Nothing can be written there. kam's Slack
+app must be in the channel.
 
 ### Wiki
 

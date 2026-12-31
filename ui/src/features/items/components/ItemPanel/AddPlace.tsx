@@ -75,16 +75,18 @@ function NoPlace({ onClose }: { onClose: () => void }) {
 
 function PlaceForm({
     places,
+    linkId,
     itemKey,
     add,
     onClose,
 }: {
     places: SubscriptionPlaces
+    linkId?: number
     itemKey: string
     add: ItemSubscriptionActions["add"]
     onClose: () => void
 }) {
-    const [chosen, setChosen] = useState("")
+    const [chosen, setChosen] = useState(linkId ? "thread:" + linkId : "")
     const [comments, setComments] = useState(true)
     const options = choices(places, chosen)
     const place = options.find((one) => one.selected)
@@ -143,14 +145,19 @@ function PlaceForm({
     )
 }
 
-/** The dialog that adds a place. What there is to choose is asked of the chat service when it opens. */
+/**
+ * The dialog that adds a place. What there is to choose is asked of the chat service when it opens. linkId: the
+ * linked thread that is chosen at first.
+ */
 export function AddPlace({
     open,
+    linkId,
     itemKey,
     add,
     onClose,
 }: {
     open: boolean
+    linkId?: number
     itemKey: string
     add: ItemSubscriptionActions["add"]
     onClose: () => void
@@ -166,6 +173,7 @@ export function AddPlace({
                         {(found) => (
                             <PlaceForm
                                 places={found}
+                                linkId={linkId}
                                 itemKey={itemKey}
                                 add={add}
                                 onClose={onClose}

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { itemAt, itemKeys } from "../../../shared/api/hooks/items"
-import { listItemThreadsOptions } from "../../../shared/api/hooks/slack"
+import { itemKeys } from "../../../shared/api/hooks/items"
 import {
     listItemSubscriptionsOptions,
     setSubscriptionCommentsOptions,
@@ -15,12 +14,9 @@ import { useAction } from "../../../shared/api/useAction"
 export function useItemSubscriptions(url: string) {
     const list = useQuery(listItemSubscriptionsOptions(url))
     const own = [subscriptionKeys.list(url)]
-    // Adding or removing a place also changes the tab's count, what there is to choose and a linked thread's updates.
-    const places = [
-        itemKeys.detail(url),
-        subscriptionKeys.places(url),
-        listItemThreadsOptions(url, itemAt(url)).queryKey,
-    ]
+    // Adding or removing a place also changes the tab's count, what there is to choose and a linked thread's updates,
+    // which are among the item's own keys.
+    const places = [itemKeys.detail(url), subscriptionKeys.places(url)]
     const add = useAction(subscribeItemOptions(url), places)
     const remove = useAction(unsubscribeItemOptions(url), places)
     const setComments = useAction(setSubscriptionCommentsOptions(url), own)

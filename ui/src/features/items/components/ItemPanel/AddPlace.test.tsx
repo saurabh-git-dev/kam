@@ -2,7 +2,6 @@ import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { authApi } from "../../../../shared/api/hooks/auth"
-import { slackApi } from "../../../../shared/api/hooks/slack"
 import { discussionsApi } from "../../../../shared/api/hooks/subscriptions"
 import { Subscriptions } from "./Subscriptions"
 import { renderPanel } from "./testing"
@@ -26,7 +25,6 @@ async function openDialog(places: typeof found) {
 
 beforeEach(() => {
     vi.spyOn(authApi, "showMe").mockResolvedValue({ id: "p1", permissions: [] } as never)
-    vi.spyOn(slackApi, "listItemThreads").mockResolvedValue({ items: [] } as never)
     vi.spyOn(discussionsApi, "listItemSubscriptions").mockResolvedValue({
         connected: true,
         items: [],

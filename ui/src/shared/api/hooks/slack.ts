@@ -113,13 +113,7 @@ export const setNotificationsOptions = () =>
         mutationFn: (enabled: boolean) => slackApi.setNotifications({ body: { enabled } }),
     })
 
-// A work item's Slack threads and messages. url is the item's address, which names it in the keys.
-
-export const listItemThreadsOptions = (url: string, at: { key: string; item: string }) =>
-    queryOptions({
-        queryKey: ["slack-threads", url] as const,
-        queryFn: async ({ signal }) => (await slackApi.listItemThreads(at, { signal })).items,
-    })
+// The Slack messages of a work item. url is the item's address, which names it in the keys.
 
 export const listCommentMessagesOptions = (url: string, at: { key: string; item: string }) =>
     queryOptions({

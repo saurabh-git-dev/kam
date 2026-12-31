@@ -17,7 +17,7 @@ import { useRelationEditor } from "../../hooks/useItemPanelLinks"
 import { useItemPanelScroll } from "../../hooks/useItemPanelScroll"
 import { useItemPanelWrite } from "../../hooks/useItemPanelWrite"
 // The styles of the development links and the key button, which show in the panel and leave with it.
-import { SlackThreads } from "../../SlackThreads"
+import { LinkedThreads } from "../../LinkedThreads"
 import { Byline, mergedBody } from "./Byline"
 import { Composer } from "./Comments"
 import { ItemPanelContext, type Entry, type ItemPanelProps, type ItemPanelValue } from "./context"
@@ -168,7 +168,7 @@ export function ItemPanel(props: ItemPanelProps) {
                                             itemKey={projectKey + "-" + item.number}
                                             canEdit={canEdit}
                                         />
-                                        <SlackThreads itemURL={url} canEdit={canEdit} />
+                                        <LinkedThreads />
                                     </ItemTabPanel>
                                     <ItemTabPanel
                                         name="Subscriptions"

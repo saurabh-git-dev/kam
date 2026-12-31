@@ -176,6 +176,8 @@ func TestSlackThreadPosts(t *testing.T) {
 	one := "/" + strconv.FormatInt(thread, 10)
 	// The thread's updates are a subscription of the item, which core keeps.
 	subscriptions := "/../subscriptions"
+	// The item's links are core's to list and remove, for the members of the channel that core knows of.
+	links := "/../discussion-links"
 	updatesOn := `{"linkId":` + strconv.FormatInt(thread, 10) + `}`
 	updatesOff := func() {
 		t.Helper()
@@ -194,13 +196,16 @@ func TestSlackThreadPosts(t *testing.T) {
 	send("owner", "POST", subscriptions, `{"linkId":999999}`, 404, "")
 	send("owner", "POST", subscriptions, updatesOn, 204, "")
 	member = "true"
-	send("owner", "GET", "", "", 200, `"updates":true`)
+	exec("UPDATE discussion_channels SET name='general' WHERE key='C123'")
+	exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C123'", owner)
+	send("owner", "GET", links, "", 200, `"updates":true`)
 	send("owner", "GET", subscriptions, "", 200, `"thread":true,"linkId":`+strconv.FormatInt(thread, 10)+`,"comments":false,"subscribedBy":"Casey"`)
 	send("owner", "GET", "/..", "", 200, `"subscriptions":1`)
-	send("owner", "GET", "", "", 200, `"channel":"general"`)
-	send("owner", "GET", "", "", 200, `"linkedBy":"Casey"`)
-	// The thread is in a private channel: who is not in it sees no link, though they may read the item.
-	send("outsider", "GET", "", "", 200, emptyList)
+	send("owner", "GET", links, "", 200, `"member":true,"channelId":"`)
+	send("owner", "GET", links, "", 200, `"channelName":"general","thread":"1234567890.000001","url":"https://app.slack.com/archives/C123/p1234567890000001`)
+	send("owner", "GET", links, "", 200, `"linkedBy":"Casey"`)
+	// Who is not in the channel sees that something is linked, and nothing of it, though they may read the item.
+	send("outsider", "GET", links, "", 200, `"member":false,"channelId":null,"channelName":"","thread":"","url":""`)
 
 	private := change("comment", "Internal note")
 	change("priority", "urgent")
@@ -236,7 +241,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	messages := "/../slack-messages"
 	send("owner", "GET", messages, "", 200, `"url":"https://app.slack.com/archives/C123/p`+strings.ReplaceAll(shared, ".", "")+`?cid=C123\u0026thread_ts=1234567890.000001"`)
 	send("outsider", "GET", messages, "", 200, `[]`)
-	send("owner", "GET", "", "", 200, `"shared":[`+strconv.FormatInt(private, 10)+`]`)
+	send("owner", "GET", links, "", 200, `"shared":[`+strconv.FormatInt(private, 10)+`]`)
 	run(0)
 
 	// Updates stop when the person who turned them on loses access, or Pilot is removed from the channel.
@@ -248,7 +253,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	fail = "not_in_channel"
 	run(0)
 	fail = ""
-	send("owner", "GET", "", "", 200, `"updates":false`)
+	send("owner", "GET", links, "", 200, `"updates":false`)
 	change("state", state("started"))
 	run(0)
 
@@ -267,10 +272,10 @@ func TestSlackThreadPosts(t *testing.T) {
 	fail = ""
 
 	change("state", state("started"))
-	send("viewer", "POST", one+"/remove", `{}`, 404, "")
-	send("owner", "POST", one+"/remove", `{}`, 204, "")
-	send("owner", "POST", one+"/remove", `{}`, 404, "")
-	send("owner", "GET", "", "", 200, emptyList)
+	send("viewer", "POST", links+one+"/remove", `{}`, 404, "")
+	send("owner", "POST", links+one+"/remove", `{}`, 204, "")
+	send("owner", "POST", links+one+"/remove", `{}`, 404, "")
+	send("owner", "GET", links, "", 200, emptyList)
 	run(0)
 
 	// A reminder is not work on the item: it moves nothing up the Slack list and is never its latest activity.
