@@ -1247,8 +1247,8 @@
   },
   "POST /api/v1/reminders/runs/{run}/snooze": {
     "requests": 1,
-    "queriesMedian": 6,
-    "queriesMost": 6,
+    "queriesMedian": 9,
+    "queriesMost": 9,
     "medianMs": 5.724,
     "slowestMs": 5.724
   },
@@ -1275,8 +1275,8 @@
   },
   "POST /api/v1/reminders/{reminder}/run": {
     "requests": 1,
-    "queriesMedian": 7,
-    "queriesMost": 7,
+    "queriesMedian": 10,
+    "queriesMost": 10,
     "medianMs": 13.117,
     "slowestMs": 13.117
   },
