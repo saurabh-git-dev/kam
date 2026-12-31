@@ -63,7 +63,7 @@ func TestInboxPipeline(t *testing.T) {
 		t.Helper()
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(a.field||':'||coalesce(a.old_value,'')||'>'||coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value),' ' ORDER BY a.id),'')
- FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id
+ FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id
  WHERE e.recipient_id=$1 AND e.read_at IS NULL`, worker).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
@@ -221,7 +221,7 @@ func TestInboxPipeline(t *testing.T) {
 
 	arrived("state", "todo", "doing", "4 minutes")
 	arrived("state", "doing", "done", "3 minutes")
-	exec("UPDATE inbox_entries SET read_at=now() WHERE activity_id=(SELECT max(id) FROM item_activities)")
+	exec("UPDATE inbox_entries SET read_at=now() WHERE item_activity_id=(SELECT max(id) FROM item_activities)")
 	change("state", "done", "todo")
 	pass("121 seconds")
 	fill()
@@ -243,7 +243,7 @@ func TestInboxPipeline(t *testing.T) {
 	if err != nil || len(counts) != 1 || counts[0].Unread != 3 {
 		t.Fatalf("three changes count as three: %+v %v", counts, err)
 	}
-	exec("UPDATE inbox_entries SET read_at=now() WHERE activity_id=(SELECT max(id) FROM item_activities)")
+	exec("UPDATE inbox_entries SET read_at=now() WHERE item_activity_id=(SELECT max(id) FROM item_activities)")
 	if listed, err = inbox.ListInbox(ctx, db, inbox.ListParams{Actor: worker}); err != nil || listed[0].RunOldValue != "2030-01-03" || listed[1].RunOldValue != "2030-01-01" {
 		t.Fatalf("a read entry stands alone: %+v %v", listed, err)
 	}
@@ -417,7 +417,7 @@ func TestInboxPipeline(t *testing.T) {
 	exec("DELETE FROM inbox_entries")
 	exec("DELETE FROM seen_changes")
 	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) SELECT $1,$2,'priority','low','high' FROM generate_series(1,150) RETURNING id)
-		INSERT INTO inbox_entries(activity_id,recipient_id,shown_at,read_at) SELECT id,$3,now(),CASE WHEN id%3=0 THEN now() END FROM a`, item, owner, worker)
+		INSERT INTO inbox_entries(item_activity_id,recipient_id,at,read_at) SELECT id,$3,now(),CASE WHEN id%3=0 THEN now() END FROM a`, item, owner, worker)
 	hidden, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "HID", Name: "Hidden", CreatorID: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -425,7 +425,7 @@ func TestInboxPipeline(t *testing.T) {
 	elsewhere := uuid.New()
 	exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,$2,1,'Hidden',id,$3 FROM project_states WHERE project_id=$2 ORDER BY position LIMIT 1", elsewhere, hidden.ID, owner)
 	exec(`WITH a AS (INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value) VALUES($1,$2,'priority','low','high') RETURNING id)
-		INSERT INTO inbox_entries(activity_id,recipient_id,shown_at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
+		INSERT INTO inbox_entries(item_activity_id,recipient_id,at) SELECT id,$3,now() FROM a`, elsewhere, owner, worker)
 	pages := func(unreadOnly bool) (all, unseen int) {
 		t.Helper()
 		var before *int64

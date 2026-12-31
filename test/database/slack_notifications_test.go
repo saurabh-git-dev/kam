@@ -366,7 +366,7 @@ func TestSlackNotifications(t *testing.T) {
 	// Each change is an entry of its own; the newest tells of the run from where it started.
 	contains(preferences("POST", "/web", "{}", 200), `"oldValue":"medium"`, `"newValue":"high"`, `"runOldValue":"low"`)
 	var history int
-	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1 AND a.field='priority' AND a.old_value IN ('low','medium')", worker).Scan(&history); err != nil || history != 2 {
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id WHERE e.recipient_id=$1 AND a.field='priority' AND a.old_value IN ('low','medium')", worker).Scan(&history); err != nil || history != 2 {
 		t.Fatalf("two changes are two entries: %d %v", history, err)
 	}
 	change(items[0], owner, "comment", "Mistake")
@@ -392,7 +392,7 @@ func TestSlackNotifications(t *testing.T) {
 		t.Fatal("early email", err)
 	}
 	var found bool
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient_id AND n.activity_id=e.activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN notification_deliveries n ON n.person_id=e.recipient_id AND n.activity_id=e.item_activity_id AND n.provider='slack')").Scan(&found); err != nil || !found {
 		t.Fatalf("missing inbox entry: %v", err)
 	}
 	webDue()
@@ -418,7 +418,7 @@ func TestSlackNotifications(t *testing.T) {
 	contains(preferences("POST", "/web", "{}", 200), `"field":"comment"`)
 	change(items[0], owner, "comment", "Muted on Slack")
 	queued(0)
-	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.activity_id=a.id WHERE e.recipient_id=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
+	if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN item_activities a ON e.item_activity_id=a.id WHERE e.recipient_id=$1 AND coalesce((SELECT c.body FROM item_comments c WHERE c.id=a.comment_id),a.new_value)='Muted on Slack')", worker).Scan(&found); err != nil || !found {
 		t.Fatal("mute removed inbox notification")
 	}
 	change(items[0], worker, "comment", "Owner still receives this")

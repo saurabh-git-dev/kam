@@ -113,7 +113,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := waiting(); got != "email:comment@60" {
 		t.Fatal("defaults:", got)
 	}
-	shown := text("SELECT (shown_at<=now())::text FROM inbox_entries WHERE recipient_id=$1", worker)
+	shown := text("SELECT (at<=now())::text FROM inbox_entries WHERE recipient_id=$1", worker)
 	due := text("SELECT (due_at>now() AND due_at<=now()+interval '1 hour' AND date_part('minute',due_at)::int=0 AND date_part('second',due_at)=0)::text FROM notification_deliveries WHERE person_id=$1 AND provider='email'", worker)
 	if shown != "true" || due != "true" {
 		t.Fatal("inbox shown", shown, "email at the next hour", due)
@@ -149,7 +149,7 @@ func TestNotificationRules(t *testing.T) {
 		t.Fatal("filters:", got)
 	}
 	// What only other places wanted never shows in the inbox.
-	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND shown_at IS NULL", worker); got != "2" {
+	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND at IS NULL", worker); got != "2" {
 		t.Fatal("hidden entries:", got)
 	}
 	inbox, err := q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
@@ -187,7 +187,7 @@ func TestNotificationRules(t *testing.T) {
 	if err != nil || len(inbox) != 0 {
 		t.Fatal("the inbox bundle waits", len(inbox), err)
 	}
-	exec("UPDATE inbox_entries SET shown_at=now()")
+	exec("UPDATE inbox_entries SET at=now()")
 	inbox, err = q.ListInbox(ctx, inboxq.ListInboxParams{Actor: worker, Ids: []int64{}})
 	if err != nil || len(inbox) != 3 {
 		t.Fatal("the inbox bundle arrived", len(inbox), err)
@@ -259,7 +259,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := text("SELECT count(*)::text FROM notification_queue WHERE recipient_id=$1", worker); got != "0" {
 		t.Fatal("a change in the quiet time that was read still waits")
 	}
-	if got := text(`SELECT string_agg(a.field||':'||(e.read_at IS NOT NULL),',' ORDER BY a.id) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE e.recipient_id=$1`, worker); got != "state:true,comment:false,description:false" {
+	if got := text(`SELECT string_agg(a.field||':'||(e.read_at IS NOT NULL),',' ORDER BY a.id) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id WHERE e.recipient_id=$1`, worker); got != "state:true,comment:false,description:false" {
 		t.Fatal("read:", got)
 	}
 	if got := waiting(); got != "email:comment@60 email:description@60 web:comment@0 web:description@0" {
@@ -268,12 +268,12 @@ func TestNotificationRules(t *testing.T) {
 	// A change that was seen before it reaches the inbox arrives read, and no place sends it.
 	change(mine, "state", "done")
 	last := text("SELECT max(id)::text FROM item_activities")
-	exec("DELETE FROM inbox_entries WHERE activity_id=$1::bigint", last)
+	exec("DELETE FROM inbox_entries WHERE item_activity_id=$1::bigint", last)
 	exec("INSERT INTO seen_changes(person_id,activity_id) VALUES($1,$2::bigint)", worker, last)
 	if _, err := notifications.AddEntry(ctx, db, notifications.Entry{Recipient: worker, Activity: mustInt(t, last)}); err != nil {
 		t.Fatal(err)
 	}
-	if got := text("SELECT (read_at IS NOT NULL)::text FROM inbox_entries WHERE activity_id=$1::bigint", last); got != "true" {
+	if got := text("SELECT (read_at IS NOT NULL)::text FROM inbox_entries WHERE item_activity_id=$1::bigint", last); got != "true" {
 		t.Fatal("arrives read:", got)
 	}
 	if got := waiting(); got != "email:comment@60 email:description@60 web:comment@0 web:description@0" {
@@ -365,7 +365,7 @@ func TestNotificationRules(t *testing.T) {
 	if got := held(); got != "held" {
 		t.Fatal("quiet hours:", got)
 	}
-	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND shown_at<=now() AND activity_id=(SELECT max(id) FROM item_activities)", worker); got != "1" {
+	if got := text("SELECT count(*)::text FROM inbox_entries WHERE recipient_id=$1 AND at<=now() AND item_activity_id=(SELECT max(id) FROM item_activities)", worker); got != "1" {
 		t.Fatal("the inbox still fills:", got)
 	}
 	exec("UPDATE work_items SET priority='urgent' WHERE id=$1", mine)

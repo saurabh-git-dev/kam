@@ -132,7 +132,7 @@ func TestFold(t *testing.T) {
 	}
 
 	// A row in every table: the rebase keeps each as it was.
-	left, err := fillEmpty(ctx, old)
+	left, filled, err := fillEmpty(ctx, old)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,6 +218,9 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 	var want []string
 	for _, f := range migration.Order(owners) {
 		want = append(want, fmt.Sprintf("%s %s %s", f.ID(), f.Name, f.Checksum))
+	}
+	if err := emptyAgain(ctx, old, filled); err != nil {
+		t.Fatal(err)
 	}
 	for _, db := range []*pgxpool.Pool{old, fresh} {
 		if err := migration.Run(ctx, db, false); err != nil {

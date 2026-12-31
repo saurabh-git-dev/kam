@@ -68,7 +68,7 @@ func TestDueReminders(t *testing.T) {
 		notifyNow(t, db)
 		var got string
 		if err := db.QueryRow(ctx, `SELECT coalesce(string_agg(w.title||':'||a.new_value,' ' ORDER BY w.title),'') FROM inbox_entries e
- JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient_id=$1 AND a.field='reminder' AND e.shown_at<=now()`, person).Scan(&got); err != nil {
+ JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id WHERE e.recipient_id=$1 AND a.field='reminder' AND e.at<=now()`, person).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		return got

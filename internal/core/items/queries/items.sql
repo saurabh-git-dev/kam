@@ -222,7 +222,7 @@ WITH changes AS (
 ), alerts AS (
  DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
 )
-UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
+UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.item_activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 
 -- name: PlaceItem :one
 WITH target AS (

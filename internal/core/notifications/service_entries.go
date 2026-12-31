@@ -44,7 +44,7 @@ func AddEntry(ctx context.Context, db queries.DBTX, e Entry) (bool, error) {
 		}
 	}
 	if shown, ok := decide.ShownAt(inbox, w.change.Field == "reaction", w.now, w.zone); ok {
-		add.ShownAt = stamp(shown)
+		add.At = stamp(shown)
 	}
 	if w.facts.Seen {
 		add.ReadAt = stamp(w.now)

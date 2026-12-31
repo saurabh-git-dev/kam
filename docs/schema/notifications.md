@@ -8,7 +8,7 @@ Made from the migrations of `internal/core/migrations/*_notifications_*.sql`. Wr
 ```mermaid
 erDiagram
     inbox_entries }o--|| notification_deliveries : "person_id, activity_id"
-    item_activities }o--|| inbox_entries : "activity_id"
+    item_activities }o--|| inbox_entries : "item_activity_id"
     item_activities }o--|| item_change_queue : "activity_id"
     item_activities }o--|| notification_queue : "item_activity_id"
     notification_channel_settings }o--|| notification_rules : "place_id"
@@ -23,6 +23,7 @@ erDiagram
     person_roles }o--|| notification_deliveries : "person_id"
     person_roles }o--|| push_devices : "person_id"
     person_roles }o--|| quiet_hours : "person_id"
+    reminder_runs }o--|| inbox_entries : "reminder_run_id"
 ```
 
 ## browser_notification_windows
@@ -51,16 +52,26 @@ erDiagram
 
 | Column | Type | Null | Default |
 |---|---|---|---|
-| activity_id | bigint |  |  |
+| item_activity_id | bigint | yes |  |
 | recipient_id | uuid |  |  |
 | read_at | timestamp with time zone | yes |  |
 | alerted | boolean |  | false |
-| shown_at | timestamp with time zone | yes |  |
+| at | timestamp with time zone | yes |  |
+| id | bigint |  | identity |
+| kind | text |  | 'item'::text |
+| reminder_run_id | bigint | yes |  |
 
-- FOREIGN KEY (activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
+- CHECK ((((kind = 'item'::text) = (item_activity_id IS NOT NULL)) AND ((kind = 'reminder'::text) = (reminder_run_id IS NOT NULL))))
+- CHECK ((num_nonnulls(item_activity_id, reminder_run_id) = 1))
+- FOREIGN KEY (item_activity_id) REFERENCES item_activities(id) ON DELETE CASCADE
 - FOREIGN KEY (recipient_id) REFERENCES people(id)
-- PRIMARY KEY (recipient_id, activity_id)
-- CREATE INDEX inbox_entries_activity ON inbox_entries (activity_id)
+- FOREIGN KEY (reminder_run_id) REFERENCES reminder_runs(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- UNIQUE (recipient_id, item_activity_id)
+- CREATE INDEX inbox_entries_feed ON inbox_entries (recipient_id, at DESC, id DESC) WHERE (at IS NOT NULL)
+- CREATE INDEX inbox_entries_item_activity ON inbox_entries (item_activity_id)
+- CREATE INDEX inbox_entries_unread ON inbox_entries (recipient_id, at DESC, id DESC) WHERE ((at IS NOT NULL) AND (read_at IS NULL))
+- CREATE UNIQUE INDEX inbox_entries_reminder_run ON inbox_entries (reminder_run_id) WHERE (reminder_run_id IS NOT NULL)
 
 ## item_change_queue
 
@@ -130,7 +141,7 @@ erDiagram
 | day | smallint | yes |  |
 | at | time without time zone | yes |  |
 
-- FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, activity_id) ON DELETE CASCADE
+- FOREIGN KEY (person_id, activity_id) REFERENCES inbox_entries(recipient_id, item_activity_id) ON DELETE CASCADE
 - FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
 - FOREIGN KEY (provider) REFERENCES notification_channels(provider)
 - PRIMARY KEY (person_id, provider, activity_id)

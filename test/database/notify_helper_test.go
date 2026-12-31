@@ -42,7 +42,7 @@ func addEntries(t *testing.T, db *pgxpool.Pool, person uuid.UUID, changes string
 // unreadKinds are the kinds of the person's unread inbox entries, oldest first.
 func unreadKinds(t *testing.T, db *pgxpool.Pool, person uuid.UUID) string {
 	t.Helper()
-	rows, err := db.Query(t.Context(), `SELECT h.field,coalesce(h.new_value,''),h.mentions FROM inbox_entries e JOIN item_activities h ON h.id=e.activity_id
+	rows, err := db.Query(t.Context(), `SELECT h.field,coalesce(h.new_value,''),h.mentions FROM inbox_entries e JOIN item_activities h ON h.id=e.item_activity_id
  WHERE e.recipient_id=$1 AND e.read_at IS NULL ORDER BY h.id`, person)
 	if err != nil {
 		t.Fatal(err)

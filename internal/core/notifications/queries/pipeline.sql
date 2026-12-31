@@ -36,14 +36,14 @@ FROM item_activities a JOIN notification_queue w ON w.item_activity_id=a.id
 WHERE a.item_id=sqlc.arg(item_id)::uuid AND a.field=sqlc.arg(field)::text AND a.id<sqlc.arg(before)::bigint
 UNION ALL
 SELECT e.recipient_id,false,e.alerted,a.id,a.actor_id,a.created_at,coalesce(a.old_value,'')::text,a.new_value,a.mentions
-FROM item_activities a JOIN inbox_entries e ON e.activity_id=a.id AND e.read_at IS NULL
+FROM item_activities a JOIN inbox_entries e ON e.item_activity_id=a.id AND e.read_at IS NULL
 WHERE a.item_id=sqlc.arg(item_id)::uuid AND a.field=sqlc.arg(field)::text AND a.id<sqlc.arg(before)::bigint
 ORDER BY recipient_id,id DESC;
 
 -- name: ChangesOfRun :many
 -- The changes of the field of the item from one on, before another, with whom their inbox entry was read by.
 SELECT a.id,a.actor_id,a.created_at,coalesce(a.old_value,'')::text AS old_value,a.new_value,
- ARRAY(SELECT e.recipient_id FROM inbox_entries e WHERE e.activity_id=a.id AND e.read_at IS NOT NULL)::uuid[] AS read_by
+ ARRAY(SELECT e.recipient_id FROM inbox_entries e WHERE e.item_activity_id=a.id AND e.read_at IS NOT NULL)::uuid[] AS read_by
 FROM item_activities a
 WHERE a.item_id=sqlc.arg(item_id)::uuid AND a.field=sqlc.arg(field)::text AND a.id>=sqlc.arg(first)::bigint AND a.id<sqlc.arg(before)::bigint
 ORDER BY a.id;
@@ -52,7 +52,7 @@ ORDER BY a.id;
 DELETE FROM notification_queue WHERE recipient_id=sqlc.arg(recipient)::uuid AND item_activity_id=sqlc.arg(activity_id)::bigint;
 
 -- name: DropEntry :exec
-DELETE FROM inbox_entries WHERE recipient_id=sqlc.arg(recipient)::uuid AND activity_id=sqlc.arg(activity_id)::bigint;
+DELETE FROM inbox_entries WHERE recipient_id=sqlc.arg(recipient)::uuid AND item_activity_id=sqlc.arg(activity_id)::bigint;
 
 -- name: Followers :many
 -- The assignees and watchers of the item, and whether each watches it, as item_followers says.

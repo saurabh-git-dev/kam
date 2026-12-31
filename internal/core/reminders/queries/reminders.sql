@@ -50,9 +50,9 @@ ORDER BY r.created_at,r.id;
 
 -- name: ReminderRuns :many
 -- The history of one of the person's reminders, newest first.
-SELECT x.id,x.due_at,x.status,x.reason,x.body,x.message_id,x.read_at,x.created_at,
+SELECT x.id,x.due_at,x.status,x.reason,x.body,x.message_id,e.read_at,x.created_at,
  coalesce((SELECT sum(u.cost) FROM pilot_request_calls c JOIN ai_usage u ON u.id=c.usage_id WHERE c.request_id=x.request_id),0)::float8 AS cost
-FROM reminder_runs x
+FROM reminder_runs x LEFT JOIN inbox_entries e ON e.reminder_run_id=x.id
 WHERE x.reminder_id=sqlc.arg(reminder)::uuid AND x.person_id=sqlc.arg(person)::uuid
  AND (sqlc.narg(before)::bigint IS NULL OR x.id<sqlc.narg(before)::bigint)
 ORDER BY x.id DESC LIMIT 50;
@@ -79,13 +79,20 @@ UPDATE reminders SET deleted_at=now(),updated_at=now()
 WHERE id=sqlc.arg(id)::uuid AND deleted_at IS NULL AND next_at IS NULL AND NOT paused;
 
 -- name: AddRun :one
--- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet.
--- One delivered at once takes the database's time, which the delivery round compares with.
-INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at,retry_at)
-VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
- sqlc.arg(pending)::text[],CASE WHEN sqlc.arg(at_once)::boolean THEN now() END,CASE WHEN sqlc.arg(at_once)::boolean THEN now() END)
-ON CONFLICT (reminder_id,due_at) DO NOTHING
-RETURNING id;
+-- A run that exists for that time already is not made again. A Pilot run starts as running, with no channels yet,
+-- and enters the inbox when it ends; any other run enters it now. One delivered at once takes the database's time,
+-- which the delivery round compares with.
+WITH run AS (
+ INSERT INTO reminder_runs(reminder_id,person_id,due_at,status,body,pending,deliver_at,retry_at)
+ VALUES(sqlc.arg(reminder)::uuid,sqlc.arg(person)::uuid,sqlc.arg(due_at)::timestamptz,sqlc.arg(status),sqlc.arg(body),
+  sqlc.arg(pending)::text[],CASE WHEN sqlc.arg(at_once)::boolean THEN now() END,CASE WHEN sqlc.arg(at_once)::boolean THEN now() END)
+ ON CONFLICT (reminder_id,due_at) DO NOTHING
+ RETURNING id,person_id,status,created_at,deliver_at
+), entry AS (
+ INSERT INTO inbox_entries(recipient_id,kind,reminder_run_id,at)
+ SELECT person_id,'reminder',id,greatest(created_at,coalesce(deliver_at,created_at)) FROM run WHERE status<>'running'
+)
+SELECT id FROM run;
 
 -- name: ShownChannels :many
 -- Of these channels, those this kam shows, whether or not the person can use them now, and whether they are switched on.
@@ -130,9 +137,13 @@ FROM reminder_runs x JOIN reminders r ON r.id=x.reminder_id JOIN people o ON o.i
 WHERE x.id=sqlc.arg(id)::bigint AND x.person_id=sqlc.arg(person)::uuid AND x.status<>'running';
 
 -- name: SnoozeRun :execrows
--- The run leaves the inbox until then, unread, and goes to its channels again, which may take it this time.
+-- The run leaves the inbox until then, comes back unread, and goes to its channels again, which may take it this time.
+WITH entry AS (
+ UPDATE inbox_entries SET at=sqlc.arg(until)::timestamptz,read_at=NULL
+ WHERE reminder_run_id=sqlc.arg(id)::bigint AND recipient_id=sqlc.arg(person)::uuid
+)
 UPDATE reminder_runs SET deliver_at=sqlc.arg(until)::timestamptz,retry_at=sqlc.arg(until)::timestamptz,pending=sqlc.arg(pending)::text[],
- read_at=NULL,attempts=0,reason=CASE WHEN status='sent' THEN '' ELSE reason END
+ attempts=0,reason=CASE WHEN status='sent' THEN '' ELSE reason END
 WHERE id=sqlc.arg(id)::bigint AND person_id=sqlc.arg(person)::uuid;
 
 -- name: AfterPilotRun :one
@@ -147,10 +158,17 @@ WHERE id=sqlc.arg(id)::uuid
 RETURNING paused;
 
 -- name: FinishRun :exec
-UPDATE reminder_runs SET status=sqlc.arg(status),reason=sqlc.arg(reason),body=sqlc.arg(body),message_id=sqlc.narg(message_id)::bigint,
- request_id=sqlc.narg(request_id)::bigint,pending=sqlc.arg(pending)::text[],deliver_at=sqlc.arg(deliver_at)::timestamptz,
- retry_at=sqlc.arg(deliver_at)::timestamptz
-WHERE id=sqlc.arg(id)::bigint;
+-- A Pilot run that ends enters the inbox at the time it is delivered.
+WITH run AS (
+ UPDATE reminder_runs SET status=sqlc.arg(status),reason=sqlc.arg(reason),body=sqlc.arg(body),message_id=sqlc.narg(message_id)::bigint,
+  request_id=sqlc.narg(request_id)::bigint,pending=sqlc.arg(pending)::text[],deliver_at=sqlc.arg(deliver_at)::timestamptz,
+  retry_at=sqlc.arg(deliver_at)::timestamptz
+ WHERE id=sqlc.arg(id)::bigint
+ RETURNING id,person_id,status
+)
+INSERT INTO inbox_entries(recipient_id,kind,reminder_run_id,at)
+SELECT person_id,'reminder',id,sqlc.arg(deliver_at)::timestamptz FROM run WHERE status<>'running'
+ON CONFLICT (reminder_run_id) WHERE reminder_run_id IS NOT NULL DO NOTHING;
 
 -- name: StartNow :execrows
 -- Run now of a Pilot reminder: the round runs it within a minute, as if it were due.

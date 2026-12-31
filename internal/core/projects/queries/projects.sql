@@ -156,9 +156,9 @@ SELECT a.id,w.id AS item_id,w.number,a.field,a.created_at::timestamptz AS at,u.n
  (sqlc.arg(actor)::uuid=ANY(a.mentions))::boolean AS mentions_me,a.comment_id,
  (CASE WHEN a.field='state' THEN coalesce((SELECT x.name FROM project_states x WHERE x.id::text=a.new_value AND x.project_id=p.id),'')
   WHEN a.field='priority' THEN a.new_value ELSE '' END)::text AS new_value,(CASE WHEN a.field='reaction' THEN a.new_value ELSE '' END)::text AS reaction
-FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
+FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id JOIN projects p ON p.id=w.project_id
 JOIN people u ON u.id=a.actor_id
-WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
+WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
  AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY a.id DESC LIMIT 5000;
 
@@ -170,8 +170,8 @@ WITH allowed AS MATERIALIZED (
  SELECT p.id,p.key FROM projects p WHERE project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
 )
 SELECT p.key,count(*) FILTER (WHERE a.field<>'reaction')::int AS unread,count(*) FILTER (WHERE a.field='reaction')::int AS reactions
-FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
-WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.shown_at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
+FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id JOIN work_items w ON w.id=a.item_id JOIN allowed p ON p.id=w.project_id
+WHERE e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL AND e.at<=now() AND NOT EXISTS(SELECT 1 FROM item_comments c WHERE c.id=a.comment_id AND c.deleted_at IS NOT NULL)
 GROUP BY p.key;
 
 -- name: NewestChange :one
@@ -206,7 +206,7 @@ WITH changes AS (
 ), alerts AS (
  DELETE FROM notification_deliveries d USING changes WHERE d.activity_id=changes.id AND d.person_id=sqlc.arg(actor)::uuid
 )
-UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
+UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.item_activity_id=changes.id AND e.recipient_id=sqlc.arg(actor)::uuid AND e.read_at IS NULL;
 
 -- name: DeleteOldSeenChanges :exec
 -- Only what is still on its way needs the record; a month covers the longest bundle.

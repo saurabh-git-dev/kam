@@ -93,7 +93,7 @@ func TestCommentReactions(t *testing.T) {
 	// The author's entries about reactions, unread ones only with unread.
 	entries := func(unread bool) int {
 		t.Helper()
-		return count(`SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id
+		return count(`SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id
  WHERE e.recipient_id=$1 AND a.field='reaction' AND (NOT $2 OR e.read_at IS NULL)`, author, unread)
 	}
 
@@ -132,7 +132,7 @@ func TestCommentReactions(t *testing.T) {
 		inbox[0].ActorName != "Vic" || inbox[0].CommentID != comment || inbox[0].NewValue != "Hello" || inbox[1].ActorID != reader {
 		t.Fatalf("the author's inbox: %+v, %v", inbox, err)
 	}
-	if n := count("SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='reaction' AND e.recipient_id<>$1", author); n != 0 {
+	if n := count("SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id WHERE a.field='reaction' AND e.recipient_id<>$1", author); n != 0 {
 		t.Fatalf("%d others were told of a reaction", n)
 	}
 	if n := count("SELECT count(*) FROM notification_deliveries WHERE person_id=$1", author); n != 0 {

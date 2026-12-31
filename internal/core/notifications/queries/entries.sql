@@ -18,9 +18,9 @@ WHERE a.id=sqlc.arg(activity_id)::bigint;
 
 -- name: InsertEntry :execrows
 -- Each change is added once.
-INSERT INTO inbox_entries(recipient_id,activity_id,shown_at,read_at)
-VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(shown_at)::timestamptz,sqlc.narg(read_at)::timestamptz)
-ON CONFLICT(recipient_id,activity_id) DO NOTHING;
+INSERT INTO inbox_entries(recipient_id,item_activity_id,at,read_at)
+VALUES(sqlc.arg(recipient)::uuid,sqlc.arg(activity_id)::bigint,sqlc.narg(at)::timestamptz,sqlc.narg(read_at)::timestamptz)
+ON CONFLICT(recipient_id,item_activity_id) DO NOTHING;
 
 -- name: TakeBackUnread :exec
 WITH queued AS (
@@ -30,7 +30,7 @@ WITH queued AS (
 ), due AS (
  DELETE FROM notification_deliveries WHERE activity_id=sqlc.arg(activity_id)::bigint
 )
-DELETE FROM inbox_entries WHERE activity_id=sqlc.arg(activity_id)::bigint AND read_at IS NULL;
+DELETE FROM inbox_entries WHERE item_activity_id=sqlc.arg(activity_id)::bigint AND read_at IS NULL;
 
 -- name: PendingDeliveries :many
 -- What waits to go out to the person and was not tried yet, in one channel or, without provider, in all of them.

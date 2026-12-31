@@ -231,16 +231,16 @@ type fillColumn struct {
 
 // fillEmpty puts rows into every table that has none, with foreign keys and triggers off as a restore has them, and
 // gives the tables it could not fill, each with why.
-func fillEmpty(ctx context.Context, db *pgxpool.Pool) (map[string]string, error) {
+func fillEmpty(ctx context.Context, db *pgxpool.Pool) (left map[string]string, filledTables []string, err error) {
 	tables, err := userTables(ctx, db)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	left := map[string]string{}
+	left = map[string]string{}
 	for _, table := range tables {
 		var any bool
 		if err := db.QueryRow(ctx, "SELECT EXISTS(SELECT FROM "+pgx.Identifier{table}.Sanitize()+")").Scan(&any); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if any {
 			continue
@@ -256,9 +256,30 @@ func fillEmpty(ctx context.Context, db *pgxpool.Pool) (map[string]string, error)
 		}
 		if filled == 0 {
 			left[table] = last.Error()
+			continue
+		}
+		filledTables = append(filledTables, table)
+	}
+	return left, filledTables, nil
+}
+
+// emptyAgain takes out the rows fillEmpty put in. They point at rows that are not there, which a foreign key that a
+// later migration adds would refuse.
+func emptyAgain(ctx context.Context, db *pgxpool.Pool, tables []string) error {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "SET LOCAL session_replication_role=replica"); err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.Exec(ctx, "DELETE FROM "+pgx.Identifier{table}.Sanitize()); err != nil {
+			return err
 		}
 	}
-	return left, nil
+	return tx.Commit(ctx)
 }
 
 var checkLiteral = regexp.MustCompile(`'((?:[^']|'')*)'::`)

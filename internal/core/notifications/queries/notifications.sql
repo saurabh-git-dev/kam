@@ -56,7 +56,7 @@ DELETE FROM notification_channel_settings WHERE person_id=sqlc.arg(person_id)::u
 -- Claim in the same transaction as ListInbox and FinishWebNotifications.
 WITH due AS MATERIALIZED (
  SELECT n.activity_id FROM notification_deliveries n
- JOIN inbox_entries e ON e.activity_id=n.activity_id AND e.recipient_id=n.person_id
+ JOIN inbox_entries e ON e.item_activity_id=n.activity_id AND e.recipient_id=n.person_id
  JOIN item_activities a ON a.id=n.activity_id JOIN work_items w ON w.id=a.item_id
  JOIN projects p ON p.id=w.project_id
  WHERE n.provider='web' AND n.person_id=sqlc.arg(person_id)::uuid
@@ -78,10 +78,10 @@ WITH leased AS (
  WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]) RETURNING person_id,activity_id,attempts
 )
 UPDATE inbox_entries e SET alerted=true FROM leased l
-WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.activity_id=l.activity_id AND NOT e.alerted;
+WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.item_activity_id=l.activity_id AND NOT e.alerted;
 
 -- name: FinishWebNotifications :exec
-WITH told AS (UPDATE inbox_entries SET alerted=true WHERE recipient_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]))
+WITH told AS (UPDATE inbox_entries SET alerted=true WHERE recipient_id=$1 AND item_activity_id=ANY(sqlc.arg(ids)::bigint[]))
 DELETE FROM notification_deliveries WHERE provider='web' AND person_id=$1 AND activity_id=ANY(sqlc.arg(ids)::bigint[]);
 
 -- name: QuietHours :one
@@ -227,7 +227,7 @@ FROM batch b,item_activities a WHERE n.provider=sqlc.arg(provider)::text AND n.p
 RETURNING n.person_id,n.activity_id,n.attempts,b.bundled,n.schedule
 ), told AS (
  UPDATE inbox_entries e SET alerted=true FROM leased l
- WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.activity_id=l.activity_id AND NOT e.alerted
+ WHERE l.attempts=1 AND e.recipient_id=l.person_id AND e.item_activity_id=l.activity_id AND NOT e.alerted
 )
 SELECT person_id,activity_id,attempts,bundled,schedule FROM leased;
 
@@ -288,7 +288,7 @@ SELECT h.id AS activity_id,w.id AS item_id,p.key AS project_key,w.number,w.title
 FROM people person
 JOIN person_roles wm ON wm.person_id=person.id
 JOIN item_activities h ON h.id=ANY(sqlc.arg(activity_ids)::bigint[]) JOIN people u ON u.id=h.actor_id
-LEFT JOIN inbox_entries e ON e.recipient_id=person.id AND e.activity_id=h.id
+LEFT JOIN inbox_entries e ON e.recipient_id=person.id AND e.item_activity_id=h.id
 JOIN work_items w ON w.id=h.item_id JOIN projects p ON p.id=w.project_id
 JOIN project_states st ON st.id=w.state_id
 LEFT JOIN modules m ON m.id=w.module_id LEFT JOIN cycles c ON c.id=w.cycle_id

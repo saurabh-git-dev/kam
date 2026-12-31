@@ -608,7 +608,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 		heard := func(email, comment string) bool {
 			t.Helper()
 			notifyNow(t, db)
-			return query("SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN people p ON p.id=e.recipient_id WHERE p.email=$1 AND e.activity_id=$2)::text", email, comment) == "true"
+			return query("SELECT EXISTS(SELECT 1 FROM inbox_entries e JOIN people p ON p.id=e.recipient_id WHERE p.email=$1 AND e.item_activity_id=$2)::text", email, comment) == "true"
 		}
 		post(204, "member", "/items/"+a+"/watch", object{"watching": false})
 		first, _, _ := strings.Cut(say(201, "member", "Which colour?", ""), " ")
@@ -630,7 +630,7 @@ INSERT INTO item_relations(project_id,source_id,target_id,kind)
 			t.Fatal("a thread stays together without its first comment", root)
 		}
 		notifyNow(t, db)
-		if _, err := db.Exec(ctx, "DELETE FROM inbox_entries WHERE activity_id>=$1::text::bigint", first); err != nil {
+		if _, err := db.Exec(ctx, "DELETE FROM inbox_entries WHERE item_activity_id>=$1::text::bigint", first); err != nil {
 			t.Fatal(err)
 		}
 		post(204, "member", "/items/"+a+"/watch", object{"watching": true})

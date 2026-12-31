@@ -79,11 +79,11 @@ func testPilotReplies(t *testing.T, s suggestionTest, script func(...string), se
 	s.check(others, false, chat, "about the checkout too")
 	s.call("member", "GET", "/pilot/sessions/"+chat+"/actions", "", 404)
 	s.check(s.call("owner", "GET", "/pilot/sessions/"+chat+"/actions", "", 200), true, `"priority"`, `"open"`)
-	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient_id=$1", s.owner); n != 1 {
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.item_activity_id WHERE e.recipient_id=$1", s.owner); n != 1 {
 		t.Fatalf("the person who asked should hear of the answer once, got %d", n)
 	}
 	// It shows in their inbox by their rules, which take a comment right away.
-	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.activity_id WHERE e.recipient_id=$1 AND e.shown_at<=now()", s.owner); n != 1 {
+	if n := s.number("SELECT count(*) FROM inbox_entries e JOIN pilot_replies r ON r.answer_id=e.item_activity_id WHERE e.recipient_id=$1 AND e.at<=now()", s.owner); n != 1 {
 		t.Fatalf("the answer should show in the inbox of the person who asked, got %d", n)
 	}
 

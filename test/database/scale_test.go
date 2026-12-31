@@ -64,8 +64,8 @@ func TestScale(t *testing.T) {
 	t.Run("lookups by activity use an index", func(t *testing.T) {
 		// Every change looks for the inbox entries it undoes, and every delete for the rows that point at it.
 		for _, sql := range []string{
-			"SELECT 1 FROM inbox_entries WHERE activity_id=1",
-			"SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.activity_id=a.id AND e.read_at IS NULL WHERE a.item_id='" + uuid.NewString() + "' AND a.field='state' AND a.id<100",
+			"SELECT 1 FROM inbox_entries WHERE item_activity_id=1",
+			"SELECT 1 FROM item_activities a JOIN inbox_entries e ON e.item_activity_id=a.id AND e.read_at IS NULL WHERE a.item_id='" + uuid.NewString() + "' AND a.field='state' AND a.id<100",
 			"SELECT 1 FROM notification_deliveries WHERE person_id='" + s.member.String() + "' AND activity_id=1",
 			"SELECT 1 FROM item_labels WHERE label_id='" + uuid.NewString() + "'",
 		} {
@@ -143,7 +143,7 @@ func TestScale(t *testing.T) {
 		told := func(module uuid.UUID) int {
 			notifyNow(t, db)
 			return count(`SELECT (SELECT count(*) FROM notification_queue q JOIN item_activities a ON a.id=q.item_activity_id WHERE a.field='module' AND a.old_value=$1::text)
- + (SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
+ + (SELECT count(*) FROM inbox_entries e JOIN item_activities a ON a.id=e.item_activity_id WHERE a.field='module' AND a.old_value=$1::text)`, module)
 		}
 		// The member wants to hear of module changes, so a deleted module would tell them of each of its items.
 		if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO notification_channel_settings(person_id,provider) VALUES($1,'inbox')
@@ -285,7 +285,7 @@ WITH n AS (SELECT nextval(pg_get_serial_sequence('item_activities','id')) AS id,
 INSERT INTO item_activities(id,item_id,actor_id,field,new_value,comment_id,created_at) OVERRIDING SYSTEM VALUE SELECT id,item_id,$owner,'comment',body,id,at FROM n;
 INSERT INTO item_activities(item_id,actor_id,field,old_value,new_value,created_at)
  SELECT w.id,$owner,'state',$open::text,w.state_id::text,w.created_at FROM work_items w WHERE w.project_id=$project;
-INSERT INTO inbox_entries(activity_id,recipient_id,read_at,alerted,shown_at)
+INSERT INTO inbox_entries(item_activity_id,recipient_id,read_at,alerted,at)
  SELECT a.id,$member,CASE WHEN a.id%5<>0 THEN a.created_at END,true,a.created_at
  FROM item_activities a JOIN work_items w ON w.id=a.item_id WHERE w.project_id=$project;
 ANALYZE work_items; ANALYZE item_activities; ANALYZE inbox_entries; ANALYZE item_assignees; ANALYZE item_watchers;`)); err != nil {
