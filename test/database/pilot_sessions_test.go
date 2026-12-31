@@ -709,6 +709,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		testAIProviders(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
 	})
+	t.Run("Google Gemini", func(t *testing.T) {
+		testGeminiProvider(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
+	})
 	t.Run("the registry of models", func(t *testing.T) {
 		testAIRegistry(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})
 	})
