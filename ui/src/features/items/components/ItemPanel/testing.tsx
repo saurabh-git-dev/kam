@@ -253,5 +253,5 @@ export function historyFor(fixture: Fixture = {}, current: Value["current"]) {
         fetching: false,
         loadMore: () => {},
     }
-    return { ...read, reading } as ItemPanelHistory
+    return { ...read, reactionsShown: false, showReactions: () => {}, reading } as ItemPanelHistory
 }

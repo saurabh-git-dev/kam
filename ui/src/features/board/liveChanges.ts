@@ -8,12 +8,17 @@ export type LiveChange = {
     actorName: string
     mentionsMe: boolean
     newValue: string
-    /** The emoji, when it tells of a reaction to the person's own comment, whose id it has. */
+    /** The comment a comment, a change of one or a reaction is about. */
+    commentId: number | null
+    /** The emoji, when it tells of a reaction to the person's own comment. */
     reaction: string
 }
 
-/** One telling of a change. A new reaction to the same comment tells it again. */
+/** One telling of a change. */
 export const changeKey = (change: LiveChange) => change.id + "@" + change.at
+
+/** Whether the board shows the change on its card: a reaction to the person's comment is read in the item only. */
+export const onBoard = (change: LiveChange) => change.field !== "reaction"
 
 export type LiveSettings = LiveChangeSettingsRow
 

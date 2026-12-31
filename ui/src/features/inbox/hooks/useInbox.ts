@@ -56,8 +56,7 @@ export function useInbox(workspace: string) {
     const visible = rows.filter((n) =>
         [itemKey(n), n.title, n.projectName, sentence(n)].join(" ").toLowerCase().includes(words),
     )
-    let unread = 0
-    for (const count of counts.data?.values() ?? []) unread += count
+    const unread = counts.data?.total ?? 0
     return {
         filter,
         setFilter,

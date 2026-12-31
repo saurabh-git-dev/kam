@@ -28,6 +28,8 @@ export type Entry = {
     mine: boolean
     commentId: number | null
     commentGone: boolean
+    /** Whose comment a reaction is on. */
+    commentAuthor?: string
     descriptionVersion: number
     oldValue: string
     textChange: string

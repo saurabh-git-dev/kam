@@ -35,7 +35,7 @@ const notice = (id: string, field: string, extra: object = {}) => ({
 function show(rows: object[], next = "", unread = 1) {
     vi.spyOn(inboxApi, "inbox").mockResolvedValue({ items: rows, next } as never)
     vi.spyOn(projectsApi, "unreadCounts").mockResolvedValue({
-        projects: [{ key: "ATL", unread }],
+        projects: [{ key: "ATL", unread, reactions: 0 }],
     } as never)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const router = createRouter({

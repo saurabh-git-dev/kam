@@ -12,6 +12,7 @@ import {
     changeKey,
     chimeAt,
     liveDefaults,
+    onBoard,
     playChime,
     unreadByItem,
     type LiveChange,
@@ -99,7 +100,8 @@ export function useLiveChanges({
         refetchIntervalInBackground: true,
     })
     const unread: LiveChange[] = loaded ?? none
-    useChime(loaded, settings)
+    const marked = useMemo(() => unread.filter(onBoard), [unread])
+    useChime(loaded && marked, settings)
     const { recent, catchUp, drop } = useRecentChanges({
         workspace,
         projectKey,
@@ -107,10 +109,10 @@ export function useLiveChanges({
         selected,
     })
     // What became a notification is no dot any more, also not once it is read.
-    const [told, setTold] = useState(unread)
-    if (told !== unread) {
-        setTold(unread)
-        drop((one) => one.itemId !== selected && unread.some((each) => each.itemId === one.itemId))
+    const [told, setTold] = useState(marked)
+    if (told !== marked) {
+        setTold(marked)
+        drop((one) => one.itemId !== selected && marked.some((each) => each.itemId === one.itemId))
     }
 
     const refresh = useCallback(async () => {
@@ -158,7 +160,7 @@ export function useLiveChanges({
         [mutate],
     )
 
-    const highlights = useMemo(() => unreadByItem(shown ? unread : none), [shown, unread])
+    const highlights = useMemo(() => unreadByItem(shown ? marked : none), [shown, marked])
     const dots = useMemo((): Map<string, Unread> => {
         const quiet = (one: LiveChange) => one.itemId !== selected && !highlights.has(one.itemId)
         return unreadByItem(shown ? recent.filter(quiet) : none)
@@ -174,7 +176,7 @@ export function useLiveChanges({
         shown,
         highlights,
         dots,
-        /** Every unread notification about this project, also while the board shows none. */
+        /** Every unread notification about this project, also while the board shows none, reactions too. */
         unread,
         pending,
         open,

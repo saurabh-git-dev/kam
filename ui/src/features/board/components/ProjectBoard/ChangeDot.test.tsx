@@ -13,6 +13,7 @@ const latest: LiveChange = {
     actorName: "Kai",
     mentionsMe: false,
     newValue: "Done",
+    commentId: null,
     reaction: "",
 }
 

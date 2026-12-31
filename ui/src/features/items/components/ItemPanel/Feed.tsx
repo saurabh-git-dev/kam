@@ -22,14 +22,26 @@ export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
             id={"panel-" + tabId(current)}
             aria-labelledby={tabId(current)}
         >
-            <p className="mb-4 text-xs text-muted">
-                {current === "Activities"
-                    ? "Timeline · Newest first"
-                    : history.reading.pending
-                      ? "Loading comments…"
-                      : history.threads.length
-                        ? "Item comments"
-                        : "No comments yet"}
+            <p className="mb-4 flex items-center gap-3 text-xs text-muted">
+                {current === "Activities" ? (
+                    <>
+                        Timeline · Newest first
+                        <label className="ml-auto flex items-center gap-1.5">
+                            <input
+                                type="checkbox"
+                                checked={history.reactionsShown}
+                                onChange={(event) => history.showReactions(event.target.checked)}
+                            />
+                            Show reactions
+                        </label>
+                    </>
+                ) : history.reading.pending ? (
+                    "Loading comments…"
+                ) : history.threads.length ? (
+                    "Item comments"
+                ) : (
+                    "No comments yet"
+                )}
             </p>
             <ErrorText error={history.reading.error} />
             <ol>

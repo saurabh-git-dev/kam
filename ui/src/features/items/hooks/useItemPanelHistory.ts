@@ -1,5 +1,6 @@
 import type { ItemActivitiesAnswer, ItemCommentsAnswer } from "@kam/api"
 import { useInfiniteQuery } from "@tanstack/react-query"
+import { useState } from "react"
 import { itemActivitiesOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
 import { activityRow, commentParts, type DeletedLine } from "../historyAnswers"
@@ -46,8 +47,10 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
         ...itemCommentsOptions(url),
         enabled: current === "Comments",
     })
+    // Reactions to comments are in the log, shown only when asked.
+    const [reactionsShown, showReactions] = useState(false)
     const activity = useInfiniteQuery({
-        ...itemActivitiesOptions(url),
+        ...itemActivitiesOptions(url, reactionsShown),
         enabled: current === "Activities",
     })
     const loaded: Loaded = {
@@ -64,6 +67,8 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
     const read = current === "Activities" ? activity : comments
     return {
         ...historyOf(loaded, current, known),
+        reactionsShown,
+        showReactions,
         reading: {
             pending: read.isPending && read.fetchStatus !== "idle",
             error: read.error,

@@ -6,8 +6,10 @@ export type Notice = ListInboxRow & { actor?: string }
 export const itemKey = (n: Notice) => n.projectKey + "-" + n.number
 const itemAddress = (n: Notice) =>
     "/projects/" + encodeURIComponent(n.projectKey) + "?item=" + itemKey(n)
+/** A comment, or a reaction to one, opens at the comment. */
 export const itemPath = (n: Notice) =>
-    itemAddress(n) + (n.field === "comment" ? "&tab=comments#comment-" + n.commentId : "")
+    itemAddress(n) +
+    (n.field === "comment" || n.field === "reaction" ? "&tab=comments#comment-" + n.commentId : "")
 /**
  * Where an entry for these changes of one item leads, newest first. With several unread comments it names none: the
  * inbox may not list them all, and the item opens at the first unread one by itself.

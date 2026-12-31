@@ -10,7 +10,10 @@ import { useEngagement } from "../useEngagement"
 
 const lookEvery = 250
 
-const inComments = (change: LiveChange) => change.field === "comment"
+const inComments = (change: LiveChange) => change.field === "comment" || change.field === "reaction"
+/** The comment a change in the comments is read on: its own, or the one a reaction is on. */
+const commentOf = (change: LiveChange) =>
+    change.field === "reaction" ? (change.commentId ?? 0) : change.id
 
 /**
  * What the person has seen of an open item. Opening it reads its changes, but not its comments: each is read once it
@@ -81,14 +84,12 @@ export function useItemPanelReads({
             const area = feed.current?.getBoundingClientRect()
             if (!area) return
             const waiting = latest.current.comments
-            const onScreen = waiting.flatMap(({ id }) => {
+            const onScreen = [...new Set(waiting.map(commentOf))].filter((id) => {
                 const line = document.getElementById("comment-" + id)?.getBoundingClientRect()
                 return line && readOnScreen(line.top, line.bottom, area.top, area.bottom)
-                    ? [id]
-                    : []
             })
             const read = readByNow(shown, onScreen, lookEvery)
-            mark.current(waiting.filter((change) => read.includes(change.id)))
+            mark.current(waiting.filter((change) => read.includes(commentOf(change))))
         }, lookEvery)
         return () => window.clearInterval(timer)
     }, [reading, feed])
@@ -102,10 +103,10 @@ export function useItemPanelReads({
                   !dismissed.includes(changeKey(change)),
           )
     // A new comment comes before a reaction to an old one.
-    const written = comments.filter((change) => !change.reaction)
-    const first = Math.min(...(written.length ? written : comments).map((change) => change.id))
+    const written = comments.filter((change) => change.field === "comment")
+    const first = Math.min(...(written.length ? written : comments).map(commentOf))
     return {
-        unreadComments: comments.map((change) => change.id),
+        unreadComments: comments.map(commentOf),
         firstUnread: comments.length ? first : 0,
         notices,
         dismiss: () => setDismissed((old) => [...old, ...notices.map(changeKey)]),

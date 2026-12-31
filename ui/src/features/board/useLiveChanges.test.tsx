@@ -16,6 +16,7 @@ const change = (id: number, itemId: string, field = "state"): LiveChange => ({
     actorName: "Kai",
     mentionsMe: false,
     newValue: "",
+    commentId: null,
     reaction: "",
 })
 
@@ -101,4 +102,14 @@ it("shows nothing on the board when the person turned it off, but still tells th
     await hears({ unread: [change(3, "b")], recent: [change(2, "a")] })
     await waitFor(() => expect(hook.result.current.open).toHaveLength(1))
     expect(hook.result.current.highlights.size + hook.result.current.dots.size).toBe(0)
+})
+
+it("leaves a reaction to the person's comment off the card, but tells the open item", async () => {
+    const { hook, hears } = await board()
+    const reaction = { ...change(5, "b"), field: "reaction", commentId: 4, reaction: "👍" }
+    await hears({ unread: [reaction] })
+    await waitFor(() => expect(hook.result.current.unread).toHaveLength(1))
+    expect(hook.result.current.highlights.size).toBe(0)
+    hook.rerender({ selected: "b" })
+    expect(hook.result.current.open).toEqual([reaction])
 })

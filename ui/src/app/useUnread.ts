@@ -19,11 +19,10 @@ export function useUnread(workspace: string) {
         enabled: can(me, "reminders.read"),
         refetchInterval: 60000,
     })
-    let unread = reminders.data?.items.length ?? 0
-    for (const count of counts.data?.values() ?? []) unread += count
+    const unread = (reminders.data?.items.length ?? 0) + (counts.data?.total ?? 0)
     return {
         unread,
         inProject: (key: string) =>
-            board.data?.showOnBoard === false ? 0 : (counts.data?.get(key) ?? 0),
+            board.data?.showOnBoard === false ? 0 : (counts.data?.byProject.get(key) ?? 0),
     }
 }

@@ -115,11 +115,19 @@ export const itemCommentsOptions = (url: string) =>
         getNextPageParam: (last) => last.next || undefined,
     })
 
-export const itemActivitiesOptions = (url: string) =>
+/** The item's log, newest first; with `reactions`, the reactions to its comments too. */
+export const itemActivitiesOptions = (url: string, reactions = false) =>
     infiniteQueryOptions({
-        queryKey: [...itemKeys.detail(url), "activities"] as const,
+        queryKey: [...itemKeys.detail(url), "activities", { reactions }] as const,
         queryFn: ({ signal, pageParam }) =>
-            itemsApi.itemActivities({ ...itemAt(url), before: pageParam || undefined }, { signal }),
+            itemsApi.itemActivities(
+                {
+                    ...itemAt(url),
+                    before: pageParam || undefined,
+                    reactions: reactions ? ("1" as const) : undefined,
+                },
+                { signal },
+            ),
         initialPageParam: 0,
         getNextPageParam: (last) => last.next || undefined,
     })

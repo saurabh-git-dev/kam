@@ -16,6 +16,7 @@ const change = (number: number): LiveChange => ({
     actorName: "Kai",
     mentionsMe: false,
     newValue: "",
+    commentId: null,
     reaction: "",
 })
 const items = [

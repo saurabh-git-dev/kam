@@ -25,12 +25,13 @@ export function activityRow(entry: Activity): Entry {
         mine: false,
         commentId: comment?.id ?? null,
         commentGone: comment?.deleted ?? false,
+        commentAuthor: comment?.author,
         descriptionVersion: entry.description?.version ?? 0,
         oldValue: entry.people ? (removed?.name ?? "") : (entry.code?.kind ?? entry.from ?? ""),
         textChange: entry.description?.change ?? "",
         newValue: entry.people
             ? (added?.name ?? "")
-            : comment
+            : comment && entry.kind !== "reaction"
               ? String(comment.id)
               : (entry.code?.change ?? entry.to ?? ""),
     }

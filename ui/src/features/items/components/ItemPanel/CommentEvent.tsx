@@ -16,6 +16,7 @@ export const commentFields = new Set([
     "comment edited",
     "comment deleted",
     "comment restored",
+    "reaction",
 ])
 
 export const linkLook = "underline underline-offset-2 hover:text-(--link)"
@@ -35,12 +36,29 @@ export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactN
     if (h.field === "comment edited") said = <>edited a {word("comment")}</>
     else if (h.field === "comment deleted") said = <>deleted a {word("comment")}</>
     else if (h.field === "comment restored") said = <>restored a {word("comment")}</>
+    else if (h.field === "reaction") said = reacted(h, word("comment"))
     else if (h.replyTo) said = <>replied to a {word("comment")}</>
     return (
         <EventLine entry={h} said={said}>
             {below}
             {open && <CommentDialog id={id} deleted={h.commentGone} close={() => setOpen(false)} />}
         </EventLine>
+    )
+}
+
+/** "reacted 👍 to Ann's comment", or the reaction taken back, where "comment" opens it. */
+function reacted(h: Entry, comment: ReactNode) {
+    const whose = (h.commentAuthor || "someone") + "'s "
+    return h.newValue ? (
+        <>
+            reacted {h.newValue} to {whose}
+            {comment}
+        </>
+    ) : (
+        <>
+            removed reaction {h.oldValue} from {whose}
+            {comment}
+        </>
     )
 }
 

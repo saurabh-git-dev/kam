@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { groupPath, itemPath, type Notice } from "./noticeText"
+import { groupPath, itemPath, sentence, type Notice } from "./noticeText"
 
 const notice = (field: string) =>
     ({ projectKey: "ATL", number: 7, activityId: 12, commentId: 12, field }) as Notice
@@ -29,4 +29,17 @@ it("leads an entry of several unread comments to the comments, which open at the
 it("leads an edit that mentions the person to the comment it changed", () => {
     const edit = { ...notice("comment"), activityId: 40, commentId: 12 }
     expect(itemPath(edit)).toBe("/projects/ATL?item=ATL-7&tab=comments#comment-12")
+})
+
+it("tells a reaction to the person's comment with the comment, and leads to it", () => {
+    const reaction = {
+        ...notice("reaction"),
+        activityId: 41,
+        commentId: 12,
+        reaction: "👍",
+        actorName: "Ben",
+        newValue: "Ship **it**",
+    }
+    expect(itemPath(reaction)).toBe("/projects/ATL?item=ATL-7&tab=comments#comment-12")
+    expect(sentence(reaction)).toBe("Ben reacted 👍 to your comment — Ship it")
 })

@@ -15,6 +15,7 @@ const change = (id: number, part: Partial<LiveChange> = {}): LiveChange => ({
     actorName: "Kai",
     mentionsMe: false,
     newValue: "Done",
+    commentId: null,
     reaction: "",
     ...part,
 })

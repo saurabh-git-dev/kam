@@ -16,6 +16,7 @@ const change = (id: number, field: string): LiveChange => ({
     actorName: "Kai",
     mentionsMe: false,
     newValue: "",
+    commentId: null,
     reaction: "",
 })
 const comment = change(5, "comment")
@@ -69,6 +70,17 @@ describe("What an open item marks as read", () => {
         expect(markRead).not.toHaveBeenCalled()
         await pass(600)
         expect(markRead.mock.calls).toEqual([[[comment]]])
+    })
+
+    it("reads a reaction to the person's comment where that comment is, not on opening", async () => {
+        const reaction = { ...change(9, "reaction"), commentId: 5, reaction: "👍" }
+        const { hook, markRead } = await open({ unread: [reaction], current: "Overview" })
+        await pass(5_000)
+        expect(markRead).not.toHaveBeenCalled()
+        expect(hook.result.current.unreadComments).toEqual([5])
+        hook.rerender({ unread: [reaction], current: "Comments" })
+        await pass(1_300)
+        expect(markRead.mock.calls).toEqual([[[reaction]]])
     })
 
     it("leaves a comment unread in another tab, off screen, or in a window behind", async () => {
