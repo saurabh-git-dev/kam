@@ -96,5 +96,16 @@ SELECT count(*) FROM (
 ) linked;
 
 -- name: DeleteProviderChannels :exec
--- The provider's channels go with their links, subscriptions, members and messages.
-DELETE FROM discussion_channels WHERE source=sqlc.arg(provider)::text;
+-- The provider's channels go with their links, subscriptions and members. A channel with stored messages stays, with
+-- its messages and members, and loses only what linked it to work items.
+WITH kept AS (
+ SELECT c.id FROM discussion_channels c
+ WHERE c.source=sqlc.arg(provider)::text AND EXISTS(SELECT 1 FROM discussion_messages m WHERE m.channel_id=c.id)
+), unlinked AS (
+ DELETE FROM item_discussion_links l USING kept WHERE l.channel_id=kept.id
+), unposted AS (
+ DELETE FROM discussion_posts x USING kept WHERE x.channel_id=kept.id
+), unsubscribed AS (
+ DELETE FROM item_subscriptions s USING kept WHERE s.channel_id=kept.id
+)
+DELETE FROM discussion_channels c WHERE c.source=sqlc.arg(provider)::text AND c.id NOT IN (SELECT id FROM kept);

@@ -58,6 +58,24 @@ afterEach(() => {
 })
 
 describe("The subscriptions of an open item", () => {
+    it("leads a member to the channel here and to the item's card in the chat service", async () => {
+        answer([
+            place({ url: "https://app.slack.com/archives/C1/p1" }),
+            place({ id: 3, channel: "", member: false, channelId: null }),
+        ])
+        renderPanel(<Subscriptions />)
+        const [mine, other] = within(await screen.findByRole("list")).getAllByRole("listitem")
+        expect(within(mine).getByText("# planning").closest("a")?.getAttribute("href")).toBe(
+            "/discussions?channel=c1",
+        )
+        expect(
+            within(mine)
+                .getByRole("link", { name: "Open the item's card in Slack" })
+                .getAttribute("href"),
+        ).toBe("https://app.slack.com/archives/C1/p1")
+        expect(within(other).queryByRole("link")).toBeNull()
+    })
+
     it("names every kind of place, and hides the channel someone is not in", async () => {
         answer(places)
         renderPanel(<Subscriptions />)

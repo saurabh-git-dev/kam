@@ -1,9 +1,11 @@
 import type { ItemSubscription } from "@kam/api"
 import { Badge, Button, Switch } from "@kam/ui"
-import { Lock, X } from "@kam/ui/icons"
+import { ExternalLink, Lock, X } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
+import { AppLink } from "../../../../shared/components/AppLink"
 import { confirm } from "../../../../shared/lib/confirm"
 import { dayOnly } from "../../../../shared/lib/dates"
+import { channelPath } from "../../../discussions/hooks/useDiscussions"
 import { IconAction, Row } from "../../../settings/SettingsParts"
 import type { ItemSubscriptionActions } from "../../hooks/useItemSubscriptions"
 import { placeInText, placeName } from "./subscriptionPlace"
@@ -86,7 +88,31 @@ export function SubscriptionRow({
             <span className="min-w-0 flex-1">
                 <strong className="flex items-center gap-1.5 font-medium">
                     {!place.member && <Lock size={13} className="text-muted" aria-hidden />}
-                    <span className="truncate">{name}</span>
+                    {place.channelId ? (
+                        <AppLink
+                            href={channelPath(place.channelId)}
+                            className="truncate hover:underline"
+                        >
+                            {name}
+                        </AppLink>
+                    ) : (
+                        <span className="truncate">{name}</span>
+                    )}
+                    {place.url && (
+                        <a
+                            href={place.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={
+                                (place.thread
+                                    ? "Open the thread in "
+                                    : "Open the item's card in ") + serviceName
+                            }
+                            className="text-muted hover:text-foreground"
+                        >
+                            <ExternalLink size={13} />
+                        </a>
+                    )}
                     {place.stoppedAt && <Badge variant="destructive">Stopped</Badge>}
                     {!place.stoppedAt && place.paused && (
                         <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">

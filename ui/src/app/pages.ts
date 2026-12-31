@@ -39,6 +39,9 @@ export const Integrations = lazy(() =>
     import("../features/integrations/Integrations").then((m) => ({ default: m.Integrations })),
 )
 export const Wiki = lazy(() => import("../features/wiki/Wiki").then((m) => ({ default: m.Wiki })))
+export const Discussions = lazy(() =>
+    import("../features/discussions/Discussions").then((m) => ({ default: m.Discussions })),
+)
 export const MyWork = lazy(() =>
     import("../features/items/MyWork").then((m) => ({ default: m.MyWork })),
 )

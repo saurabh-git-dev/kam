@@ -227,4 +227,19 @@ func TestDiscussions(t *testing.T) {
 	if c.count("SELECT count(*) FROM discussion_channels WHERE source='chatkind'") != 0 || c.count("SELECT count(*) FROM item_discussion_links") != 1 || c.count("SELECT count(*) FROM item_subscriptions") != 1 {
 		t.Fatal("clearing forgets only the provider's channels")
 	}
+
+	// A channel with stored messages stays, with its messages and members, and loses what linked it to work items.
+	if _, err := c.as(c.owner).Link(ctx, c.item, c.place, true); err != nil {
+		t.Fatal(err)
+	}
+	c.exec(`WITH channel AS (SELECT id FROM discussion_channels WHERE source='chatkind'), member AS (
+  INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM channel)
+ INSERT INTO discussion_messages(channel_id,key,thread_key,text,sent_at) SELECT id,'1.1','1.1','kept',now() FROM channel`, c.owner)
+	if err := links.Clear(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels c JOIN discussion_messages m ON m.channel_id=c.id JOIN discussion_members d ON d.channel_id=c.id WHERE c.source='chatkind'") != 1 ||
+		c.count("SELECT count(*) FROM item_discussion_links") != 1 || c.count("SELECT count(*) FROM item_subscriptions") != 1 {
+		t.Fatal("clearing keeps a channel with messages, without its links and subscriptions")
+	}
 }

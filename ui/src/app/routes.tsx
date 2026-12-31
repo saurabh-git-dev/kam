@@ -140,6 +140,11 @@ const wikiRoute = createRoute({
     path: "/wiki",
     component: () => <Workspace wiki />,
 })
+const discussionsRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/discussions",
+    component: () => <Workspace discussions />,
+})
 const docsRoute = createRoute({
     getParentRoute: () => root,
     path: "/docs",
@@ -169,6 +174,7 @@ export const router = createRouter({
         authorize,
         setup,
         wikiRoute,
+        discussionsRoute,
         docsRoute,
         oldDocs,
         pilotRoute,

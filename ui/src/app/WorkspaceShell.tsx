@@ -9,6 +9,7 @@ import { can, useMe } from "../shared/lib/me"
 import {
     BellRing,
     BookOpen,
+    MessageSquare,
     ChevronRight,
     FolderKanban,
     Inbox,
@@ -30,6 +31,7 @@ const links = [
     ["Inbox", "inbox", Inbox],
     ["Search", "search", Search],
     ["Wiki", "wiki", BookOpen],
+    ["Discussions", "discussions", MessageSquare],
     ["Pilot Chat", "pilot", Sparkles],
     ["Reminders", "reminders", BellRing],
 ] as const
@@ -256,7 +258,7 @@ export function WorkspaceShell({
                                 ))}
                             </nav>
                         </>
-                    ) : heading === "Wiki" ? (
+                    ) : heading === "Wiki" || heading === "Discussions" ? (
                         <h1 className="sr-only">{heading}</h1>
                     ) : (
                         <>

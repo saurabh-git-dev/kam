@@ -32,6 +32,7 @@ import {
     SettingsPage,
     Integrations,
     Wiki,
+    Discussions,
     MyWork,
     ProjectList,
     BlockedQuestion,
@@ -45,6 +46,7 @@ import { productName } from "../shared/lib/product"
 
 export function Workspace({
     wiki = false,
+    discussions = false,
     docs = false,
     pilot = false,
     projectKey,
@@ -57,6 +59,7 @@ export function Workspace({
     search = false,
 }: {
     wiki?: boolean
+    discussions?: boolean
     docs?: boolean
     pilot?: boolean
     search?: boolean
@@ -117,6 +120,7 @@ export function Workspace({
         { label: "My work", path: "/my-work", current: mine },
         { label: "Inbox", path: "/inbox", current: inbox },
         { label: "Wiki", path: "/wiki", current: wiki },
+        { label: "Discussions", path: "/discussions", current: discussions },
         { label: "Pilot Chat", path: "/pilot", current: pilot },
         ...(can(me, "reminders.read")
             ? [{ label: "Reminders", path: "/reminders", current: reminders }]
@@ -141,28 +145,30 @@ export function Workspace({
     const area = projectArea()
     const heading = wiki
         ? "Wiki"
-        : docs
-          ? "Developer docs"
-          : pilot
-            ? "Pilot Chat"
-            : search
-              ? "Search"
-              : settings
-                ? "Settings"
-                : inbox || reminders
-                  ? inbox
-                      ? "Inbox"
-                      : "Reminders"
-                  : mine
-                    ? "My work"
-                    : shownKey
-                      ? {
-                            items: "Work items",
-                            settings: "Project settings",
-                            cycles: "Cycles",
-                            modules: "Modules",
-                        }[area]
-                      : "Projects"
+        : discussions
+          ? "Discussions"
+          : docs
+            ? "Developer docs"
+            : pilot
+              ? "Pilot Chat"
+              : search
+                ? "Search"
+                : settings
+                  ? "Settings"
+                  : inbox || reminders
+                    ? inbox
+                        ? "Inbox"
+                        : "Reminders"
+                    : mine
+                      ? "My work"
+                      : shownKey
+                        ? {
+                              items: "Work items",
+                              settings: "Project settings",
+                              cycles: "Cycles",
+                              modules: "Modules",
+                          }[area]
+                        : "Projects"
     return (
         <WorkspaceShell
             person={me.name}
@@ -234,6 +240,10 @@ export function Workspace({
             ) : wiki ? (
                 <Suspense fallback={<Loading.LoadingWiki />}>
                     <Wiki workspace={workspace} />
+                </Suspense>
+            ) : discussions ? (
+                <Suspense fallback={<Loading.LoadingWiki />}>
+                    <Discussions />
                 </Suspense>
             ) : pilot ? (
                 <Suspense fallback={<Loading.LoadingPilot />}>

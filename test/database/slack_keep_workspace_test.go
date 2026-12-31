@@ -74,7 +74,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	var channel uuid.UUID
 	link := func() {
 		t.Helper()
-		if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack','C123') RETURNING id").Scan(&channel); err != nil {
+		if err := db.QueryRow(ctx, "INSERT INTO discussion_channels(kind,source,key) VALUES ('external','slack','C123') ON CONFLICT (source,workspace,key) WHERE source<>'' DO UPDATE SET key=excluded.key RETURNING id").Scan(&channel); err != nil {
 			t.Fatal(err)
 		}
 		exec("INSERT INTO item_discussion_links(item_id,channel_id,thread_key,linked_by) VALUES ($1,$2,'1234567890.000001',$3)", item, channel, admin)
@@ -203,13 +203,15 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	count("SELECT count(*) FROM slack_sign_in_configs", 1)
 	count("SELECT count(*) FROM slack_pending_apps", 0)
 
-	// Removing Slack data removes the workspace with everything of it.
+	// Removing Slack data removes the workspace with what was linked to it.
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T777','U1')", admin)
 	link()
 	send("/disconnect", "{}", 204)
 	send("/remove", "{}", 204)
 	count("SELECT count(*) FROM slack_workspace_connections", 0)
 	count("SELECT count(*) FROM slack_account_links", 0)
-	count("SELECT count(*) FROM discussion_channels", 0)
+	// The channel holds what kam posted in it, so it stays with that; what linked it to work items is gone.
+	count("SELECT count(*) FROM discussion_channels c WHERE NOT EXISTS(SELECT 1 FROM discussion_messages m WHERE m.channel_id=c.id)", 0)
+	count("SELECT (SELECT count(*) FROM item_discussion_links)+(SELECT count(*) FROM item_subscriptions)+(SELECT count(*) FROM discussion_posts)", 0)
 	send("", "", 200, `"connected":false`)
 }

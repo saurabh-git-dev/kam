@@ -46,8 +46,11 @@ function Kept({ slack, workspace }: { slack: WorkspaceStatusAnswer; workspace: s
                     confirm(
                         {
                             title: "Remove Slack data?",
-                            about: `${productName} forgets ${kept.teamName} and everything linked to it. This can’t be undone.`,
-                            list: removed(kept),
+                            about: `${productName} forgets ${kept.teamName} and what was linked to it. This can’t be undone.`,
+                            list: [
+                                ...removed(kept),
+                                "Channels with kept messages stay, with their messages and members",
+                            ],
                             action: "Remove Slack data",
                             danger: true,
                         },

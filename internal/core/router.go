@@ -106,7 +106,6 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 	s.Notifications.Routes(scoped)
 	s.Inbox.Routes(scoped)
 	s.Wiki.Routes(scoped)
-	s.Discussions.Routes(scoped)
 	s.Items.SearchRoutes(scoped)
 	s.People.MarkedRoutes(scoped)
 	s.Pilot.Routes(scoped)
@@ -114,6 +113,7 @@ func (s controllers) workspaceRoutes(scoped *spec.Group) {
 	s.AI.Routes(scoped)
 	s.Webhooks.Routes(scoped)
 	s.Projects.ChangeRoutes(scoped)
+	s.Discussions.Routes(scoped)
 }
 
 // projectRoutes are under both addresses of a project. Their changes show on open boards.
