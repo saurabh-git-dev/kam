@@ -33,9 +33,8 @@ function useSlackThreads(itemURL: string) {
 function useThreadUpdates(itemURL: string) {
     const subscriptions = listItemSubscriptionsOptions(itemURL)
     const refresh = [
-        subscriptions.queryKey,
-        listItemThreadsOptions(itemURL, itemAt(itemURL)).queryKey,
         itemKeys.detail(itemURL),
+        listItemThreadsOptions(itemURL, itemAt(itemURL)).queryKey,
     ]
     const listed = useQuery({ ...subscriptions, retry: false })
     const turnOn = useAction(subscribeItemOptions(itemURL), refresh)

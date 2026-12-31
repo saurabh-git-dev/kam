@@ -1,14 +1,15 @@
 import { DiscussionsApi, type SubscribeItemInput } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
-import { itemAt } from "./items"
+import { itemAt, itemKeys } from "./items"
 
 export const discussionsApi = /* @__PURE__ */ new DiscussionsApi(configuration)
 
 // The places where a work item's changes are posted. url is the item's address, which names it in the keys.
 
 export const subscriptionKeys = {
-    list: (url: string) => ["item-subscriptions", url] as const,
+    /** Among the item's own keys, so it is read again with the item when something of it changes. */
+    list: (url: string) => [...itemKeys.detail(url), "subscriptions"] as const,
     places: (url: string) => ["item-subscription-places", url] as const,
 }
 

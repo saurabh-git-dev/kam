@@ -1,4 +1,4 @@
-import { Code, FileText, History, MessageSquare, Network } from "@kam/ui/icons"
+import { Bell, Code, FileText, History, MessageSquare, Network } from "@kam/ui/icons"
 import { feedLook } from "./styles"
 import { useState, type ReactNode } from "react"
 import { useItemPanelLinks } from "../../hooks/useItemPanelLinks"
@@ -10,6 +10,7 @@ const tabIcons: Record<ItemTab, typeof FileText> = {
     Activities: History,
     Relations: Network,
     "Development and Slack": Code,
+    Subscriptions: Bell,
 }
 
 export function tabId(name: ItemTab) {
@@ -29,6 +30,7 @@ export function TabList({ split }: { split: boolean }) {
             restrictedRefs.length +
             children.length +
             (detail?.relations.length ?? 0),
+        Subscriptions: detail?.counts.subscriptions,
     }
     return (
         <div

@@ -32,7 +32,7 @@ describe("The tabs of an open item", () => {
                     activities: 1,
                     relations: 0,
                     attachments: 0,
-                    subscriptions: 0,
+                    subscriptions: 2,
                 },
             }),
         })
@@ -43,10 +43,14 @@ describe("The tabs of an open item", () => {
             "Activities",
             "Relations",
             "Development and Slack",
+            "Subscriptions",
         ])
         expect(screen.getByRole("tab", { name: "Comments" }).textContent).toBe("Comments1")
         expect(screen.getByRole("tab", { name: "Development and Slack" }).textContent).toBe(
             "Dev & Slack",
+        )
+        expect(screen.getByRole("tab", { name: "Subscriptions" }).textContent).toBe(
+            "Subscriptions2",
         )
     })
 
@@ -65,10 +69,10 @@ describe("The tabs of an open item", () => {
         await userEvent.keyboard("{ArrowRight}")
         expect(setTab).toHaveBeenLastCalledWith("Activities")
         await userEvent.keyboard("{End}")
-        expect(setTab).toHaveBeenLastCalledWith("Development and Slack")
+        expect(setTab).toHaveBeenLastCalledWith("Subscriptions")
         screen.getByRole("tab", { name: "Overview" }).focus()
         await userEvent.keyboard("{ArrowLeft}")
-        expect(setTab).toHaveBeenLastCalledWith("Development and Slack")
+        expect(setTab).toHaveBeenLastCalledWith("Subscriptions")
     })
 
     it("draws a tab on its first visit and keeps it after", async () => {

@@ -6,6 +6,7 @@ const names = {
     Activities: "activities",
     Relations: "relations",
     "Development and Slack": "development",
+    Subscriptions: "subscriptions",
 } as const satisfies Record<ItemTab, string>
 
 export type ItemTabName = (typeof names)[ItemTab]

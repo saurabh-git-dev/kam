@@ -28,6 +28,7 @@ import { Notices } from "./Notices"
 import { Overview } from "./Overview"
 import { ReadOnlyNote } from "./ReadOnlyNote"
 import { Relations } from "./Relations"
+import { Subscriptions } from "./Subscriptions"
 import { SplitHandle, useSplit } from "./SplitHandle"
 import { ItemTabPanel, TabList, tabId } from "./Tabs"
 
@@ -168,6 +169,12 @@ export function ItemPanel(props: ItemPanelProps) {
                                             canEdit={canEdit}
                                         />
                                         <SlackThreads itemURL={url} canEdit={canEdit} />
+                                    </ItemTabPanel>
+                                    <ItemTabPanel
+                                        name="Subscriptions"
+                                        selected={current === "Subscriptions"}
+                                    >
+                                        <Subscriptions />
                                     </ItemTabPanel>
                                     {(current === "Comments" || current === "Activities") && (
                                         <Feed key={current} feed={feed} />
