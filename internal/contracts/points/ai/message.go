@@ -79,7 +79,7 @@ type ModelInfo struct {
 // ReadableFiles are the media types of files that a model reads, with the limits its provider states. A limit of 0 is
 // one the provider does not state.
 type ReadableFiles struct {
-	Types []string `json:"types"`
+	Types []string `json:"types" check:"max=20"`
 	// MaxSize is in bytes of the file as it is stored, before any encoding.
 	MaxSize int64 `json:"maxSize,omitempty"`
 	// MaxPages only means something for PDFs.

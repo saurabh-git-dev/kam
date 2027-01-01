@@ -71,7 +71,7 @@ func (s Handlers) input(c *gin.Context, adding bool) (in ModelInput, ok bool) {
 		}
 	}
 	for i, one := range in.Reads {
-		if len(one.Types) == 0 || len(one.Types) > 20 || slices.ContainsFunc(one.Types, notMediaType) || one.MaxSize < 0 || one.MaxPages < 0 {
+		if len(one.Types) == 0 || slices.ContainsFunc(one.Types, notMediaType) || one.MaxSize < 0 || one.MaxPages < 0 {
 			problems = append(problems, base.FieldError{Pointer: "#/reads/" + strconv.Itoa(i), Detail: "Give media types such as image/png, and limits that are not below zero."})
 		}
 	}

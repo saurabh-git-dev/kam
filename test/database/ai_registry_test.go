@@ -38,6 +38,8 @@ func testAIRegistry(t *testing.T, s suggestionTest) {
 	for _, wrong := range []string{`{"types":[]}`, `{"types":["png"]}`, `{"types":["image/png"],"maxSize":-1}`} {
 		s.check(s.call("owner", "POST", one, `{"name":"Fixture","reads":[`+wrong+`]}`, 422), true, `"pointer":"#/reads/0"`)
 	}
+	many := `{"types":["image/png"` + strings.Repeat(`,"image/png"`, 20) + `]}`
+	s.check(s.call("owner", "POST", one, `{"name":"Fixture","reads":[`+many+`]}`, 422), true, `"pointer":"#/reads/0/types"`)
 	const office = `"reads":[{"types":["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],"maxSize":5}]`
 	s.call("owner", "POST", one, `{"name":"Fixture",`+office+`}`, 204)
 	s.check(s.call("owner", "GET", registry+"/anthropic", "", 200), true, office)
