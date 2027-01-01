@@ -8,6 +8,7 @@ import { showDiscussionThreadOptions } from "../../../../shared/api/hooks/discus
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Badge, Faces, Name } from "../../../../shared/components/People"
+import { Markdown } from "../../../../shared/editor/Markdown"
 import { fullText, timeText } from "../../../../shared/lib/dates"
 import { chipLook } from "../../../items/Chip"
 
@@ -76,7 +77,9 @@ function MessageRow({ message, source }: { message: Message; source: string }) {
                         {message.editedAt && " · edited"}
                     </span>
                 </p>
-                <p className="wrap-anywhere whitespace-pre-wrap">{message.text}</p>
+                <div className="wrap-anywhere">
+                    <Markdown text={message.text} plain />
+                </div>
                 {message.item && <ItemChip item={message.item} />}
             </div>
         </div>

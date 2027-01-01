@@ -79,6 +79,12 @@ export function SyncFields({
                     />
                 </div>
             )}
+            {choice.sync === "channel" && stored && choice.importDays && (
+                <small className="text-xs text-muted">
+                    The messages of that period are read again, also those that are here already:
+                    their text is brought up to date.
+                </small>
+            )}
         </>
     )
 }
