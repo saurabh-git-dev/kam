@@ -1,6 +1,7 @@
 package email
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -8,9 +9,12 @@ import (
 	"kam/internal/contracts/points/notification"
 )
 
+// dueDate is in this year, which the email leaves out of a date.
+var dueDate = fmt.Sprintf("%d-12-29", time.Now().Year())
+
 func notice(number int64, field string) notification.Notice {
 	return notification.Notice{ProjectKey: "KAM", Number: number, Title: "Fix login", Field: field, ActorName: "Dana", ChangedState: "Done", State: "Review", Priority: "high",
-		DueDate: "2026-12-29", Comment: "can you confirm " + strings.Repeat("this ", 100)}
+		DueDate: dueDate, Comment: "can you confirm " + strings.Repeat("this ", 100)}
 }
 
 func TestOneChange(t *testing.T) {
@@ -35,8 +39,21 @@ func TestOneChange(t *testing.T) {
 
 	// Only a comment or a mention is quoted, and a reminder of kam itself names nobody.
 	letter = s.letter(notification.Batch{Notices: []notification.Notice{notice(7, "overdue")}}, "Acme")
-	if letter.Subject != "KAM-7 was due 2026-12-29 and is not done yet · Fix login" || letter.Kind != "Overdue" || letter.Meta != "" || len(letter.Parts) != 1 {
+	if letter.Subject != "KAM-7 was due "+dueDate+" and is not done yet · Fix login" || letter.Kind != "Overdue" || letter.Meta != "" || len(letter.Parts) != 1 {
 		t.Errorf("overdue: %+v", letter)
+	}
+}
+
+func TestDay(t *testing.T) {
+	this := time.Now().Year()
+	for date, want := range map[string]string{
+		fmt.Sprintf("%d-03-04", this):   "4 Mar",
+		fmt.Sprintf("%d-03-04", this-1): fmt.Sprintf("4 Mar %d", this-1),
+		"not a date":                    "not a date",
+	} {
+		if got := day(date); got != want {
+			t.Errorf("day(%q) = %q, want %q", date, got, want)
+		}
 	}
 }
 
