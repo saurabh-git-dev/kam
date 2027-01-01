@@ -1,9 +1,7 @@
 import type { Message, MessageFile } from "@kam/api"
-import { Download } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
 import { bytes, CommentFiles, kind } from "../../../../shared/files/Attachments"
 import { icons } from "../../../../shared/files/Attachments/kinds"
-import { DownloadTool } from "../../../../shared/files/Attachments/Tool"
 
 /** What a file's row says besides its size: why kam does not have it, or that it is on its way. */
 const notes: Record<MessageFile["state"], string> = {
@@ -17,8 +15,9 @@ const notes: Record<MessageFile["state"], string> = {
 }
 
 const kindOf = (file: MessageFile) => kind({ fileName: file.name, mediaType: file.mediaType })
-const isPicture = (file: MessageFile) => file.state === "stored" && kindOf(file) === "image"
+const isKept = (file: MessageFile) => file.state === "stored"
 
+/** A file kam does not have, or not yet. */
 function FileRow({
     file,
     message,
@@ -29,8 +28,7 @@ function FileRow({
     source: string
 }) {
     const Icon = icons[kindOf(file)]
-    const kept = file.state === "stored"
-    const missing = !kept && file.state !== "waiting"
+    const missing = file.state !== "waiting"
     const about = [file.size > 0 && bytes(file.size), notes[file.state]].filter(Boolean)
     return (
         <li
@@ -46,11 +44,6 @@ function FileRow({
                 </span>
                 <small className="block text-xs text-muted">{about.join(" · ")}</small>
             </span>
-            {kept && (
-                <DownloadTool name={"Download " + file.name} href={file.url} fileName={file.name}>
-                    <Download />
-                </DownloadTool>
-            )}
             {missing && message.url && (
                 <a
                     href={message.url}
@@ -65,15 +58,18 @@ function FileRow({
     )
 }
 
-/** The files of a message: stored pictures as thumbnails that open in the viewer, every other file as a row. */
+/**
+ * The files of a message. A stored one opens in the viewer as a file of a comment does, so a picture is seen, a video
+ * or a recording played and a document read without a download. One that kam does not have is a row that says why.
+ */
 export function MessageFiles({ message, source }: { message: Message; source: string }) {
-    const pictures = message.files.filter(isPicture)
-    const others = message.files.filter((file) => !isPicture(file))
+    const kept = message.files.filter(isKept)
+    const others = message.files.filter((file) => !isKept(file))
     return (
         <>
             <CommentFiles
                 base=""
-                files={pictures.map((file) => ({
+                files={kept.map((file) => ({
                     id: file.url,
                     fileName: file.name,
                     sizeBytes: file.size,

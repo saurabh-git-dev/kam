@@ -30,19 +30,22 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("The files of a message", () => {
-    it("shows a stored picture that opens in the viewer, and another stored file to download", async () => {
-        row([fileOf("screen.png", { mediaType: "image/png" }), fileOf("logs.zip")])
-        const download = await screen.findByRole("link", { name: "Download logs.zip" })
-        expect(download.getAttribute("href")).toBe("/api/v1/discussions/channels/c1/files/logs.zip")
-        const files = within(screen.getByRole("list", { name: "Files" }))
-        expect(files.getByText("2 KB")).toBeTruthy()
-        expect(files.queryByText("screen.png")).toBeNull()
-        await userEvent.click(screen.getByRole("button", { name: "Preview screen.png" }))
+    it("opens every stored file in the viewer, a picture, a video and any other alike", async () => {
+        row([
+            fileOf("screen.png", { mediaType: "image/png" }),
+            fileOf("demo.mp4", { mediaType: "video/mp4" }),
+            fileOf("logs.zip"),
+        ])
+        // No stored file is only a row to download.
+        expect(screen.queryByRole("list", { name: "Files" })).toBeNull()
+        for (const name of ["screen.png", "demo.mp4", "logs.zip"])
+            expect(await screen.findByRole("button", { name: "Preview " + name })).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Preview demo.mp4" }))
         const viewer = within(await screen.findByRole("dialog", { hidden: true }))
-        expect(viewer.getByText("1 / 1")).toBeTruthy()
+        expect(viewer.getByText("2 / 3")).toBeTruthy()
         expect(
             viewer.getByRole("link", { hidden: true, name: "Download" }).getAttribute("href"),
-        ).toBe("/api/v1/discussions/channels/c1/files/screen.png")
+        ).toBe("/api/v1/discussions/channels/c1/files/demo.mp4")
     })
 
     it("says that a file is being fetched, with nothing to open yet", async () => {
