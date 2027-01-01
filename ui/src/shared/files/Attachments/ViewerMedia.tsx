@@ -60,7 +60,7 @@ export function ViewerMedia({
     const [refused, setRefused] = useState(false)
     const Icon = icons[type]
     const shown = failed || type === "file" ? "fallback" : type
-    const unshown = refused ? refusedSvg : "This file can’t be shown here"
+    const unshown = refused ? refusedSvg : "No preview for this file"
     const fallback = gone ? lost : unshown
     return (
         <div

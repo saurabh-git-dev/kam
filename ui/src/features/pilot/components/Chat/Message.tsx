@@ -1,5 +1,5 @@
 import type { Entry, SessionFile } from "@kam/api"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
 import { sessionFileURL } from "../../../../shared/api/hooks/pilotFiles"
 import { CopyText } from "../../../../shared/components/CopyLink"
@@ -7,7 +7,7 @@ import { productName } from "../../../../shared/lib/product"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import type { Piece } from "../../pilotAnswer"
-import { PilotFile } from "../../PilotFile"
+import { PilotFile, PilotFileViewer } from "../../PilotFile"
 import { endings, Steps } from "../../PilotSteps"
 import { useSubsContext } from "../Subs/context"
 import { SubBlock } from "../Subs/SubBlock"
@@ -38,6 +38,12 @@ export function Question({
     /** No answer has taken it yet. */
     waiting?: boolean
 }) {
+    const [viewed, setViewed] = useState(-1)
+    const stored = chat
+        ? (files ?? [])
+              .filter((file) => !file.missing)
+              .map((file) => ({ ...file, src: sessionFileURL(chat, file.id) }))
+        : []
     return (
         <div className="grid max-w-[85%] justify-items-end gap-1.5 justify-self-end">
             {chat && !!files?.length && (
@@ -45,7 +51,7 @@ export function Question({
                     {files.map((file, at) => (
                         <li
                             key={at}
-                            className="max-w-60 rounded-lg border border-line p-1.5 text-[13px]"
+                            className="flex max-w-60 rounded-lg border border-line p-1.5 text-[13px]"
                         >
                             {file.missing ? (
                                 <span className="grid text-muted" title={file.name}>
@@ -53,19 +59,22 @@ export function Question({
                                     <small>Not in {productName}</small>
                                 </span>
                             ) : (
-                                <a href={sessionFileURL(chat, file.id)} download={file.name}>
-                                    <PilotFile
-                                        name={file.name}
-                                        mediaType={file.mediaType}
-                                        size={file.size}
-                                        src={sessionFileURL(chat, file.id)}
-                                    />
-                                </a>
+                                <PilotFile
+                                    name={file.name}
+                                    mediaType={file.mediaType}
+                                    size={file.size}
+                                    src={sessionFileURL(chat, file.id)}
+                                    download
+                                    open={() =>
+                                        setViewed(stored.findIndex((one) => one.id === file.id))
+                                    }
+                                />
                             )}
                         </li>
                     ))}
                 </ul>
             )}
+            {viewed >= 0 && <PilotFileViewer files={stored} at={viewed} show={setViewed} />}
             <div className="rounded-[14px_14px_4px_14px] bg-muted px-3.25 py-2.25 text-sm/normal wrap-anywhere whitespace-pre-wrap">
                 {text}
             </div>

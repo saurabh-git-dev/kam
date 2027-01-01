@@ -41,18 +41,20 @@ export function DownloadTool({
     name,
     href,
     fileName,
+    className,
     children,
 }: {
     name: string
     href: string
     fileName: string
+    className?: string
     children: ReactNode
 }) {
     return (
         <Tooltip>
             <TooltipTrigger
                 render={<a href={href} download={fileName} aria-label={name} />}
-                className={toolLook}
+                className={cn(toolLook, className)}
             >
                 {children}
             </TooltipTrigger>

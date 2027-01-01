@@ -49,6 +49,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
                     mediaType={field.file?.mediaType ?? ""}
                     size={field.file?.size ?? 0}
                     src={suggestedFileURL(chat, field)}
+                    download
                 />
             </>
         )
