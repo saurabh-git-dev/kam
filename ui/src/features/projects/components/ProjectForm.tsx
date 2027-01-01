@@ -5,6 +5,8 @@ import { createProjectOptions, projectKeys } from "../../../shared/api/hooks/pro
 import { showOnboardingOptions } from "../../../shared/api/hooks/settings"
 import { productName } from "../../../shared/lib/product"
 import { markFields, Refused } from "../../../shared/lib/request"
+import { useCopySettings } from "../hooks/useCopySettings"
+import { CopySettingsFields } from "./CopySettingsFields"
 
 export function ProjectForm({
     workspace,
@@ -19,6 +21,7 @@ export function ProjectForm({
 }) {
     const client = useQueryClient()
     const create = useMutation(createProjectOptions())
+    const copy = useCopySettings(workspace)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
     const id = useId()
@@ -32,6 +35,7 @@ export function ProjectForm({
             await create.mutateAsync({
                 key: String(data.get("key")),
                 name: String(data.get("name")),
+                ...copy.fields,
             })
             await client.invalidateQueries({ queryKey: projectKeys.workspace(workspace) })
             await client.invalidateQueries({ queryKey: showOnboardingOptions().queryKey })
@@ -63,6 +67,7 @@ export function ProjectForm({
                     required
                 />
             </label>
+            <CopySettingsFields copy={copy} fieldId={id + "copy"} disabled={saving} />
             {error && <p role="alert">{error}</p>}
             {children(saving)}
         </form>
