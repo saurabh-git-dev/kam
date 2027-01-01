@@ -7,6 +7,7 @@ WHERE project_can(p.id, sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY name, key;
 
 -- name: CreateProject :one
+-- With kam's default statuses and labels, except those that the caller copies from another project in the same transaction.
 WITH project AS (
  INSERT INTO projects (key,name) VALUES ($1,$2) RETURNING *
 ), membership AS (
@@ -15,6 +16,7 @@ WITH project AS (
 ), seeded AS (
  INSERT INTO labels(project_id,name,color,icon,position,default_key)
  SELECT p.id,d.name,d.color,d.icon,d.position,d.default_key FROM project p CROSS JOIN workflow_label_defaults d
+ WHERE NOT sqlc.arg(labels_copied)::boolean
 ), states AS (
  INSERT INTO project_states (project_id,name,state_group,position,icon,color)
  SELECT project.id,d.name,d.grp,d.pos,d.icon,d.color FROM project CROSS JOIN (VALUES
@@ -22,8 +24,25 @@ WITH project AS (
  ('In Progress','started',2,'progress','#d97706'),('Review','started',3,'review','#7c3aed'),
  ('Completed','completed',4,'done','#16a34a'),('Cancelled','cancelled',5,'cancel','#dc2626')
  ) AS d(name,grp,pos,icon,color)
+ WHERE NOT sqlc.arg(states_copied)::boolean
 )
 SELECT id,key,name FROM project;
+
+-- name: ProjectToCopy :one
+-- A project whose settings a new one starts with, also an archived one. The lock keeps it from being deleted meanwhile.
+SELECT p.id,project_can(p.id,sqlc.arg(actor)::uuid,'members.manage',true)::boolean AS can_manage_members FROM projects p
+WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true) FOR KEY SHARE OF p;
+
+-- name: CopyProjectMembers :exec
+-- The members who could still be added today, with their roles. Who is in the new project already keeps their role there.
+INSERT INTO project_members(project_id,person_id,role)
+SELECT sqlc.arg(target)::uuid,m.person_id,m.role FROM project_members m JOIN people u ON u.id=m.person_id AND u.active
+WHERE m.project_id=sqlc.arg(source)::uuid
+ AND (EXISTS(SELECT 1 FROM person_roles w WHERE w.person_id=u.id)
+  OR EXISTS(SELECT 1 FROM bots b WHERE b.person_id=u.id AND b.enabled AND b.retired_at IS NULL AND b.key=ANY(sqlc.arg(own)::text[])))
+ AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'members.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'members.manage',false)
+ON CONFLICT(project_id,person_id) DO NOTHING;
 
 -- name: RenameProject :one
 -- The key stays: item keys and links use it. An archived project is read-only, so it keeps its name too.

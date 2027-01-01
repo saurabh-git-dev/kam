@@ -9,12 +9,18 @@ import (
 )
 
 type (
-	ProjectSettingsRow = queries.ProjectSettingsRow
-	SettingsRow        = queries.SettingsRow
+	CopyProjectSettingsParams = queries.CopyProjectSettingsParams
+	ProjectSettingsRow        = queries.ProjectSettingsRow
+	SettingsRow               = queries.SettingsRow
 )
 
 func ProjectSettings(ctx context.Context, db queries.DBTX, actor uuid.UUID) ([]ProjectSettingsRow, error) {
 	return queries.New(db).ProjectSettings(ctx, actor)
+}
+
+// CopyProjectSettings gives a new project what Pilot may read and change in another one.
+func CopyProjectSettings(ctx context.Context, tx queries.DBTX, arg CopyProjectSettingsParams) error {
+	return queries.New(tx).CopyProjectSettings(ctx, arg)
 }
 
 func Settings(ctx context.Context, db queries.DBTX) (SettingsRow, error) {

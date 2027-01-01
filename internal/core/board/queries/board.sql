@@ -496,3 +496,44 @@ ORDER BY e.local_id,remote.key,other.number,e.kind;
 -- name: MovedItemKey :one
 SELECT (p.key||'-'||w.number::text)::text FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=item_by_key(sqlc.arg(key)::text,sqlc.arg(number)::bigint) AND p.key<>sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
+
+-- name: CopyStates :exec
+-- In one statement, because the default view is made from the statuses that the first statement adds.
+INSERT INTO project_states(project_id,name,state_group,position,aliases,icon,color)
+SELECT sqlc.arg(target)::uuid,s.name,s.state_group,s.position,s.aliases,s.icon,s.color FROM project_states s
+WHERE s.project_id=sqlc.arg(source)::uuid AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
+
+-- name: CopyLabels :exec
+INSERT INTO labels(project_id,name,color,icon,position,default_key)
+SELECT sqlc.arg(target)::uuid,l.name,l.color,l.icon,l.position,l.default_key FROM labels l
+WHERE l.project_id=sqlc.arg(source)::uuid AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
+
+-- name: CopyFields :exec
+-- Without archived fields and options. The positions are counted again, because fields with the same one are in the order they were added.
+WITH kept AS (
+ SELECT f.id,f.name,f.kind,f.hint,(row_number() OVER (ORDER BY f.position,f.created_at,f.id)-1)::int AS position FROM project_fields f
+ WHERE f.project_id=sqlc.arg(source)::uuid AND f.archived_at IS NULL AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false)
+), added AS (
+ INSERT INTO project_fields(project_id,name,kind,hint,position)
+ SELECT sqlc.arg(target)::uuid,name,kind,hint,position FROM kept RETURNING id,name
+)
+INSERT INTO project_field_options(field_id,name,position)
+SELECT added.id,o.name,o.position FROM added JOIN kept USING(name) JOIN project_field_options o ON o.field_id=kept.id AND NOT o.archived;
+
+-- name: CopyTemplates :exec
+-- A template keeps the labels that the new project has by the same name.
+INSERT INTO item_templates(project_id,name,title,priority,description,label_ids)
+SELECT sqlc.arg(target)::uuid,t.name,t.title,t.priority,t.description,
+ coalesce((SELECT array_agg(own.id ORDER BY given.position) FROM unnest(t.label_ids) WITH ORDINALITY given(id,position)
+  JOIN labels l ON l.id=given.id AND l.project_id=t.project_id JOIN labels own ON own.project_id=sqlc.arg(target)::uuid AND own.name=l.name),'{}')
+FROM item_templates t
+WHERE t.project_id=sqlc.arg(source)::uuid AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
+
+-- name: CopyBlockedRule :exec
+UPDATE projects p SET blocked_rule=s.blocked_rule FROM projects s
+WHERE p.id=sqlc.arg(target)::uuid AND s.id=sqlc.arg(source)::uuid AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);

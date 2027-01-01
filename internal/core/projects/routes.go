@@ -10,7 +10,7 @@ import (
 func (s Handlers) Routes(g *spec.Group) {
 	g.GET("/projects/:key/events", s.ProjectStream).Raw(200, "text/event-stream").Problems(404)
 	g.GET("/projects", s.ListProjects).Returns(200, base.Page[queries.ListProjectsRow]{})
-	g.POST("/projects", middleware.Need("projects.create"), s.CreateProject).Reads(CreateProjectInput{}).Returns(201, queries.CreateProjectRow{}).Problems(400, 409, 422)
+	g.POST("/projects", middleware.Need("projects.create"), s.CreateProject).Reads(CreateProjectInput{}).Returns(201, queries.CreateProjectRow{}).Problems(400, 404, 409, 422)
 	g.GET("/projects/:key", s.GetProject).Returns(200, queries.ListProjectsRow{}).Problems(404)
 	g.POST("/projects/:key", s.Rename).Reads(RenameInput{}).Returns(204, nil).Problems(400)
 	g.POST("/projects/:key/archived", s.Archive).Reads(ArchiveInput{}).Returns(204, nil).Problems(400).Is(base.OpenWhenArchived)

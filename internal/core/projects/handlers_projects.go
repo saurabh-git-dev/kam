@@ -1,47 +1,14 @@
 package projects
 
 import (
-	"errors"
 	"strings"
 
 	"kam/internal/contracts/points/bot"
 	"kam/internal/core/base"
-	"kam/internal/core/items"
 	"kam/internal/core/projects/queries"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgconn"
 )
-
-func (s Handlers) CreateProject(c *gin.Context) {
-	person := base.Me(c)
-	var input CreateProjectInput
-	problems, ok := base.Read(c, &input, 4096)
-	if !ok {
-		return
-	}
-	key, name := strings.ToUpper(strings.TrimSpace(input.Key)), strings.TrimSpace(input.Name)
-	if name == "" {
-		problems = append(problems, base.FieldError{Pointer: "#/name", Detail: "Give it a name of up to 120 characters."})
-	}
-	if !items.ProjectKey.MatchString(key) {
-		problems = append(problems, base.FieldError{Pointer: "#/key", Detail: "Use two to six letters."})
-	}
-	if base.Refuse(c, problems...) {
-		return
-	}
-	project, err := s.Queries.CreateProject(c.Request.Context(), queries.CreateProjectParams{Key: key, Name: name, CreatorID: person.ID})
-	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "projects_key_key" {
-			base.Problem(c, base.Conflict, "That key is already in use.", base.Extra{"errors": []base.FieldError{{Pointer: "#/key", Detail: "That key is already in use."}}})
-			return
-		}
-		base.Fail(c, err)
-		return
-	}
-	base.Created(c, "/api/v1/projects/"+project.Key, project)
-}
 
 func (s Handlers) Members(c *gin.Context) {
 	ctx, key, actor := c.Request.Context(), c.Param("key"), base.Me(c).ID
@@ -117,11 +84,6 @@ func (s Handlers) Rename(c *gin.Context) {
 		return
 	}
 	c.Status(204)
-}
-
-type CreateProjectInput struct {
-	Key  string `json:"key,omitempty" check:"required,max=6"`
-	Name string `json:"name,omitempty" check:"required,max=120"`
 }
 
 type SetMemberInput struct {

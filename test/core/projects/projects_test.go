@@ -107,6 +107,26 @@ func TestProjects(t *testing.T) {
 		people.Member.Post(t, "/api/v1/projects", map[string]string{"key": harness.Project, "name": "Again"}).Want(409)
 	})
 
+	t.Run("only those who manage a project copy its settings to a new one", func(t *testing.T) {
+		ask := func(key, from string, parts ...string) map[string]any {
+			return map[string]any{"key": key, "name": "Copy", "copyFrom": from, "parts": parts}
+		}
+		people.Viewer.Post(t, "/api/v1/projects", ask("COPY", harness.Project)).Want(403)
+		// The member only works in the project, so it answers as one that does not exist.
+		for _, from := range []string{harness.Project, "GONE"} {
+			people.Member.Post(t, "/api/v1/projects", ask("COPY", from)).Want(404)
+		}
+		people.Admin.Post(t, "/api/v1/projects", ask("COPY", harness.Project, "everything")).Want(422)
+		if slices.Contains(keys(t, people.Admin), "COPY") {
+			t.Error("a refused copy was made")
+		}
+		people.Admin.Post(t, "/api/v1/projects", ask("COPY", harness.Project, "statuses", "members")).Want(201)
+		got := roles(t, people.Admin, "COPY")
+		if got["member@example.test"] != "member" || got["viewer@example.test"] != "viewer" || got["admin@example.test"] != "admin" {
+			t.Errorf("the members of the copy are %v", got)
+		}
+	})
+
 	t.Run("the outsider can't read the project or its members", func(t *testing.T) {
 		if got := keys(t, people.Outsider); slices.Contains(got, harness.Project) {
 			t.Errorf("the outsider sees %s", harness.Project)

@@ -334,7 +334,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/changes/seen` | `internal/core/projects/handlers_changes.go` `SeeChanges` | projects.SeeChangesInput | 204 |
 | GET `/api/v1/projects/:key/events` | `internal/core/projects/handlers_live.go` `ProjectStream` |  | 200 text/event-stream |
 | GET `/api/v1/projects` | `internal/core/projects/handlers_projects.go` `ListProjects` |  | 200 base.Page[core/projects/queries.ListProjectsRow] |
-| POST `/api/v1/projects` | `internal/core/projects/handlers_projects.go` `CreateProject` | projects.CreateProjectInput | 201 queries.CreateProjectRow |
+| POST `/api/v1/projects` | `internal/core/projects/handlers_create.go` `CreateProject` | projects.CreateProjectInput | 201 queries.CreateProjectRow |
 | GET `/api/v1/projects/:key` | `internal/core/projects/handlers_projects.go` `GetProject` |  | 200 queries.ListProjectsRow |
 | POST `/api/v1/projects/:key` | `internal/core/projects/handlers_projects.go` `Rename` | projects.RenameInput | 204 |
 | POST `/api/v1/projects/:key/archived` | `internal/core/projects/handlers_archive.go` `Archive` | projects.ArchiveInput | 204 |

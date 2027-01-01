@@ -45,6 +45,13 @@ ON CONFLICT(project_id) DO UPDATE SET mode=coalesce(sqlc.narg(mode)::text,pilot_
  read_files=coalesce(sqlc.narg(read_files)::boolean,pilot_project_settings.read_files),read_code=coalesce(sqlc.narg(read_code)::boolean,pilot_project_settings.read_code),read_source=coalesce(sqlc.narg(read_source)::boolean,pilot_project_settings.read_source),
  in_comments=coalesce(sqlc.narg(in_comments)::boolean,pilot_project_settings.in_comments);
 
+-- name: CopyProjectSettings :exec
+-- A project that keeps the defaults has no row, and then neither does the copy.
+INSERT INTO pilot_project_settings(project_id,mode,read_files,read_code,read_source,in_comments)
+SELECT sqlc.arg(target)::uuid,a.mode,a.read_files,a.read_code,a.read_source,a.in_comments FROM pilot_project_settings a
+WHERE a.project_id=sqlc.arg(source)::uuid AND project_can(sqlc.arg(source)::uuid,sqlc.arg(actor)::uuid,'project.manage',true)
+ AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
+
 -- name: LockSettings :one
 -- Serializes the start of requests, so two at the same time cannot both pass a rule. Only while AI is on.
 SELECT person_daily_allowance,person_monthly_allowance,team_monthly_allowance,sessions_at_once FROM pilot_settings a
