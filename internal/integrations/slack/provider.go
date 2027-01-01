@@ -1,8 +1,8 @@
 // Package slack is Slack as the chat service of kam. It connects the workspace: kam's app there (the bot) and its
 // settings, sign-in with Slack and people's own Slack accounts, with their store. It delivers what core hands it:
 // notifications, and the changes of items to the threads linked to them and to the channels they are subscribed to,
-// which core keeps; it fetches the files people keep from Slack in a job of its own. It hands core the messages and
-// members of the channels and threads that kam syncs, as Slack's events and history give them, and tells it whose each
+// which core keeps; it fetches the files people keep from Slack in a job of its own. It hands core the messages,
+// with their files, and the members of the channels and threads that kam syncs, as Slack's events and history give them, and tells it whose each
 // linked account is. It answers what Slack sends: its slash command, mentions of the bot and direct
 // messages to it, and the buttons, menus and forms of its cards and replies. It shows the web app an item's linked
 // threads and the Slack messages of its comments. It reads a message with the rules
@@ -42,7 +42,7 @@ func (Provider) Register(*provider.Plug) error {
 }
 
 var Driver = discussion.Driver{ID: Kind, Name: serviceName, Post: post, PostCard: postCard, Update: changeCard, Places: places, Announce: announce, Self: self,
-	History: history, Members: channelMembers, Channel: channelFacts, Link: placeLink,
+	History: history, File: messageFile, Members: channelMembers, Channel: channelFacts, Link: placeLink,
 }
 
 func (Provider) Hooks(p *provider.Plug, hooks provider.Routes, web provider.Web) {

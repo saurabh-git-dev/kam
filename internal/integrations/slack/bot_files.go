@@ -81,31 +81,49 @@ func (h Service) FetchFile(ctx context.Context) (bool, error) {
 	return true, kit.SendDM(ctx, kit.Client, string(token), gone.SlackUserID, support.H{"text": slackEscape(text), "unfurl_links": false, "unfurl_media": false})
 }
 
-func (h Service) saveSlackFile(ctx context.Context, token string, job queries.LeaseSlackFileRow) error {
-	var info struct {
-		File struct {
-			Name     string `json:"name"`
-			Title    string `json:"title"`
-			Size     int64  `json:"size"`
-			Mode     string `json:"mode"`
-			MimeType string `json:"mimetype"`
-			URL      string `json:"url_private_download"`
-			View     string `json:"url_private"`
-		} `json:"file"`
+// slackFileInfo is a file as Slack's files.info gives it.
+type slackFileInfo struct {
+	slackFile
+	URL  string `json:"url_private_download"`
+	View string `json:"url_private"`
+}
+
+// address is where Slack gives the content of the file, or empty when Slack has none.
+func (file slackFileInfo) address() string {
+	switch {
+	case !file.inSlack():
+		return ""
+	case file.URL == "":
+		return file.View
 	}
-	err := kit.Call(ctx, kit.Client, token, http.MethodGet, "files.info?file="+url.QueryEscape(job.FileID), nil, &info)
-	if refused, ok := errors.AsType[kit.APIError](err); ok {
-		switch refused {
-		case "missing_scope":
-			return slackFileProblem{"I'm not allowed to read files yet. An " + product.Name + " admin can allow it under Workspace Settings → Integrations → Slack: choose Update Slack app, then Reinstall.", true}
-		case "file_not_found", "file_deleted", "access_denied", "not_visible":
-			return slackFileProblem{"A file was deleted in Slack, or I can't open it.", false}
-		}
+	return file.URL
+}
+
+func readFileInfo(ctx context.Context, token, id string) (slackFileInfo, error) {
+	var info struct {
+		File slackFileInfo `json:"file"`
+	}
+	err := kit.Call(ctx, kit.Client, token, http.MethodGet, "files.info?file="+url.QueryEscape(id), nil, &info)
+	return info.File, err
+}
+
+// slackFileGone says whether Slack refused a file because it no longer gives it to kam's app.
+func slackFileGone(err error) bool {
+	refused, ok := errors.AsType[kit.APIError](err)
+	return ok && (refused == "file_not_found" || refused == "file_deleted" || refused == "access_denied" || refused == "not_visible")
+}
+
+func (h Service) saveSlackFile(ctx context.Context, token string, job queries.LeaseSlackFileRow) error {
+	file, err := readFileInfo(ctx, token, job.FileID)
+	if refused, ok := errors.AsType[kit.APIError](err); ok && refused == "missing_scope" {
+		return slackFileProblem{"I'm not allowed to read files yet. An " + product.Name + " admin can allow it under Workspace Settings → Integrations → Slack: choose Update Slack app, then Reinstall.", true}
+	}
+	if slackFileGone(err) {
+		return slackFileProblem{"A file was deleted in Slack, or I can't open it.", false}
 	}
 	if err != nil {
 		return err
 	}
-	file := info.File
 	name := h.slackFileName(file.Name)
 	if name == "" {
 		name = h.slackFileName(file.Title)
@@ -116,11 +134,8 @@ func (h Service) saveSlackFile(ctx context.Context, token string, job queries.Le
 	if limit, _ := h.files.FileLimits(); file.Size > limit {
 		return slackFileProblem{"“" + name + "” is larger than 200 MB.", false}
 	}
-	address := file.URL
+	address := file.address()
 	if address == "" {
-		address = file.View
-	}
-	if file.Mode == "external" || address == "" {
 		return slackFileProblem{"“" + name + "” is not stored in Slack.", false}
 	}
 	received, err := h.DownloadFile(ctx, token, address, file.MimeType)
@@ -184,15 +199,26 @@ func slackFileHost(address *url.URL) bool {
 	return address.Scheme == "https" && address.User == nil && address.Port() == "" && strings.HasSuffix(address.Hostname(), ".slack.com")
 }
 
-// DownloadFile sends the bot token, so it only ever talks to Slack.
+// DownloadFile receives a file from Slack, up to the largest that kam keeps.
 func (h Service) DownloadFile(ctx context.Context, token, address, mimeType string) (host.ReceivedFile, error) {
+	content, err := openSlackFile(ctx, token, address, mimeType)
+	if err != nil {
+		return host.ReceivedFile{}, err
+	}
+	defer content.Close()
+	limit, _ := h.files.FileLimits()
+	return h.files.ReceiveFile(http.MaxBytesReader(nil, content, limit))
+}
+
+// openSlackFile sends the bot token, so it only ever talks to Slack.
+func openSlackFile(ctx context.Context, token, address, mimeType string) (io.ReadCloser, error) {
 	parsed, err := url.Parse(address)
 	if err != nil || !slackFileHost(parsed) {
-		return host.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
+		return nil, errors.New("Slack returned an unexpected file address")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, parsed.String(), nil)
 	if err != nil {
-		return host.ReceivedFile{}, errors.New("Slack returned an unexpected file address")
+		return nil, errors.New("Slack returned an unexpected file address")
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	client := http.Client{Transport: kit.Client.Transport, CheckRedirect: func(next *http.Request, via []*http.Request) error {
@@ -203,17 +229,20 @@ func (h Service) DownloadFile(ctx context.Context, token, address, mimeType stri
 	}}
 	response, err := client.Do(req)
 	if err != nil {
-		return host.ReceivedFile{}, err
+		return nil, err
 	}
-	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return host.ReceivedFile{}, fmt.Errorf("Slack file download returned %d", response.StatusCode)
+		response.Body.Close()
+		if response.StatusCode == http.StatusTooManyRequests {
+			return nil, kit.APIError("ratelimited")
+		}
+		return nil, fmt.Errorf("Slack file download returned %d", response.StatusCode)
 	}
 	// Without permission Slack answers with its sign-in page instead of an error.
 	kind, _, _ := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	if kind == "text/html" && mimeType != "text/html" {
-		return host.ReceivedFile{}, errors.New("Slack returned a page instead of a file")
+		response.Body.Close()
+		return nil, errors.New("Slack returned a page instead of a file")
 	}
-	limit, _ := h.files.FileLimits()
-	return h.files.ReceiveFile(http.MaxBytesReader(nil, response.Body, limit))
+	return response.Body, nil
 }

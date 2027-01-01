@@ -10,10 +10,12 @@ import (
 	"sync"
 )
 
-// Slack answers kam's calls to Slack's API as a workspace would: its channels, who is in them, and the messages kam
-// posted and changed there. Set it up, then use Client as the client of kam's Slack library.
+// Slack answers kam's calls to Slack's API as a workspace would: its channels, who is in them, the files of its
+// messages, and the messages kam posted and changed there. Set it up, then use Client as the client of kam's Slack
+// library.
 type Slack struct {
 	Channels []SlackChannel
+	Files    []SlackFile
 	// Fail is the error Slack answers a post or a change with, such as not_in_channel; "" for none.
 	Fail string
 	// Posts are the messages kam posted and changed, and Views the forms and views it opened, oldest first.
@@ -29,6 +31,13 @@ type SlackChannel struct {
 	// BotIn says that kam's app is in the channel; Members are the people in it.
 	BotIn   bool
 	Members []string
+}
+
+// SlackFile is a file in Slack. Its content is at url_private_download, for kam's app only.
+type SlackFile struct {
+	ID, Name, MimeType, Content string
+	// Mode is Slack's, such as tombstone for a deleted file; "" for hosted.
+	Mode string
 }
 
 // SlackPost is a message kam posted (chat.postMessage) or changed in place (chat.update).
@@ -47,6 +56,9 @@ func (s *Slack) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.Body != nil {
 		raw, _ = io.ReadAll(req.Body)
 	}
+	if req.URL.Host == "files.slack.com" {
+		return s.download(req), nil
+	}
 	query, method := req.URL.Query(), strings.TrimPrefix(req.URL.Path, "/api/")
 	answer := map[string]any{"ok": true}
 	switch method {
@@ -59,6 +71,13 @@ func (s *Slack) RoundTrip(req *http.Request) (*http.Response, error) {
 		for _, one := range s.Channels {
 			if one.ID == query.Get("channel") && (!one.Private || one.BotIn) {
 				answer = map[string]any{"ok": true, "channel": map[string]any{"id": one.ID, "name": one.Name, "is_private": one.Private, "is_member": one.BotIn, "is_channel": true}}
+			}
+		}
+	case "files.info":
+		answer = map[string]any{"ok": false, "error": "file_not_found"}
+		for _, one := range s.Files {
+			if one.ID == query.Get("file") {
+				answer = map[string]any{"ok": true, "file": one.Shared()}
 			}
 		}
 	case "chat.postMessage", "chat.update":
@@ -82,6 +101,26 @@ func (s *Slack) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	body, err := json.Marshal(answer)
 	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(string(body)))}, err
+}
+
+// Shared is the file as Slack names it in a message and in files.info.
+func (f SlackFile) Shared() map[string]any {
+	file := map[string]any{"id": f.ID, "name": f.Name, "mimetype": f.MimeType, "size": len(f.Content), "mode": f.Mode}
+	if f.Mode == "" {
+		file["mode"], file["url_private_download"] = "hosted", "https://files.slack.com/files-pri/T123-"+f.ID+"/download/"+f.ID
+	}
+	return file
+}
+
+// download gives a file to who sends a token, and Slack's sign-in page to anyone else, as Slack does.
+func (s *Slack) download(req *http.Request) *http.Response {
+	kind, content := "text/html", "<html>Sign in to Slack</html>"
+	for _, one := range s.Files {
+		if strings.HasSuffix(req.URL.Path, "/"+one.ID) && strings.HasPrefix(req.Header.Get("Authorization"), "Bearer xoxb-") {
+			kind, content = one.MimeType, one.Content
+		}
+	}
+	return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {kind}}, Body: io.NopCloser(strings.NewReader(content))}
 }
 
 // conversations are the channels of a member, or of kam's app when no member is named, of the types asked for.

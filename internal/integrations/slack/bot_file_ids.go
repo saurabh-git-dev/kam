@@ -19,18 +19,28 @@ const slackFileLimit = 10 // Files from one message or discussion.
 var slackFileID = regexp.MustCompile(`^F[A-Z0-9]{3,31}$`)
 
 type slackFile struct {
-	ID   string `json:"id"`
-	Mode string `json:"mode"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Title    string `json:"title"`
+	Size     int64  `json:"size"`
+	Mode     string `json:"mode"`
+	MimeType string `json:"mimetype"`
 }
 
-// FileIDs picks the files kam can keep. Deleted files and links to other services have no content in Slack.
+// inSlack says whether Slack has the content of the file: not of a deleted one, one past the limit of a free
+// workspace, or a link to another service.
+func (file slackFile) inSlack() bool {
+	return file.Mode != "tombstone" && file.Mode != "hidden_by_limit" && file.Mode != "external"
+}
+
+// FileIDs picks the files kam can keep.
 func (h Service) FileIDs(files []slackFile) []string {
 	if !h.files.StoresFiles() {
 		return nil
 	}
 	var ids []string
 	for _, file := range files {
-		if file.Mode != "tombstone" && file.Mode != "hidden_by_limit" && file.Mode != "external" {
+		if file.inSlack() {
 			ids = append(ids, file.ID)
 		}
 	}

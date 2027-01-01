@@ -37,9 +37,7 @@ type slackMessage struct {
 	Edited struct {
 		TS string `json:"ts"`
 	} `json:"edited"`
-	Files []struct {
-		Name string `json:"name"`
-	} `json:"files"`
+	Files  []slackFile `json:"files"`
 	Blocks slackBlocks `json:"blocks"`
 }
 
@@ -97,23 +95,10 @@ type workspaceReader struct {
 	team, bot, token string
 }
 
-// message is a Slack message as kam stores it: Markdown, with the names of the people it mentions and of its files.
+// message is a Slack message as kam stores it: Markdown, with the names of the people it mentions, and its files.
 func (r workspaceReader) message(ctx context.Context, m slackMessage) host.DiscussionMessage {
-	text := r.markdown(ctx, m)
-	var files []string
-	for _, file := range m.Files {
-		if name := support.Cut(kit.OneLine(file.Name), 100); name != "" {
-			files = append(files, markdownLiteral(name))
-		}
-	}
-	if len(files) > 0 {
-		label := "Files: "
-		if len(files) == 1 {
-			label = "File: "
-		}
-		text = strings.TrimPrefix(text+"\n\n"+label+strings.Join(files, ", "), "\n\n")
-	}
-	return host.DiscussionMessage{Key: m.TS, Thread: m.thread(), Author: r.author(ctx, m), Text: text, SentAt: slackTime(m.TS), EditedAt: slackTime(m.Edited.TS)}
+	return host.DiscussionMessage{Key: m.TS, Thread: m.thread(), Author: r.author(ctx, m), Text: r.markdown(ctx, m), SentAt: slackTime(m.TS),
+		EditedAt: slackTime(m.Edited.TS), Files: messageFiles(m.Files)}
 }
 
 var namedChannel = regexp.MustCompile(`<#([A-Z0-9]+)\|([^<>|]+)>`)

@@ -19,6 +19,7 @@ import (
 
 	"kam/internal/core"
 	"kam/internal/core/app"
+	"kam/internal/core/discussions"
 	hostservice "kam/internal/core/host"
 	projectsq "kam/internal/core/projects/queries"
 	slackprovider "kam/internal/integrations/slack"
@@ -79,6 +80,8 @@ func TestSlackDiscussions(t *testing.T) {
 	exec("INSERT INTO slack_account_links(person_id,team_id,slack_user_id) VALUES ($1,'T123','U0001'),($2,'T123','U0002')", admin, member)
 
 	calls := map[string]int{}
+	plan := fakes.SlackFile{ID: "F0001", Name: "plan.pdf", MimeType: "application/pdf", Content: "%PDF-1.7 the plan"}
+	workspace := &fakes.Slack{Files: []fakes.SlackFile{plan}}
 	// notices are the messages kam posts, changed the notices it changes in place, and answers what a press of a
 	// button is answered with.
 	var notices, changed, answers []string
@@ -109,11 +112,15 @@ func TestSlackDiscussions(t *testing.T) {
 			payload, _ := io.ReadAll(req.Body)
 			notices = append(notices, string(payload))
 		default:
-			t.Errorf("unexpected API call %s", req.URL.Path)
+			if req.URL.Host != "files.slack.com" && req.URL.Path != "/api/files.info" {
+				t.Errorf("unexpected API call %s", req.URL.Path)
+			}
+			return workspace.RoundTrip(req)
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	s := app.App{DB: db, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
+	storage, _ := newTestStorage(t)
+	s := app.App{DB: db, Attachments: storage, IntegrationCipher: cipher, Origin: "https://kam.example.test"}
 	s.HostServices = hostservice.NewService(&s).Services
 	defer allOpen(t, &s)
 	handler := core.Handler(s)
@@ -180,9 +187,9 @@ func TestSlackDiscussions(t *testing.T) {
 		t.Fatalf("the channel is told that it is synced: %v", notices)
 	}
 
-	// A message of the synced channel is stored as Markdown, with its author by Slack's name.
-	send(message("C777", "1700000000.000100", map[string]any{"text": "*Deploy* on Friday <@U0002>", "files": []map[string]any{{"id": "F1", "name": "plan.pdf"}}}))
-	count(1, stored+" AND m.key='1700000000.000100' AND m.thread_key=m.key AND m.text=E'**Deploy** on Friday @Jordan at Slack\\n\\nFile: plan.pdf' AND m.edited_at IS NULL", "C777")
+	// A message of the synced channel is stored as Markdown, with its author by Slack's name and its file.
+	send(message("C777", "1700000000.000100", map[string]any{"text": "*Deploy* on Friday <@U0002>", "files": []map[string]any{plan.Shared()}}))
+	count(1, stored+" AND m.key='1700000000.000100' AND m.thread_key=m.key AND m.text='**Deploy** on Friday @Jordan at Slack' AND m.edited_at IS NULL", "C777")
 	count(1, "SELECT count(*) FROM discussion_messages m JOIN discussion_people p ON p.id=m.author_id WHERE p.key='U0009' AND p.workspace='T123' AND p.kind='person' AND p.name='Sam Guest' AND p.person_id IS NULL")
 	// A secret never reaches the store.
 	send(message("C777", "1700000000.000200", map[string]any{"thread_ts": "1700000000.000100", "text": "the token is xoxb-1234567890-abcdefghij"}))
@@ -198,9 +205,18 @@ func TestSlackDiscussions(t *testing.T) {
 	count(1, "SELECT count(*) FROM discussion_messages m JOIN discussion_people p ON p.id=m.author_id WHERE m.key='1700000000.000400' AND p.key='B999' AND p.kind='app' AND p.name='Deploy Bot'")
 	count(4, stored, "C777")
 
+	// The fetch round gets the file from Slack with the bot token.
+	if worked, err := discussions.NewService(&s).FetchFile(ctx); err != nil || !worked {
+		t.Fatalf("the file is fetched: %t %v", worked, err)
+	}
+	var file string
+	if err := db.QueryRow(ctx, "SELECT file_id::text FROM discussion_message_files WHERE key='F0001' AND due_at IS NULL").Scan(&file); err != nil {
+		t.Fatal(err)
+	}
+
 	// An edit replaces the text; a delete removes the row.
 	send(map[string]any{"type": "message", "subtype": "message_changed", "channel": "C777", "channel_type": "channel", "ts": "1700000100.000000",
-		"message": map[string]any{"user": "U0009", "ts": "1700000000.000100", "text": "Deploy on Monday", "edited": map[string]any{"user": "U0009", "ts": "1700000090.000000"}}})
+		"message": map[string]any{"user": "U0009", "ts": "1700000000.000100", "text": "Deploy on Monday", "files": []map[string]any{plan.Shared()}, "edited": map[string]any{"user": "U0009", "ts": "1700000090.000000"}}})
 	count(1, stored+" AND m.key='1700000000.000100' AND m.text='Deploy on Monday' AND m.edited_at IS NOT NULL", "C777")
 	send(map[string]any{"type": "message", "subtype": "message_deleted", "channel": "C777", "channel_type": "channel", "ts": "1700000200.000000",
 		"deleted_ts": "1700000000.000400", "previous_message": map[string]any{"ts": "1700000000.000400"}})
@@ -232,15 +248,25 @@ func TestSlackDiscussions(t *testing.T) {
 		}
 	}
 	call("member", "GET", at+"/messages", "", 404)
+	if !strings.Contains(body, `"state":"stored"`) || !strings.Contains(body, at+"/files/"+file) {
+		t.Fatalf("the member reads the message's file: %s", body)
+	}
+	// A member opens the file, and nobody else.
+	if got := call("admin", "GET", at+"/files/"+file, "", 200); got != plan.Content {
+		t.Fatalf("the file holds %q", got)
+	}
+	call("member", "GET", at+"/files/"+file, "", 404)
 
 	// Joining opens the channel, and leaving closes it.
 	send(map[string]any{"type": "member_joined_channel", "user": "U0002", "channel": "C777", "channel_type": "C", "team": "T123"})
 	call("member", "GET", at+"/messages", "", 200)
+	call("member", "GET", at+"/files/"+file, "", 200)
 	if members := call("member", "GET", at+"/members", "", 200); !strings.Contains(members, `"name":"Jordan"`) || !strings.Contains(members, `"name":"Sam Guest"`) {
 		t.Fatalf("the members read %s", members)
 	}
 	send(map[string]any{"type": "member_left_channel", "user": "U0002", "channel": "C777", "channel_type": "C", "team": "T123"})
 	call("member", "GET", at+"/messages", "", 404)
+	call("member", "GET", at+"/files/"+file, "", 404)
 	count(1, "SELECT count(*) FROM discussion_people WHERE key='U0002' AND person_id=$1", member)
 	// Someone joining a channel kam does not know leaves nothing behind.
 	send(map[string]any{"type": "member_joined_channel", "user": "U0002", "channel": "C0NONE", "channel_type": "C", "team": "T123"})

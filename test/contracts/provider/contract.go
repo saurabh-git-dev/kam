@@ -361,6 +361,9 @@ func chatService(t *testing.T, kind string) {
 	if seen != 1 {
 		t.Errorf("%s: %d drivers of this kind", kind, seen)
 	}
+	if driver.History != nil && driver.File == nil {
+		t.Errorf("%s: a driver that gives the messages of a channel opens their files too", kind)
+	}
 }
 
 func channel(t *testing.T, kind string) {

@@ -19,8 +19,8 @@ import (
 const (
 	// historyCalls is how many times one page asks Slack at most.
 	historyCalls = 4
-	// historyWait is how long kam waits when Slack says it asks too often.
-	historyWait = time.Minute
+	// slackWait is how long kam waits when Slack says it asks too often, for earlier messages or for a file.
+	slackWait = time.Minute
 )
 
 // historyCursor is where reading a channel's earlier messages stands: the page of the channel's own messages that
@@ -96,7 +96,7 @@ func (reader workspaceReader) history(ctx context.Context, place host.Discussion
 		}
 		err := kit.Call(ctx, kit.Client, reader.token, http.MethodGet, method+"?"+query.Encode(), nil, &answer)
 		if kit.RateLimited(err) {
-			page.Wait = historyWait
+			page.Wait = slackWait
 			break
 		}
 		var refused kit.APIError

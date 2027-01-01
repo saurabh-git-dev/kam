@@ -91,7 +91,7 @@ func TestChannelEvents(t *testing.T) {
 	}
 }
 
-// A Slack message becomes Markdown with its files, and its author a person, an app or kam's own app.
+// A Slack message becomes Markdown, with its files beside it, and its author a person, an app or kam's own app.
 func TestDiscussionMessage(t *testing.T) {
 	calls := answerSlack(t, users)
 	reader := workspaceReader{team: "T1", bot: "BKAM", token: "xoxb-test"}
@@ -103,17 +103,18 @@ func TestDiscussionMessage(t *testing.T) {
 		}
 		return reader.message(t.Context(), m)
 	}
-	got := read(`{"ts":"1700000000.000200","thread_ts":"1700000000.000100","user":"U111","text":"*Done* <@U111>, see <https://example.test|the page> &amp; <#C1|general>","edited":{"ts":"1700000060.000000"},"files":[{"name":"release  notes.pdf"},{"name":"b.png"}]}`)
-	want := host.DiscussionMessage{Key: "1700000000.000200", Thread: "1700000000.000100", Text: "**Done** @Meera Nair, see [the page](https://example.test) & #general\n\nFiles: release notes.pdf, b.png",
+	got := read(`{"ts":"1700000000.000200","thread_ts":"1700000000.000100","user":"U111","text":"*Done* <@U111>, see <https://example.test|the page> &amp; <#C1|general>","edited":{"ts":"1700000060.000000"},"files":[{"id":"F0001","name":"release  notes.pdf","size":12,"mimetype":"application/pdf","mode":"hosted"},{"id":"F0002","title":"Board","mode":"external"},{"id":"bad id","name":"b.png"},{"id":"F0003","mode":"tombstone"}]}`)
+	want := host.DiscussionMessage{Key: "1700000000.000200", Thread: "1700000000.000100", Text: "**Done** @Meera Nair, see [the page](https://example.test) & #general",
 		Author: host.DiscussionPerson{Workspace: "T1", Key: "U111", Kind: host.DiscussionPersonKind, Name: "Meera Nair"},
-		SentAt: time.Unix(1700000000, 200000).UTC(), EditedAt: time.Unix(1700000060, 0).UTC()}
+		SentAt: time.Unix(1700000000, 200000).UTC(), EditedAt: time.Unix(1700000060, 0).UTC(),
+		Files: []host.DiscussionFile{{Key: "F0001", Name: "release  notes.pdf", Size: 12, MediaType: "application/pdf"}, {Key: "F0002", Name: "Board", Gone: true}, {Key: "F0003", Gone: true}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
 	}
 	if calls["users.info"] != 1 {
 		t.Fatalf("a member's name is asked for once: %d", calls["users.info"])
 	}
-	if got := read(`{"ts":"1700000000.000300","files":[{"name":"a.txt"}]}`); got.Text != "File: a.txt" || got.Thread != got.Key || !got.EditedAt.IsZero() || got.Author.Key != "" {
+	if got := read(`{"ts":"1700000000.000300","files":[{"id":"F0001","name":"a.txt"}]}`); got.Text != "" || len(got.Files) != 1 || got.Thread != got.Key || !got.EditedAt.IsZero() || got.Author.Key != "" {
 		t.Fatalf("a file alone: %+v", got)
 	}
 	for raw, author := range map[string]host.DiscussionPerson{
@@ -187,7 +188,7 @@ func TestHistory(t *testing.T) {
 	// Slack says it is asked too often: the page says to wait, and goes on where it was.
 	limited = true
 	waiting, err := reader.history(t.Context(), channel, since, first.Cursor)
-	if err != nil || waiting.Wait != historyWait || waiting.Cursor != first.Cursor || len(waiting.Messages) != 0 {
+	if err != nil || waiting.Wait != slackWait || waiting.Cursor != first.Cursor || len(waiting.Messages) != 0 {
 		t.Fatalf("a wait keeps the cursor: %v %+v", err, waiting)
 	}
 	limited = false
