@@ -1,4 +1,5 @@
 import { dateText, fullText } from "../../../../shared/lib/dates"
+import { SkippedNotes } from "./SkippedNotes"
 import { plural, type Run } from "./types"
 
 function outcome(run: Run, name: string) {
@@ -10,6 +11,9 @@ function outcome(run: Run, name: string) {
 
 export function Summary({ run }: { run: Run }) {
     const at = run.finishedAt ?? run.startedAt
+    const left = (run.preview?.people ?? [])
+        .filter((one) => !one.member && one.items > 0)
+        .map((one) => one.name)
     return (
         <div className="grid max-w-2xl gap-2 rounded-xl border border-line bg-panel p-4">
             <h3 className="text-base font-semibold">Last import</h3>
@@ -27,27 +31,13 @@ export function Summary({ run }: { run: Run }) {
                     {run.error}
                 </p>
             )}
-            {run.peopleMissing.length > 0 && (
+            {left.length > 0 && (
                 <p className="text-sm">
-                    <span className="font-medium">Left unassigned, not found here: </span>
-                    <span className="text-muted">{run.peopleMissing.join(", ")}</span>
+                    <span className="font-medium">Not found here by name or email: </span>
+                    <span className="text-muted">{left.join(", ")}</span>
                 </p>
             )}
-            {run.skipped.length > 0 && (
-                <details>
-                    <summary className="cursor-pointer text-sm">
-                        {plural(run.skipped.length, "note")} on what was left out
-                    </summary>
-                    <ul className="mt-2 grid gap-1 text-sm">
-                        {run.skipped.map((one, index) => (
-                            <li key={index}>
-                                <span className="font-medium">{one.key}</span>{" "}
-                                <span className="text-muted">{one.reason}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </details>
-            )}
+            <SkippedNotes skipped={run.skipped} />
         </div>
     )
 }

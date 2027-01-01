@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"kam/internal/contracts/points/importer"
@@ -158,4 +160,20 @@ func (r *run) readProject(ctx context.Context) (now projectNow, err error) {
 	}
 	now.match = matcher(people)
 	return now, nil
+}
+
+// members are the people that someone of the source can be matched to, by name.
+func (s Service) members(ctx context.Context, project, actor uuid.UUID) ([]Member, error) {
+	rows, err := s.queries.ImportPeople(ctx, queries.ImportPeopleParams{ProjectID: project, Actor: actor})
+	if err != nil {
+		return nil, err
+	}
+	members := make([]Member, len(rows))
+	for i, row := range rows {
+		members[i] = Member{ID: row.ID, Name: cmp.Or(row.Name, row.Email)}
+	}
+	slices.SortFunc(members, func(a, b Member) int {
+		return cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return members, nil
 }

@@ -1,11 +1,13 @@
-import type { Request as ImportInput } from "@kam/api"
+import type { Request as ImportInput, Suggestions } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import {
     confirmImportOptions,
     listImportsOptions,
     projectKeys,
     projectsApi,
+    saveImportChoicesOptions,
     stopImportOptions,
+    suggestMatchesOptions,
 } from "../../../shared/api/hooks/projects"
 import { useAction } from "../../../shared/api/useAction"
 import { Refused } from "../../../shared/lib/request"
@@ -22,7 +24,7 @@ export function useImports(projectKey: string) {
     })
 }
 
-/** A CSV file goes up as a form with the file, which the generated client doesn't send. */
+/** A file goes up as a form with the file, which the generated client doesn't send. */
 async function sendFile(projectKey: string, form: FormData) {
     const response = await fetch(
         "/api/v1/projects/" + encodeURIComponent(projectKey) + "/imports",
@@ -44,7 +46,7 @@ export function useStartImport(projectKey: string, source: Source) {
     return useAction(
         {
             mutationFn: async (form: FormData) => {
-                if (source === "csv") return sendFile(projectKey, form)
+                if (source === "file") return sendFile(projectKey, form)
                 const body: Record<string, unknown> = { source }
                 for (const [name, value] of form) body[name] = value === "on" ? true : value
                 return projectsApi.startImport({
@@ -63,3 +65,9 @@ export function useImportRun(projectKey: string) {
         confirm: useAction(confirmImportOptions(projectKey), [projectKeys.imports()]),
     }
 }
+
+export const useSaveChoices = (projectKey: string) =>
+    useAction(saveImportChoicesOptions(projectKey), [projectKeys.imports()])
+
+export const useSuggest = (projectKey: string, onDone: (answer: Suggestions) => void) =>
+    useAction(suggestMatchesOptions(projectKey), [], onDone)

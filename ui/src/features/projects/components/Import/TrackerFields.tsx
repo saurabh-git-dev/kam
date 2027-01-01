@@ -1,5 +1,6 @@
 import type { Source, Typed } from "../../importForm"
 import { cn } from "@kam/ui"
+import { Notes } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
 const field = cn("grid gap-1 text-sm font-medium")
@@ -97,14 +98,30 @@ export function TrackerFields({
             </>
         )
     return (
-        <label className={field}>
-            CSV file
-            <input name="file" type="file" accept=".csv,text/csv" required />
-            <span className={note}>
-                The first row names the columns. Title is needed; Key, Description, Status,
-                Priority, Labels, Assignee (email), Due date, Parent, Sprint and Milestone are used
-                when present. With a Key column, importing the file again updates the items.
-            </span>
-        </label>
+        <>
+            <label className={field}>
+                File
+                <input
+                    name="file"
+                    type="file"
+                    accept=".csv,.json,text/csv,application/json"
+                    required
+                />
+            </label>
+            <Notes
+                rows={[
+                    [
+                        "Trello",
+                        "In the board’s menu: Print, export and share, then Export as JSON.",
+                    ],
+                    ["Asana", "In the project’s menu: Export, then CSV."],
+                    ["Jira", "In the list of issues: Export, then CSV with all fields."],
+                    [
+                        "Any CSV",
+                        "The first row names the columns. You can match them in the next step.",
+                    ],
+                ]}
+            />
+        </>
     )
 }

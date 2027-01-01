@@ -64,7 +64,7 @@ UPDATE item_imports i SET stop_asked=true FROM projects p
 WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase IN ('fetching','mapping','importing') AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true);
 
 -- name: ImportStates :many
-SELECT s.id,s.name,s.state_group,s.aliases FROM project_states s
+SELECT s.id,s.name,s.state_group,s.aliases,s.icon,s.color FROM project_states s
 WHERE s.project_id=sqlc.arg(project_id)::uuid AND project_can(s.project_id,sqlc.arg(actor)::uuid,'project.manage',false)
 ORDER BY s.position,s.name;
 

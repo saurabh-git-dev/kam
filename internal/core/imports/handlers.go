@@ -60,11 +60,19 @@ func (s Handlers) ListImports(c *gin.Context) {
 			return
 		}
 	}
+	members := []Member{}
+	if len(runs) > 0 && runs[0].Phase == "mapping" && err == nil {
+		if members, err = s.Service.members(ctx, project.ID, me); err != nil {
+			log.Printf("Imports of %s: %v", c.Param("key"), err)
+			base.Problem(c, base.Internal, product.Name+" could not read the imports. Try again.")
+			return
+		}
+	}
 	shown := make([]importRun, 0, len(runs))
 	for _, r := range runs {
 		shown = append(shown, importRun{r, r.Preview, r.Mapping, r.Skipped, r.Inputs})
 	}
-	c.JSON(200, ListImportsAnswer{Runs: shown, States: states, CanImport: err == nil})
+	c.JSON(200, ListImportsAnswer{Runs: shown, States: states, Members: members, CanImport: err == nil})
 }
 
 type importRun struct {
@@ -204,9 +212,16 @@ func (s Handlers) StopImport(c *gin.Context) {
 }
 
 type ListImportsAnswer struct {
-	Runs      []importRun               `json:"runs"`
-	States    []queries.ImportStatesRow `json:"states"`
-	CanImport bool                      `json:"canImport"`
+	Runs   []importRun               `json:"runs"`
+	States []queries.ImportStatesRow `json:"states"`
+	// Members are who can be given work, while an import waits for that.
+	Members   []Member `json:"members"`
+	CanImport bool     `json:"canImport"`
+}
+
+type Member struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
 }
 
 type StartImportAnswer struct {

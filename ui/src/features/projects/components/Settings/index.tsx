@@ -127,7 +127,7 @@ export function ProjectSettings({
                 <ProjectPilotAccess projectKey={projectKey} workspace={workspace} />
             </Section>
         ),
-        import: <ProjectImport projectKey={projectKey} />,
+        import: <ProjectImport workspace={workspace} projectKey={projectKey} />,
         export: <Export projectKey={projectKey} />,
         archive: project && <Archive workspace={workspace} project={project} />,
     }

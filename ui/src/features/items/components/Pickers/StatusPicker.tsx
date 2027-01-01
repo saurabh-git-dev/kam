@@ -12,6 +12,7 @@ export function StatusPicker({
     container,
     look,
     chevron,
+    label = "Status",
 }: {
     states: State[]
     selected?: State
@@ -22,12 +23,13 @@ export function StatusPicker({
     container?: HTMLElement | null
     look?: string
     chevron?: boolean
+    label?: string
 }) {
     return (
         <ItemPicker
             name="state"
-            shortcut={fieldId ? undefined : "S"}
-            title="Status"
+            shortcut={fieldId || label !== "Status" ? undefined : "S"}
+            title={label}
             fieldId={fieldId}
             container={container}
             look={look}

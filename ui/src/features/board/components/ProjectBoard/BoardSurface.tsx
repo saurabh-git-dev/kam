@@ -10,6 +10,7 @@ import {
 } from "@kam/ui"
 import { Plus, SquareCheck } from "@kam/ui/icons"
 import { lazy, Suspense } from "react"
+import { AppLink } from "../../../../shared/components/AppLink"
 import { LoadingItems } from "../../../../shared/components/Loading"
 import { Priority } from "../../../items/Priority"
 import type { Schedule } from "../../ScheduleItem"
@@ -58,7 +59,7 @@ function useSchedule(): Schedule {
 }
 
 export function BoardSurface() {
-    const { layout, loading, view, data, openCreate, unreadOnly } = useBoard()
+    const { layout, loading, view, data, projectKey, openCreate, unreadOnly } = useBoard()
     const schedule = useSchedule()
     const { visibleItems, allItems, filtered, olderTotal } = view
     return (
@@ -99,6 +100,18 @@ export function BoardSurface() {
                                 <Plus />
                                 Add item
                             </Button>
+                            {data.canManage && (
+                                <AppLink
+                                    className="text-sm text-(--link) hover:underline"
+                                    href={
+                                        "/projects/" +
+                                        encodeURIComponent(projectKey) +
+                                        "?section=settings&part=import"
+                                    }
+                                >
+                                    Import from another tracker
+                                </AppLink>
+                            )}
                         </EmptyContent>
                     )}
                 </Empty>

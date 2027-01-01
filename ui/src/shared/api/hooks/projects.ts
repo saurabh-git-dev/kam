@@ -1,7 +1,7 @@
 import {
     ProjectsApi,
     type BoardRequest,
-    type ConfirmImportInput,
+    type Choices,
     type CreateProjectInput,
     type SeeChangesInput,
     type SetBlockedRuleInput,
@@ -87,9 +87,20 @@ export const stopImportOptions = (key: string) =>
 
 export const confirmImportOptions = (key: string) =>
     mutationOptions({
-        mutationFn: ({ id, body }: { id: string; body: ConfirmImportInput }) =>
+        mutationFn: ({ id, body }: { id: string; body: Choices }) =>
             projectsApi.confirmImport({ key, id, body }),
     })
+
+/** Saves what was chosen so far; the import reads its file again when the columns or the dates changed. */
+export const saveImportChoicesOptions = (key: string) =>
+    mutationOptions({
+        mutationFn: ({ id, body }: { id: string; body: Choices }) =>
+            projectsApi.saveChoices({ key, id, body }),
+    })
+
+/** Asks a model, so only on a press. It saves nothing. */
+export const suggestMatchesOptions = (key: string) =>
+    mutationOptions({ mutationFn: (id: string) => projectsApi.suggestMatches({ key, id }) })
 
 /**
  * A project's board, for a query of the board's own (boardQuery). The server answers 404 both for a project that
