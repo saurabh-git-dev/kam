@@ -17,6 +17,7 @@ func TestSchedule(t *testing.T) {
 		"attachment work":         {0, 5 * time.Second},
 		"posts to discussions":    {0, 5 * time.Second},
 		"discussion import":       {0, 10 * time.Second},
+		"discussion files":        {3 * time.Second, 5 * time.Second},
 		"discussion upkeep":       {time.Minute, time.Hour},
 		"chat cleanup":            {0, time.Hour},
 		"reminders":               {0, 5 * time.Minute},

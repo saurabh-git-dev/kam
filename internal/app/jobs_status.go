@@ -25,6 +25,7 @@ const (
 	workPilot            = "pilot"
 	workDiscussion       = "posts to discussions"
 	workDiscussionImport = "discussion import"
+	workDiscussionFiles  = "discussion files"
 	workDiscussionUpkeep = "discussion upkeep"
 )
 
