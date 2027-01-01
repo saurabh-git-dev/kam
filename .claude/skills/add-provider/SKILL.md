@@ -129,8 +129,8 @@ in kam:
     the app that wrote them.
   - `Places` lists the channels it can post in and the person can see, each with `Private` when only its members see
     it; `Channel` reads one channel as it is now, with its `Workspace` and whether it is unreachable; `Members` is a
-    channel's full list; `History` is a page of earlier messages; `Link` is the address of a channel, thread or
-    message; `Announce` posts the notice that sync or a subscription was turned on or off.
+    channel's full list; `History` is a page of earlier messages; `File` opens one file of a message;
+    `Link` is the address of a channel, thread or message; `Announce` posts the notice that sync or a subscription was turned on or off.
   - A notice that sync is on says `Notice.Text()`, one short line, and offers to turn it off where the service has
     buttons: the press stops the sync through `Discussions.StopSync` for a channel or `Discussions.Unlink` for a
     thread, as the person who pressed, and changes the notice itself. When sync is turned off in kam, core hands
@@ -149,6 +149,12 @@ in kam:
   its service's markup, escapes what was typed and Markdown would read as a mark, and writes a mention as the plain
   name (`@Meera`), never as a person of kam. New messages, edits and `History` go through the same conversion, so a
   channel brought in again reads the same. The web app shows it in a safe subset, and Pilot reads the same text.
+- **A message's files** are in `host.DiscussionMessage.Files`, never in its text, for new messages, edits and `History`
+  alike: a `Key` by which `File` finds the file again, the name, the size and media type where the service says them,
+  and `Gone` when there is nothing to fetch. Core decides which ones are kept and asks `File` for one at a time from a
+  job. `File` answers the content, which core closes and limits while it reads; `Gone` when the service no longer has
+  it; or `Wait` when the service asks to slow down, which counts as no attempt. Any other failure is an error, and
+  core tries a few times more. A driver with `History` has `File` too, which the contract test checks.
 - **One kind for all of it:** the provider's Pilot surface has the same kind as its driver, and the place key of a
   question starts with the channel's key (`C1/T1`). Core tells by that whether an answer read the channel it was
   asked in.

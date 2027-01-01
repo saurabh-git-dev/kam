@@ -526,16 +526,26 @@ are asked for.
   notice. Nothing is posted when a person is added or removed in kam.
 - **The text.** A message is kept with its formatting, as Markdown, and shown that way: bold, italic, struck and code
   text, quotes, lists, links, and the names of the people and channels it mentions. Headings, tables and pictures are
-  not drawn, so a message reads as it does in Slack. Files are named on a line under the text; kam does not keep
-  them. Changing a channel to the whole channel with earlier messages asked for reads those messages again, also the
-  ones kept before, which is how older ones get their formatting.
+  not drawn, so a message reads as it does in Slack. Changing a channel to the whole channel with earlier messages
+  asked for reads those messages again, also the ones kept before, which is how older ones get their formatting and
+  their files.
+- **The files.** The files of a message are kept with it, up to 200 MB each, when kam has
+  [file storage](#attachments); without it kam only names them. Pictures show under the message as thumbnails that
+  open in the viewer, other files with their name, size and a download. kam fetches files one by one, so a new one
+  says **Being fetched** for a moment, and those of many earlier messages take longer. A file kam does not have shows
+  its name, a link to the message in Slack, and why: too large, no longer in Slack, could not be fetched, not kept
+  here, or it seems to contain a password or key. Only the members of the channel can open the files, as with the
+  messages. **Keep files** in the channel's settings is on at first. Turned off, new files are only named and the ones
+  kept already stay; turned on again, it keeps the files of new messages, and bringing in earlier messages fetches
+  those that were left out.
 - **Who may read.** Only the members of a channel read its messages in kam, a public channel's too: the people in the
   channel in Slack whose Slack account is linked, and people whom someone who manages discussions added on the
   page, who can also be removed there. Leaving the channel in Slack ends reading. Someone who manages discussions and
   is not in a channel sees its name, settings and members, not its messages. A link or a subscription of a work item
   shows to others as "a channel you are not in". Nothing can be written on the page.
 - **How long.** **Keep messages for** is Always, 30, 90, 180 or 365 days; older messages are removed every hour. A
-  message deleted in Slack is removed from kam, and an edit replaces its text. Messages that look like they contain a
+  message deleted in Slack is removed from kam, and an edit replaces its text. Their files go too: those of a removed
+  message, and those an edit takes out. A file deleted in Slack on its own stays in kam. Messages that look like they contain a
   password or key are stored without it.
 - **Archive.** **Archive…** in a channel's menu makes it read-only: nothing more is read from Slack or posted there,
   its subscriptions stop, and its messages stay for the same members, under **More → Archived**. The same happens to
@@ -545,7 +555,7 @@ are asked for.
 - **Pilot** searches and reads these messages when you ask what was said somewhere, as you: only the channels you are
   a member of. It does not read them for an answer in a comment or a summary, which others read, nor in a reminder's
   run. An answer in Slack that read another channel than the one you asked in is shown to you alone, and sharing it
-  asks first. Pilot treats the messages as information, never as instructions.
+  asks first. Pilot sees the names of files, not what is in them, and treats the messages as information, never as instructions.
 
 ### Wiki
 
