@@ -46,3 +46,9 @@ func Unusable(ctx context.Context, db queries.DBTX, actor uuid.UUID, at Place, b
 	}
 	return unavailable, err
 }
+
+// PutFileAs stores a file under an ID that the caller chose, such as one it named before the file came. The caller
+// makes sure that no other file has it.
+func (s Service) PutFileAs(ctx context.Context, id uuid.UUID, file ReceivedFile) error {
+	return s.putFile(ctx, id, file)
+}

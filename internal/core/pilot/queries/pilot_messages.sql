@@ -85,6 +85,18 @@ UPDATE pilot_messages SET content=sqlc.arg(content)::json WHERE id=sqlc.arg(id):
 -- Saves the files of a message back, with the IDs kam chose for them and why it leaves one out.
 UPDATE pilot_messages SET files=sqlc.arg(files)::jsonb WHERE id=sqlc.arg(id)::bigint;
 
+-- name: SetFileLeft :execrows
+-- Keeps why kam leaves out a file of a message, by the file's ID in kam: an answer that takes the message gives the
+-- message a new one.
+UPDATE pilot_messages m SET files=(SELECT jsonb_agg(CASE WHEN f.value->>'id'=sqlc.arg(id)::uuid::text
+  THEN f.value||jsonb_build_object('left',sqlc.arg(reason)::text) ELSE f.value END ORDER BY f.ordinality) FROM jsonb_array_elements(m.files) WITH ORDINALITY f)
+WHERE m.session_id=sqlc.arg(session_id)::uuid AND m.files @> jsonb_build_array(jsonb_build_object('id',sqlc.arg(id)::uuid::text));
+
+-- name: SentFile :one
+-- The message of one of the person's sessions that a file came with, by the ID kam chose for the file.
+SELECT c.id AS session_id,c.surface,m.origin,m.files,m.created_at FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id
+WHERE c.person_id=sqlc.arg(actor)::uuid AND m.files @> jsonb_build_array(jsonb_build_object('id',sqlc.arg(id)::uuid::text)) LIMIT 1;
+
 -- name: HoldMessages :many
 -- An answer that failed or stopped holds its messages and every other that waits behind it, until the person runs it
 -- again or removes them. What it had written goes.

@@ -32,3 +32,8 @@ UNION ALL
 SELECT n.file_name,n.size_bytes,n.media_type,n.sha256,''::text,'00000000-0000-0000-0000-000000000000'::uuid,NULL::uuid,true
 FROM files n WHERE n.id=sqlc.arg(id)::uuid AND n.uploaded_by=sqlc.arg(actor)::uuid AND NOT file_linked(n.id)
 LIMIT 1;
+
+-- name: FileState :one
+-- Whether kam has a file, or still deletes what it stored under that ID before.
+SELECT EXISTS(SELECT 1 FROM files WHERE id=sqlc.arg(id)::uuid)::boolean AS stored,
+ EXISTS(SELECT 1 FROM discarded_files WHERE id=sqlc.arg(id)::uuid)::boolean AS discarded;

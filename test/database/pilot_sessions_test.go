@@ -755,6 +755,8 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 			func(id uuid.UUID, text string) { files.Lock(); files.files[id.String()] = text; files.Unlock() }, func(next ...string) { replies = next }, func() []string { return prompts })
 		testPilotFiles(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			files, func(next ...string) { replies = next }, func() []string { return prompts })
+		testPilotMessageFiles(t, suggestionTest{db: db, server: s, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
+			files, func(next ...string) { replies = next }, func() []string { return prompts })
 		testPilotLookups(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},
 			func(next ...string) { replies = next }, func() []string { return prompts })
 		testPilotDiscussions(t, suggestionTest{db: db, owner: owner, member: member, projects: projects, exec: exec, number: number, call: call, check: check},

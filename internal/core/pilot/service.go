@@ -27,10 +27,12 @@ type Service struct {
 	Inbox *inbox.Service
 	// Discussions are the stored messages of chat channels, which Pilot reads as the asker.
 	Discussions engine.Discussions
+	// Fetches are the files of messages that kam fetches now.
+	Fetches *FileFetches
 }
 
 func NewService(a *app.App) Service {
-	return Service{App: a, Queries: queries.New(a.DB), CodeHosts: codehosts.NewService(a), AI: ai.NewService(a)}
+	return Service{App: a, Queries: queries.New(a.DB), CodeHosts: codehosts.NewService(a), AI: ai.NewService(a), Fetches: fileFetches}
 }
 
 func (s Service) Today(ctx context.Context, person uuid.UUID) time.Time {

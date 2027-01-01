@@ -91,8 +91,12 @@ func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(cont
 			from, session = session, uuid.Nil
 		}
 	}
+	files, err := s.filesToKeep(message.Files)
+	if err != nil {
+		return nil, err
+	}
 	var added int64
-	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
+	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		q := s.Queries.WithTx(tx)
 		if session == uuid.Nil {
 			session, err = q.CreateSession(ctx, queries.CreateSessionParams{Actor: person, Surface: message.Surface, Archived: true,
@@ -119,7 +123,7 @@ func (s Service) ask(ctx context.Context, message pilotpoint.Message) (func(cont
 			audience = "public"
 		}
 		added, err = q.AddWaitingMessage(ctx, queries.AddWaitingMessageParams{SessionID: session, Content: engine.Said(message.Text).Content, Audience: audience,
-			Text: message.Text, Origin: message.Origin})
+			Text: message.Text, Origin: message.Origin, Files: files})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Refusal{Status: 429, Message: "Too many of your messages wait for Pilot here. Wait for its answer."}
 		}
@@ -271,7 +275,10 @@ func (s Service) answerTaken(ctx context.Context, id uuid.UUID, taken []queries.
 		texts[i] = one.Text
 	}
 	answer := pilotpoint.Answer{Session: id, Asked: strings.Join(texts, "\n\n")}
-	a, err := s.prepareAnswer(ctx, session, taken, trigger, &answer)
+	var a *Answer
+	if err = s.takeFiles(ctx, session, taken); err == nil {
+		a, err = s.prepareAnswer(ctx, session, taken, trigger, &answer)
+	}
 	if err == nil {
 		defer a.Outside.Close()
 		err = a.Once(ctx, session.Surface)

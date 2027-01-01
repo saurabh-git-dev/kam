@@ -1,0 +1,93 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+)
+
+// MessageFile is a file that came with a message of the person, as kam keeps it with the message.
+type MessageFile struct {
+	// Key names the file in the place the message came from. It is empty for an upload to the web chat.
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Size int64  `json:"size"`
+	// ID is the file's in kam, chosen before the file is fetched.
+	ID string `json:"id"`
+	// Left is why kam leaves the file out, or empty.
+	Left string `json:"left"`
+}
+
+// Why kam leaves a file of a message out.
+const (
+	LeftTooLarge   = "too_large"
+	LeftGone       = "gone"
+	LeftSecret     = "secret"
+	LeftNotAllowed = "not_allowed"
+	LeftOff        = "off"
+	LeftFailed     = "failed"
+)
+
+// MaxMessageFile is the largest file of a message that kam fetches.
+const MaxMessageFile = 100_000_000
+
+// SentFiles are the files that came with the person's messages from a place outside kam, by the ID kam chose for each.
+// Their errors say in words for the model why a file can't be used.
+type SentFiles interface {
+	Find(ctx context.Context, id uuid.UUID) (MessageFile, error)
+	// Fetch finds a file and starts to fetch it, unless kam has it or fetches it already.
+	Fetch(ctx context.Context, id uuid.UUID) (MessageFile, error)
+	// Wait returns once kam has the file.
+	Wait(ctx context.Context, id uuid.UUID) error
+}
+
+// ReadsFile says what read_file does with a file: "shows" it, "reads" it, or nothing when empty. It is the one place
+// that knows which files the model can take.
+func ReadsFile(name, mediaType string, size int64) string {
+	switch {
+	case viewable(mediaType, size):
+		return "shows"
+	case readable(name, mediaType, size):
+		return "reads"
+	}
+	return ""
+}
+
+// FileProblem is an error that says to the model why it can't use a file.
+func FileProblem(words string) error { return inputError(words) }
+
+const errOnlyAttach = inputError("This file can be attached, but not read.")
+
+// awaitSent returns once kam has a file of a message that read_file can read.
+func awaitSent(ctx context.Context, sent SentFiles, id uuid.UUID) error {
+	file, err := sent.Find(ctx, id)
+	if err != nil {
+		return err
+	}
+	if file.Left == "" && ReadsFile(file.Name, file.Type, file.Size) == "" {
+		return errOnlyAttach
+	}
+	if _, err := sent.Fetch(ctx, id); err != nil {
+		return err
+	}
+	return sent.Wait(ctx, id)
+}
+
+// WhyLeft says why kam leaves a file of a message from place out.
+func WhyLeft(reason, place string) string {
+	switch reason {
+	case LeftTooLarge:
+		return fmt.Sprintf("too large to attach here (%d MB at most)", MaxMessageFile/1_000_000)
+	case LeftGone:
+		return "not available in " + place + " any more"
+	case LeftSecret:
+		return "left out, because it seems to contain a password or key"
+	case LeftNotAllowed:
+		return "not fetched, because an admin has not allowed reading files in " + place + " yet, under Workspace Settings → Integrations → " + place
+	case LeftOff:
+		return "not fetched, because no file storage is set up"
+	}
+	return "could not be fetched from " + place + ", the person can send it again"
+}

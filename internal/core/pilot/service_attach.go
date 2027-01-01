@@ -19,6 +19,9 @@ import (
 
 // Copier copies stored files, so that work gets a file of its own. Deleting it there never touches the original.
 type Copier interface {
+	// WhyMissing says why a file that came with a message of the person can't be attached now. It is empty for any
+	// other file.
+	WhyMissing(ctx context.Context, q *queries.Queries, person, file uuid.UUID) (string, error)
 	Copy(ctx context.Context, from uuid.UUID, size int64, digest string) (uuid.UUID, error)
 	DeleteCopies(ctx context.Context, ids []uuid.UUID)
 }
@@ -89,6 +92,13 @@ func (d *Deciding) attach(ctx context.Context, item uuid.UUID, files []engine.Fi
 		}
 		file, err := d.Q.FileToAttach(ctx, queries.FileToAttachParams{ID: from, Actor: d.Actor})
 		if errors.Is(err, pgx.ErrNoRows) {
+			why, err := d.Files.WhyMissing(ctx, d.Q, d.Actor, from)
+			if err != nil {
+				return nil, err
+			}
+			if why != "" {
+				return nil, RefusedAction(why)
+			}
 			return nil, RefusedAction(fmt.Sprintf("%s can no longer be opened, so nothing was saved.", field.NewText))
 		}
 		if err != nil {

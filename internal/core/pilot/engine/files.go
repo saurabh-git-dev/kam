@@ -98,6 +98,16 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 		return aFile{}, ErrNotFound
 	}
 	own, err := t.Queries.OwnSessionFile(ctx, queries.OwnSessionFileParams{ID: id, Actor: who.Person})
+	if errors.Is(err, pgx.ErrNoRows) && who.Sent != nil {
+		if err := awaitSent(ctx, who.Sent, id); err != nil {
+			return aFile{}, err
+		}
+		own, err = t.Queries.OwnSessionFile(ctx, queries.OwnSessionFileParams{ID: id, Actor: who.Person})
+		if errors.Is(err, pgx.ErrNoRows) {
+			// It is not what its place said it was, so it was kept only to be attached.
+			return aFile{}, errOnlyAttach
+		}
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return aFile{}, ErrNotFound
 	}
@@ -179,6 +189,14 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 			continue
 		}
 		file, err := t.Queries.FileToAttach(ctx, queries.FileToAttachParams{ID: id, Actor: who.Person})
+		if errors.Is(err, pgx.ErrNoRows) && who.Sent != nil {
+			sent, err := who.Sent.Fetch(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			fields = append(fields, Field{Name: "file", New: id.String(), NewText: sent.Name, Optional: optional, File: &FileFrom{MediaType: sent.Type, Size: sent.Size}})
+			continue
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -192,9 +210,14 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 		case file.ProjectKey != "":
 			from.Project, from.Item = file.ProjectKey, file.ItemID.String()
 		case file.Draft:
-			// Only agents learn the ID of a draft. A card of Pilot could not show it.
-			if who.Save == nil {
+			// Pilot learns the ID of a draft only from a message that the file came with.
+			if who.Save == nil && who.Sent == nil {
 				return nil, ErrNotFound
+			}
+			if who.Save == nil {
+				if _, err := who.Sent.Find(ctx, id); err != nil {
+					return nil, err
+				}
 			}
 		case who.Shared:
 			return nil, ErrNotFound

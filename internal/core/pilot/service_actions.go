@@ -567,6 +567,9 @@ func (d *Deciding) undo(ctx context.Context, row queries.LockActionRow, fields [
 // act carries out what Pilot does itself where the project lets it act. Each change is kept as an applied action of
 // the session, so that it has Undo like a card. All of them or none.
 func (a *Answer) act(ctx context.Context, call string, made []engine.Suggestion) (keys []string, problem string, err error) {
+	if problem, err := a.awaitFiles(ctx, made); err != nil || problem != "" {
+		return nil, problem, err
+	}
 	d := Deciding{Actor: a.Who.Person, Files: a.Service}
 	err = a.Service.Tx(ctx, func(tx pgx.Tx) error {
 		d.Q, d.Tx = a.Service.Queries.WithTx(tx), tx

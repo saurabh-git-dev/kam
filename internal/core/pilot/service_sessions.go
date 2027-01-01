@@ -269,6 +269,9 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		who.Refer = func(ctx context.Context, session uuid.UUID, until int64, text string) error {
 			return a.Service.Queries.AddReference(ctx, queries.AddReferenceParams{SessionID: a.Chat, RequestID: a.Asking.Request(), Text: text, Refers: session, Until: until})
 		}
+		if !who.Shared {
+			who.Sent = sentFiles{s: a.Service, person: who.Person}
+		}
 		// A sub session's result goes where the person asked: not in a comment, nor in a run while they are away.
 		if !a.Sub && !who.Shared && !who.Scheduled && a.Audience == "" {
 			who.Subs = subSessions{s: a.Service, parent: a.Chat, person: who.Person, origin: a.Origin, reach: who.Reach.Surfaces()}
