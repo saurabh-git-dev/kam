@@ -1,6 +1,10 @@
 import { useState } from "react"
 import {
     Button,
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogTitle,
     Empty,
     EmptyDescription,
     EmptyHeader,
@@ -26,29 +30,38 @@ function NewProject({
     open: boolean
     setOpen: (open: boolean) => void
 }) {
-    if (!open)
-        return (
+    return (
+        <>
             <Button className="mb-5" onClick={() => setOpen(true)}>
                 New project
             </Button>
-        )
-    return (
-        <ProjectForm
-            workspace={workspace}
-            className="mb-5 grid max-w-md gap-4 rounded-xl border border-line bg-panel p-5"
-            onDone={() => setOpen(false)}
-        >
-            {(saving) => (
-                <div className="flex gap-2">
-                    <Button type="submit" disabled={saving}>
-                        Create project
-                    </Button>
-                    <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>
-                        Cancel
-                    </Button>
-                </div>
-            )}
-        </ProjectForm>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent className="gap-4 sm:max-w-md">
+                    <DialogTitle>New project</DialogTitle>
+                    <ProjectForm
+                        workspace={workspace}
+                        className="grid gap-4"
+                        onDone={() => setOpen(false)}
+                    >
+                        {(saving) => (
+                            <DialogFooter>
+                                <Button
+                                    variant="outline"
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => setOpen(false)}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button type="submit" disabled={saving}>
+                                    Create project
+                                </Button>
+                            </DialogFooter>
+                        )}
+                    </ProjectForm>
+                </DialogContent>
+            </Dialog>
+        </>
     )
 }
 
