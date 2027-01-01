@@ -281,9 +281,12 @@ func Said(text string) Message {
 	return Message{Role: "user", Content: pack(ai.TextBlock(text))}
 }
 
+// contextTag starts what kam tells the model with a question.
+const contextTag = "<context>\n"
+
 func Question(text string, today time.Time, name string, projects, suggests, acts []string, place string, earlier []string) Message {
 	var context strings.Builder
-	fmt.Fprintf(&context, "<context>\nToday is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02 15:04"), today.Location(), line(name))
+	fmt.Fprintf(&context, contextTag+"Today is %s (%s).\nAsked by: %s\n", today.Format("Monday 2006-01-02 15:04"), today.Location(), line(name))
 	names := make([]string, 0, len(projects))
 	for _, project := range projects {
 		names = append(names, line(project))
@@ -595,8 +598,18 @@ type Piece struct {
 	Step    *Step  `json:"step,omitempty"`
 }
 
-// Show turns a saved conversation into what its owner reads. Lookup results and the added context are left out.
-func Show(messages []Message, endings []string, times []time.Time) ([]Entry, error) {
+// ownText is the place of the person's own words among the text blocks of their message: first, or after the context of
+// a question.
+func ownText(parts []ai.Block) int {
+	if len(parts) > 1 && (strings.HasPrefix(parts[0].Text, contextTag) || !strings.HasPrefix(parts[1].Text, filesTag)) {
+		return 1
+	}
+	return 0
+}
+
+// Show turns a saved conversation into what its owner reads. Lookup results and the added context are left out. files
+// are those kept with each message, or nil; a message without any may still list its files in its text.
+func Show(messages []Message, endings []string, times []time.Time, files [][]MessageFile) ([]Entry, error) {
 	shown := []Entry{}
 	for i, message := range messages {
 		parts, err := ai.Unpack(message.Content)
@@ -616,8 +629,10 @@ func Show(messages []Message, endings []string, times []time.Time) ([]Entry, err
 		}
 		if message.Role == "user" {
 			if (len(parts) == 2 || len(parts) == 3 && parts[2].Kind == ai.KindText) && parts[0].Kind == ai.KindText && parts[1].Kind == ai.KindText {
-				entry := Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[1].Text}}}
-				if len(parts) == 3 {
+				entry := Entry{Role: "user", At: times[i], Parts: []Piece{{Text: parts[ownText(parts)].Text}}}
+				if files != nil && len(files[i]) > 0 {
+					entry.Files = ShownFiles(files[i])
+				} else if len(parts) == 3 {
 					entry.Files = filesOf(parts[2].Text)
 				}
 				shown = append(shown, entry)

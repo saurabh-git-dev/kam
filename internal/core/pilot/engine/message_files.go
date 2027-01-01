@@ -2,7 +2,12 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
+
+	"kam/internal/contracts/points/ai"
 
 	"github.com/google/uuid"
 )
@@ -90,4 +95,55 @@ func WhyLeft(reason, place string) string {
 		return "not fetched, because no file storage is set up"
 	}
 	return "could not be fetched from " + place + ", the person can send it again"
+}
+
+// WithMessageFiles adds the list of the files that came with a message from place, for the model only. They go with
+// what the message leads to by default, unlike the files of the web chat, which the person asks to attach.
+func WithMessageFiles(message Message, files []MessageFile, place string) Message {
+	if len(files) == 0 {
+		return message
+	}
+	var out strings.Builder
+	out.WriteString(filesTag + "The person sent these files with the message in " + place + ".")
+	if slices.ContainsFunc(files, func(file MessageFile) bool { return file.Left == "" }) {
+		out.WriteString(" Sending them asks for them to be attached: when the message leads to a new work item, a change to one or a comment, attach them there by their IDs, unless the person says not to. " +
+			"Attach images too, and place one inside the text only when the person asks. Open a file with read_file only when the question is about what is in it.")
+	}
+	out.WriteString("\n")
+	for _, file := range files {
+		var words []string
+		if file.Left == "" {
+			words = append(words, "ID "+file.ID)
+		}
+		words = append(words, line(file.Name))
+		if file.Type != "" {
+			words = append(words, line(file.Type))
+		}
+		if file.Size > 0 {
+			words = append(words, fileSize(file.Size))
+		}
+		switch how := ReadsFile(file.Name, file.Type, file.Size); {
+		case file.Left != "":
+			words = append(words, WhyLeft(file.Left, place)+", tell the person")
+		case how != "":
+			words = append(words, "read_file "+how+" it")
+		default:
+			words = append(words, "can be attached, but not read")
+		}
+		out.WriteString("- " + strings.Join(words, " · ") + "\n")
+	}
+	out.WriteString("</files>")
+	var blocks []ai.Block
+	_ = json.Unmarshal(message.Content, &blocks)
+	return Message{Role: message.Role, Content: pack(append(blocks, ai.TextBlock(out.String()))...)}
+}
+
+// ShownFiles are the files of a message as its owner reads them. One that kam leaves out has no ID.
+func ShownFiles(files []MessageFile) []SessionFile {
+	var shown []SessionFile
+	for _, file := range files {
+		id, err := uuid.Parse(file.ID)
+		shown = append(shown, SessionFile{ID: id, Name: file.Name, MediaType: file.Type, Size: file.Size, Missing: err != nil || file.Left != ""})
+	}
+	return shown
 }

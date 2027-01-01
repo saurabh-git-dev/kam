@@ -55,7 +55,7 @@ func Transcript(history []Message) string {
 		case message.Role == "user" && len(parts) >= 2 && parts[0].Text == summaryIntro:
 			text = "Summary of what came before:\n" + parts[1].Text
 		case message.Role == "user" && len(parts) >= 2 && parts[0].Kind == ai.KindText && parts[1].Kind == ai.KindText:
-			text = "Person: " + parts[1].Text
+			text = "Person: " + parts[ownText(parts)].Text
 		case message.Role == "assistant":
 			var said []string
 			for _, p := range parts {

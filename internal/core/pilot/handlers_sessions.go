@@ -227,6 +227,7 @@ func (s Handlers) ShowSession(c *gin.Context) {
 		var messages []engine.Message
 		var endings []string
 		var times []time.Time
+		var files [][]engine.MessageFile
 		// What waits for an answer is shown after everything else, where its answer will follow.
 		var waiting []queries.MessagesRow
 		rows = slices.DeleteFunc(rows, func(row queries.MessagesRow) bool {
@@ -237,9 +238,15 @@ func (s Handlers) ShowSession(c *gin.Context) {
 			return true
 		})
 		for _, row := range rows {
+			list, err := filesOf(row.Files)
+			if err != nil {
+				base.ItemError(c, err)
+				return
+			}
+			files = append(files, list)
 			messages, endings, times = append(messages, engine.Message{Role: row.Role, Content: row.Content}), append(endings, row.Ending), append(times, row.CreatedAt.Time)
 		}
-		if entries, err = engine.Show(messages, endings, times); err != nil {
+		if entries, err = engine.Show(messages, endings, times, files); err != nil {
 			base.ItemError(c, err)
 			return
 		}
@@ -268,7 +275,16 @@ func (s Handlers) ShowSession(c *gin.Context) {
 		filled, estimated = ContextOf(session.ContextTokens, rows)
 		for _, row := range waiting {
 			text := engine.TextOf(engine.Message{Role: row.Role, Content: row.Content})
-			entries = append(entries, engine.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []engine.Piece{{Text: text}}})
+			list, err := filesOf(row.Files)
+			if err != nil {
+				base.ItemError(c, err)
+				return
+			}
+			entries = append(entries, engine.Entry{Role: "user", At: row.CreatedAt.Time, Waiting: true, Parts: []engine.Piece{{Text: text}}, Files: engine.ShownFiles(list)})
+		}
+		if err := s.Service.markMissing(ctx, entries); err != nil {
+			base.ItemError(c, err)
+			return
 		}
 	}
 	projects, err := s.Queries.ProjectSettings(ctx, person.ID)

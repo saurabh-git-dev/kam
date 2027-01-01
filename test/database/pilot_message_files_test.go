@@ -173,6 +173,9 @@ func testPilotMessageFiles(t *testing.T, s suggestionTest, stored *testStorage, 
 		pilotpoint.File{Key: "lost", Name: "lost.png", MediaType: "image/png", Size: 10},
 		pilotpoint.File{Key: "closed", Name: "closed.png", MediaType: "image/png", Size: 10},
 		pilotpoint.File{Key: "down", Name: "down.png", MediaType: "image/png", Size: 10})
+	s.check(last(), true, "sent these files with the message in File place", "image.png · image/png · 48 bytes · read_file shows it",
+		"demo.mp4 · video/mp4 · 38.0 MB · can be attached, but not read", "build.zip · application/zip · 114.4 MB · too large to attach here (100 MB at most), tell the person",
+		"old.pdf · application/pdf · 10 bytes · not available in File place any more, tell the person")
 	files := listed("look at these")
 	shot, video1, log := files["image.png"].ID, files["demo.mp4"].ID, files["error.log"].ID
 	until("the files Pilot can read are stored", func() bool { return isStored(shot) && isStored(log) })
@@ -186,6 +189,14 @@ func testPilotMessageFiles(t *testing.T, s suggestionTest, stored *testStorage, 
 	if n := s.number("SELECT count(*) FROM pilot_session_files WHERE id IN ($1::uuid,$2::uuid)", shot, log); n != 2 {
 		t.Fatalf("%d of the files Pilot can read belong to the session", n)
 	}
+
+	// The session's page lists them, and says which kam does not have. Nobody else opens them.
+	page := "/pilot/sessions/" + sessionOf(t, s, "look at these").String()
+	s.check(s.call("owner", "GET", page, "", 200), true, `{"id":"`+shot+`","name":"image.png","mediaType":"image/png","size":48}`,
+		`{"id":"`+video1+`","name":"demo.mp4","mediaType":"video/mp4","size":39845888,"missing":true}`, `"name":"build.zip","mediaType":"application/zip","size":120000000,"missing":true`)
+	s.call("owner", "GET", page+"/files/"+video1, "", 404)
+	s.check(s.call("owner", "GET", page+"/files/"+shot, "", 200), true, "qqqq")
+	s.call("member", "GET", page+"/files/"+shot, "", 404)
 
 	// read_file shows the picture and reads the text. A file that can only be attached is not fetched to be read.
 	script(scripted("tool_use", block{"tool", "read_file", `{"id":"` + shot + `"}`}), scripted("tool_use", block{"tool", "read_file", `{"id":"` + log + `"}`}),
@@ -216,6 +227,8 @@ func testPilotMessageFiles(t *testing.T, s suggestionTest, stored *testStorage, 
 	}
 	close(videoOpen)
 	until("the video is stored", func() bool { return isStored(video1) })
+	s.check(s.call("owner", "GET", page+"/files/"+video1, "", 200), true, "vvvv")
+	s.call("member", "GET", page+"/files/"+video1, "", 404)
 	attachments := s.number("SELECT count(*) FROM item_attachments WHERE deleted_at IS NULL")
 	if decided := press(post, "apply"); decided.Problem != "" || decided.Plan[0].State != "applied" {
 		t.Fatalf("Apply did not attach: %+v", decided)
@@ -245,6 +258,20 @@ func testPilotMessageFiles(t *testing.T, s suggestionTest, stored *testStorage, 
 	if place.askedFor("shot") != 1 || place.askedFor("log") != 2 || place.askedFor("keys") != 1 {
 		t.Fatal("run again fetched a file that kam had, or one it leaves out")
 	}
+
+	// Messages that one answer takes together each keep their own files, also for the next answers.
+	script(scripted("end_turn", block{"text", "Both.", ""}))
+	waiting, err := service.Ask(ctx, pilotpoint.Message{Asker: pilotpoint.Asker{ID: s.owner, Name: "Casey"}, Text: "one of two", Surface: "fileplace", PlaceKey: "files",
+		Origin: json.RawMessage(`{}`), Ongoing: true, Files: []pilotpoint.File{{Key: "zip", Name: "first.zip", MediaType: "application/zip", Size: 120_000_000}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask("two of two", pilotpoint.File{Key: "zip", Name: "second.zip", MediaType: "application/zip", Size: 120_000_000})
+	waiting(ctx)
+	s.check(last(), true, "first.zip · application/zip", "second.zip · application/zip")
+	script(scripted("end_turn", block{"text", "Yes.", ""}))
+	ask("still there?")
+	s.check(last(), true, "first.zip · application/zip", "second.zip · application/zip")
 
 	// Where Pilot acts, the step waits for its file.
 	mode("act")

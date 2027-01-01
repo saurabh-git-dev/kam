@@ -1492,4 +1492,40 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if got := answered(`"name":"white_check_mark"`); strings.Contains(got[len(got)-1].raw, "not sure what to do") {
 		t.Fatalf("the rules answered instead of Pilot: %v", got)
 	}
+
+	// The files of a mention that Pilot answers go to Pilot: it is told of each, and only the one it can read is fetched
+	// before it is asked for. The worker of the rules gets none of them.
+	files = []map[string]any{{"id": "F0010", "name": "login.png", "mimetype": "image/png", "size": 7, "mode": "hosted"},
+		{"id": "F0011", "name": "crash.mp4", "mimetype": "video/mp4", "size": 2_000_000, "mode": "hosted"}, {"id": "F0012", "mode": "tombstone"}}
+	fileInfo, content = `{"ok":true,"file":{"name":"login.png","mimetype":"image/png","size":7,"url_private_download":"https://files.slack.com/files-pri/T123-F0010/download/login.png"}}`, "picture"
+	callsLock.Lock()
+	calls = nil
+	callsLock.Unlock()
+	rulesFiles := query("SELECT count(*)::text FROM slack_files")
+	say("UOWNER", "remind me about TST-1 in 5 mins with what these show", `"name":"eyes"`)
+	answered(`"name":"white_check_mark"`)
+	callsLock.Lock()
+	model = lastModelBody
+	callsLock.Unlock()
+	for _, want := range []string{"The person sent these files with the message in Slack", "login.png · image/png · ", "crash.mp4 · video/mp4 · ", "can be attached, but not read", "not available in Slack any more"} {
+		if !strings.Contains(model, want) {
+			t.Fatalf("Pilot was not told %q: %s", want, model)
+		}
+	}
+	if got := query(`SELECT string_agg(f->>'key'||':'||(f->>'left'),',' ORDER BY f->>'key') FROM pilot_messages m, jsonb_array_elements(m.files) f
+		WHERE m.text LIKE '%with what these show%'`); got != "F0010:,F0011:,F0012:gone" {
+		t.Fatalf("the message did not keep its files: %s", got)
+	}
+	fetched := func() string {
+		return query(`SELECT coalesce(string_agg(s.file_name,','),'') FROM files s
+			WHERE s.id::text IN (SELECT f->>'id' FROM pilot_messages m, jsonb_array_elements(m.files) f WHERE m.text LIKE '%with what these show%')`)
+	}
+	for deadline := time.Now().Add(10 * time.Second); fetched() != "login.png"; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("kam keeps %q of the message's files", fetched())
+		}
+	}
+	if got := query("SELECT count(*)::text FROM slack_files"); got != rulesFiles {
+		t.Fatalf("the worker of the rules got the files too: %s, was %s", got, rulesFiles)
+	}
 }

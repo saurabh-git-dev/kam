@@ -314,7 +314,12 @@ func (a *Answer) Once(ctx context.Context, surface string, then ...func() error)
 			}
 			slices.Sort(taken)
 			a.Taken = taken
-			return q.SetQuestion(ctx, queries.SetQuestionParams{ID: taken[n-1], Content: question})
+			for i, message := range a.History[len(a.History)-n:] {
+				if err := q.SetTakenContent(ctx, queries.SetTakenContentParams{ID: taken[i], Content: message.Content}); err != nil {
+					return err
+				}
+			}
+			return nil
 		})
 	} else {
 		err = q.AddMessage(ctx, queries.AddMessageParams{SessionID: a.Chat, Role: "user", Content: question, Origin: a.Origin, Audience: a.Audience})

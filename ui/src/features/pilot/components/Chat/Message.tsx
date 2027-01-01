@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { buttonVariants, cn } from "@kam/ui"
 import { sessionFileURL } from "../../../../shared/api/hooks/pilotFiles"
 import { CopyText } from "../../../../shared/components/CopyLink"
+import { productName } from "../../../../shared/lib/product"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import type { Piece } from "../../pilotAnswer"
@@ -41,19 +42,26 @@ export function Question({
         <div className="grid max-w-[85%] justify-items-end gap-1.5 justify-self-end">
             {chat && !!files?.length && (
                 <ul className="flex flex-wrap justify-end gap-2" aria-label="Files">
-                    {files.map((file) => (
+                    {files.map((file, at) => (
                         <li
-                            key={file.id}
+                            key={at}
                             className="max-w-60 rounded-lg border border-line p-1.5 text-[13px]"
                         >
-                            <a href={sessionFileURL(chat, file.id)} download={file.name}>
-                                <PilotFile
-                                    name={file.name}
-                                    mediaType={file.mediaType}
-                                    size={file.size}
-                                    src={sessionFileURL(chat, file.id)}
-                                />
-                            </a>
+                            {file.missing ? (
+                                <span className="grid text-muted" title={file.name}>
+                                    <span className="truncate">{file.name}</span>
+                                    <small>Not in {productName}</small>
+                                </span>
+                            ) : (
+                                <a href={sessionFileURL(chat, file.id)} download={file.name}>
+                                    <PilotFile
+                                        name={file.name}
+                                        mediaType={file.mediaType}
+                                        size={file.size}
+                                        src={sessionFileURL(chat, file.id)}
+                                    />
+                                </a>
+                            )}
                         </li>
                     ))}
                 </ul>

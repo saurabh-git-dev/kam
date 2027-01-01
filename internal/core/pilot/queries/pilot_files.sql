@@ -8,8 +8,14 @@ WITH chat AS (
 INSERT INTO pilot_session_files(id,session_id) SELECT s.id,c.id FROM stored s CROSS JOIN chat c RETURNING id;
 
 -- name: SessionFile :one
-SELECT f.id,n.file_name,n.size_bytes FROM pilot_session_files f JOIN files n ON n.id=f.id JOIN pilot_sessions c ON c.id=f.session_id
-WHERE f.id=sqlc.arg(id)::uuid AND c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid;
+-- A file of the person's session, or one they sent with a message there that was kept only to be attached.
+SELECT n.id,n.file_name,n.size_bytes FROM files n JOIN pilot_sessions c ON c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid
+WHERE n.id=sqlc.arg(id)::uuid AND (EXISTS(SELECT 1 FROM pilot_session_files f WHERE f.id=n.id AND f.session_id=c.id)
+ OR n.uploaded_by=c.person_id AND EXISTS(SELECT 1 FROM pilot_messages m WHERE m.session_id=c.id AND m.files @> jsonb_build_array(jsonb_build_object('id',n.id::text))));
+
+-- name: StoredFiles :many
+-- Which of these files kam has.
+SELECT id FROM files WHERE id=ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: SessionFiles :many
 SELECT f.id,s.file_name,s.size_bytes,s.media_type FROM unnest(sqlc.arg(ids)::uuid[]) WITH ORDINALITY x(id,n)

@@ -77,8 +77,9 @@ INSERT INTO pilot_messages(session_id,role,content,created_at,origin,files,text,
 SELECT session_id,role,content,created_at,origin,files,text,audience,sqlc.narg(request_id)::bigint FROM gone ORDER BY id
 RETURNING id;
 
--- name: SetQuestion :exec
--- The last message an answer takes carries what kam tells the model with it.
+-- name: SetTakenContent :exec
+-- A message an answer takes carries what kam tells the model with it: its files, and the context of the question with
+-- the last.
 UPDATE pilot_messages SET content=sqlc.arg(content)::json WHERE id=sqlc.arg(id)::bigint;
 
 -- name: SetMessageFiles :exec

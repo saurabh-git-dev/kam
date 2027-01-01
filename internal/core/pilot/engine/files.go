@@ -119,6 +119,7 @@ type SessionFile struct {
 	Name      string    `json:"name"`
 	MediaType string    `json:"mediaType"`
 	Size      int64     `json:"size"`
+	Missing   bool      `json:"missing,omitempty" doc:"kam does not have the file, so it can't be opened."`
 }
 
 const filesTag = "<files>\n"

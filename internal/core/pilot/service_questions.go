@@ -525,6 +525,12 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if a.Web, err = s.Web(ctx); err != nil {
 		return nil, err
 	}
+	files := make([][]engine.MessageFile, len(taken))
+	for i, one := range taken {
+		if files[i], err = filesOf(one.Files); err != nil {
+			return nil, err
+		}
+	}
 	if a.Outside, err = s.OutsideFor(ctx, who, false, nil); err != nil {
 		return nil, err
 	}
@@ -540,11 +546,14 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 		}
 		if err == nil {
 			place := engine.Elsewhere(surface.Label, surface.Shows) + a.Web.Context() + a.Outside.Context() + channels + memory + near
-			for _, one := range taken[:len(taken)-1] {
-				history = append(history, engine.Said(one.Text))
+			for i, one := range taken {
+				message := engine.Said(one.Text)
+				if i == len(taken)-1 {
+					message = engine.Question(one.Text, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil)
+				}
+				history = append(history, engine.WithMessageFiles(message, files[i], surface.Label))
 			}
-			last := taken[len(taken)-1].Text
-			a.History = append(history, engine.Question(last, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil))
+			a.History = history
 		}
 	}
 	if err != nil {
@@ -637,7 +646,7 @@ func (s Service) LastAnswer(ctx context.Context, person, session uuid.UUID) (str
 	for i, row := range rows {
 		messages[i], endings[i], times[i] = engine.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
 	}
-	entries, err := engine.Show(messages, endings, times)
+	entries, err := engine.Show(messages, endings, times, nil)
 	if err != nil {
 		return "", err
 	}

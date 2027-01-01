@@ -352,6 +352,8 @@ the check is pattern-based and can miss some.
 - `/kam ask` in Slack gives an answer from Pilot AI that only the person who asked sees. It uses what they can open in kam, counts toward the same
   limits, and can go on as a private chat in kam. Each answer is its own archived chat. Answers written
   in kam are not sent back to Slack.
+- Files sent in Slack with a mention or a direct message that Pilot answers come along, up to 10 a message: Pilot reads
+  images, PDFs and text, and attaches any file of up to 100 MB to the work item or comment the message leads to.
 - **Other services.** Under **Settings → Pilot AI → Other services**, connect a service that has an MCP server, such as an error tracker.
   Sign in with a page (OAuth) or a key for each person under **Settings → Linked Accounts**, with one shared key, with a client ID and secret
   for kam itself, or not at all. A key can be a token, a user name and password, or several headers. Only admins may use a new

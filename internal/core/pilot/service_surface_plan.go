@@ -214,7 +214,7 @@ func answerOf(rows []queries.MessagesRow) (asking, text string, calls []engine.C
 	for i, row := range rows {
 		messages[i], endings[i], times[i] = engine.Message{Role: row.Role, Content: row.Content}, row.Ending, row.CreatedAt.Time
 	}
-	entries, err := engine.Show(messages, endings, times)
+	entries, err := engine.Show(messages, endings, times, nil)
 	if err != nil {
 		return "", "", nil, err
 	}

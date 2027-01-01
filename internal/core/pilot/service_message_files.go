@@ -217,3 +217,24 @@ func (f sentFiles) Wait(ctx context.Context, id uuid.UUID) error {
 	}
 	return err
 }
+
+// markMissing says of the files shown with the messages of a session which kam does not have, such as one that no step
+// has named yet or that was cleaned up.
+func (s Service) markMissing(ctx context.Context, entries []engine.Entry) error {
+	var ids []uuid.UUID
+	for _, entry := range entries {
+		for _, file := range entry.Files {
+			ids = append(ids, file.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	stored, err := s.Queries.StoredFiles(ctx, ids)
+	for _, entry := range entries {
+		for i, file := range entry.Files {
+			entry.Files[i].Missing = !slices.Contains(stored, file.ID)
+		}
+	}
+	return err
+}

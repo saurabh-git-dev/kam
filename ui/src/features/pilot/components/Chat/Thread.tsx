@@ -175,7 +175,13 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                     </LiveAnswer>
                 )}
                 {chat.waiting.map((entry, i) => (
-                    <Question key={"waiting" + i} text={entry.parts[0]?.text} waiting />
+                    <Question
+                        key={"waiting" + i}
+                        text={entry.parts[0]?.text}
+                        files={entry.files}
+                        chat={id}
+                        waiting
+                    />
                 ))}
             </div>
         </div>

@@ -26,7 +26,7 @@ func TestASummaryStandsForWhatCameBefore(t *testing.T) {
 	}
 
 	now := time.Now()
-	shown, err := Show([]Message{question, answer, {Role: "summary", Content: Summary("TST-1 is started.")}}, []string{"", "", ""}, []time.Time{now, now, now})
+	shown, err := Show([]Message{question, answer, {Role: "summary", Content: Summary("TST-1 is started.")}}, []string{"", "", ""}, []time.Time{now, now, now}, nil)
 	if err != nil || len(shown) != 3 || shown[2].Role != "summary" || shown[2].Parts[0].Text != "TST-1 is started." {
 		t.Fatalf("%+v %v", shown, err)
 	}
