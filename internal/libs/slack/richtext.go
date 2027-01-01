@@ -16,6 +16,7 @@ type RichText struct {
 	Text     string     `json:"text"`
 	URL      string     `json:"url"`
 	UserID   string     `json:"user_id"`
+	Channel  string     `json:"channel_id"`
 	Name     string     `json:"name"`
 	Unicode  string     `json:"unicode"`
 	Range    string     `json:"range"`
@@ -159,7 +160,9 @@ func plainRuns(elements []RichText) string {
 
 var linkLabel = strings.NewReplacer("[", "(", "]", ")", "\n", " ")
 
-func richLink(address, label string) string {
+// MarkdownLink is a link as Markdown: the address alone when it reads as a link by itself, and only the label when
+// the address is not one that opens a page or writes a mail.
+func MarkdownLink(address, label string) string {
 	if !strings.HasPrefix(address, "https://") && !strings.HasPrefix(address, "http://") && !strings.HasPrefix(address, "mailto:") {
 		return escaped(label, 0, len(label), false)
 	}

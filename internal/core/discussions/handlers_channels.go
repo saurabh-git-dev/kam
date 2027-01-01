@@ -117,7 +117,7 @@ func (s Handlers) ListDiscussionPlaces(c *gin.Context) {
 type SyncInput struct {
 	Sync       string `json:"sync" enum:"off,thread,channel"`
 	KeepDays   *int32 `json:"keepDays,omitempty" nullable:"true" doc:"30, 90, 180 or 365; left out, messages are kept always."`
-	ImportDays int32  `json:"importDays,omitempty" doc:"How many days of earlier messages to bring in when the whole channel is stored: 0, 30, 90, 180 or 365. At most 20,000 messages."`
+	ImportDays int32  `json:"importDays,omitempty" doc:"How many days of earlier messages to bring in now, when the whole channel is stored: 0 for none, or 30, 90, 180 or 365. Messages that are stored already are read again. At most 20,000 messages."`
 }
 
 // read reads the settings of a request, or answers what is wrong with them.

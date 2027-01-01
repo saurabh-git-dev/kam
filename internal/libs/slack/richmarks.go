@@ -32,7 +32,7 @@ func richRuns(elements []RichText, mention func(string) string) string {
 		case element.Type == "user":
 			runs = append(runs, run{mention(element.UserID), marks})
 		case element.Type == "link":
-			runs = append(runs, run{richLink(element.URL, text), marks})
+			runs = append(runs, run{MarkdownLink(element.URL, text), marks})
 		case element.Style.Code && strings.TrimSpace(text) != "":
 			tick := ticks(text, 1)
 			text := strings.ReplaceAll(text, "\n", " ")

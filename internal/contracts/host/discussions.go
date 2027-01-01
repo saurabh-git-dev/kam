@@ -16,7 +16,8 @@ type Discussions interface {
 	// Synced says whether the messages of a channel, or of a thread of it, are stored: the check for a message that
 	// comes in.
 	Synced(ctx context.Context, channel, thread string) (bool, error)
-	// SaveMessages stores new and edited messages of a channel. Core scrubs secrets from the text first.
+	// SaveMessages stores new and edited messages of a channel, each with its text as Markdown. Core scrubs secrets
+	// from the text first.
 	SaveMessages(ctx context.Context, channel string, messages []DiscussionMessage) error
 	// DeleteMessage removes a message that was deleted in the service.
 	DeleteMessage(ctx context.Context, channel, message string) error
@@ -109,8 +110,10 @@ type DiscussionMessage struct {
 	// that one.
 	Key, Thread string
 	Author      DiscussionPerson
-	Text        string
-	SentAt      time.Time
+	// Text is Markdown in kam's own form, whatever the service's own markup: the provider converts it, and escapes
+	// what was typed and would read as a mark. A mention is the plain name, such as @Meera, never a person of kam.
+	Text   string
+	SentAt time.Time
 	// EditedAt is zero for a message that was not edited.
 	EditedAt time.Time
 }

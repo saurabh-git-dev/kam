@@ -2,7 +2,9 @@ package slack
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -12,7 +14,6 @@ import (
 	"time"
 
 	"kam/internal/contracts/host"
-	"kam/internal/contracts/kit/commands"
 	kit "kam/internal/libs/slack"
 	"kam/internal/platform/support"
 )
@@ -39,6 +40,28 @@ type slackMessage struct {
 	Files []struct {
 		Name string `json:"name"`
 	} `json:"files"`
+	Blocks slackBlocks `json:"blocks"`
+}
+
+// slackBlocks are the blocks of a message when every one of them is rich text, as of a message somebody typed. A
+// message with any other block, such as an app's card, has none here: its text says all of it.
+type slackBlocks []kit.RichText
+
+func (blocks *slackBlocks) UnmarshalJSON(raw []byte) error {
+	var all []json.RawMessage
+	if json.Unmarshal(raw, &all) != nil {
+		return nil
+	}
+	var rich slackBlocks
+	for _, one := range all {
+		var block kit.RichText
+		if json.Unmarshal(one, &block) != nil || block.Type != "rich_text" {
+			return nil
+		}
+		rich = append(rich, block)
+	}
+	*blocks = rich
+	return nil
 }
 
 // written says whether the message is one somebody wrote. Slack's own notices, such as someone joining, are not.
@@ -74,17 +97,13 @@ type workspaceReader struct {
 	team, bot, token string
 }
 
-var memberMark = regexp.MustCompile(regexp.QuoteMeta(commands.MemberMark) + `([UW][A-Z0-9]{3,31})`)
-
-// message is a Slack message as kam stores it: plain text, with the names of the people it mentions and of its files.
+// message is a Slack message as kam stores it: Markdown, with the names of the people it mentions and of its files.
 func (r workspaceReader) message(ctx context.Context, m slackMessage) host.DiscussionMessage {
-	text := memberMark.ReplaceAllStringFunc(plainText(m.Text, ""), func(mark string) string {
-		return "@" + r.person(ctx, strings.TrimPrefix(mark, commands.MemberMark)).Name
-	})
+	text := r.markdown(ctx, m)
 	var files []string
 	for _, file := range m.Files {
 		if name := support.Cut(kit.OneLine(file.Name), 100); name != "" {
-			files = append(files, name)
+			files = append(files, markdownLiteral(name))
 		}
 	}
 	if len(files) > 0 {
@@ -92,9 +111,46 @@ func (r workspaceReader) message(ctx context.Context, m slackMessage) host.Discu
 		if len(files) == 1 {
 			label = "File: "
 		}
-		text = strings.TrimPrefix(text+"\n"+label+strings.Join(files, ", "), "\n")
+		text = strings.TrimPrefix(text+"\n\n"+label+strings.Join(files, ", "), "\n\n")
 	}
 	return host.DiscussionMessage{Key: m.TS, Thread: m.thread(), Author: r.author(ctx, m), Text: text, SentAt: slackTime(m.TS), EditedAt: slackTime(m.Edited.TS)}
+}
+
+var namedChannel = regexp.MustCompile(`<#([A-Z0-9]+)\|([^<>|]+)>`)
+
+// markdown is the text of a message as Markdown: its rich text when it has some, else its markup. Someone it mentions
+// is their name, never a person of kam.
+func (r workspaceReader) markdown(ctx context.Context, m slackMessage) string {
+	mention := func(member string) string {
+		member, _, _ = strings.Cut(member, "|")
+		return "@" + markdownLiteral(r.person(ctx, member).Name)
+	}
+	// Rich text names a channel by its ID only; the message's text has its name.
+	names := map[string]string{}
+	for _, found := range namedChannel.FindAllStringSubmatch(m.Text, -1) {
+		names[found[1]] = html.UnescapeString(found[2])
+	}
+	var parts []string
+	for _, block := range m.Blocks {
+		nameChannels(block.Elements, names)
+		if part := block.Markdown(mention); part != "" {
+			parts = append(parts, part)
+		}
+	}
+	if len(parts) > 0 {
+		return strings.Join(parts, "\n\n")
+	}
+	return markdownOfMarkup(m.Text, mention)
+}
+
+// nameChannels puts the name of each channel that the rich text mentions in its place, where it is known.
+func nameChannels(elements []kit.RichText, names map[string]string) {
+	for i := range elements {
+		if name := names[elements[i].Channel]; elements[i].Type == "channel" && name != "" {
+			elements[i].Type, elements[i].Text = "text", "#"+name
+		}
+		nameChannels(elements[i].Elements, names)
+	}
 }
 
 // author is who wrote a message: kam's own app, another app or bot by its bot ID, or a member.

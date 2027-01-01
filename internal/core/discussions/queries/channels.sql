@@ -63,12 +63,14 @@ VALUES ('external',sqlc.arg(provider)::text,sqlc.arg(workspace)::text,sqlc.arg(c
 RETURNING id;
 
 -- name: SetChannelSync :exec
--- Stored messages stay whatever sync becomes. Earlier messages are brought in when the whole channel is asked for
--- with days to bring in, again when more days are asked for, and no longer once it is not the whole channel.
-UPDATE discussion_channels c SET sync=sqlc.arg(sync)::text,keep_days=sqlc.narg(keep_days)::int,import_days=sqlc.arg(import_days)::int,archived_at=NULL,
- import_cursor=CASE WHEN sqlc.arg(sync)::text='channel' AND (c.sync<>'channel' OR sqlc.arg(import_days)::int>c.import_days) THEN NULL
+-- Stored messages stay whatever sync becomes. Earlier messages are brought in whenever the whole channel is asked
+-- for with days to bring in, also when they were brought in before: what is stored already is read again. With no
+-- days an import that runs goes on, and none runs once it is not the whole channel.
+UPDATE discussion_channels c SET sync=sqlc.arg(sync)::text,keep_days=sqlc.narg(keep_days)::int,archived_at=NULL,
+ import_days=CASE WHEN sqlc.arg(sync)::text='channel' AND c.sync='channel' AND sqlc.arg(import_days)::int=0 THEN c.import_days ELSE sqlc.arg(import_days)::int END,
+ import_cursor=CASE WHEN sqlc.arg(sync)::text='channel' AND (c.sync<>'channel' OR sqlc.arg(import_days)::int>0) THEN NULL
   WHEN sqlc.arg(sync)::text='channel' THEN c.import_cursor END,
- import_due_at=CASE WHEN sqlc.arg(sync)::text='channel' AND sqlc.arg(import_days)::int>0 AND (c.sync<>'channel' OR sqlc.arg(import_days)::int>c.import_days) THEN now()
+ import_due_at=CASE WHEN sqlc.arg(sync)::text='channel' AND sqlc.arg(import_days)::int>0 THEN now()
   WHEN sqlc.arg(sync)::text='channel' THEN c.import_due_at END
 WHERE c.id=sqlc.arg(channel_id)::uuid;
 

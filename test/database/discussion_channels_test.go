@@ -79,16 +79,16 @@ func TestDiscussionChannels(t *testing.T) {
 	if again != added || c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='thread' AND keep_days=90 AND import_due_at IS NULL", added) != 1 {
 		t.Fatal("a channel that is here takes the settings, and no longer waits for an import")
 	}
-	// The whole channel again, with more days: the import starts over.
+	// The whole channel again: saving with no days leaves the import as it is, and days bring them in again.
 	must(s.SetSync(ctx, c.manager, added, whole))
 	c.exec("UPDATE discussion_channels SET import_due_at=NULL,import_cursor='x' WHERE id=$1", added)
-	must(s.SetSync(ctx, c.manager, added, whole))
-	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND import_due_at IS NULL AND import_cursor='x'", added) != 1 {
-		t.Fatal("saving the same settings starts no import")
+	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncChannel}))
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND import_due_at IS NULL AND import_cursor='x' AND import_days=30", added) != 1 {
+		t.Fatal("saving with no days to bring in starts no import")
 	}
-	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncChannel, ImportDays: 90}))
+	must(s.SetSync(ctx, c.manager, added, whole))
 	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND import_due_at IS NOT NULL AND import_cursor IS NULL", added) != 1 {
-		t.Fatal("asking for more days brings them in")
+		t.Fatal("asking for the same days again brings them in again")
 	}
 	// Storing the whole channel needs the provider to reach it; the refusal changes nothing.
 	must(s.SetSync(ctx, c.manager, added, discussions.Settings{Sync: discussions.SyncOff}))

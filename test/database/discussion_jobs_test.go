@@ -82,6 +82,18 @@ func TestDiscussionJobs(t *testing.T) {
 		t.Fatal("the last page ends the import")
 	}
 
+	// Brought in again, a message that is here takes the text the provider gives now, and an entry about a work item
+	// keeps its own.
+	c.exec("UPDATE discussion_messages SET item_id=$2,text='TST-1 Fix login' WHERE channel_id=$1 AND key='100.2'", c.channel, c.item)
+	must(s.SetSync(ctx, c.manager, c.channel, discussions.Settings{Sync: discussions.SyncChannel, ImportDays: 30}))
+	syncFake.pages = map[string]discussion.Page{"|": {Messages: []host.DiscussionMessage{message("100.1", "", "U1", "**first**", 1), message("100.2", "100.1", "U1", "the card as the provider words it", 2)}}}
+	if !round() || stored() != 3 || !waits("import_cursor IS NULL AND import_due_at IS NULL") ||
+		c.count("SELECT count(*) FROM discussion_messages WHERE channel_id=$1 AND (key='100.1' AND text='**first**' OR key='100.2' AND text='TST-1 Fix login')", c.channel) != 2 {
+		t.Fatal("an import that runs again replaces the text of the messages that are here, but of kam's own entries")
+	}
+	c.exec("UPDATE discussion_messages SET item_id=NULL WHERE channel_id=$1", c.channel)
+	syncFake.pages = map[string]discussion.Page{}
+
 	// At 20,000 stored messages the import stops, whatever the provider still has.
 	c.exec("INSERT INTO discussion_messages(channel_id,key,thread_key,text,sent_at) SELECT $1,'bulk.'||n,'bulk.'||n,'bulk',now() FROM generate_series(1,19996) n", c.channel)
 	c.exec("UPDATE discussion_channels SET import_due_at=now(),import_cursor=NULL WHERE id=$1", c.channel)

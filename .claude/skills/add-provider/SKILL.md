@@ -139,6 +139,10 @@ in kam:
   wherever the provider links or unlinks one, and `Archive` is for when the provider is removed or its workspace
   replaced: channels with stored messages become read-only, the others go. Core scrubs secrets, applies the channel's
   sync and decides who may read; the provider never reads the stored messages back.
+- **A message's text is Markdown** in kam's own form (`host.DiscussionMessage.Text`), for every provider: it converts
+  its service's markup, escapes what was typed and Markdown would read as a mark, and writes a mention as the plain
+  name (`@Meera`), never as a person of kam. New messages, edits and `History` go through the same conversion, so a
+  channel brought in again reads the same. The web app shows it in a safe subset, and Pilot reads the same text.
 - **One kind for all of it:** the provider's Pilot surface has the same kind as its driver, and the place key of a
   question starts with the channel's key (`C1/T1`). Core tells by that whether an answer read the channel it was
   asked in.
