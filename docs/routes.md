@@ -346,6 +346,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/projects/:key/imports` | `internal/core/imports/handlers.go` `ListImports` |  | 200 imports.ListImportsAnswer |
 | POST `/api/v1/projects/:key/imports` | `internal/core/imports/handlers.go` `StartImport` | imports.Request | 202 imports.StartImportAnswer |
 | POST `/api/v1/projects/:key/imports/:id/choices` | `internal/core/imports/handlers.go` `SaveChoices` | imports.Choices | 204 |
+| POST `/api/v1/projects/:key/imports/:id/suggest` | `internal/core/imports/handlers.go` `SuggestMatches` |  | 200 imports.Suggestions |
 | POST `/api/v1/projects/:key/imports/:id/confirm` | `internal/core/imports/handlers.go` `ConfirmImport` | imports.Choices | 204 |
 | POST `/api/v1/projects/:key/imports/:id/stop` | `internal/core/imports/handlers.go` `StopImport` |  | 204 |
 | GET `/api/v1/icons` | `internal/core/board/handlers_customize.go` `Icons` |  | 200 board.IconsAnswer |

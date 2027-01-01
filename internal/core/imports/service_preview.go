@@ -37,6 +37,8 @@ type StatusChoice struct {
 	Kind  string `json:"kind"`
 	Count int    `json:"count"`
 	State string `json:"state" format:"uuid"`
+	// Guessed means that no status of the project has this name, so State is only of the same kind.
+	Guessed bool `json:"guessed"`
 }
 
 // PersonChoice is someone of the source, with the member that the rules found, or null.

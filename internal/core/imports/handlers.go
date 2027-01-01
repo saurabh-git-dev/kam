@@ -7,10 +7,12 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"kam/internal/contracts/points/importer"
 	"kam/internal/core/base"
 	"kam/internal/core/imports/queries"
+	"kam/internal/core/pilot"
 	"kam/internal/platform/product"
 
 	"github.com/gin-gonic/gin"
@@ -157,6 +159,29 @@ func (s Handlers) choose(c *gin.Context, confirm bool) {
 		return
 	}
 	c.Status(204)
+}
+
+// SuggestMatches asks Pilot to match what the rules left open. Nothing is saved: the page fills in what it answers.
+func (s Handlers) SuggestMatches(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		base.Problem(c, base.NotFound, "")
+		return
+	}
+	// The server's normal deadline is shorter than a model call.
+	_ = http.NewResponseController(c.Writer).SetWriteDeadline(time.Now().Add(pilot.AskOnceTime + 15*time.Second))
+	suggested, err := s.Service.SuggestMatches(c.Request.Context(), c.Param("key"), id, base.Me(c).ID)
+	refusal, refused := errors.AsType[pilot.Refusal](err)
+	switch {
+	case refused:
+		base.Status(c, refusal.Status, refusal.Message)
+	case errors.Is(err, pgx.ErrNoRows):
+		base.Problem(c, base.Conflict, "This import is not waiting any more. Reload the page.")
+	case err != nil:
+		base.Fail(c, err)
+	default:
+		c.JSON(200, suggested)
+	}
 }
 
 func (s Handlers) StopImport(c *gin.Context) {

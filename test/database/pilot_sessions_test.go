@@ -705,6 +705,10 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 		settings(100)
 		testSessionModels(t, suggestionTest{db: db, server: s, exec: exec, number: number, call: call, check: check})
 	})
+	t.Run("matching an import", func(t *testing.T) {
+		settings(100)
+		testImportMatching(t, suggestionTest{db: db, server: s, owner: owner, exec: exec, number: number, call: call, check: check})
+	})
 	t.Run("several providers", func(t *testing.T) {
 		settings(100)
 		testAIProviders(t, suggestionTest{db: db, server: s, number: number, call: call, check: check})

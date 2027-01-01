@@ -80,6 +80,7 @@ func New(a *app.App) *Core {
 	c.Backups.Secrets = c
 	c.Reminders.Ready, c.Reminders.Reach = c.Notifications.ChannelReady, c.Notifications.Reach
 	c.Reminders.Pilot = c.Pilot.RunReminder
+	c.Imports.Ask = c.Pilot.AskOnce
 	a.Cores = map[string]func(kind string) any{pilotpoint.Surfaces.Name: c.Pilot.Core, codehost.Drivers.Name: c.CodeHosts.Core,
 		notification.Channels.Name: c.Notifications.Core}
 	a.HostServices = c.Host.Services

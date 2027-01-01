@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/importer"
 	"kam/internal/core/app"
 	"kam/internal/core/imports/queries"
@@ -36,6 +37,8 @@ type Service struct {
 	// Beat is how often a running import says it is alive and reads whether to stop. Tests make it short.
 	Beat time.Duration
 	Wait time.Duration
+	// Ask makes one model call that the admin asked for, as pilot.Service.AskOnce does.
+	Ask func(ctx context.Context, person, project uuid.UUID, feature string, request ai.Request) (string, error)
 }
 
 // waitingBeat is how often a run that waits for the admin reads what they chose, which its page shows right after.
@@ -243,7 +246,7 @@ func (r *run) write(ctx context.Context, batch importer.Batch, choices Choices, 
 		}
 		state, ok := choices.Statuses[item.Status.Name]
 		if !ok {
-			state = suggestState(item.Status, states)
+			state, _ = suggestState(item.Status, states)
 		}
 		err := r.app.Tx(ctx, func(tx pgx.Tx) error {
 			tq := r.queries.WithTx(tx)

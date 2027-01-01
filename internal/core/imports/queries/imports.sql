@@ -54,6 +54,11 @@ WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.
  AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(sqlc.arg(mapping)::jsonb->'people') m WHERE m.value IS NOT NULL
   AND NOT EXISTS(SELECT 1 FROM people u WHERE u.id::text=m.value AND u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'project.read',false)));
 
+-- name: WaitingImport :one
+SELECT i.project_id,i.preview FROM item_imports i JOIN projects p ON p.id=i.project_id
+WHERE i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.alive_at>=now()-interval '2 minutes' AND i.preview IS NOT NULL
+ AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false);
+
 -- name: StopImport :execrows
 UPDATE item_imports i SET stop_asked=true FROM projects p
 WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase IN ('fetching','mapping','importing') AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true);

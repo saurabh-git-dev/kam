@@ -21,12 +21,13 @@ func Suggest(found []importer.Item, states []queries.ImportStatesRow) []StatusCh
 			continue
 		}
 		at[item.Status.Name] = len(out)
-		out = append(out, StatusChoice{Name: item.Status.Name, Kind: item.Status.Kind, Count: 1, State: suggestState(item.Status, states).String()})
+		state, guessed := suggestState(item.Status, states)
+		out = append(out, StatusChoice{Name: item.Status.Name, Kind: item.Status.Kind, Count: 1, State: state.String(), Guessed: guessed})
 	}
 	return out
 }
 
-func suggestState(st importer.Status, states []queries.ImportStatesRow) uuid.UUID {
+func suggestState(st importer.Status, states []queries.ImportStatesRow) (state uuid.UUID, guessed bool) {
 	name := strings.ToLower(strings.TrimSpace(st.Name))
 	alias := func(s queries.ImportStatesRow) bool {
 		return slices.ContainsFunc(s.Aliases, func(a string) bool { return strings.ToLower(a) == name })
@@ -35,29 +36,29 @@ func suggestState(st importer.Status, states []queries.ImportStatesRow) uuid.UUI
 	// which is not where an open issue belongs.
 	for _, s := range states {
 		if strings.ToLower(s.Name) == name {
-			return s.ID
+			return s.ID, false
 		}
 	}
 	for _, s := range states {
 		if alias(s) && (st.Kind == "" || s.StateGroup == st.Kind) {
-			return s.ID
+			return s.ID, false
 		}
 	}
 	if st.Kind == "" {
 		for _, s := range states {
 			if alias(s) {
-				return s.ID
+				return s.ID, false
 			}
 		}
 	}
 	for _, kind := range []string{st.Kind, "unstarted", "backlog"} {
 		for _, s := range states {
 			if s.StateGroup == kind {
-				return s.ID
+				return s.ID, true
 			}
 		}
 	}
-	return states[0].ID
+	return states[0].ID, true
 }
 
 // matcher finds a person of the source in the project by email, then by login at the code host, then by name when only

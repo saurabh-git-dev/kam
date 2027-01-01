@@ -1,7 +1,6 @@
 package pilot
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"regexp"
@@ -15,7 +14,6 @@ import (
 	"kam/internal/core/base"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
-	"kam/internal/platform/product"
 	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
@@ -207,19 +205,7 @@ func (s Handlers) SetProjectSettings(c *gin.Context) {
 }
 
 func (s Handlers) aiProjects(c *gin.Context) (engine.Caller, []queries.ProjectSettingsRow, error) {
-	person := base.Me(c)
-	who := engine.Caller{Person: person.ID}
-	settings, err := s.Queries.Settings(c.Request.Context())
-	if err != nil {
-		return who, nil, err
-	}
-	if !settings.Enabled || !settings.HasProvider {
-		return who, nil, Refusal{Status: 409, Message: "AI is turned off in this " + product.Name + "."}
-	}
-	projects, err := s.Queries.ProjectSettings(c.Request.Context(), who.Person)
-	AllowProjects(&who, projects)
-	LeaveOutArchived(&who, projects)
-	return who, projects, err
+	return s.Service.callerOf(c.Request.Context(), base.Me(c).ID)
 }
 
 func (s Handlers) aiCaller(c *gin.Context) (engine.Caller, pgtype.UUID, error) {
@@ -232,37 +218,20 @@ func (s Handlers) aiCaller(c *gin.Context) (engine.Caller, pgtype.UUID, error) {
 			continue
 		}
 		if p.Mode == "off" {
-			err = Refusal{Status: 409, Message: "AI is turned off in this project."}
+			err = errOffInProject
 		}
 		return who, pgtype.UUID{Bytes: p.ID, Valid: true}, err
 	}
 	return who, pgtype.UUID{}, pgx.ErrNoRows
 }
 
-// askModel makes one model call within the workspace's limits and records what it cost.
-// It keeps going when the person closes the page, because the call is billed either way.
+// askModel makes one model call, as Service.askOnce does, for the page that waits for it.
 func (s Handlers) askModel(c *gin.Context, who engine.Caller, project pgtype.UUID, feature string, request engine.Request) (string, error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), aiTimeout)
-	defer cancel()
 	// The server's normal deadlines are shorter than a model call.
 	writer := http.NewResponseController(c.Writer)
 	_ = writer.SetReadDeadline(time.Now().Add(aiTimeout + 15*time.Second))
 	_ = writer.SetWriteDeadline(time.Now().Add(aiTimeout + 15*time.Second))
-
-	providers, err := s.Service.Providers(ctx, TaskSummary, "")
-	if err != nil {
-		return "", err
-	}
-	asking, err := s.Service.Begin(ctx, &providers, who, Request{Surface: "summary", Kind: KindSummary, Project: project})
-	if err != nil {
-		return "", err
-	}
-	answer, failure := providers.Complete(ctx, request)
-	asking.End(ctx, Ended(failure))
-	if failure != nil {
-		return "", completeProblem(feature, failure)
-	}
-	return answer.Text, nil
+	return s.Service.askOnce(c.Request.Context(), who, project, feature, request)
 }
 
 type SaveSettingsInput struct {
