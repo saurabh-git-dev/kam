@@ -43,8 +43,9 @@ ORDER BY l.channel_id,l.thread_key,l.message_key;
 -- name: SubscribeItem :one
 -- The channel is made the first time something of it is needed, with nothing read from the provider. A subscription
 -- that is on stays as it is; one that the provider stopped starts again, with a new card. A channel gets the item's
--- card at once. allowed: the person may edit the item. The channel is found as a link finds it; in one archived by
--- hand nothing is posted, so nothing is subscribed there, and archived says so.
+-- card at once. allowed: the person may edit the item. The channel is found as a link finds it, and what it keeps does
+-- not change. An archived one is brought back before this; in one that stays archived nothing is subscribed, and
+-- archived says so.
 WITH target AS (
  SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
@@ -77,6 +78,14 @@ WITH target AS (
 )
 SELECT (SELECT count(*) FROM target)::bigint AS allowed,(SELECT count(*) FROM subscribed)::bigint AS added,
  EXISTS(SELECT 1 FROM found WHERE archived)::boolean AS archived;
+
+-- name: GetLinkedChannel :one
+-- The channel of a linked thread of the item, for someone who may edit the item.
+SELECT c.id,c.source,c.workspace,c.key,(c.archived_at IS NOT NULL)::boolean AS archived
+FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
+JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
+WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND l.thread_key<>'' AND p.key=sqlc.arg(project_key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
 -- name: SubscribeLinkedThread :one
 -- The item's changes are posted into the link's thread as the person. found: the link is the item's, of a thread in a

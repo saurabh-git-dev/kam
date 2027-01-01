@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"kam/internal/core/base"
+	"kam/internal/platform/support"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -138,6 +139,11 @@ func (s Handlers) SubscribeItem(c *gin.Context) {
 	err := s.Service.AddSubscription(ctx, scope.Actor, scope.Key, scope.ItemID, NewSubscription(input))
 	if errors.Is(err, ErrNoSuchPlace) {
 		base.Problem(c, base.Conflict, "That channel can no longer be chosen. The app must be in it, and you must be able to see it.")
+		return
+	}
+	var refusal support.Refusal
+	if errors.As(err, &refusal) {
+		base.Problem(c, base.Conflict, refusal.Error())
 		return
 	}
 	if err != nil {

@@ -499,6 +499,10 @@ the work item under **Discussions → Link a channel**; you need edit access to 
 in the channel. An item can have several places. `/kam subscriptions` lists what is posted in a channel, and
 `/kam unsubscribe ATL-42` or **Remove** in the row's menu turns it off, with a notice in the channel.
 
+Linking a channel for updates never turns sync on: a channel that is new to kam is added with its sync off, and one
+that is there keeps its sync as it is. An archived channel comes back with its sync off and the messages it had; you
+do not need to manage discussions for that. The updates of other work items there stay off.
+
 In a channel, kam posts one card for the item and changes it in place: status, assignee and the item's latest five
 changes. Status and assignee changes are also replies under the card, and new comments too while **Comments too** is
 on for that place. Everyone in the channel sees the item's key, title, status and assignee, also people who may not
@@ -551,7 +555,8 @@ are asked for.
   its subscriptions stop, and its messages stay for the same members, under **More → Archived**. The same happens to
   every channel with kept messages when Slack's data is removed or another workspace replaces it; channels without
   messages go, with their links. An archived channel comes back with **Turn sync on…**, or from **Add a channel**,
-  once the same workspace is connected and kam's app is in the channel.
+  once the same workspace is connected and kam's app is in the channel, or with its sync off when someone links a
+  work item to it again.
 - **Pilot** searches and reads these messages when you ask what was said somewhere, as you: only the channels you are
   a member of. It does not read them for an answer in a comment or a summary, which others read, nor in a reminder's
   run. An answer in Slack that read another channel than the one you asked in is shown to you alone, and sharing it

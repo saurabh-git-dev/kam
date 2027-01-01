@@ -195,17 +195,14 @@ type NewSubscription struct {
 }
 
 // AddSubscription has an item's changes posted in a place, as the person, who must be able to edit the item
-// (pgx.ErrNoRows otherwise). A channel must be one of ListPlaces, or it is ErrNoSuchPlace.
+// (pgx.ErrNoRows otherwise). A channel must be one of ListPlaces, or it is ErrNoSuchPlace. An archived channel comes
+// back with its sync off; what any other channel keeps does not change.
 func (s Service) AddSubscription(ctx context.Context, person uuid.UUID, key string, item uuid.UUID, in NewSubscription) error {
 	if err := s.editable(ctx, person, key, item); err != nil {
 		return err
 	}
 	if in.LinkID != 0 {
-		row, err := s.Queries.SubscribeLinkedThread(ctx, queries.SubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: in.LinkID, ProjectKey: key, Comments: in.Comments})
-		if err == nil && row.Found == 0 {
-			err = pgx.ErrNoRows
-		}
-		return err
+		return s.subscribeThread(ctx, person, key, item, in)
 	}
 	places, err := s.providerPlaces(ctx, in.Source, person)
 	if err != nil {
@@ -213,7 +210,10 @@ func (s Service) AddSubscription(ctx context.Context, person uuid.UUID, key stri
 	}
 	for _, channel := range places {
 		if channel.Key == in.Channel {
-			_, err := s.subscribe(ctx, nil, person, item, in.Source, channel, "", in.Comments)
+			_, restored, err := s.subscribe(ctx, nil, person, item, in.Source, channel, "", in.Comments)
+			if driver, plug, ok := s.plugged(in.Source); ok && err == nil && restored != uuid.Nil {
+				s.refreshMembers(ctx, driver, plug, in.Source, restored, channel.Key)
+			}
 			return err
 		}
 	}
@@ -221,8 +221,21 @@ func (s Service) AddSubscription(ctx context.Context, person uuid.UUID, key stri
 }
 
 // subscribe subscribes an item to a channel of a provider, or to a thread of it, in tx when there is one, and says
-// whether it was not subscribed there before. It is pgx.ErrNoRows when the person may not edit the item.
-func (s Service) subscribe(ctx context.Context, tx pgx.Tx, person, item uuid.UUID, kind string, channel discussion.Channel, thread string, comments bool) (bool, error) {
+// whether it was not subscribed there before. restored is the channel when it was archived and came back, else
+// uuid.Nil. It is pgx.ErrNoRows when the person may not edit the item.
+func (s Service) subscribe(ctx context.Context, tx pgx.Tx, person, item uuid.UUID, kind string, channel discussion.Channel, thread string, comments bool) (added bool, restored uuid.UUID, err error) {
+	if tx == nil {
+		err = s.Tx(ctx, func(tx pgx.Tx) error {
+			added, restored, err = s.subscribe(ctx, tx, person, item, kind, channel, thread, comments)
+			return err
+		})
+		return added, restored, err
+	}
+	if thread == "" {
+		if restored, err = s.restorePlace(ctx, tx, person, item, kind, channel); err != nil {
+			return false, uuid.Nil, err
+		}
+	}
 	row, err := s.queries(tx).SubscribeItem(ctx, queries.SubscribeItemParams{ItemID: item, Actor: person, Provider: kind, Channel: channel.Key,
 		Workspace: channel.Workspace, Name: channel.Name, Thread: thread, Comments: comments})
 	switch {
@@ -231,7 +244,20 @@ func (s Service) subscribe(ctx context.Context, tx pgx.Tx, person, item uuid.UUI
 	case err == nil && row.Archived:
 		err = support.Refusal("This channel is archived in " + product.Name + ", so nothing is posted there. Turn its sync on in Discussions to bring it back.")
 	}
-	return row.Added > 0, err
+	return row.Added > 0, restored, err
+}
+
+// connectedWorkspace is the workspace that the provider of kind is connected to, or empty when it does not say.
+func (s Service) connectedWorkspace(ctx context.Context, kind string) (string, error) {
+	driver, plug, ok := s.plugged(kind)
+	if !ok || driver.Self == nil {
+		return "", nil
+	}
+	self, err := driver.Self(plug)(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return self.Workspace, err
 }
 
 // RemoveSubscription ends a subscription of an item that the person may edit (pgx.ErrNoRows otherwise), and has the
@@ -283,7 +309,13 @@ func (l actingLinks) Subscribe(ctx context.Context, item uuid.UUID, place host.D
 	if nobody != nil {
 		return false, nobody
 	}
-	return l.s.subscribe(ctx, l.tx, person, item, l.kind, discussion.Channel{Key: place.Channel}, place.Thread, comments)
+	workspace, err := l.s.connectedWorkspace(ctx, l.kind)
+	if err != nil {
+		return false, err
+	}
+	// The members of a channel that came back are read by the job that looks for channels without a confirmed list.
+	added, _, err := l.s.subscribe(ctx, l.tx, person, item, l.kind, discussion.Channel{Workspace: workspace, Key: place.Channel}, place.Thread, comments)
+	return added, err
 }
 
 func (l actingLinks) Unsubscribe(ctx context.Context, item uuid.UUID, place host.DiscussionPlace) (bool, error) {

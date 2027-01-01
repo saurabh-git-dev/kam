@@ -10,6 +10,7 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -145,8 +146,10 @@ func TestDiscussionChannels(t *testing.T) {
 	if found, err := c.as(c.owner).LinkedItems(ctx, other); err != nil || len(found) != 1 {
 		t.Fatalf("the link into an archived channel is found by its place: %v %+v", err, found)
 	}
-	_, err = c.as(c.owner).Subscribe(ctx, c.item, host.DiscussionPlace{Channel: "C2"}, false)
-	refused(err, "an archived channel takes no subscription")
+	_, err = c.as(c.viewer).Subscribe(ctx, c.item, host.DiscussionPlace{Channel: "C2"}, false)
+	if !errors.Is(err, pgx.ErrNoRows) || c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NOT NULL", added) != 1 {
+		t.Fatalf("someone who may not edit the item does not bring the channel back: %v", err)
+	}
 	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 0 || c.waiting() != 0 {
 		t.Fatal("nothing is posted in an archived channel")
 	}

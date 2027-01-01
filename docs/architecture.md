@@ -170,7 +170,7 @@ is the conformance test every provider runs, and `GET /api/v1/integrations` list
     removed or its workspace replaced (`Tx.Discussions().Archive`), which also marks them unreachable; channels
     without messages go. Their members are frozen. A place the provider names is the channel that is not archived, or
     the one archived by hand, so a link into that one makes no second row. One comes back when sync is turned on
-    while the same workspace reaches it.
+    while the same workspace reaches it, or with its sync off when an item is subscribed to it.
   - **Pilot** reads the messages with `search_discussions` and `read_discussion`
     (`core/pilot/engine/discussions.go`), as the asker. Pilot does not import `core/discussions`: `core/services`
     hands it an `engine.Discussions` built on what that area offers in `service_shared.go`. The tools refuse where

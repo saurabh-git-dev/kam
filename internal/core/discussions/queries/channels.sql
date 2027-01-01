@@ -110,6 +110,34 @@ WITH archived AS (
 )
 UPDATE item_subscriptions s SET stopped_at=now() FROM archived WHERE s.channel_id=archived.id AND s.stopped_at IS NULL;
 
+-- name: GetArchivedPlace :one
+-- The archived channel that a place names, for someone who may edit the item that is about to post its changes there.
+-- One archived with its workspace is that channel only while the same workspace is connected; with no workspace given,
+-- only one archived by hand, or one whose workspace was never learned, is.
+SELECT c.id FROM discussion_channels c
+WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NOT NULL
+ AND (c.workspace IN ('',sqlc.arg(workspace)::text) OR sqlc.arg(workspace)::text='' AND c.unreachable_at IS NULL)
+ AND EXISTS(SELECT 1 FROM work_items w WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(w.project_id,sqlc.arg(actor)::uuid,'items.write',false))
+ORDER BY (c.workspace=''),c.created_at LIMIT 1;
+
+-- name: RestoreChannel :exec
+-- An archived channel comes back keeping nothing new. When a row was made for it meanwhile, which is merged into it
+-- next, it takes what that row keeps, and the updates that are on there win over those that archiving stopped here.
+-- Its members are confirmed again before those of the provider read it.
+WITH twin AS (
+ SELECT t.* FROM discussion_channels c JOIN discussion_channels t ON t.source=c.source AND t.key=c.key AND t.id<>c.id AND t.archived_at IS NULL
+ WHERE c.id=sqlc.arg(channel_id)::uuid ORDER BY t.created_at LIMIT 1
+), replaced AS (
+ DELETE FROM item_subscriptions s USING twin,item_subscriptions o
+ WHERE s.channel_id=sqlc.arg(channel_id)::uuid AND s.stopped_at IS NOT NULL
+  AND o.channel_id=twin.id AND o.item_id=s.item_id AND o.thread_key=s.thread_key AND o.stopped_at IS NULL
+)
+UPDATE discussion_channels c SET archived_at=NULL,members_synced_at=NULL,sync=coalesce(twin.sync,'off'),
+ keep_days=CASE WHEN twin.id IS NULL THEN c.keep_days ELSE twin.keep_days END,keep_files=coalesce(twin.keep_files,c.keep_files),
+ import_days=coalesce(twin.import_days,c.import_days),import_cursor=twin.import_cursor,import_due_at=twin.import_due_at
+FROM discussion_channels self LEFT JOIN twin ON true
+WHERE self.id=sqlc.arg(channel_id)::uuid AND c.id=self.id AND c.archived_at IS NOT NULL;
+
 -- name: GetChannelTwin :one
 -- The row made for the same channel of the provider while this one was archived, when something of it was linked.
 SELECT t.id FROM discussion_channels c JOIN discussion_channels t ON t.source=c.source AND t.key=c.key AND t.id<>c.id AND t.archived_at IS NULL
