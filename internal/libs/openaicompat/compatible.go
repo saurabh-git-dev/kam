@@ -144,7 +144,7 @@ func otherFormat(system string, history []ai.Message) ([]chatMessage, error) {
 				call.Function.Name, call.Function.Arguments = block.Name, string(block.Input)
 				one.Calls = append(one.Calls, call)
 			case ai.KindResult:
-				out = append(out, chatMessage{Role: "tool", CallID: block.ID, Content: ResultText(block)})
+				out = append(out, chatMessage{Role: "tool", CallID: block.ID, Content: resultText(block)})
 			}
 		}
 		if one.Content != "" || len(one.Calls) > 0 {
@@ -154,15 +154,15 @@ func otherFormat(system string, history []ai.Message) ([]chatMessage, error) {
 	return out, nil
 }
 
-// ResultText is the text of a tool's result. An image or a PDF beside it is left out, because a tool's answer is only
+// resultText is the text of a tool's result. A file beside it is left out, because a tool's answer is only
 // text in this format.
-func ResultText(result ai.Block) string {
+func resultText(result ai.Block) string {
 	if len(result.Attached) == 0 {
 		return result.Text
 	}
 	out := []string{result.Text}
 	for range result.Attached {
-		out = append(out, "[An image or a PDF was here, but this model can only read text. Tell the person.]")
+		out = append(out, "[A file was here, but this model can only read text. Tell the person.]")
 	}
 	return strings.Join(out, "\n")
 }

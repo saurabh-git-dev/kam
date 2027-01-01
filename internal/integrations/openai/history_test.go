@@ -8,7 +8,7 @@ import (
 )
 
 // A chat that Claude began goes on here: its thinking and own blocks stay behind, its lookups become notes, and a
-// result's images are named in its text.
+// result shows its files beside its text. A result without files is only its text.
 func TestItemsOfAnotherProvidersChat(t *testing.T) {
 	claude := &ai.Own{Provider: "anthropic", Data: json.RawMessage(`{"signature":"s"}`)}
 	history := []ai.Message{
@@ -18,7 +18,9 @@ func TestItemsOfAnotherProvidersChat(t *testing.T) {
 			ai.TextBlock("Found"), ai.TextBlock(" it."),
 			ai.Block{Kind: ai.KindCall, ID: "toolu_1", Name: "read_file", Input: json.RawMessage(`{"id":"f"}`)})},
 		{Role: "user", Content: ai.Pack(ai.Block{Kind: ai.KindResult, ID: "toolu_1", Text: "A shot", Failed: true,
-			Attached: []ai.Block{{Kind: ai.KindImage, MediaType: "image/png", Data: []byte("p")}}})},
+			Attached: []ai.Block{{Kind: ai.KindImage, MediaType: "image/png", Title: "a.png", Data: []byte("p")}, {Kind: ai.KindFile, MediaType: "application/pdf", Title: "a.pdf", Data: []byte("d")},
+				{Kind: ai.KindOffice, MediaType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Title: "a.docx", Data: []byte("w")}}},
+			ai.Block{Kind: ai.KindResult, ID: "toolu_2", Text: "Plain"})},
 		{Role: "assistant", Content: ai.Pack(ai.Block{Kind: ai.KindPage, ID: "ws_1", URL: "https://a.example"}, ai.TextBlock("Read."))},
 	}
 	got, err := items(history)
@@ -28,7 +30,10 @@ func TestItemsOfAnotherProvidersChat(t *testing.T) {
 	raw, _ := json.Marshal(got)
 	want := `[{"content":"\u003ccontext\u003etoday\u003c/context\u003e\n\nHi","role":"user"},{"content":"(Searched the web for “kam”)\n\nFound it.","role":"assistant"},` +
 		`{"arguments":"{\"id\":\"f\"}","call_id":"toolu_1","name":"read_file","type":"function_call"},` +
-		`{"call_id":"toolu_1","output":"A shot\n[An image or a PDF was here, but this model can only read text. Tell the person.]","type":"function_call_output"},` +
+		`{"call_id":"toolu_1","output":[{"text":"A shot","type":"input_text"},{"image_url":"data:image/png;base64,cA==","type":"input_image"},` +
+		`{"file_data":"data:application/pdf;base64,ZA==","filename":"a.pdf","type":"input_file"},` +
+		`{"file_data":"data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,dw==","filename":"a.docx","type":"input_file"}],"type":"function_call_output"},` +
+		`{"call_id":"toolu_2","output":"Plain","type":"function_call_output"},` +
 		`{"content":"(Read https://a.example)\n\nRead.","role":"assistant"}]`
 	if string(raw) != want {
 		t.Errorf("got  %s\nwant %s", raw, want)

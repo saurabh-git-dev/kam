@@ -2,10 +2,10 @@ package openai
 
 import (
 	"cmp"
+	"encoding/base64"
 	"strings"
 
 	"kam/internal/contracts/points/ai"
-	"kam/internal/libs/openaicompat"
 )
 
 // items turns a saved conversation into the input of the Responses API. Thinking stays behind, because nothing is
@@ -42,12 +42,29 @@ func items(history []ai.Message) ([]any, error) {
 				out = append(out, map[string]any{"type": "function_call", "call_id": one.ID, "name": one.Name, "arguments": string(one.Input)})
 			case ai.KindResult:
 				flush()
-				out = append(out, map[string]any{"type": "function_call_output", "call_id": one.ID, "output": openaicompat.ResultText(one)})
+				out = append(out, map[string]any{"type": "function_call_output", "call_id": one.ID, "output": output(one)})
 			}
 		}
 		flush()
 	}
 	return out, nil
+}
+
+// output is what a tool answered: its text, or a list of its text and the files it shows when it has any.
+func output(result ai.Block) any {
+	if len(result.Attached) == 0 {
+		return result.Text
+	}
+	parts := []any{map[string]any{"type": "input_text", "text": result.Text}}
+	for _, one := range result.Attached {
+		data := "data:" + one.MediaType + ";base64," + base64.StdEncoding.EncodeToString(one.Data)
+		if one.Kind == ai.KindImage {
+			parts = append(parts, map[string]any{"type": "input_image", "image_url": data})
+		} else {
+			parts = append(parts, map[string]any{"type": "input_file", "filename": one.Title, "file_data": data})
+		}
+	}
+	return parts
 }
 
 // webCall is a web search that OpenAI ran, as it reports it when it is done.

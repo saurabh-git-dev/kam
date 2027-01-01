@@ -140,6 +140,7 @@ func (p Providers) Chat(ctx context.Context, history []Message, web Web, offers 
 		turn.Looked = func(step Step, running bool) { begun = true; hears.Looked(step, running) }
 		var err error
 		turn.Effort, turn.MaxTokens = one.Effort, maxTokens(one)
+		turn.History = readableBy(p.Reads[one.ModelID], history)
 		began := time.Now()
 		reply, err = one.model().Chat(ctx, one.settings(p.HTTP), turn)
 		p.used(ctx, one, reply.Model, reply.Usage, began, err)

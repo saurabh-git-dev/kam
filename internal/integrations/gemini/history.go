@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 
 	"kam/internal/contracts/points/ai"
@@ -125,9 +124,6 @@ func lookedUp(own json.RawMessage) bool {
 	return own != nil && json.Unmarshal(own, &one) == nil && (one.ToolCall != nil || one.ToolResponse != nil)
 }
 
-// readable are the kinds of file that Gemini reads beside the result of a tool.
-var readable = []string{"image/png", "image/jpeg", "image/webp", "application/pdf"}
-
 // result is what a tool answered, with the images and PDFs it read beside its text. The answer refers to each file by
 // a name of its own in the request, which is how Gemini finds it.
 func result(b ai.Block, name string) map[string]any {
@@ -137,7 +133,8 @@ func result(b ai.Block, name string) map[string]any {
 	}
 	text, files, refs := b.Text, []any{}, map[string]any{}
 	for i, one := range b.Attached {
-		if !slices.Contains(readable, one.MediaType) {
+		// A model that an admin set to read images is also shown GIFs, which the API refuses.
+		if _, ok := ai.FindReadable(usualReads, one.MediaType); !ok {
 			text += "\n[A file was here that this model can't read. Tell the person.]"
 			continue
 		}

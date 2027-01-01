@@ -148,3 +148,21 @@ func TestShowing(t *testing.T) {
 		t.Errorf("a saved chat shows %+v", got)
 	}
 }
+
+// A model that goes on with the answer of another is not sent a file that only the other one reads.
+func TestReadableBy(t *testing.T) {
+	history := []Message{Said("Hi"), {Role: "user", Content: pack(ai.Block{Kind: ai.KindResult, ID: "c1", Text: "Two files", Attached: []ai.Block{
+		{Kind: ai.KindOffice, MediaType: docx, Title: "a.docx", Data: []byte("w")}, {Kind: ai.KindImage, MediaType: "image/png", Title: "a.png", Data: []byte("p")}}})}}
+	before := string(history[1].Content)
+	if got := readableBy(gptReads(), history); string(got[1].Content) != before {
+		t.Errorf("the model that reads both got %s", got[1].Content)
+	}
+	got := readableBy(claudeReads(), history)
+	blocks, err := ai.Unpack(got[1].Content)
+	if err != nil || len(blocks[0].Attached) != 1 || blocks[0].Attached[0].Title != "a.png" || !strings.Contains(blocks[0].Text, "A file was here") {
+		t.Errorf("the model that reads images got %+v, %v", blocks, err)
+	}
+	if string(got[0].Content) != string(history[0].Content) || string(history[1].Content) != before {
+		t.Error("something else changed")
+	}
+}

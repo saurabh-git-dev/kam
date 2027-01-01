@@ -190,6 +190,35 @@ func isOffice(data []byte) bool {
 	return err == nil && slices.ContainsFunc(archive.File, func(f *zip.File) bool { return f.Name == "[Content_Types].xml" })
 }
 
+// readableBy leaves out the shown files that a model can't read. Another model opened them, when it began the answer
+// and this one goes on with it.
+func readableBy(reads []ai.ReadableFiles, history []Message) []Message {
+	out := slices.Clone(history)
+	for i, message := range history {
+		if ShowingIn(history[i:i+1]).files == 0 {
+			continue
+		}
+		blocks, _ := ai.Unpack(message.Content) // ShowingIn has read it.
+		left := 0
+		for j, block := range blocks {
+			var kept []ai.Block
+			for _, one := range block.Attached {
+				if how, _ := ReadsFile(reads, one.Title, one.MediaType, int64(len(one.Data))); how == "shows" {
+					kept = append(kept, one)
+					continue
+				}
+				left++
+				blocks[j].Text += "\n[A file was here that this model can't read. Tell the person.]"
+			}
+			blocks[j].Attached = kept
+		}
+		if left > 0 {
+			out[i] = Message{Role: message.Role, Content: pack(blocks...)}
+		}
+	}
+	return out
+}
+
 // Showing is how many files an answer shows the model now, and how many bytes they have.
 type Showing struct {
 	files int
