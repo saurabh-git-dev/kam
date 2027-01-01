@@ -7,26 +7,32 @@
 
 -- name: LinkDiscussion :one
 -- The channel is made the first time something of it is linked, with nothing read from the provider. A link that
--- exists stays as it is. With updates, the item is subscribed to the thread as the person, unless the channel is
--- archived: nothing is posted there.
+-- exists stays as it is. A linked thread is synced: it is brought in whole, and a channel that kept nothing keeps
+-- its linked threads from then on. With updates, the item is subscribed to the thread as the person. An archived
+-- channel takes the link only: nothing is read from it or posted there.
 WITH target AS (
  SELECT w.id FROM work_items w JOIN projects p ON p.id=w.project_id
  WHERE w.id=sqlc.arg(item_id)::uuid AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
 ), found AS (
- SELECT c.id FROM discussion_channels c
+ SELECT c.id,(c.archived_at IS NOT NULL) AS archived FROM discussion_channels c
  WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND (c.archived_at IS NULL OR c.unreachable_at IS NULL OR c.workspace='')
  ORDER BY (c.archived_at IS NOT NULL),(c.unreachable_at IS NOT NULL),c.created_at LIMIT 1
 ), made AS (
- INSERT INTO discussion_channels(kind,source,key,created_by)
- SELECT 'external',sqlc.arg(provider)::text,sqlc.arg(channel)::text,sqlc.arg(actor)::uuid FROM target WHERE NOT EXISTS(SELECT 1 FROM found)
+ INSERT INTO discussion_channels(kind,source,key,created_by,sync)
+ SELECT 'external',sqlc.arg(provider)::text,sqlc.arg(channel)::text,sqlc.arg(actor)::uuid,CASE WHEN sqlc.arg(thread)::text<>'' THEN 'thread' ELSE 'off' END
+ FROM target WHERE NOT EXISTS(SELECT 1 FROM found)
  ON CONFLICT DO NOTHING RETURNING id
 ), channel AS (
- SELECT id FROM found UNION ALL SELECT id FROM made
+ SELECT id,archived FROM found UNION ALL SELECT id,false FROM made
 ), linked AS (
- INSERT INTO item_discussion_links(item_id,channel_id,thread_key,message_key,linked_by)
- SELECT t.id,c.id,sqlc.arg(thread)::text,sqlc.arg(message)::text,sqlc.arg(actor)::uuid FROM target t,channel c
+ INSERT INTO item_discussion_links(item_id,channel_id,thread_key,message_key,linked_by,import_due_at)
+ SELECT t.id,c.id,sqlc.arg(thread)::text,sqlc.arg(message)::text,sqlc.arg(actor)::uuid,CASE WHEN sqlc.arg(thread)::text<>'' AND NOT c.archived THEN now() END
+ FROM target t,channel c
  ON CONFLICT(item_id,channel_id,thread_key,message_key) DO UPDATE SET linked_by=item_discussion_links.linked_by
- RETURNING id
+ RETURNING id,(xmax=0) AS added
+), widened AS (
+ UPDATE discussion_channels c SET sync='thread' FROM found
+ WHERE c.id=found.id AND c.sync='off' AND NOT found.archived AND sqlc.arg(thread)::text<>'' AND EXISTS(SELECT 1 FROM linked WHERE added)
 ), subscribed AS (
  INSERT INTO item_subscriptions(item_id,channel_id,thread_key,comments,subscribed_by)
  SELECT t.id,c.id,sqlc.arg(thread)::text,false,sqlc.arg(actor)::uuid FROM target t,channel c WHERE sqlc.arg(updates)::boolean

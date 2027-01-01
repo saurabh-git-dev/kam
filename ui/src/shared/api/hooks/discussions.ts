@@ -104,16 +104,6 @@ export const listItemDiscussionLinksOptions = (url: string) =>
             (await discussionsApi.listItemDiscussionLinks(itemAt(url), { signal })).items,
     })
 
-export const setDiscussionLinkSyncOptions = (url: string) =>
-    mutationOptions({
-        mutationFn: ({ link, synced }: { link: number; synced: boolean }) =>
-            discussionsApi.setDiscussionLinkSync({
-                ...itemAt(url),
-                link: String(link),
-                body: { synced },
-            }),
-    })
-
 export const removeItemDiscussionLinkOptions = (url: string) =>
     mutationOptions({
         mutationFn: (link: number) =>

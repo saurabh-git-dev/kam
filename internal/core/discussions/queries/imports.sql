@@ -16,12 +16,12 @@ UPDATE discussion_channels SET import_cursor=nullif(sqlc.arg(cursor)::text,''),
 WHERE id=sqlc.arg(channel_id)::uuid AND import_due_at IS NOT NULL;
 
 -- name: ClaimThreadImport :one
--- The next synced thread that waits for its earlier messages, claimed as a channel is.
+-- The next linked thread that waits for its earlier messages, claimed as a channel is.
 UPDATE item_discussion_links l SET import_due_at=now()+interval '5 minutes'
 FROM discussion_channels c
 WHERE c.id=l.channel_id AND l.id=(SELECT w.id FROM item_discussion_links w JOIN discussion_channels wc ON wc.id=w.channel_id
  WHERE w.import_due_at<=now() AND wc.archived_at IS NULL ORDER BY w.import_due_at LIMIT 1 FOR UPDATE OF w SKIP LOCKED)
-RETURNING l.id,l.channel_id,l.thread_key,l.synced,c.source,c.key,coalesce(l.import_cursor,'')::text AS cursor;
+RETURNING l.id,l.channel_id,l.thread_key,c.sync,c.source,c.key,coalesce(l.import_cursor,'')::text AS cursor;
 
 -- name: FinishThreadImport :exec
 UPDATE item_discussion_links SET import_cursor=nullif(sqlc.arg(cursor)::text,''),

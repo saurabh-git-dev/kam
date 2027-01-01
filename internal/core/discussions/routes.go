@@ -36,6 +36,5 @@ func (s Handlers) ItemRoutes(g *spec.Group) {
 
 	links := item.Group("/discussion-links")
 	links.GET("", s.ListItemDiscussionLinks).Returns(200, base.Page[ItemLink]{}).Problems(400)
-	links.POST("/:link/sync", s.SetDiscussionLinkSync).Reads(SetLinkSyncedInput{}).Returns(204, nil).Problems(400, 404)
 	links.POST("/:link/remove", s.RemoveItemDiscussionLink).Returns(204, nil).Problems(400, 404)
 }

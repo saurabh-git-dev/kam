@@ -66,9 +66,9 @@ func TestDiscussionsMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	for sql, n := range map[string]int{
-		"SELECT count(*) FROM discussion_channels WHERE kind='external' AND sync='off' AND workspace='' AND archived_at IS NULL":                2,
+		"SELECT count(*) FROM discussion_channels WHERE kind='external' AND sync='thread' AND workspace='' AND archived_at IS NULL":             2,
 		"SELECT count(*) FROM discussion_channels WHERE (source,key) IN (('chatkind','C1'),('otherkind','C2'))":                                 2,
-		"SELECT count(*) FROM item_discussion_links WHERE NOT synced":                                                                           3,
+		"SELECT count(*) FROM item_discussion_links WHERE import_due_at IS NOT NULL":                                                            3,
 		"SELECT count(*) FROM item_discussion_links WHERE thread_key='300.1' AND message_key='300.5' AND linked_by='" + c.viewer.String() + "'": 1,
 		"SELECT count(*) FROM item_subscriptions": 1,
 		"SELECT count(*) FROM item_subscriptions WHERE thread_key='100.1' AND NOT comments AND stopped_at IS NULL AND subscribed_by='" + c.owner.String() + "'": 1,

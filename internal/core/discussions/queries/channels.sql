@@ -27,7 +27,7 @@ FROM (
    LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id WHERE dm.channel_id=c.id)::bigint AS members,
   (SELECT count(*) FROM discussion_messages g WHERE g.channel_id=c.id)::bigint AS messages,
   (SELECT min(g.sent_at) FROM discussion_messages g WHERE g.channel_id=c.id)::timestamptz AS oldest_at,
-  (SELECT count(DISTINCT l.thread_key) FROM item_discussion_links l WHERE l.channel_id=c.id AND l.synced)::bigint AS synced_threads,
+  (SELECT count(DISTINCT l.thread_key) FROM item_discussion_links l WHERE l.channel_id=c.id AND l.thread_key<>'')::bigint AS synced_threads,
   (SELECT count(DISTINCT s.item_id) FROM item_subscriptions s WHERE s.channel_id=c.id AND s.stopped_at IS NULL)::bigint AS subscribed_items
  FROM discussion_channels c WHERE c.id=sqlc.arg(channel_id)::uuid AND c.kind='external'
 ) x

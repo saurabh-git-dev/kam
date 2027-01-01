@@ -153,7 +153,6 @@ erDiagram
 | channel_id | uuid |  |  |
 | thread_key | text |  | ''::text |
 | message_key | text |  | ''::text |
-| synced | boolean |  | false |
 | linked_by | uuid | yes |  |
 | linked_at | timestamp with time zone |  | now() |
 | import_cursor | text | yes |  |

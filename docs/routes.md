@@ -174,7 +174,6 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/take-over` | `internal/core/discussions/handlers_subscriptions.go` `TakeOverSubscription` |  | 204 |
 | POST `/api/v1/projects/:key/items/:item/subscriptions/:subscription/remove` | `internal/core/discussions/handlers_subscriptions.go` `UnsubscribeItem` |  | 204 |
 | GET `/api/v1/projects/:key/items/:item/discussion-links` | `internal/core/discussions/handlers_threads.go` `ListItemDiscussionLinks` |  | 200 base.Page[core/discussions.ItemLink] |
-| POST `/api/v1/projects/:key/items/:item/discussion-links/:link/sync` | `internal/core/discussions/handlers_threads.go` `SetDiscussionLinkSync` | discussions.SetLinkSyncedInput | 204 |
 | POST `/api/v1/projects/:key/items/:item/discussion-links/:link/remove` | `internal/core/discussions/handlers_threads.go` `RemoveItemDiscussionLink` |  | 204 |
 
 ## inbox

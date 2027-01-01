@@ -169,9 +169,9 @@ func TestSlackDiscussions(t *testing.T) {
 		t.Fatalf("the channel is told that it is synced: %v", notices)
 	}
 
-	// A message of the synced channel is stored as plain text, with its author by Slack's name.
+	// A message of the synced channel is stored as Markdown, with its author by Slack's name.
 	send(message("C777", "1700000000.000100", map[string]any{"text": "*Deploy* on Friday <@U0002>", "files": []map[string]any{{"id": "F1", "name": "plan.pdf"}}}))
-	count(1, stored+" AND m.key='1700000000.000100' AND m.thread_key=m.key AND m.text=E'Deploy on Friday @Jordan at Slack\\nFile: plan.pdf' AND m.edited_at IS NULL", "C777")
+	count(1, stored+" AND m.key='1700000000.000100' AND m.thread_key=m.key AND m.text=E'**Deploy** on Friday @Jordan at Slack\\n\\nFile: plan.pdf' AND m.edited_at IS NULL", "C777")
 	count(1, "SELECT count(*) FROM discussion_messages m JOIN discussion_people p ON p.id=m.author_id WHERE p.key='U0009' AND p.workspace='T123' AND p.kind='person' AND p.name='Sam Guest' AND p.person_id IS NULL")
 	// A secret never reaches the store.
 	send(message("C777", "1700000000.000200", map[string]any{"thread_ts": "1700000000.000100", "text": "the token is xoxb-1234567890-abcdefghij"}))
@@ -242,7 +242,7 @@ func TestSlackDiscussions(t *testing.T) {
 		"deleted_ts": "1700000000.000100", "previous_message": map[string]any{"ts": "1700000000.000100"}})
 	count(3, stored, "C777")
 
-	// Only a thread that a link asks to sync is stored in a channel that keeps linked threads.
+	// Only a thread that is linked to a work item is stored in a channel that keeps linked threads.
 	exec("UPDATE discussion_channels SET sync='thread' WHERE key='C777'")
 	project, err := q.CreateProject(ctx, projectsq.CreateProjectParams{Key: "TST", Name: "Test work", CreatorID: admin})
 	if err != nil {
@@ -250,7 +250,7 @@ func TestSlackDiscussions(t *testing.T) {
 	}
 	exec(`WITH item AS (INSERT INTO work_items(project_id,number,title,state_id,created_by)
   SELECT $1,1,'Fix login',id,$2 FROM project_states WHERE project_id=$1 ORDER BY position LIMIT 1 RETURNING id)
- INSERT INTO item_discussion_links(item_id,channel_id,thread_key,synced) SELECT item.id,c.id,'1700000500.000000',true FROM item,discussion_channels c WHERE c.key='C777'`, project.ID, admin)
+ INSERT INTO item_discussion_links(item_id,channel_id,thread_key) SELECT item.id,c.id,'1700000500.000000' FROM item,discussion_channels c WHERE c.key='C777'`, project.ID, admin)
 	send(message("C777", "1700000500.000100", map[string]any{"thread_ts": "1700000500.000000", "text": "in the synced thread"}))
 	send(message("C777", "1700000600.000000", map[string]any{"text": "outside it"}))
 	count(1, stored+" AND m.text='in the synced thread'", "C777")

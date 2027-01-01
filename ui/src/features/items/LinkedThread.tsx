@@ -1,15 +1,12 @@
 import type { ItemLink } from "@kam/api"
-import { Button, Switch } from "@kam/ui"
+import { Button } from "@kam/ui"
 import { ArrowUpRight, Link2Off, Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { conversationService } from "../../providers/registry"
 import { showDiscussionThreadOptions } from "../../shared/api/hooks/discussions"
 import { ConversationMark } from "../../shared/components/ConversationMark"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { confirm } from "../../shared/lib/confirm"
 import { dayOnly } from "../../shared/lib/dates"
-import { productName } from "../../shared/lib/product"
 import { ThreadMessages } from "../discussions/components/Discussions/Thread"
 import { IconAction } from "../settings/SettingsParts"
 
@@ -61,7 +58,6 @@ function Kept({ link }: { link: ItemLink }) {
 export type LinkActions = {
     busy: boolean
     unlink: (link: ItemLink) => void
-    setSynced: (link: ItemLink, synced: boolean) => void
     /** Opens where the item's updates are listed, or the dialog that adds this thread to them. */
     showUpdates: (link: ItemLink) => void
 }
@@ -76,22 +72,7 @@ export function LinkedThread({
     canEdit: boolean
     actions: LinkActions
 }) {
-    const service = conversationService(link.source)
-    const serviceName = service?.name ?? "the chat service"
     const name = linkName(link)
-    const stored = link.synced || link.withChannel
-    // The question is for the first thread kept of a channel that keeps nothing: after that, its members know.
-    const sync = (synced: boolean) =>
-        synced && !link.keepsThread
-            ? confirm(
-                  {
-                      title: `Keep this thread's messages in ${productName}?`,
-                      about: `Members of ${link.channelName ? "# " + link.channelName : "the channel"} can then read the thread in ${productName}, its earlier messages too. ${serviceName} posts a notice in the thread that says so.`,
-                      action: "Keep its messages",
-                  },
-                  () => actions.setSynced(link, true),
-              )
-            : actions.setSynced(link, synced)
     const title = (
         <>
             <strong className="text-sm font-semibold group-hover:text-(--link)">
@@ -139,28 +120,10 @@ export function LinkedThread({
                     </IconAction>
                 )}
             </div>
-            {link.member && link.thread && link.withChannel && (
-                <p className="text-xs text-muted">Kept with its channel.</p>
+            {link.member && link.thread && link.synced && (
+                <p className="text-xs text-muted">Messages synced.</p>
             )}
-            {link.member && link.thread && !link.withChannel && !link.archived && canEdit && (
-                <label className="flex items-center justify-between gap-4 text-sm">
-                    <span className="min-w-0">
-                        Keep this thread's messages in {productName}
-                        <small className="block text-xs text-muted">
-                            Members of {link.channelName ? "# " + link.channelName : "the channel"}{" "}
-                            can read them here.
-                        </small>
-                    </span>
-                    <Switch
-                        size="sm"
-                        aria-label={"Keep the messages of " + name}
-                        checked={link.synced}
-                        disabled={actions.busy}
-                        onCheckedChange={sync}
-                    />
-                </label>
-            )}
-            {link.member && link.channelId && link.thread && stored && <Kept link={link} />}
+            {link.member && link.channelId && link.thread && <Kept link={link} />}
         </li>
     )
 }

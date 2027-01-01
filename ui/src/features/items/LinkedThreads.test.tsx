@@ -21,8 +21,6 @@ const link = (change: Partial<ItemLink> = {}): ItemLink => ({
     linkedBy: "Ada",
     linkedAt: "2026-01-02T10:00:00Z",
     synced: false,
-    withChannel: false,
-    keepsThread: false,
     importing: false,
     archived: false,
     messages: 0,
@@ -54,42 +52,6 @@ afterEach(() => {
 })
 
 describe("The linked threads of an open item", () => {
-    it("keeps a thread's messages after asking, and stops without asking", async () => {
-        list([link({ synced: true })]).mockResolvedValueOnce({ items: [link()], next: "" })
-        const sync = vi.spyOn(discussionsApi, "setDiscussionLinkSync").mockResolvedValue()
-        renderPanel(<LinkedThreads />)
-        const keep = await screen.findByRole("switch", {
-            name: "Keep the messages of A thread in # launch",
-        })
-        await userEvent.click(keep)
-        expect(asked[0].about).toContain("Members of # launch can then read the thread")
-        await waitFor(() =>
-            expect(sync.mock.calls[0][0]).toMatchObject({ link: "3", body: { synced: true } }),
-        )
-        await userEvent.click(await screen.findByRole("switch", { checked: true }))
-        await waitFor(() =>
-            expect(sync.mock.calls[1][0]).toMatchObject({ link: "3", body: { synced: false } }),
-        )
-        expect(asked).toHaveLength(1)
-    })
-
-    it("asks only for the first thread kept of a channel", async () => {
-        list([link({ keepsThread: true })])
-        const sync = vi.spyOn(discussionsApi, "setDiscussionLinkSync").mockResolvedValue()
-        renderPanel(<LinkedThreads />)
-        await userEvent.click(
-            await screen.findByRole("switch", {
-                name: "Keep the messages of A thread in # launch",
-            }),
-        )
-        await waitFor(() =>
-            expect(sync.mock.calls[0][0]).toMatchObject({ link: "3", body: { synced: true } }),
-        )
-        expect(asked).toHaveLength(0)
-        // The row names the chat service the thread is in.
-        expect(screen.getByRole("img", { name: "Slack" })).toBeTruthy()
-    })
-
     it("shows the messages kept of a thread when asked, to read only", async () => {
         list([link({ synced: true, messages: 2 })])
         const read = vi.spyOn(discussionsApi, "showDiscussionThread").mockResolvedValue({
@@ -106,10 +68,10 @@ describe("The linked threads of an open item", () => {
         expect(screen.queryByRole("textbox")).toBeNull()
     })
 
-    it("has no switch for a thread whose channel is kept whole", async () => {
-        list([link({ withChannel: true, messages: 4 })])
+    it("says that a linked thread's messages are synced, with no switch for it", async () => {
+        list([link({ synced: true, messages: 4 })])
         renderPanel(<LinkedThreads />)
-        expect(await screen.findByText("Kept with its channel.")).toBeTruthy()
+        expect(await screen.findByText("Messages synced.")).toBeTruthy()
         expect(screen.queryByRole("switch")).toBeNull()
         expect(screen.getByRole("button", { name: "Show 4 messages" })).toBeTruthy()
     })

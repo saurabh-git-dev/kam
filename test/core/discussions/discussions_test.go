@@ -191,15 +191,8 @@ func TestDiscussions(t *testing.T) {
 		if outside := links(t, people.Outsider, list); len(outside) != 0 {
 			t.Fatalf("the outsider, who may not read the item, reads %+v", outside)
 		}
-		on := map[string]any{"synced": true}
 		one := list + "/" + strconv.FormatInt(linked, 10)
-		people.Viewer.Post(t, one+"/sync", on).Want(404)
 		people.Outsider.Post(t, one+"/remove", nil).Want(404)
-		people.Member.Post(t, one+"/sync", map[string]any{}).Want(422)
-		people.Member.Post(t, one+"/sync", on).Want(204)
-		if got := links(t, people.Member, list); !got[0].Synced {
-			t.Errorf("the thread is synced: %+v", got)
-		}
 		people.Viewer.Post(t, one+"/remove", nil).Want(404)
 		people.Member.Post(t, one+"/remove", nil).Want(204)
 		people.Member.Post(t, one+"/remove", nil).Want(404)

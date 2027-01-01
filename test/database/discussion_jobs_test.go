@@ -109,21 +109,20 @@ func TestDiscussionJobs(t *testing.T) {
 		t.Fatal("an import ends when the channel is no longer stored whole")
 	}
 
-	// A synced thread is brought in whole, however old.
+	// A linked thread is brought in whole, however old.
 	must(c.links.SetPerson(ctx, account("U1", "casey.slack"), owned(c.owner)))
 	must(c.links.SetMembers(ctx, "C1", []host.DiscussionPerson{account("U1", "")}))
 	place := host.DiscussionPlace{Channel: "C1", Thread: "800.0"}
 	if _, err := c.as(c.owner).Link(ctx, c.item, place, false); err != nil {
 		t.Fatal(err)
 	}
-	must(s.SetLinkSynced(ctx, c.owner, "TST", c.item, c.link(), true))
 	syncFake.pages = map[string]discussion.Page{
 		"800.0|":   {Messages: []host.DiscussionMessage{message("800.0", "800.0", "U1", "the thread starts", 5)}, Cursor: "t2"},
 		"800.0|t2": {Messages: []host.DiscussionMessage{message("800.1", "800.0", "U1", "and goes on", 6)}},
 	}
 	if !round() || !round() || c.count("SELECT count(*) FROM discussion_messages WHERE thread_key='800.0'") != 2 ||
 		c.count("SELECT count(*) FROM item_discussion_links WHERE import_due_at IS NOT NULL OR import_cursor IS NOT NULL") != 0 {
-		t.Fatal("a synced thread is brought in to its end")
+		t.Fatal("a linked thread is brought in to its end")
 	}
 	if !syncFake.since[len(syncFake.since)-1].IsZero() {
 		t.Fatal("a thread is asked for from its start")

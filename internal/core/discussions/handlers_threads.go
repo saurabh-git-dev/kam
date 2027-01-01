@@ -34,24 +34,6 @@ func itemLink(c *gin.Context) (base.ItemScope, int64, bool) {
 	return scope, link, err == nil
 }
 
-type SetLinkSyncedInput struct {
-	Synced *bool `json:"synced,omitempty" check:"required" doc:"True to store the thread's messages from now on, with the earlier ones."`
-}
-
-func (s Handlers) SetDiscussionLinkSync(c *gin.Context) {
-	scope, link, ok := itemLink(c)
-	if !ok {
-		return
-	}
-	var in SetLinkSyncedInput
-	if problems, ok := base.Read(c, &in, 1024); !ok || base.Refuse(c, problems...) {
-		return
-	}
-	if !answered(c, s.Service.SetLinkSynced(c.Request.Context(), scope.Actor, scope.Key, scope.ItemID, link, *in.Synced)) {
-		c.Status(204)
-	}
-}
-
 func (s Handlers) RemoveItemDiscussionLink(c *gin.Context) {
 	scope, link, ok := itemLink(c)
 	if !ok {

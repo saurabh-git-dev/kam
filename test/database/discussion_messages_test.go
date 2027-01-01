@@ -311,45 +311,36 @@ func TestDiscussionMessages(t *testing.T) {
 	}
 
 	syncFake.members = []host.DiscussionPerson{account("U1", "")}
-	// Sync of a linked thread: for someone who may edit the item and is a member of the channel.
+	// A linked thread is synced at once: the channel that kept nothing keeps its linked threads, and the thread is
+	// brought in.
 	place := host.DiscussionPlace{Channel: "C1", Thread: "800.0"}
+	if linked, err := c.as(c.viewer).Link(ctx, c.item, place, false); err != nil || linked {
+		t.Fatalf("someone who may not edit the item links nothing: %v %v", linked, err)
+	}
 	if linked, err := c.as(c.owner).Link(ctx, c.item, place, false); err != nil || !linked {
 		t.Fatalf("the owner links a thread: %v %v", linked, err)
 	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='thread'", c.channel) != 1 ||
+		c.count("SELECT count(*) FROM item_discussion_links WHERE import_due_at IS NOT NULL AND import_cursor IS NULL") != 1 {
+		t.Fatal("linking a thread turns an off channel to thread and brings the thread in")
+	}
 	links, err := s.ItemLinks(ctx, c.owner, "TST", c.item)
 	must(err)
-	if len(links) != 1 || !links[0].Member || links[0].ChannelName != "planning" || links[0].Synced || links[0].Thread != "800.0" || links[0].KeepsThread {
-		t.Fatalf("a member sees the link with its channel, which keeps no thread yet: %+v", links)
+	if len(links) != 1 || !links[0].Member || links[0].ChannelName != "planning" || !links[0].Synced || links[0].Thread != "800.0" {
+		t.Fatalf("a member sees the link with its channel, and that it is synced: %+v", links)
 	}
 	// Who reads the item and is not in the channel sees the link without the channel's name.
 	seen, err := s.ItemLinks(ctx, c.viewer, "TST", c.item)
 	must(err)
-	if len(seen) != 1 || seen[0].Member || seen[0].ChannelName != "" || seen[0].ChannelID != nil || seen[0].URL != "" || seen[0].Thread != "" {
+	if len(seen) != 1 || seen[0].Member || seen[0].ChannelName != "" || seen[0].ChannelID != nil || seen[0].URL != "" || seen[0].Thread != "" || seen[0].Synced {
 		t.Fatalf("someone outside the channel learns only that a link is there: %+v", seen)
 	}
 	if outside, _ := s.ItemLinks(ctx, c.stranger, "TST", c.item); len(outside) != 0 {
 		t.Fatal("someone who may not read the item sees no link")
 	}
-	must(s.AddMember(ctx, c.manager, c.channel, c.viewer))
-	if err := s.SetLinkSynced(ctx, c.viewer, "TST", c.item, links[0].ID, true); !errors.Is(err, discussions.ErrNotFound) {
-		t.Fatalf("a member who may not edit the item does not sync its thread: %v", err)
-	}
-	c.exec("DELETE FROM discussion_members WHERE channel_id=$1 AND discussion_person_id IS NOT NULL", c.channel)
-	if err := s.SetLinkSynced(ctx, c.owner, "TST", c.item, links[0].ID, true); !errors.Is(err, discussions.ErrNotFound) {
-		t.Fatalf("who is not in the channel does not sync its thread: %v", err)
-	}
-	must(c.links.SetMembers(ctx, "C1", []host.DiscussionPerson{account("U1", "")}))
-	must(s.SetLinkSynced(ctx, c.owner, "TST", c.item, links[0].ID, true))
-	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='thread'", c.channel) != 1 ||
-		c.count("SELECT count(*) FROM item_discussion_links WHERE synced AND import_due_at IS NOT NULL") != 1 || len(syncFake.notices) != 1 || syncFake.notices[0] != place {
-		t.Fatalf("syncing a thread turns an off channel to thread, brings the thread in and posts a notice: %+v", syncFake.notices)
-	}
-	if kept, err := s.ItemLinks(ctx, c.owner, "TST", c.item); err != nil || !kept[0].Synced || !kept[0].KeepsThread {
-		t.Fatalf("the channel keeps a thread from now on, so the next one needs no question: %v %+v", err, kept)
-	}
 	save(message("800.1", "800.0", "U1", "in the synced thread", 50), message("900.0", "", "U1", "outside it", 51))
 	if got := c.texts(c.owner); !slices.Contains(got, "in the synced thread") || slices.Contains(got, "outside it") {
-		t.Fatalf("only the synced thread is stored: %q", got)
+		t.Fatalf("only the linked thread is stored: %q", got)
 	}
 	if synced, _ := c.links.Synced(ctx, "C1", "800.0"); !synced {
 		t.Fatal("the linked thread is synced")
@@ -357,19 +348,39 @@ func TestDiscussionMessages(t *testing.T) {
 	if synced, _ := c.links.Synced(ctx, "C1", "900.0"); synced {
 		t.Fatal("another thread is not")
 	}
-	// Turning it off keeps the stored thread and leaves the channel as it is.
-	must(s.SetLinkSynced(ctx, c.owner, "TST", c.item, links[0].ID, false))
-	if got := c.texts(c.owner); !slices.Contains(got, "in the synced thread") {
-		t.Fatal("a thread that is no longer synced keeps its messages")
+	// Linking it again changes nothing, also after who manages discussions turned the channel off: off stays off.
+	must(s.SetSync(ctx, c.manager, c.channel, discussions.Settings{Sync: discussions.SyncOff}))
+	c.exec("UPDATE item_discussion_links SET import_due_at=NULL")
+	if _, err := c.as(c.owner).Link(ctx, c.item, place, false); err != nil {
+		t.Fatal(err)
 	}
-	if synced, _ := c.links.Synced(ctx, "C1", "800.0"); synced {
-		t.Fatal("the thread is no longer synced")
+	if synced, _ := c.links.Synced(ctx, "C1", "800.0"); synced || c.count("SELECT count(*) FROM item_discussion_links WHERE import_due_at IS NOT NULL") != 0 {
+		t.Fatal("a link that exists stays as it is, and a channel that is off keeps nothing")
 	}
-	// A channel that stores every message is left alone by the sync of a thread.
+	if off, err := s.ItemLinks(ctx, c.owner, "TST", c.item); err != nil || off[0].Synced {
+		t.Fatalf("the link says that its thread is not synced now: %v %+v", err, off)
+	}
+	// A channel that stores every message is left as it is by a linked thread.
 	must(s.SetSync(ctx, c.manager, c.channel, discussions.Settings{Sync: discussions.SyncChannel}))
-	must(s.SetLinkSynced(ctx, c.owner, "TST", c.item, links[0].ID, true))
-	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='channel'", c.channel) != 1 || len(syncFake.notices) != 3 {
-		t.Fatalf("a whole channel stays whole, and its sync was announced: %d notices", len(syncFake.notices))
+	other := host.DiscussionPlace{Channel: "C1", Thread: "850.0"}
+	if _, err := c.as(c.owner).Link(ctx, c.item, other, false); err != nil {
+		t.Fatal(err)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND sync='channel'", c.channel) != 1 {
+		t.Fatal("a whole channel stays whole")
+	}
+	if _, err := c.as(c.owner).Unlink(ctx, c.item, other); err != nil {
+		t.Fatal(err)
+	}
+	// A channel made by linking a thread of it keeps its linked threads from the start.
+	if _, err := c.as(c.owner).Link(ctx, c.item, host.DiscussionPlace{Channel: "C9", Thread: "1.0"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if c.count("SELECT count(*) FROM discussion_channels c JOIN item_discussion_links l ON l.channel_id=c.id WHERE c.key='C9' AND c.sync='thread' AND l.import_due_at IS NOT NULL") != 1 {
+		t.Fatal("a new channel keeps the thread that was linked")
+	}
+	if _, err := c.as(c.owner).Unlink(ctx, c.item, host.DiscussionPlace{Channel: "C9", Thread: "1.0"}); err != nil {
+		t.Fatal(err)
 	}
 
 	// Removing the link needs edit access.

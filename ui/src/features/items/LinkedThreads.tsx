@@ -1,11 +1,7 @@
 import type { ItemLink } from "@kam/api"
 import { MessageSquare } from "@kam/ui/icons"
 import { useState } from "react"
-import {
-    discussionKeys,
-    removeItemDiscussionLinkOptions,
-    setDiscussionLinkSyncOptions,
-} from "../../shared/api/hooks/discussions"
+import { discussionKeys, removeItemDiscussionLinkOptions } from "../../shared/api/hooks/discussions"
 import { itemKeys } from "../../shared/api/hooks/items"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -16,14 +12,13 @@ import { useItemLinks } from "./hooks/useItemLinks"
 import { useItemSubscriptions } from "./hooks/useItemSubscriptions"
 import { LinkedThread } from "./LinkedThread"
 
-/** The channels, threads and messages linked to an open item: whether their messages are kept, and the way to its updates. */
+/** The channels, threads and messages linked to an open item, with the way to its updates. */
 export function LinkedThreads() {
     const { url, canEdit, projectKey, detail, setTab } = usePanel()
     const links = useItemLinks(url)
     // The item's own keys hold its links and subscriptions; a thread that is kept also changes its channel.
     const refresh = [itemKeys.detail(url), discussionKeys.all]
     const unlink = useAction(removeItemDiscussionLinkOptions(url), refresh)
-    const sync = useAction(setDiscussionLinkSyncOptions(url), refresh)
     const subscriptions = useItemSubscriptions(url)
     const [adding, setAdding] = useState<ItemLink>()
     if (!links.length) return null
@@ -44,9 +39,8 @@ export function LinkedThreads() {
                         link={link}
                         canEdit={canEdit}
                         actions={{
-                            busy: unlink.isPending || sync.isPending,
+                            busy: unlink.isPending,
                             unlink: (one) => unlink.mutate(one.id),
-                            setSynced: (one, synced) => sync.mutate({ link: one.id, synced }),
                             showUpdates: (one) =>
                                 one.updates ? setTab("Subscriptions") : setAdding(one),
                         }}
@@ -58,7 +52,7 @@ export function LinkedThreads() {
                     Everyone in the channel can read what {productName} posts.
                 </p>
             )}
-            <ErrorText error={unlink.error ?? sync.error} />
+            <ErrorText error={unlink.error} />
             <AddPlace
                 open={!!adding}
                 linkId={adding?.id}

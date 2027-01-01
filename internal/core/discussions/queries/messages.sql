@@ -5,9 +5,9 @@
 -- stays as it was for an archived channel.
 
 -- name: IsSynced :one
--- Whether a message of the thread is stored: the whole channel is, or a link of the thread asks for it.
-SELECT coalesce((SELECT c.sync='channel' OR c.sync='thread' AND EXISTS(SELECT 1 FROM item_discussion_links l
-  WHERE l.channel_id=c.id AND l.synced AND l.thread_key=sqlc.arg(thread)::text)
+-- Whether a message of the thread is stored: the whole channel is, or the thread is linked to a work item.
+SELECT coalesce((SELECT c.sync='channel' OR c.sync='thread' AND sqlc.arg(thread)::text<>'' AND EXISTS(SELECT 1 FROM item_discussion_links l
+  WHERE l.channel_id=c.id AND l.thread_key=sqlc.arg(thread)::text)
  FROM discussion_channels c
  WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NULL
  ORDER BY c.created_at LIMIT 1),false)::boolean;
@@ -25,7 +25,7 @@ SELECT c.id,x.key,x.thread_key,a.id,x.text,x.sent_at,x.edited_at
 FROM x JOIN discussion_channels c ON c.id=sqlc.arg(channel_id)::uuid
 LEFT JOIN discussion_people a ON a.source=c.source AND a.workspace=x.author_workspace AND a.key=x.author_key AND x.author_key<>''
 WHERE c.sync='channel' OR c.sync='thread' AND EXISTS(SELECT 1 FROM item_discussion_links l
- WHERE l.channel_id=c.id AND l.synced AND l.thread_key=x.thread_key)
+ WHERE l.channel_id=c.id AND l.thread_key=x.thread_key)
 ON CONFLICT(channel_id,key) DO UPDATE SET
  text=CASE WHEN discussion_messages.item_id IS NULL THEN excluded.text ELSE discussion_messages.text END,
  edited_at=CASE WHEN discussion_messages.item_id IS NULL THEN excluded.edited_at ELSE discussion_messages.edited_at END,

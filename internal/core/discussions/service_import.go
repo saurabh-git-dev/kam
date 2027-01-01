@@ -16,7 +16,7 @@ import (
 // importLimit is how many messages a channel stores at most while its earlier messages are brought in.
 const importLimit = 20000
 
-// Import brings in one page of the earlier messages of one channel, or of one synced thread, that waits, and says
+// Import brings in one page of the earlier messages of one channel, or of one linked thread, that waits, and says
 // whether there was one. With nothing waiting it reads the members of one channel whose provider was never asked.
 // Several kam processes can run it together.
 func (s Service) Import(ctx context.Context) (bool, error) {
@@ -66,7 +66,7 @@ func (s Service) importChannel(ctx context.Context) (bool, error) {
 	})
 }
 
-// importThread brings a synced thread in whole, however old it is.
+// importThread brings a linked thread in whole, however old it is, unless its channel keeps nothing.
 func (s Service) importThread(ctx context.Context) (bool, error) {
 	claimed, err := s.Queries.ClaimThreadImport(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -78,7 +78,7 @@ func (s Service) importThread(ctx context.Context) (bool, error) {
 	finish := func(q *queries.Queries, cursor string, wait time.Duration) error {
 		return q.FinishThreadImport(ctx, queries.FinishThreadImportParams{LinkID: claimed.ID, Cursor: cursor, WaitSeconds: wait.Seconds()})
 	}
-	if !claimed.Synced {
+	if claimed.Sync == SyncOff || claimed.ThreadKey == "" {
 		return true, finish(s.Queries, "", 0)
 	}
 	page, ok, err := s.history(ctx, claimed.Source, host.DiscussionPlace{Channel: claimed.Key, Thread: claimed.ThreadKey}, time.Time{}, claimed.Cursor)
