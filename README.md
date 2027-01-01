@@ -39,7 +39,7 @@ You run kam on your own server. Your data stays with you.
 - Board, list, calendar and timeline views; saved views; drag to reorder or reschedule
 - Cycles, modules, templates, archive and export
 - Search across every project you can open
-- Import from GitHub and Linear
+- Import from Trello, Jira, Asana, Linear, GitHub and any CSV file, with a preview that Pilot can help to match
 
 **📝 Write it down**
 - A wiki with versions, and several people writing at once
@@ -91,7 +91,7 @@ You run kam on your own server. Your data stays with you.
 | Item templates | ✅ | ✅ | ✅ | ⚠️ |
 | Automation rules | 🔜 webhooks today | ⚠️ paid | ✅ | ✅ |
 | Time tracking | 🔜 | ⚠️ paid | ❌ | ✅ |
-| Import from other trackers | ✅ GitHub, Linear, Jira, CSV | ✅ | ✅ | ✅ |
+| Import from other trackers | ✅ Trello, Jira, Asana, Linear, GitHub, CSV | ✅ | ✅ | ✅ |
 | Export a whole project | ✅ zip with JSON and Markdown | ✅ | ✅ CSV | ✅ |
 | **Write it down** | | | | |
 | Wiki | ✅ | ✅ Pages | ⚠️ documents inside projects | ⚠️ Confluence, a separate product |

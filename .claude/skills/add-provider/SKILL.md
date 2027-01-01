@@ -20,7 +20,8 @@ Code that talks to the vendor and knows nothing of kam goes in
    `auth.Driver`, as `auth/providers/oidc` does), separate from code hosts even for the same vendor. Chat services outside kam are
    the point `discussion` (implement `discussion.Driver`, as `integrations/slack` does). Importers are the point `importer`
    (implement `importer.Importer`, as `imports/jira` does): its `Open` checks the fields it needs and gives a source that
-   only reads; `internal/core/imports` runs the import. An importer that reads people's logins at a code host names
+   only reads; `internal/core/imports` runs the import. One that reads a file sets `File` and says with `Reads` which
+   files, and a table with columns to choose is a `Tabular` source, as in `imports/csv`. An importer that reads people's logins at a code host names
    that host's kind in `Accounts`. Notification channels are the point
    `notification` (implement `notification.Channel`, see [A notification channel](#a-notification-channel)). A discussion provider answers all that its
    service sends, its bot's messages included, reads a message with the rules of `internal/contracts/kit/commands`, asks
