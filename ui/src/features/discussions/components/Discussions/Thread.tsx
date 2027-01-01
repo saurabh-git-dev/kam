@@ -1,103 +1,43 @@
 import type { Message, Thread } from "@kam/api"
 import { Button } from "@kam/ui"
-import { WorkflowIcon } from "@kam/ui/workflow"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { conversationService } from "../../../../providers/registry"
 import { showDiscussionThreadOptions } from "../../../../shared/api/hooks/discussions"
-import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Badge, Faces, Name } from "../../../../shared/components/People"
-import { Markdown } from "../../../../shared/editor/Markdown"
-import { fullText, timeText } from "../../../../shared/lib/dates"
-import { chipLook } from "../../../items/Chip"
+import { ItemCard } from "./ItemCard"
+import { MessageRow } from "./MessageRow"
+import { continues, runsOf } from "./messageRuns"
 
-/** Who wrote a message: by their name in kam when their account is linked, else as the chat service names them. */
-function Author({ author, source }: { author: Message["author"]; source: string }) {
-    const name = author.name || "Someone"
-    const tag =
-        author.kind === "app" || author.kind === "self"
-            ? "App"
-            : !author.personId && (conversationService(source)?.name ?? "")
-    return (
-        <>
-            <strong className="font-medium">
-                <Name id={author.personId ?? undefined} name={name} />
-            </strong>
-            {tag && <Badge>{tag}</Badge>}
-        </>
-    )
-}
-
-/** The work item an entry of kam is about, for someone who may open it. */
-function ItemChip({ item }: { item: NonNullable<Message["item"]> }) {
-    const key = item.projectKey + "-" + item.number
-    return (
-        <AppLink
-            href={"/projects/" + encodeURIComponent(item.projectKey) + "?item=" + key}
-            className={chipLook + " mt-1 hover:bg-soft"}
-        >
-            <WorkflowIcon icon={item.stateIcon} />
-            <span className="text-muted">{key}</span>
-            {item.title}
-            <span className="text-muted">· {item.state}</span>
-        </AppLink>
-    )
-}
-
-function MessageRow({ message, source }: { message: Message; source: string }) {
-    const name = message.author.name || "Someone"
-    const time = <time dateTime={message.sentAt}>{timeText(message.sentAt)}</time>
-    return (
-        <div
-            className={
-                "flex min-w-0 gap-2.5 text-sm " +
-                (message.aboutItem ? "border-l-2 border-accent pl-2.5" : "")
-            }
-        >
-            <span className="mt-0.5 [--face-text:10px] [--face:24px]">
-                <Faces people={[{ id: message.author.personId ?? undefined, name }]} />
-            </span>
-            <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-1.5">
-                    <Author author={message.author} source={source} />
-                    <span className="text-xs text-muted" title={fullText(message.sentAt)}>
-                        {message.url ? (
-                            <a
-                                href={message.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="hover:underline"
-                            >
-                                {time}
-                            </a>
-                        ) : (
-                            time
-                        )}
-                        {message.editedAt && " · edited"}
-                    </span>
-                </p>
-                <div className="wrap-anywhere">
-                    <Markdown text={message.text} plain />
-                </div>
-                {message.item && <ItemChip item={message.item} />}
-            </div>
-        </div>
+function Runs({ messages, source }: { messages: Message[]; source: string }) {
+    return runsOf(messages).map((run) =>
+        run.kind === "item" ? (
+            <ItemCard key={run.entries[0].key} entries={run.entries} card={false} />
+        ) : (
+            <MessageRow
+                key={run.message.key}
+                message={run.message}
+                source={source}
+                continued={run.continued}
+            />
+        ),
     )
 }
 
 /**
- * One thread: its first message with the replies under it. Replies left out are read when asked for. Nothing can be
- * written here.
+ * One thread: its first message with the replies under it. Replies left out are read when asked for. A thread that
+ * starts with kam's card of a work item is that card with the item's changes in it, and what people answered under
+ * it. above: the message right over the thread, which its first message may go on from. Nothing can be written here.
  */
 export function ThreadMessages({
     channel,
     thread,
     source,
+    above,
 }: {
     channel: string
     thread: Thread
     source: string
+    above?: Message
 }) {
     const [unfolded, setUnfolded] = useState(false)
     const whole = useQuery({
@@ -107,28 +47,36 @@ export function ThreadMessages({
     const shown = whole.data ?? thread
     const [first, ...replies] = shown.messages
     if (!first) return null
+    const more = shown.folded > 0 && (
+        <Button
+            variant="link"
+            className="h-auto justify-self-start p-0 text-xs"
+            disabled={whole.isFetching}
+            onClick={() => setUnfolded(true)}
+        >
+            Show {shown.folded} more {shown.folded === 1 ? "reply" : "replies"}
+        </Button>
+    )
+    const card = first.aboutItem
+    const answers = card ? replies.filter((reply) => !reply.aboutItem) : replies
+    // The replies left out are between the first and the last two.
+    const fold = card ? 0 : 1
     return (
         <div className="grid gap-2.5">
-            <MessageRow message={first} source={source} />
-            {replies.length > 0 && (
+            {card ? (
+                <ItemCard entries={shown.messages.filter((one) => one.aboutItem)} card />
+            ) : (
+                <MessageRow
+                    message={first}
+                    source={source}
+                    continued={!replies.length && continues(above, first)}
+                />
+            )}
+            {(answers.length > 0 || more) && (
                 <div className="ml-3 grid gap-2.5 border-l border-line pl-5.5">
-                    {replies.map((reply, i) => (
-                        <div key={reply.key} className="grid gap-2.5">
-                            {/* The replies left out are between the first and the last two. */}
-                            {i === 1 && shown.folded > 0 && (
-                                <Button
-                                    variant="link"
-                                    className="h-auto justify-self-start p-0 text-xs"
-                                    disabled={whole.isFetching}
-                                    onClick={() => setUnfolded(true)}
-                                >
-                                    Show {shown.folded} more{" "}
-                                    {shown.folded === 1 ? "reply" : "replies"}
-                                </Button>
-                            )}
-                            <MessageRow message={reply} source={source} />
-                        </div>
-                    ))}
+                    <Runs messages={answers.slice(0, fold)} source={source} />
+                    {more}
+                    <Runs messages={answers.slice(fold)} source={source} />
                 </div>
             )}
             <ErrorText error={whole.error} className="text-sm text-destructive" />
