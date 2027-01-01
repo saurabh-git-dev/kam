@@ -470,7 +470,9 @@ too**, which shows while Updates is on, posts new comments as well. The row's me
 removes it from the item. **Link a channel** adds a channel, or turns updates on in a synced thread.
 
 A row shows as **Paused** when the person who turned its updates on may no longer edit the item, where **Post as me
-instead** takes it over, and as **Stopped** when the service can no longer post there. Someone who is not in a channel
+instead** takes it over, and as **Stopped** when the service could not post there, or when its channel was archived
+and came back for another place: turn **Updates** on to go on. While a channel is archived, its rows say so, and
+**Restore** brings the channel back with its sync off and turns the row's updates on. Someone who is not in a channel
 sees the row as "a channel you are not in", without its name.
 
 #### Synced Slack threads
@@ -478,7 +480,8 @@ sees the row as "a channel you are not in", without its name.
 Sync a thread to a work item with the **Link to kam work item** message shortcut, with `@kam sync this to ATL-42` in
 the thread, or by creating a work item from a message. A synced thread is linked to the item and its messages are kept
 in kam, the earlier ones too: there is no separate switch for keeping them. The thread's row on the **Discussions**
-tab says **Messages synced**, and members of the channel read the messages there with **Show messages**. They cannot be written in kam.
+tab says **Messages synced**, or **Sync off** once the channel's sync is turned off and new messages are no longer
+kept, and members of the channel read the messages there with **Show messages**. They cannot be written in kam.
 
 Tick **Post status and assignee changes in this thread** in the form to have kam reply there, or turn **Updates** on
 later in the thread's row. It is off at first because everyone in the channel can read the replies. Comments stay in

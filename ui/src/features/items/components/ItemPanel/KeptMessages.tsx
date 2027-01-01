@@ -1,10 +1,24 @@
 import type { ItemPlace } from "@kam/api"
-import { Button } from "@kam/ui"
+import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { showDiscussionThreadOptions } from "../../../../shared/api/hooks/discussions"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { ThreadMessages } from "../../../discussions/components/Discussions/Thread"
+
+/** Says that a linked thread is no longer kept up to date, with the reason for whoever points at it or focuses it. */
+function SyncOff() {
+    return (
+        <Tooltip>
+            <TooltipTrigger render={<Badge variant="outline" tabIndex={0} />}>
+                Sync off
+            </TooltipTrigger>
+            <TooltipContent>
+                This channel's sync is turned off, so new messages of this thread are not kept.
+            </TooltipContent>
+        </Tooltip>
+    )
+}
 
 /** The messages kam keeps of a linked thread, read on demand and never written here. */
 export function KeptMessages({ place }: { place: ItemPlace }) {
@@ -14,10 +28,13 @@ export function KeptMessages({ place }: { place: ItemPlace }) {
         enabled: open && !!place.channelId,
     })
     if (!place.channelId || !place.thread) return null
-    if (!place.messages)
+    const syncOff = place.sync === "off" && !!place.linkId && !place.archived
+    if (!place.messages) {
+        if (syncOff) return <SyncOff />
         return place.importing ? (
             <p className="text-xs text-muted">Its messages are being brought in.</p>
         ) : null
+    }
     return (
         <div className="grid gap-2.5">
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
@@ -31,6 +48,7 @@ export function KeptMessages({ place }: { place: ItemPlace }) {
                     {open ? "Hide" : "Show"} {place.messages}{" "}
                     {place.messages === 1 ? "message" : "messages"}
                 </Button>
+                {syncOff && <SyncOff />}
             </p>
             {open && thread.data && (
                 <div className="rounded-md border border-line p-3">

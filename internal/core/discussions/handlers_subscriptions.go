@@ -32,7 +32,7 @@ type ItemSubscription struct {
 	SubscribedBy string     `json:"subscribedBy" doc:"The name of who turned it on. The changes are posted as them."`
 	SubscribedAt time.Time  `json:"subscribedAt"`
 	Paused       bool       `json:"paused" doc:"Who turned it on may no longer edit the item, so nothing is posted."`
-	StoppedAt    *time.Time `json:"stoppedAt" nullable:"true" doc:"When the chat service could no longer post there."`
+	StoppedAt    *time.Time `json:"stoppedAt" nullable:"true" doc:"When the updates stopped: the chat service could no longer post there, or the channel was archived."`
 	Connected    bool       `json:"connected" doc:"Whether its chat service is connected now."`
 }
 

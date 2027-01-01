@@ -237,6 +237,7 @@ func TestDiscussions(t *testing.T) {
 			LinkID      *int64  `json:"linkId"`
 			Messages    int64   `json:"messages"`
 			Synced      bool    `json:"synced"`
+			Sync        *string `json:"sync"`
 		}
 		places := func(c *harness.Client) []place {
 			t.Helper()
@@ -247,10 +248,10 @@ func TestDiscussions(t *testing.T) {
 			return answer.Places
 		}
 		if got := places(people.Member); len(got) != 1 || got[0].Kind != "thread" || !got[0].Member || got[0].ChannelName != "planning" || got[0].ChannelKey != "C0PLANNING" ||
-			got[0].Thread != "100.1" || got[0].LinkID == nil || *got[0].LinkID != linked || got[0].Messages != 2 || !got[0].Synced {
+			got[0].Thread != "100.1" || got[0].LinkID == nil || *got[0].LinkID != linked || got[0].Messages != 2 || !got[0].Synced || got[0].Sync == nil || *got[0].Sync != "channel" {
 			t.Fatalf("the member reads %+v", got)
 		}
-		if got := places(people.Viewer); len(got) != 1 || got[0].Member || got[0].ChannelName != "" || got[0].ChannelKey != "" || got[0].ChannelID != nil || got[0].Thread != "" || got[0].Messages != 0 || got[0].Synced {
+		if got := places(people.Viewer); len(got) != 1 || got[0].Member || got[0].ChannelName != "" || got[0].ChannelKey != "" || got[0].ChannelID != nil || got[0].Thread != "" || got[0].Messages != 0 || got[0].Synced || got[0].Sync != nil {
 			t.Fatalf("the viewer, who is not in the channel, reads %+v", got)
 		}
 		people.Outsider.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+item+"/discussions").Want(404)
@@ -287,6 +288,16 @@ func TestDiscussions(t *testing.T) {
 		if !details.Archived || details.Sync != "off" || details.Messages != 2 {
 			t.Errorf("the archived channel reads %+v", details)
 		}
+		// A linked thread would bring the channel back, for someone who may edit the item, if its provider were connected.
+		var again int64
+		if err := env.DB.QueryRow(ctx, "INSERT INTO item_discussion_links(item_id,channel_id,thread_key) VALUES ($1,$2,'100.1') RETURNING id", item, id).Scan(&again); err != nil {
+			t.Fatal(err)
+		}
+		subscriptions := "/api/v1/projects/" + harness.Project + "/items/" + item + "/subscriptions"
+		restore := map[string]any{"linkId": again}
+		people.Viewer.Post(t, subscriptions, restore).Want(404)
+		people.Outsider.Post(t, subscriptions, restore).Want(404)
+		people.Member.Post(t, subscriptions, restore).Want(409)
 		// Its members go on reading what is stored.
 		if n := threads(t, people.Member, at+"/messages"); n != 1 {
 			t.Errorf("the member reads %d threads of the archived channel", n)

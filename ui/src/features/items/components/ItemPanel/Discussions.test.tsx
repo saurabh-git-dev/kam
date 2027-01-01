@@ -19,6 +19,7 @@ const place = (change: Partial<ItemPlace> = {}): ItemPlace => ({
     thread: "",
     url: "",
     archived: false,
+    sync: "off",
     connected: true,
     linkId: null,
     linkedBy: "Asha Rao",
@@ -43,6 +44,7 @@ const thread = (change: Partial<ItemPlace> = {}) =>
         thread: "1.1",
         url: "https://slack.test/t/1",
         linkId: 5,
+        sync: "thread",
         synced: true,
         messages: 7,
         startedAt: "2026-12-31T08:00:00Z",
@@ -183,10 +185,67 @@ describe("The Discussions tab of an open item", () => {
         await userEvent.click(screen.getByRole("button", { name: "Post as me instead" }))
         await waitFor(() => expect(takeOver.mock.calls[0][0]).toMatchObject({ subscription: "4" }))
         const stopped = await row("# old-launch")
-        expect(stopped.textContent).toContain("Slack can no longer post there")
+        expect(stopped.textContent).toContain("Slack could not post there")
         // Updates start again in a channel the reader still sees.
         const again = within(stopped).getByRole("switch", { name: "Post updates in # old-launch" })
         expect((again as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it("says plainly that a channel is archived, and restores it with the row's updates", async () => {
+        const stopped = { archived: true, updates: false, stoppedAt: "2026-12-20T10:00:00Z" }
+        answer([place(stopped), thread({ ...stopped, sync: "off", synced: false, comments: true })])
+        const subscribe = vi.spyOn(discussionsApi, "subscribeItem").mockResolvedValue()
+        renderPanel(<Discussions />)
+        const channel = await row("# planning")
+        expect(channel.textContent).toContain(
+            "This channel is archived, so updates are no longer posted. Restore it to post updates again.",
+        )
+        expect(channel.textContent).not.toContain("Stopped")
+        for (const one of screen.getAllByRole("switch"))
+            expect((one as HTMLButtonElement).disabled).toBe(true)
+        await userEvent.click(within(channel).getByRole("button", { name: "Restore" }))
+        await waitFor(() =>
+            expect(subscribe.mock.calls[0][0]).toMatchObject({
+                body: { source: "slack", channel: "C1", comments: true },
+            }),
+        )
+        const inThread = await row("# support")
+        // The line about the archive says it already.
+        expect(within(inThread).queryByText("Sync off")).toBeNull()
+        await userEvent.click(within(inThread).getByRole("button", { name: "Restore" }))
+        await waitFor(() =>
+            expect(subscribe.mock.calls[1][0]).toMatchObject({
+                body: { linkId: 5, comments: true },
+            }),
+        )
+    })
+
+    it("offers no Restore to someone who may not edit the item", async () => {
+        answer([place({ archived: true, updates: false })])
+        renderPanel(<Discussions />, { canEdit: false })
+        expect((await row("# planning")).textContent).toContain("This channel is archived")
+        expect(screen.queryByRole("button", { name: "Restore" })).toBeNull()
+    })
+
+    it("marks a thread whose channel's sync is off, and says why", async () => {
+        answer([thread({ sync: "off", synced: false }), place()])
+        renderPanel(<Discussions />)
+        const inThread = await row("# support")
+        expect(inThread.textContent).not.toContain("Messages synced.")
+        const chip = within(inThread).getByText("Sync off")
+        expect(
+            within(inThread)
+                .getByRole("button", { name: "Show 7 messages" })
+                .compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+        // Only a thread is kept by its channel's sync: the updates of a channel do not depend on it.
+        expect(within(await row("# planning")).queryByText("Sync off")).toBeNull()
+        await userEvent.hover(chip)
+        expect(
+            await screen.findByText(
+                "This channel's sync is turned off, so new messages of this thread are not kept.",
+            ),
+        ).toBeTruthy()
     })
 
     it("lets someone who may not edit the item only read", async () => {

@@ -21,7 +21,8 @@ type ItemPlace struct {
 	ChannelKey  string     `json:"channelKey" doc:"What names the channel in its chat service, to turn its updates on again."`
 	Thread      string     `json:"thread" doc:"The thread's key in its channel, for reading its messages."`
 	URL         string     `json:"url" doc:"The address of the thread, or of the item's card in the channel, at the chat service. Empty when there is none."`
-	Archived    bool       `json:"archived"`
+	Archived    bool       `json:"archived" doc:"The channel is archived in kam: nothing is read from it or posted there."`
+	Sync        *string    `json:"sync" nullable:"true" enum:"off,thread,channel" doc:"What the channel keeps, for a member of it."`
 	Connected   bool       `json:"connected" doc:"Its chat service is connected now."`
 
 	LinkID   *int64    `json:"linkId" nullable:"true" doc:"The item's link to the place."`
@@ -38,7 +39,7 @@ type ItemPlace struct {
 	Comments       bool       `json:"comments" doc:"New comments are posted too."`
 	SubscribedBy   string     `json:"subscribedBy" doc:"Who turned the updates on. The changes are posted as them."`
 	Paused         bool       `json:"paused" doc:"Who turned the updates on may no longer edit the item, so nothing is posted."`
-	StoppedAt      *time.Time `json:"stoppedAt" nullable:"true" doc:"When the chat service could no longer post there."`
+	StoppedAt      *time.Time `json:"stoppedAt" nullable:"true" doc:"When the updates stopped: the chat service could no longer post there, or the channel was archived."`
 }
 
 // ItemDiscussions is what the chat services have to do with a work item.
@@ -83,7 +84,7 @@ func (s Service) ItemPlaces(ctx context.Context, person uuid.UUID, key string, i
 		}
 		if row.Member {
 			id := row.ChannelID
-			place.ChannelID, place.Thread = &id, row.ThreadKey
+			place.ChannelID, place.Thread, place.Sync = &id, row.ThreadKey, &row.Sync
 			if at := (host.DiscussionPlace{Channel: row.ChannelKey, Thread: row.ThreadKey, Message: row.CardKey}); at.Thread != "" || at.Message != "" {
 				place.URL = s.linker(row.Source)(ctx, at)
 			}

@@ -367,7 +367,7 @@ func TestItemSubscriptions(t *testing.T) {
 		byThread[place.Thread] = place
 	}
 	if one := byThread[""]; one.Kind != "channel" || !one.Member || one.ChannelName != "design" || one.ChannelKey != "C1" || one.LinkID != nil || one.SubscriptionID == nil ||
-		!one.Updates || !one.Comments || one.LinkedBy != "Casey" || one.Synced || !one.Connected {
+		!one.Updates || !one.Comments || one.LinkedBy != "Casey" || one.Synced || !one.Connected || one.Archived || one.Sync == nil || *one.Sync != discussions.SyncThread {
 		t.Fatalf("the channel the item posts its changes in: %+v", one)
 	}
 	if one := byThread["500.0"]; one.Kind != "thread" || one.LinkID == nil || one.SubscriptionID == nil || !one.Updates || one.Comments || !one.Synced || !one.Importing ||
@@ -383,7 +383,7 @@ func TestItemSubscriptions(t *testing.T) {
 	// Who reads the item and is not in the channel learns that the places are there, and nothing of the channel.
 	c.exec("DELETE FROM discussion_members m USING discussion_channels c WHERE c.id=m.channel_id AND c.key='C1' AND m.person_id IS DISTINCT FROM $1", c.owner)
 	for _, one := range places(c.viewer) {
-		if one.Member || one.ChannelName != "" || one.ChannelKey != "" || one.ChannelID != nil || one.Thread != "" || one.URL != "" || one.Messages != 0 || one.StartedAt != nil || one.Synced {
+		if one.Member || one.ChannelName != "" || one.ChannelKey != "" || one.ChannelID != nil || one.Thread != "" || one.URL != "" || one.Messages != 0 || one.StartedAt != nil || one.Synced || one.Sync != nil {
 			t.Fatalf("someone outside the channel learns only that a place is there: %+v", one)
 		}
 	}
