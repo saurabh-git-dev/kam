@@ -1,18 +1,20 @@
 import type { DiscussionsChannel as Channel } from "@kam/api"
-import { Button } from "@kam/ui"
+import { Badge, Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ConversationMark } from "../../../../shared/components/ConversationMark"
 import { More } from "../../../settings/SettingsParts"
 import { channelPath, type DiscussionsPage } from "../../hooks/useDiscussions"
 
-/** The groups under More, each shown only when it has a channel. The last one is for who manages discussions. */
-const groups: [string, (one: Channel) => boolean][] = [
-    ["Linked threads only", (one) => one.member && !one.archived && one.sync === "thread"],
-    ["Not kept", (one) => one.member && !one.archived && one.sync === "off"],
-    ["Archived", (one) => one.member && one.archived],
-    ["You are not in", (one) => !one.member],
-]
+/** What kam keeps of a channel, as the chip beside its name says it. The last one is for who manages discussions. */
+function kept(one: Channel) {
+    if (!one.member) return "Not a member"
+    if (one.archived) return "Archived"
+    return { channel: "Synced", thread: "Sync threads", off: "Sync off" }[one.sync]
+}
+
+/** The order under More: what is kept comes first, then what is not, then what nobody reads any more. */
+const order = ["Sync threads", "Sync off", "Archived", "Not a member"]
 
 function Links({ channels, current }: { channels: Channel[]; current?: string }) {
     return (
@@ -30,7 +32,12 @@ function Links({ channels, current }: { channels: Channel[]; current?: string })
                         }
                     >
                         <ConversationMark source={one.source} size={14} />
-                        <span className="truncate">{one.name || "A channel without a name"}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                            {one.name || "A channel without a name"}
+                        </span>
+                        <Badge variant={kept(one) === "Synced" ? "secondary" : "outline"}>
+                            {kept(one)}
+                        </Badge>
                     </AppLink>
                 </li>
             ))}
@@ -38,13 +45,16 @@ function Links({ channels, current }: { channels: Channel[]; current?: string })
     )
 }
 
-/** The channels kept whole that the person reads, and the rest folded under More. */
+/** The channels kept whole that the person reads, and the rest in one list folded under More. */
 export function ChannelList({ page, add }: { page: DiscussionsPage; add: () => void }) {
     const { channels, id, manages } = page
     const main = channels.filter((one) => one.member && !one.archived && one.sync === "channel")
-    const rest = groups
-        .map(([title, belongs]) => ({ title, channels: channels.filter(belongs) }))
-        .filter((group) => group.channels.length)
+    const rest = channels
+        .filter((one) => !main.includes(one))
+        .toSorted(
+            (a, b) =>
+                order.indexOf(kept(a)) - order.indexOf(kept(b)) || a.name.localeCompare(b.name),
+        )
     return (
         <nav aria-label="Channels" className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-2 px-2">
@@ -68,15 +78,10 @@ export function ChannelList({ page, add }: { page: DiscussionsPage; add: () => v
                     title="More"
                     className="px-2"
                     // A channel of More that is open stays in sight.
-                    defaultOpen={rest.some((group) => group.channels.some((one) => one.id === id))}
+                    defaultOpen={rest.some((one) => one.id === id)}
                 >
-                    <div className="-mx-2 mt-2 grid gap-3">
-                        {rest.map((group) => (
-                            <section key={group.title} aria-label={group.title}>
-                                <h3 className="mb-1 px-2 text-xs text-muted">{group.title}</h3>
-                                <Links channels={group.channels} current={id} />
-                            </section>
-                        ))}
+                    <div className="-mx-2 mt-2">
+                        <Links channels={rest} current={id} />
                     </div>
                 </More>
             )}

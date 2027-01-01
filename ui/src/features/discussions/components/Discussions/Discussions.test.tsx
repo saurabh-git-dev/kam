@@ -36,7 +36,7 @@ describe("The Discussions page", () => {
         expect(screen.queryByRole("navigation", { name: "Channels" })).toBeNull()
     })
 
-    it("lists the channels kept whole, and folds the others under More by what is kept", async () => {
+    it("lists the channels kept whole, and folds the others under More with a chip for what is kept", async () => {
         answers({
             channels: [
                 channelOf(),
@@ -52,16 +52,21 @@ describe("The Discussions page", () => {
             within(list)
                 .getAllByRole("link")
                 .map((one) => one.textContent),
-        ).toEqual(["planning"])
+        ).toEqual(["planningSynced"])
         expect(within(list).getByRole("button", { name: "Add" })).toBeTruthy()
         await userEvent.click(within(list).getByRole("button", { name: "More" }))
-        for (const [group, name] of [
-            ["Linked threads only", "support"],
-            ["Not kept", "random"],
-            ["Archived", "old-launch"],
-            ["You are not in", "finance"],
+        // One list under More, each channel with a chip for what is kept of it.
+        expect(
+            within(list)
+                .getAllByRole("link")
+                .map((one) => one.textContent),
+        ).toEqual([
+            "planningSynced",
+            "supportSync threads",
+            "randomSync off",
+            "old-launchArchived",
+            "financeNot a member",
         ])
-            expect(within(list).getByRole("region", { name: group }).textContent).toContain(name)
         expect(within(list).getByText("finance").closest("a")?.getAttribute("href")).toBe(
             "/discussions?channel=c5",
         )
