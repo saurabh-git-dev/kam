@@ -3,6 +3,7 @@
 package openai
 
 import (
+	"context"
 	_ "embed"
 
 	"kam/internal/contracts/points/ai"
@@ -22,6 +23,18 @@ func New() Provider {
 }
 
 func (Provider) Kind() string { return kind }
+
+// usualReads are the files that OpenAI's models read, the same for each of the defaults.
+var usualReads = ai.ReadDefaults(models)[0].Reads
+
+// Models lists the models of the key. OpenAI's list does not say what each of them reads.
+func (p Provider) Models(ctx context.Context, s ai.Settings) ([]ai.ModelInfo, error) {
+	list, err := p.Adapter.Models(ctx, s)
+	for i := range list {
+		list[i].Reads = usualReads
+	}
+	return list, err
+}
 
 func (Provider) About() provider.About {
 	return provider.About{Name: "OpenAI", Points: []string{ai.Models.Name}}

@@ -100,6 +100,9 @@ func TestModels(t *testing.T) {
 	if len(list) != 2 || list[0].ID != "gemini-4-carbon" || list[0].MaxOutputTokens != nil || list[1].Name != "Gemini Helium" || *list[1].MaxInputTokens != 1048576 || *list[1].MaxOutputTokens != 65536 {
 		t.Errorf("models: %+v", list)
 	}
+	if _, ok := ai.FindReadable(list[0].Reads, "image/png"); !ok {
+		t.Error("a listed model does not say what it reads")
+	}
 	if g.paths[1] != "GET /v1beta/models?pageSize=1000&pageToken=p+2" {
 		t.Errorf("asked %s", g.paths[1])
 	}

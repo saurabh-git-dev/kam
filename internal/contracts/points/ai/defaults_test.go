@@ -14,6 +14,19 @@ func TestReadDefaultsRefusesAnUnknownField(t *testing.T) {
 	ReadDefaults([]byte(`[{"id":"a","name":"A","input_price":1}]`))
 }
 
+func TestFindReadable(t *testing.T) {
+	m := ReadDefaults([]byte(`[{"id":"a","name":"A","reads":[{"types":["image/png"],"maxSize":5},{"types":["application/pdf"],"maxPages":600}]}]`))[0]
+	if one, ok := FindReadable(m.Reads, "application/pdf"); !ok || one.MaxPages != 600 || one.MaxSize != 0 {
+		t.Errorf("PDF: %+v %v", one, ok)
+	}
+	if _, ok := FindReadable(m.Reads, "image/gif"); ok {
+		t.Error("a type that is not listed was found")
+	}
+	if _, ok := FindReadable(nil, "image/png"); ok {
+		t.Error("a model that says nothing reads text only")
+	}
+}
+
 func TestUsageAddsToolCalls(t *testing.T) {
 	var one Usage
 	one.Count(WebSearch, 2)

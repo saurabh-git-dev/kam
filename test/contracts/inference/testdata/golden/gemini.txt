@@ -3555,7 +3555,23 @@ result: [
     "id": "gemini-helium",
     "name": "Gemini Helium",
     "maxInputTokens": 1048576,
-    "maxOutputTokens": 65536
+    "maxOutputTokens": 65536,
+    "reads": [
+      {
+        "types": [
+          "image/png",
+          "image/jpeg",
+          "image/webp"
+        ]
+      },
+      {
+        "types": [
+          "application/pdf"
+        ],
+        "maxSize": 50000000,
+        "maxPages": 1000
+      }
+    ]
   }
 ]
 error: <nil>

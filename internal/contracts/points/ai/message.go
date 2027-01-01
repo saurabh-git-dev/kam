@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 )
 
 // Message is one entry of a conversation. Its content is a list of kam's Blocks, the same for every provider, so a
@@ -62,16 +63,38 @@ type ModelInfo struct {
 	// step in its price, and no more than is worth reading again with every question.
 	CompactAt *int32 `json:"compactAt,omitempty"`
 	// EffortLevels is nil when not known and empty when the model has none.
-	EffortLevels    []string    `json:"effortLevels,omitempty"`
-	Tools           *bool       `json:"tools,omitempty"`
-	Vision          *bool       `json:"vision,omitempty"`
-	InputPrice      *float64    `json:"inputPrice,omitempty"`
-	OutputPrice     *float64    `json:"outputPrice,omitempty"`
-	CacheReadPrice  *float64    `json:"cacheReadPrice,omitempty"`
-	CacheWritePrice *float64    `json:"cacheWritePrice,omitempty"`
-	PriceTiers      []PriceTier `json:"priceTiers,omitempty"`
+	EffortLevels []string `json:"effortLevels,omitempty"`
+	Tools        *bool    `json:"tools,omitempty"`
+	Vision       *bool    `json:"vision,omitempty"`
+	// Reads are the files that the model can be shown. Without any it is shown text only.
+	Reads           []ReadableFiles `json:"reads,omitempty"`
+	InputPrice      *float64        `json:"inputPrice,omitempty"`
+	OutputPrice     *float64        `json:"outputPrice,omitempty"`
+	CacheReadPrice  *float64        `json:"cacheReadPrice,omitempty"`
+	CacheWritePrice *float64        `json:"cacheWritePrice,omitempty"`
+	PriceTiers      []PriceTier     `json:"priceTiers,omitempty"`
 	// BuiltinTools are the tools the provider runs itself, such as WebSearch. Nil is not known.
 	BuiltinTools []BuiltinTool `json:"builtinTools,omitempty"`
+}
+
+// ReadableFiles are the media types of files that a model reads, with the limits its provider states. A limit of 0 is
+// one the provider does not state.
+type ReadableFiles struct {
+	Types []string `json:"types"`
+	// MaxSize is in bytes of the file as it is stored, before any encoding.
+	MaxSize int64 `json:"maxSize,omitempty"`
+	// MaxPages only means something for PDFs.
+	MaxPages int `json:"maxPages,omitempty"`
+}
+
+// FindReadable is the entry of reads that has a media type. It is false when the model can't read that type.
+func FindReadable(reads []ReadableFiles, mediaType string) (ReadableFiles, bool) {
+	for _, one := range reads {
+		if slices.Contains(one.Types, mediaType) {
+			return one, true
+		}
+	}
+	return ReadableFiles{}, false
 }
 
 // BuiltinTool is a tool a provider runs on its side, with what each call costs on top of the tokens. A price that is

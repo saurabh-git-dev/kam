@@ -3631,11 +3631,61 @@ Content-Type: application/json
 result: [
   {
     "id": "gpt-6-luna",
-    "name": ""
+    "name": "",
+    "reads": [
+      {
+        "types": [
+          "image/png",
+          "image/jpeg",
+          "image/gif",
+          "image/webp"
+        ],
+        "maxSize": 15700000
+      },
+      {
+        "types": [
+          "application/pdf"
+        ],
+        "maxSize": 50000000
+      },
+      {
+        "types": [
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ],
+        "maxSize": 50000000
+      }
+    ]
   },
   {
     "id": "gpt-6.2-sol",
-    "name": ""
+    "name": "",
+    "reads": [
+      {
+        "types": [
+          "image/png",
+          "image/jpeg",
+          "image/gif",
+          "image/webp"
+        ],
+        "maxSize": 15700000
+      },
+      {
+        "types": [
+          "application/pdf"
+        ],
+        "maxSize": 50000000
+      },
+      {
+        "types": [
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ],
+        "maxSize": 50000000
+      }
+    ]
   }
 ]
 error: <nil>

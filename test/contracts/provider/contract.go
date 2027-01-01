@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -265,6 +266,18 @@ func defaults(t *testing.T, kind string, list []ai.ModelInfo) {
 		for _, level := range m.EffortLevels {
 			if !slices.Contains(efforts, level) {
 				t.Errorf("%s: %s has the unknown effort %q", kind, m.ID, level)
+			}
+		}
+		types := map[string]bool{}
+		for _, one := range m.Reads {
+			if len(one.Types) == 0 || one.MaxSize < 0 || one.MaxPages < 0 {
+				t.Errorf("%s: what %s reads needs types, and limits above zero: %+v", kind, m.ID, one)
+			}
+			for _, name := range one.Types {
+				if parsed, _, err := mime.ParseMediaType(name); err != nil || parsed != name || types[name] {
+					t.Errorf("%s: %s reads %q, which is no media type or is listed twice", kind, m.ID, name)
+				}
+				types[name] = true
 			}
 		}
 		if m.InputPrice == nil || m.OutputPrice == nil {

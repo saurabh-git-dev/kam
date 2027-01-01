@@ -41,6 +41,9 @@ var models []byte
 
 func (Provider) Defaults() []ai.ModelInfo { return ai.ReadDefaults(models) }
 
+// usualReads are the files that Gemini's models read, the same for each of the defaults.
+var usualReads = ai.ReadDefaults(models)[0].Reads
+
 // send makes a request with the key in a header, so that it is in no address that gets logged, and turns an answer
 // other than 200 into an error.
 func send(ctx context.Context, s ai.Settings, method, path string, body any) (*http.Response, error) {
@@ -128,7 +131,7 @@ func (Provider) Models(ctx context.Context, s ai.Settings) ([]ai.ModelInfo, erro
 		for _, one := range got.Models {
 			if slices.Contains(one.SupportedGenerationMethods, "generateContent") {
 				list = append(list, ai.ModelInfo{ID: strings.TrimPrefix(one.Name, "models/"), Name: one.DisplayName,
-					MaxInputTokens: one.InputTokenLimit, MaxOutputTokens: one.OutputTokenLimit})
+					MaxInputTokens: one.InputTokenLimit, MaxOutputTokens: one.OutputTokenLimit, Reads: usualReads})
 			}
 		}
 		if got.NextPageToken == "" {
