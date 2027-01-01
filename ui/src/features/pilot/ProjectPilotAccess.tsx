@@ -33,7 +33,7 @@ export function ProjectPilotAccess({
         [
             "readFiles",
             "Attached files",
-            "Text and code of up to 1 MB, images and PDFs. Files added to a chat are always read.",
+            "Text and code of up to 1 MB, and the images, PDFs and Office files that the model can read. Files added to a chat are always read.",
         ],
         [
             "readCode",

@@ -353,7 +353,12 @@ the check is pattern-based and can miss some.
   limits, and can go on as a private chat in kam. Each answer is its own archived chat. Answers written
   in kam are not sent back to Slack.
 - Files sent in Slack with a mention or a direct message that Pilot answers come along, up to 10 a message: Pilot reads
-  images, PDFs and text, and attaches any file of up to 100 MB to the work item or comment the message leads to.
+  the kinds below, and attaches any file of up to 100 MB to the work item or comment the message leads to.
+- **What Pilot can read** of a file depends on the model that answers. Every model reads text of up to 1 MB. Images, PDFs of up to 2 MB
+  and 20 pages, and Word, PowerPoint and Excel files are shown to the models that read them, of up to 15 MB or less when the model takes
+  less. The models that come with kam say what they read, and a model you add under **Settings → Integrations** has the
+  switches **Reads images** and **Reads PDFs**. A PDF that is locked, or whose pages kam can't count, is not shown. One answer
+  shows at most 20 files and 15 MB at once: when it reads more, the older ones go. A file that can't be read can still be attached.
 - **Other services.** Under **Settings → Pilot AI → Other services**, connect a service that has an MCP server, such as an error tracker.
   Sign in with a page (OAuth) or a key for each person under **Settings → Linked Accounts**, with one shared key, with a client ID and secret
   for kam itself, or not at all. A key can be a token, a user name and password, or several headers. Only admins may use a new
@@ -368,7 +373,7 @@ the check is pattern-based and can miss some.
   Costs are estimates from list prices.
 - Project admins choose under **Project settings → Pilot AI** whether Pilot may read the project and suggest changes,
   only read it, or not use it at all.
-- Two more switches there, off at first, let Pilot read **attached text files** (up to 1 MB) and **linked issues and pull
+- Two more switches there, off at first, let Pilot read **attached files** and **linked issues and pull
   requests** on every connected code host (GitHub, GitLab, Gitea, Forgejo) with their comments, reviews and changed code. Each host is
   read with the account that the person who asks linked there, and only what is linked to the work item. An answer in a comment uses only public repositories; others are named by their address. `.env` and
   key files are never read, and values that look like passwords or keys are removed from the rest.
