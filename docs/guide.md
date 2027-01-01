@@ -203,7 +203,7 @@ AI, whose answer appears in the same place. The examples use `@kam`; mention the
 | `@kam create a bug: export crashes` | kam shows a draft to create or edit |
 | `@kam create a task from this discussion` | In a thread, kam drafts a work item from its messages |
 | `@kam the export button crashes` | kam suggests similar work items, or a new one |
-| `@kam link this to ATL-42` | kam offers to link the thread |
+| `@kam sync this to ATL-42` | kam offers to sync the thread to the work item; `link` works too |
 | `@kam ATL-42` or `is ATL-42 done?` | The work item card |
 
 For new work, kam suggests the type, priority and status from the wording: "crashes" makes a bug, "urgently" makes it
@@ -455,30 +455,54 @@ A tool that may comment can also answer a comment in its thread. Changes are sav
 such as "Robin with Claude Code". Agents cannot delete anything, and access that was approved for MCP does not open the rest of the
 API. [docs/mcp](mcp/README.md) describes the protocol and each tool's request and answer.
 
-#### Linked Slack threads
+#### A work item's Discussions tab
 
-Link a thread with the **Link to kam work item** message shortcut, or create a work item from a message. Tick **Post status
-and assignee changes in this thread** to have kam reply there, or turn it on later with **Post updates here…** under
-**Linked threads** on the work item. **Unlink** removes the link there, or write `@kam unlink this` in the thread.
-It is off by default because everyone in the channel can read the replies. Comments stay in kam until someone chooses
-**Share to #channel** under one.
+An open work item has two tabs for what is outside kam. Both show the marks of the connected services, with the name
+of the tab as a tooltip and the number of rows beside them.
 
-You need edit access to the work item and membership of the channel. When switching it on in kam, kam's Slack app must be in the
-channel too: type `/invite @kam`, with the app's name in your Slack. Updates stop if the person who turned them on loses access, or the app is removed.
+- **Development** lists the item's branches, commits and pull requests on the code hosts.
+- **Discussions** lists, under **Linked**, every channel and thread the item has to do with, one row each: the
+  service, the name, whether it is a channel or a thread, and who linked it. The tab is there once a chat service is
+  connected.
+
+Each row has two switches. **Updates** posts the item's status and assignee changes in that place, and **Comments
+too**, which shows while Updates is on, posts new comments as well. The row's menu opens the place in the service, or
+removes it from the item. **Link a channel** adds a channel, or turns updates on in a synced thread.
+
+A row shows as **Paused** when the person who turned its updates on may no longer edit the item, where **Post as me
+instead** takes it over, and as **Stopped** when the service can no longer post there. Someone who is not in a channel
+sees the row as "a channel you are not in", without its name.
+
+#### Synced Slack threads
+
+Sync a thread to a work item with the **Link to kam work item** message shortcut, with `@kam sync this to ATL-42` in
+the thread, or by creating a work item from a message. A synced thread is linked to the item and its messages are kept
+in kam, the earlier ones too: there is no separate switch for keeping them. The thread's row on the **Discussions**
+tab says **Messages synced**, and members of the channel read the messages there with **Show messages**. They cannot be written in kam.
+
+Tick **Post status and assignee changes in this thread** in the form to have kam reply there, or turn **Updates** on
+later in the thread's row. It is off at first because everyone in the channel can read the replies. Comments stay in
+kam until **Comments too** is on, or someone chooses **Share to #channel** under one.
+
+**Stop syncing** under kam's answer, `@kam unlink this` in the thread, **Turn off** under the notice (below) or
+**Remove** in the row's menu ends it: the thread is no longer linked, nothing more is kept or posted, and what was
+kept stays.
+
+You need edit access to the work item and membership of the channel. kam's Slack app must be in the channel too: type
+`/invite @kam`, with the app's name in your Slack. Updates stop if the person who turned them on loses access, or the
+app is removed.
 
 #### A work item's updates in a channel
 
-A work item can post its changes in a channel, or in a thread linked to it. Turn it on with `/kam subscribe ATL-42` in
-the channel, or on the work item under **Subscriptions → Add a place**; you need edit access to the item, and kam's
-Slack app must be in the channel. An item can have several places. `/kam subscriptions` lists what is posted in a
-channel, and `/kam unsubscribe ATL-42` or the **✕** on the tab turns it off, with a notice in the channel.
+A work item can post its changes in a channel itself. Turn it on with `/kam subscribe ATL-42` in the channel, or on
+the work item under **Discussions → Link a channel**; you need edit access to the item, and kam's Slack app must be
+in the channel. An item can have several places. `/kam subscriptions` lists what is posted in a channel, and
+`/kam unsubscribe ATL-42` or **Remove** in the row's menu turns it off, with a notice in the channel.
 
 In a channel, kam posts one card for the item and changes it in place: status, assignee and the item's latest five
-changes. Status and assignee changes are also replies under the card, and new comments too unless you turn
-**Comments** off for that place. Everyone in the channel sees the item's key, title, status and assignee, also people
-who may not open the project, so the dialog says so before you turn it on. The tab shows a place as **Paused** when
-the person who turned it on may no longer edit the item, where **Post as me instead** takes it over, and as
-**Stopped** when Slack can no longer post there.
+changes. Status and assignee changes are also replies under the card, and new comments too while **Comments too** is
+on for that place. Everyone in the channel sees the item's key, title, status and assignee, also people who may not
+open the project, so the dialog says so before you turn it on.
 
 #### Messages kept in kam
 
@@ -488,11 +512,23 @@ are asked for.
 - **Who turns it on.** Someone who manages discussions (the `discussions.manage` permission, which admins have)
   adds a channel on the **Discussions** page and chooses what is kept: nothing, the linked
   threads, or the whole channel, with earlier messages of up to a year and 20,000 messages. They change it there at
-  any time; what is stored stays. Someone who may edit a work item and is in the channel keeps one linked thread with
-  **Keep this thread's messages in kam** under **Linked threads**; kam asks first for the first thread of a channel
-  that keeps nothing. kam's Slack app must be in the channel.
-- **The notice.** Slack posts a message in the channel, or in the thread, when its sync is turned on, with who did it.
-  Nothing is posted when a person is added or removed in kam.
+  any time; what is stored stays. Someone who may edit a work item and is in the channel syncs a thread to the item
+  (above), which always keeps that thread: a channel that kept nothing keeps its linked threads from then on. kam's
+  Slack app must be in the channel.
+- **The notice.** When sync is turned on, kam posts one short line where everyone there sees it: "Sync on, by Casey."
+  in a channel, or "Synced to ATL-42 by Casey." in a thread. It means that kam keeps the messages of this channel, or
+  of this thread, from now on, and that the members of the channel can read them in kam. Under it is **Turn off**,
+  for seven days. In a channel it works for someone who manages discussions and stops keeping the whole channel; its
+  linked threads stay synced. In a thread it works for someone who may edit the work item and stops the thread's sync
+  to it. The same message then reads "Sync off, by Casey." and has no button; anyone else who presses it is told,
+  alone, that they may not. Turning sync off in kam changes that same message too, when kam kept it: a notice posted
+  before the place was synced, or one that is no longer kept, stays as it was. Turning sync on again posts a new
+  notice. Nothing is posted when a person is added or removed in kam.
+- **The text.** A message is kept with its formatting, as Markdown, and shown that way: bold, italic, struck and code
+  text, quotes, lists, links, and the names of the people and channels it mentions. Headings, tables and pictures are
+  not drawn, so a message reads as it does in Slack. Files are named on a line under the text; kam does not keep
+  them. Changing a channel to the whole channel with earlier messages asked for reads those messages again, also the
+  ones kept before, which is how older ones get their formatting.
 - **Who may read.** Only the members of a channel read its messages in kam, a public channel's too: the people in the
   channel in Slack whose Slack account is linked, and people whom someone who manages discussions added on the
   page, who can also be removed there. Leaving the channel in Slack ends reading. Someone who manages discussions and
