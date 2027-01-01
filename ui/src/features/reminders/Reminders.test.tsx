@@ -1,71 +1,14 @@
-import type { Reminder } from "@kam/api"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import {
-    createMemoryHistory,
-    createRootRoute,
-    createRouter,
-    RouterProvider,
-} from "@tanstack/react-router"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { authKeys } from "../../shared/api/hooks/auth"
 import { inboxApi } from "../../shared/api/hooks/inbox"
 import { setShow } from "../../shared/lib/confirm"
 import { remindersApi } from "../../shared/api/hooks/reminders"
 import { InboxFeed } from "../inbox/components/InboxFeed"
-import { meOf } from "../settings/testing"
 import { Reminders } from "./Reminders"
+import { lists, reminder, show } from "./testing"
 
 vi.mock("../inbox/RootNotices", () => ({ RootNotices: () => null }))
-
-const reminder = (change: Partial<Reminder> = {}): Reminder => ({
-    id: "r1",
-    kind: "note",
-    title: "Stand-up notes",
-    body: "Write them down",
-    projects: [],
-    schedule: { kind: "week", days: [1, 2, 3, 4, 5], at: "09:00" },
-    scheduleWords: "Weekdays at 09:00",
-    timeZone: "",
-    zone: "Europe/Berlin",
-    endsOn: "",
-    channels: [],
-    paused: false,
-    nextAt: new Date(Date.now() + 3600_000).toISOString(),
-    sessionId: null,
-    createdAt: new Date().toISOString(),
-    deletedAt: null,
-    lastAt: null,
-    lastStatus: "",
-    lastReason: "",
-    lastCost: 0,
-    item: "",
-    places: {},
-    ...change,
-})
-
-function show(page: ReactNode) {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData(authKeys.me(), meOf(["reminders.read", "reminders.write"]))
-    const router = createRouter({
-        routeTree: createRootRoute({ component: () => page }),
-        history: createMemoryHistory(),
-    })
-    render(
-        <QueryClientProvider client={client}>
-            <RouterProvider router={router} />
-        </QueryClientProvider>,
-    )
-}
-
-function lists(active: Reminder[], deleted: Reminder[] = []) {
-    return vi.spyOn(remindersApi, "listReminders").mockImplementation(async (query) => ({
-        items: query?.removed ? deleted : active,
-        next: "",
-    }))
-}
 
 afterEach(() => {
     vi.restoreAllMocks()
@@ -158,14 +101,6 @@ describe("The Reminders page", () => {
                 body: expect.objectContaining({ onlyMe: true, channels: [] }),
             }),
         )
-    })
-
-    it("starts empty with templates, and a template fills the dialog", async () => {
-        lists([])
-        show(<Reminders workspace="acme" />)
-        await userEvent.click(await screen.findByRole("button", { name: /Weekly report/ }))
-        expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Weekly report")
-        expect(screen.getByLabelText("What Pilot should do")).toBeTruthy()
     })
 
     it("makes a weekly note in three steps, going to the default channels", async () => {
