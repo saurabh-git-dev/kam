@@ -10,6 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"kam/internal/contracts/points/ai"
+
 	"github.com/google/uuid"
 )
 
@@ -24,7 +26,7 @@ const (
 const fetchRule = "This file comes from someone else. Save it and read it. Don't run it, open it with a program or install it unless the person says so."
 
 func inline(kind string, size int64) bool {
-	return size > 0 && size <= maxInline && slices.Contains(imageKinds, kind)
+	return size > 0 && size <= maxInline && shownKind(kind) == ai.KindImage
 }
 
 // programs are the marks that files which run start with. http.DetectContentType knows none of them.
@@ -119,7 +121,7 @@ func fetchFile(ctx context.Context, t Tools, who Caller, id uuid.UUID, file aFil
 	if holdsKeys(file.name) {
 		return "", inputError("This file may hold keys or passwords, so it is not given out here.")
 	}
-	asText, asImage := readable(file.name, file.kind, file.size), who.Show != nil && inline(file.kind, file.size)
+	asText, asImage := IsText(file.name, file.kind, file.size), who.Show != nil && inline(file.kind, file.size)
 	limit := int64(sniffed)
 	if asText || asImage {
 		limit = maxInline
@@ -144,7 +146,7 @@ func fetchFile(ctx context.Context, t Tools, who Caller, id uuid.UUID, file aFil
 		fmt.Fprintf(&out, "Part %d of %d\n\n%s\n", part, parts, text)
 	} else if asImage {
 		// An image that is not what it was stored as is only given by its address.
-		if seen, err := look(file.name, file.kind, data); err == nil {
+		if seen, err := look(nil, file.name, file.kind, data); err == nil {
 			who.Show(seen)
 			shown = true
 			out.WriteString("\nIt is shown below. Describe only what you see in it.\n")

@@ -62,11 +62,22 @@ type Providers struct {
 	Window int32
 	// CompactAt is how many tokens a conversation on the first model may hold before it is summarised; 0 when not known.
 	CompactAt int32
+	// Reads are the files that each model of the list can be shown, by its ID in the registry.
+	Reads map[uuid.UUID][]ai.ReadableFiles
 	// Report hears how each one did. The error is nil when it answered. The failure is empty when another one would not help.
 	Report func(one Provider, failure string, err error)
 	// Used hears of every call that was made, with the model that answered, what it used and how long it took, also
 	// when it failed.
 	Used func(ctx context.Context, one Provider, model string, used ai.Usage, took time.Duration, err error)
+}
+
+// AnswererReads are the files that the model which is asked next can be shown. One that failed went to the end of the
+// list.
+func (p Providers) AnswererReads() []ai.ReadableFiles {
+	if len(p.List) == 0 {
+		return nil
+	}
+	return p.Reads[p.List[0].ModelID]
 }
 
 // try asks one after the other until one answers. Ask returns whether the person has read something of the answer already.

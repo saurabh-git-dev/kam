@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"kam/internal/contracts/kit/icon"
+	"kam/internal/contracts/points/ai"
 	"kam/internal/contracts/points/pilot"
 	"kam/internal/core/accounts"
 	"kam/internal/core/board"
@@ -58,9 +59,14 @@ type Caller struct {
 	// accounts can open. Only for the person's private chat: others never read that answer.
 	Wider   bool
 	Address string
-	// Show receives an image or a PDF that the model sees with the result of the tool that read it. Without it, files
-	// are read as text only.
-	Show    func(Media)
+	// Show receives a file that the model sees with the result of the tool that read it. Without it, files are read as
+	// text only.
+	Show func(Media)
+	// Reads are the files that the model which answers can be shown, from the registry. Nil for an agent, whose model
+	// kam does not know, and where files are read as text only.
+	Reads []ai.ReadableFiles
+	// Fits says whether a file of this size can still be shown in the step that runs. It is set wherever Reads is.
+	Fits    func(size int64) bool
 	Suggest func([]Suggestion)
 	// Acts are the projects where Pilot may do clear changes itself, and Do does them for the person, all or nothing,
 	// each with its Undo. Nil where Pilot only proposes.

@@ -534,7 +534,12 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 	if a.Outside, err = s.OutsideFor(ctx, who, false, nil); err != nil {
 		return nil, err
 	}
-	history, _, _, err := s.SessionHistory(ctx, session.ID, person.ID, false, false)
+	listing := fileListing{place: surface.Label}
+	if listing.reads, err = s.firstReads(ctx, a.Model); err != nil {
+		a.Outside.Close()
+		return nil, err
+	}
+	history, _, _, err := s.SessionHistory(ctx, session.ID, person.ID, false, false, &listing)
 	if err == nil {
 		var channels, memory string
 		if channels, err = s.ReminderChannels(ctx, person.ID); err == nil {
@@ -551,7 +556,7 @@ func (s Service) prepareAnswer(ctx context.Context, session queries.AnsweringSes
 				if i == len(taken)-1 {
 					message = engine.Question(one.Text, s.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place, nil)
 				}
-				history = append(history, engine.WithMessageFiles(message, files[i], surface.Label))
+				history = append(history, engine.WithMessageFiles(message, files[i], listing.place, listing.reads))
 			}
 			a.History = history
 		}
@@ -619,7 +624,7 @@ func (s Service) goOnIn(ctx context.Context, session, person uuid.UUID) ([]engin
 	if err != nil {
 		return nil, err
 	}
-	history, last, _, err := s.SessionHistory(ctx, session, person, false, false)
+	history, last, _, err := s.SessionHistory(ctx, session, person, false, false, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -677,7 +682,7 @@ func (s Service) carryOver(ctx context.Context, person, session uuid.UUID) (stri
 	if err != nil || len(models) == 0 || !Full(about.ContextTokens, models[0].CompactAt) {
 		return "", err
 	}
-	history, _, _, err := s.SessionHistory(ctx, session, person, false, false)
+	history, _, _, err := s.SessionHistory(ctx, session, person, false, false, nil)
 	if err != nil {
 		return "", err
 	}

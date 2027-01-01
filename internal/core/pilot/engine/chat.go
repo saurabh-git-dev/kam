@@ -342,8 +342,8 @@ type Result struct {
 
 const shownBefore = "\n[It was shown to you while you wrote an earlier answer. Read the file again to see it.]"
 
-// Results goes back to the model. Every request needs one, in the same message. send has the images and PDFs that
-// were read; keep, for later answers, says that they were.
+// Results goes back to the model. Every request needs one, in the same message. send has the files that were
+// read; keep, for later answers, says that they were.
 func Results(results []Result) (send, keep Message) {
 	sent := make([]ai.Block, 0, len(results))
 	kept := make([]ai.Block, 0, len(results))

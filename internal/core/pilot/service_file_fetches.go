@@ -11,6 +11,7 @@ import (
 	"time"
 
 	pilotpoint "kam/internal/contracts/points/pilot"
+	"kam/internal/core/ai"
 	"kam/internal/core/files"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
@@ -161,8 +162,8 @@ func (s Service) fetch(ctx context.Context, file sentFile) (left string, err err
 	return "", s.storeSent(ctx, file, received)
 }
 
-// storeSent keeps a fetched file: one that read_file can use as a file of the session, like an upload to the web chat,
-// and any other as the person's own unlinked file. The row comes before the bytes, as in files.SaveUpload.
+// storeSent keeps a fetched file: one of fetchesAhead as a file of the session, like an upload to the web chat, and any
+// other as the person's own unlinked file. The row comes before the bytes, as in files.SaveUpload.
 func (s Service) storeSent(ctx context.Context, file sentFile, received files.ReceivedFile) error {
 	state, err := s.Queries.FileState(ctx, file.id)
 	if err != nil || state.Stored {
@@ -172,9 +173,13 @@ func (s Service) storeSent(ctx context.Context, file sentFile, received files.Re
 		return errors.New("what was stored under the ID of the file before is still being deleted")
 	}
 	// What the file turned out to be counts too: the place may have said something else.
-	reads := engine.ReadsFile(file.Name, file.Type, file.Size) != "" && engine.ReadsFile(file.Name, received.MediaType, received.Size) != ""
+	models, err := ai.AvailableModels(ctx, s.DB)
+	if err != nil {
+		return err
+	}
+	ofSession := fetchesAhead(models, file.Name, file.Type, file.Size) && fetchesAhead(models, file.Name, received.MediaType, received.Size)
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
-		if reads {
+		if ofSession {
 			if _, err := s.Queries.WithTx(tx).AddSessionFile(ctx, queries.AddSessionFileParams{ID: file.id, SessionID: file.session, Actor: file.person,
 				FileName: file.Name, SizeBytes: received.Size, MediaType: received.MediaType, Digest: received.Digest}); err != nil {
 				return err

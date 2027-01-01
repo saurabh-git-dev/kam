@@ -1,12 +1,10 @@
 package engine
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
@@ -19,17 +17,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Limits for what the model sees. The API takes images of up to 5 MB once encoded.
 const (
-	maxImage  = 3_750_000
-	maxPDF    = 2 << 20
-	maxPages  = 20
 	MaxAttach = 10
 	MaxCopy   = 50 << 20
 )
 
-var imageKinds = []string{"image/png", "image/jpeg", "image/gif", "image/webp"}
-
+// Media is a file that the model is shown. Kind is that of its block: an image, a PDF or an Office file.
 type Media struct {
 	Kind, MediaType, Name string
 	Data                  []byte
@@ -40,38 +33,20 @@ type Media struct {
 func Weight(media []Media) int {
 	sum := 0
 	for _, one := range media {
-		if one.Kind == ai.KindImage {
+		switch one.Kind {
+		case ai.KindImage:
 			sum += 15_000
-		} else {
+		case ai.KindOffice:
+			// kam does not count its pages, so it costs what it weighs, and no more than the longest PDF.
+			sum += min(len(one.Data), maxPages*9_000)
+		default:
 			sum += max(1, one.Pages) * 9_000
 		}
 	}
 	return sum
 }
 
-func viewable(kind string, size int64) bool {
-	return size > 0 && (slices.Contains(imageKinds, kind) && size <= maxImage || kind == "application/pdf" && size <= maxPDF)
-}
-
 var pdfPage = regexp.MustCompile(`/Type\s*/Page[^s]`)
-
-// look checks what storage returned against what the upload said it was, because the API refuses a mismatch.
-func look(name, kind string, data []byte) (Media, error) {
-	if kind == "application/pdf" {
-		if !bytes.HasPrefix(data, []byte("%PDF-")) {
-			return Media{}, inputError("This file is not a PDF that can be read.")
-		}
-		pages := len(pdfPage.FindAll(data, maxPages+1))
-		if pages > maxPages {
-			return Media{}, inputError(fmt.Sprintf("Only PDFs of up to %d pages can be read.", maxPages))
-		}
-		return Media{Kind: ai.KindFile, MediaType: kind, Name: name, Data: data, Pages: pages}, nil
-	}
-	if http.DetectContentType(data) != kind {
-		return Media{}, inputError("This image can't be read.")
-	}
-	return Media{Kind: ai.KindImage, MediaType: kind, Name: name, Data: data}, nil
-}
 
 type aFile struct {
 	name, kind, place, project string
@@ -99,7 +74,7 @@ func (t Tools) fileFor(ctx context.Context, who Caller, id uuid.UUID) (aFile, er
 	}
 	own, err := t.Queries.OwnSessionFile(ctx, queries.OwnSessionFileParams{ID: id, Actor: who.Person})
 	if errors.Is(err, pgx.ErrNoRows) && who.Sent != nil {
-		if err := awaitSent(ctx, who.Sent, id); err != nil {
+		if err := awaitSent(ctx, who, id); err != nil {
 			return aFile{}, err
 		}
 		own, err = t.Queries.OwnSessionFile(ctx, queries.OwnSessionFileParams{ID: id, Actor: who.Person})
@@ -124,9 +99,10 @@ type SessionFile struct {
 
 const filesTag = "<files>\n"
 
-var chatFileLine = regexp.MustCompile(`(?m)^- ID ([0-9a-f-]{36}) · (.+) · (\S+) · (\d+) bytes$`)
+var chatFileLine = regexp.MustCompile(`(?m)^- ID ([0-9a-f-]{36}) · (.+) · (\S+) · (\d+) bytes(?: · .+)?$`)
 
-func WithFiles(question Message, files []SessionFile) Message {
+// WithFiles adds the list of the files a person added to a question of the web chat, for a model that reads these.
+func WithFiles(question Message, files []SessionFile, reads []ai.ReadableFiles) Message {
 	if len(files) == 0 {
 		return question
 	}
@@ -139,7 +115,7 @@ func WithFiles(question Message, files []SessionFile) Message {
 		if kind == "" {
 			kind = "unknown"
 		}
-		fmt.Fprintf(&out, "- ID %s · %s · %s · %d bytes\n", file.ID, file.Name, kind, file.Size)
+		fmt.Fprintf(&out, "- ID %s · %s · %s · %d bytes · %s\n", file.ID, file.Name, kind, file.Size, whatReadFileDoes(reads, file.Name, file.MediaType, file.Size))
 	}
 	out.WriteString("</files>")
 	return Message{Role: question.Role, Content: pack(append(blocks, ai.TextBlock(out.String()))...)}
@@ -233,7 +209,7 @@ func (t Tools) attachments(ctx context.Context, who Caller, given []string, opti
 	return fields, nil
 }
 
-// attached are the images and PDFs that a result shows the model beside its text.
+// attached are the files that a result shows the model beside its text.
 func attached(media []Media) []ai.Block {
 	blocks := make([]ai.Block, 0, len(media))
 	for _, one := range media {

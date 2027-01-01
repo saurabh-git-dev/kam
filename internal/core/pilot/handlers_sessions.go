@@ -566,6 +566,10 @@ func (s Handlers) Ask(c *gin.Context) {
 		return
 	}
 	at := slices.IndexFunc(models, func(m ai.Available) bool { return m.ID == choice.Model })
+	listing := fileListing{place: placeLabel(session.Surface)}
+	if at >= 0 {
+		listing.reads = models[at].Reads
+	}
 	if at >= 0 && models[at].ContextWindow != nil {
 		a.Window = *models[at].ContextWindow
 	}
@@ -587,7 +591,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	var last string
 	var drop int64
 	var attached []byte
-	if a.History, last, drop, err = s.Service.SessionHistory(ctx, session.ID, person.ID, input.Retry, input.Continue); err != nil {
+	if a.History, last, drop, err = s.Service.SessionHistory(ctx, session.ID, person.ID, input.Retry, input.Continue, &listing); err != nil {
 		aiError(c, err)
 		return
 	}
@@ -637,7 +641,7 @@ func (s Handlers) Ask(c *gin.Context) {
 			return
 		}
 		question := engine.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context()+memory, earlier)
-		a.History = append(a.History, engine.WithFiles(question, files))
+		a.History = append(a.History, engine.WithFiles(question, files, listing.reads))
 		if attached, err = uploadedFiles(files); err != nil {
 			base.ItemError(c, err)
 			return

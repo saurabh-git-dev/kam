@@ -42,7 +42,9 @@ const (
 	// A search and a page are lookups on the web that the provider ran itself.
 	KindSearch = "search"
 	KindPage   = "page"
+	// A file is a PDF, and an Office file one of Word, PowerPoint or Excel. Images and files are only in Attached.
 	KindFile   = "file"
+	KindOffice = "office"
 	KindImage  = "image"
 	// An opaque block is one of a provider that means nothing to kam.
 	KindOpaque = "opaque"

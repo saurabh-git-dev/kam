@@ -151,7 +151,7 @@ func TestDownloads(t *testing.T) {
 		for _, line := range strings.Split(item, "\n") {
 			for name := range names {
 				want := map[string]string{"notes.txt": "reads it", "screen.png": "shows it", "large.png": "gives an address to save it", "report.pdf": "gives an address to save it",
-					"readme.txt": "reads it", "setup.exe": "gives an address to save it", ".env": "can be attached, but not read"}[name]
+					"readme.txt": "reads it", "setup.exe": "gives an address to save it", ".env": "can be attached, but not read: it may hold keys or passwords"}[name]
 				if want != "" && strings.HasPrefix(line, name+" · ") && !strings.HasSuffix(line, want) {
 					t.Errorf("get_item says %q, want %q", line, want)
 				}

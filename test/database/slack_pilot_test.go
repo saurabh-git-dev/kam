@@ -1054,7 +1054,7 @@ func TestSlackPilotMessages(t *testing.T) {
 
 	// With AI on, a mention the rules can't read goes to Pilot AI, and the answer follows in the same place; a short
 	// one, which is more often a typo, does not.
-	exec(`INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin) VALUES('anthropic','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default')
+	exec(`INSERT INTO ai_models(provider,model,name,input_price,output_price,enabled,origin,reads) VALUES('anthropic','claude-opus-5-5','Claude Opus 5.5',5,25,true,'default','[{"types":["image/png"]}]')
  ON CONFLICT (provider,model) DO NOTHING`)
 	exec(`INSERT INTO ai_accounts(provider,name,sealed_key,key_hint,"position") VALUES('anthropic','Default',$1,'1234',1)`,
 		cipher.Seal(nil, nil, []byte("sk-ant-fixture-key-for-tests-1234"), ai.KeyScope("anthropic")))

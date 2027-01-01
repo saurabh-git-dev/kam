@@ -48,16 +48,13 @@ type SentFiles interface {
 	Wait(ctx context.Context, id uuid.UUID) error
 }
 
-// ReadsFile says what read_file does with a file: "shows" it, "reads" it, or nothing when empty. It is the one place
-// that knows which files the model can take.
-func ReadsFile(name, mediaType string, size int64) string {
-	switch {
-	case viewable(mediaType, size):
-		return "shows"
-	case readable(name, mediaType, size):
-		return "reads"
+// whatReadFileDoes says in a list of files what the model that answers can do with one.
+func whatReadFileDoes(reads []ai.ReadableFiles, name, mediaType string, size int64) string {
+	how, why := ReadsFile(reads, name, mediaType, size)
+	if how == "" {
+		return "can be attached, but not read: " + why
 	}
-	return ""
+	return "read_file " + how + " it"
 }
 
 // FileProblem is an error that says to the model why it can't use a file.
@@ -65,19 +62,21 @@ func FileProblem(words string) error { return inputError(words) }
 
 const errOnlyAttach = inputError("This file can be attached, but not read.")
 
-// awaitSent returns once kam has a file of a message that read_file can read.
-func awaitSent(ctx context.Context, sent SentFiles, id uuid.UUID) error {
-	file, err := sent.Find(ctx, id)
+// awaitSent returns once kam has a file of a message that the model can read. Any other is not fetched.
+func awaitSent(ctx context.Context, who Caller, id uuid.UUID) error {
+	file, err := who.Sent.Find(ctx, id)
 	if err != nil {
 		return err
 	}
-	if file.Left == "" && ReadsFile(file.Name, file.Type, file.Size) == "" {
-		return errOnlyAttach
+	if file.Left == "" {
+		if how, why := ReadsFile(who.Reads, file.Name, file.Type, file.Size); how == "" {
+			return inputError("This file can be attached, but not read: " + why + ". " + readableHere(who.Reads))
+		}
 	}
-	if _, err := sent.Fetch(ctx, id); err != nil {
+	if _, err := who.Sent.Fetch(ctx, id); err != nil {
 		return err
 	}
-	return sent.Wait(ctx, id)
+	return who.Sent.Wait(ctx, id)
 }
 
 // WhyLeft says why kam leaves a file of a message from place out.
@@ -97,9 +96,28 @@ func WhyLeft(reason, place string) string {
 	return "could not be fetched from " + place + ", the person can send it again"
 }
 
-// WithMessageFiles adds the list of the files that came with a message from place, for the model only. They go with
-// what the message leads to by default, unlike the files of the web chat, which the person asks to attach.
-func WithMessageFiles(message Message, files []MessageFile, place string) Message {
+// ListFiles writes the list of a message's files again, as they are now and for a model that reads these: another
+// model may have been asked when the message was saved.
+func ListFiles(message Message, files []MessageFile, place string, reads []ai.ReadableFiles) Message {
+	if len(files) == 0 {
+		return message
+	}
+	blocks, err := ai.Unpack(message.Content)
+	if err != nil {
+		return message
+	}
+	if last := len(blocks) - 1; last > 0 && strings.HasPrefix(blocks[last].Text, filesTag) {
+		message.Content = pack(blocks[:last]...)
+	}
+	if files[0].Key == "" {
+		return WithFiles(message, ShownFiles(files), reads)
+	}
+	return WithMessageFiles(message, files, place, reads)
+}
+
+// WithMessageFiles adds the list of the files that came with a message from place, for the model only, which reads
+// these. They go with what the message leads to by default, unlike the files of the web chat, which the person asks to attach.
+func WithMessageFiles(message Message, files []MessageFile, place string, reads []ai.ReadableFiles) Message {
 	if len(files) == 0 {
 		return message
 	}
@@ -122,13 +140,10 @@ func WithMessageFiles(message Message, files []MessageFile, place string) Messag
 		if file.Size > 0 {
 			words = append(words, fileSize(file.Size))
 		}
-		switch how := ReadsFile(file.Name, file.Type, file.Size); {
-		case file.Left != "":
+		if file.Left != "" {
 			words = append(words, WhyLeft(file.Left, place)+", tell the person")
-		case how != "":
-			words = append(words, "read_file "+how+" it")
-		default:
-			words = append(words, "can be attached, but not read")
+		} else {
+			words = append(words, whatReadFileDoes(reads, file.Name, file.Type, file.Size))
 		}
 		out.WriteString("- " + strings.Join(words, " · ") + "\n")
 	}

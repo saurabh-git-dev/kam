@@ -9,7 +9,9 @@ import (
 	"slices"
 	"time"
 
+	aipoint "kam/internal/contracts/points/ai"
 	pilotpoint "kam/internal/contracts/points/pilot"
+	"kam/internal/core/ai"
 	"kam/internal/core/files"
 	"kam/internal/core/pilot/engine"
 	"kam/internal/core/pilot/queries"
@@ -19,9 +21,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The files that came with a message from a surface are listed with the message. Those that read_file can use are
-// fetched when an answer takes the message, and become files of the session. Any other is fetched only when a step
-// names it, and is kept as the person's own unlinked file, which Apply links.
+// The files that came with a message from a surface are listed with the message. Those that a model which is turned on
+// can use are fetched when an answer takes the message, and become files of the session. Any other is fetched only when
+// a step names it, and is kept as the person's own unlinked file, which Apply links.
 
 // filesToKeep is the list that is kept with a message, or nil without files.
 func (s Service) filesToKeep(given []pilotpoint.File) ([]byte, error) {
@@ -49,6 +51,42 @@ func (s Service) filesToKeep(given []pilotpoint.File) ([]byte, error) {
 	return json.Marshal(kept)
 }
 
+// fileListing is how the files of the person's messages are listed: with the place they came from, and for a model that
+// reads these.
+type fileListing struct {
+	place string
+	reads []aipoint.ReadableFiles
+}
+
+// listAgain writes the list of files into each saved message that has some.
+func (l fileListing) listAgain(rows []queries.MessagesRow) error {
+	for i, row := range rows {
+		files, err := filesOf(row.Files)
+		if err != nil {
+			return err
+		}
+		rows[i].Content = engine.ListFiles(engine.Message{Role: row.Role, Content: row.Content}, files, l.place, l.reads).Content
+	}
+	return nil
+}
+
+// maxFetchAhead is the largest file of a message that is fetched before anything asks for it.
+const maxFetchAhead = 20_000_000
+
+// fetchesAhead says whether a file of a message is fetched when an answer takes the message: text that kam reads
+// itself, and a file that one of these models can be shown, which are all that are turned on. The model that answers
+// plays no part, because another one may take the next question.
+func fetchesAhead(models []ai.Available, name, mediaType string, size int64) bool {
+	if engine.IsText(name, mediaType, size) {
+		return true
+	}
+	mediaType = engine.FileType(name, mediaType)
+	return size > 0 && size <= maxFetchAhead && slices.ContainsFunc(models, func(model ai.Available) bool {
+		entry, ok := aipoint.FindReadable(model.Reads, mediaType)
+		return ok && (entry.MaxSize == 0 || size <= entry.MaxSize)
+	})
+}
+
 // uploadedFiles is the list that is kept with a question of the web chat, or nil without files.
 func uploadedFiles(added []engine.SessionFile) ([]byte, error) {
 	if len(added) == 0 {
@@ -69,9 +107,16 @@ func filesOf(kept []byte) ([]engine.MessageFile, error) {
 	return list, json.Unmarshal(kept, &list)
 }
 
-// takeFiles gives the files of the messages an answer takes their IDs, and starts to fetch those that read_file can
-// use. taken has the lists as they are saved then.
+// takeFiles gives the files of the messages an answer takes their IDs, and starts to fetch those of fetchesAhead. taken
+// has the lists as they are saved then.
 func (s Service) takeFiles(ctx context.Context, session queries.AnsweringSessionRow, taken []queries.ClaimSessionRow) error {
+	if !slices.ContainsFunc(taken, func(message queries.ClaimSessionRow) bool { return len(message.Files) > 0 }) {
+		return nil
+	}
+	models, err := ai.AvailableModels(ctx, s.DB)
+	if err != nil {
+		return err
+	}
 	for i, message := range taken {
 		list, err := filesOf(message.Files)
 		if err != nil {
@@ -96,7 +141,7 @@ func (s Service) takeFiles(ctx context.Context, session queries.AnsweringSession
 			}
 		}
 		for _, file := range list {
-			if file.Key == "" || file.Left != "" || engine.ReadsFile(file.Name, file.Type, file.Size) == "" {
+			if file.Key == "" || file.Left != "" || !fetchesAhead(models, file.Name, file.Type, file.Size) {
 				continue
 			}
 			id, err := uuid.Parse(file.ID)

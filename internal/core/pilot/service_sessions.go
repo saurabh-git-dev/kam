@@ -157,6 +157,8 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 	if a.Collector {
 		mayRead = int(float64(a.Window)*collectorRead) * bytesPerToken
 	}
+	// showing are the files that the model sees now, also those of an earlier part of this answer.
+	showing := engine.ShowingIn(a.History)
 	// readFull is when shortening older results frees nothing more.
 	readFull := false
 	full := func() bool {
@@ -290,6 +292,10 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			}
 			a.Kind = kind
 		}
+		who.Reads = a.Providers.AnswererReads()
+		// The newest step is never shortened, so its files have to fit by themselves.
+		var shown engine.Showing
+		who.Fits = func(size int64) bool { return shown.Fits(size) }
 		var results []engine.Result
 		var made []prepared
 		var ready []engine.Step
@@ -330,6 +336,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 				lookups++
 			}
 			read += len(result.Text) + engine.Weight(result.Media)
+			shown = shown.Add(result.Media)
 			if ctx.Err() != nil {
 				return reply.Text, ctx.Err()
 			}
@@ -347,7 +354,7 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 		for key := range seen {
 			projects = append(projects, key)
 		}
-		// Images and PDFs go to the model for this answer only. The saved chat says that they were shown.
+		// Files go to the model for this answer only. The saved chat says that they were shown.
 		found, kept := engine.Results(results)
 		// A request and its results are saved together, because the model refuses one without the other.
 		if err := a.save(ctx, projects, made, spoken, kept); err != nil {
@@ -357,10 +364,12 @@ func (a *Answer) Run(ctx context.Context) (partial string, err error) {
 			a.Emit(SessionStep{Step: step})
 		}
 		a.History = append(a.History, spoken, found)
-		if read >= mayRead {
+		showing = showing.Plus(shown)
+		if read >= mayRead || showing.Over() {
 			if read, err = a.shorten(ctx); err != nil {
 				return "", err
 			}
+			showing = shown
 			readFull = read >= mayRead
 		}
 		if reply.Usage.Input+reply.Usage.Output >= int64(a.CompactAt) {
@@ -548,8 +557,9 @@ func (a *Answer) save(ctx context.Context, projects []string, made []prepared, m
 
 // SessionHistory returns the conversation to send, and who spoke last. It starts at the latest summary, which stands for
 // the messages before it. A retry leaves out the answer that ended early,
-// whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out.
-func (s Service) SessionHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool) (history []engine.Message, last string, drop int64, err error) {
+// whose first message is drop. To go on with a cut-off answer, only a last part without any text is left out. With
+// listing, the files of its messages are listed again for the model that answers now.
+func (s Service) SessionHistory(ctx context.Context, chat, person uuid.UUID, retry, goOn bool, listing *fileListing) (history []engine.Message, last string, drop int64, err error) {
 	rows, err := s.Queries.Messages(ctx, queries.MessagesParams{SessionID: chat, Actor: person})
 	if err != nil {
 		return nil, "", 0, err
@@ -566,6 +576,11 @@ func (s Service) SessionHistory(ctx context.Context, chat, person uuid.UUID, ret
 			n = firstPart(rows)
 		}
 		rows, drop = rows[:n], rows[n].ID
+	}
+	if listing != nil {
+		if err := listing.listAgain(rows); err != nil {
+			return nil, "", 0, err
+		}
 	}
 	history, last = historyOf(rows)
 	if slices.ContainsFunc(rows, func(row queries.MessagesRow) bool { return row.Role == "summary" }) {

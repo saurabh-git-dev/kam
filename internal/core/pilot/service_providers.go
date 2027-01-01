@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	aipoint "kam/internal/contracts/points/ai"
 	"kam/internal/core/ai"
 	"kam/internal/core/pilot/engine"
 )
@@ -72,6 +73,29 @@ func (s Service) SessionModel(ctx context.Context, own pgtype.UUID, effort strin
 	return set[TaskChat][0], nil
 }
 
+// firstReads is what the model that answers a surface first reads: the session's own, else the first main one. It is nil
+// when none can answer now.
+func (s Service) firstReads(ctx context.Context, own *Chosen) ([]aipoint.ReadableFiles, error) {
+	available, err := ai.AvailableModels(ctx, s.DB)
+	if err != nil {
+		return nil, err
+	}
+	var list []Chosen
+	if own != nil {
+		list = []Chosen{*own}
+	} else {
+		set, err := chosen(ctx, s.Queries)
+		if err != nil {
+			return nil, err
+		}
+		list = set[TaskMain]
+	}
+	if models := taskModels(list, available); len(models) > 0 {
+		return models[0].Reads, nil
+	}
+	return nil, nil
+}
+
 func (s Service) providersFor(ctx context.Context, out engine.Providers, models []TaskModel, effort string) (engine.Providers, error) {
 	failed := map[uuid.UUID]bool{}
 	if len(models) > 0 && models[0].ContextWindow != nil {
@@ -80,7 +104,9 @@ func (s Service) providersFor(ctx context.Context, out engine.Providers, models 
 	if len(models) > 0 {
 		out.CompactAt = models[0].CompactAt
 	}
+	out.Reads = map[uuid.UUID][]aipoint.ReadableFiles{}
 	for _, model := range models {
+		out.Reads[model.ID] = model.Reads
 		seats, err := s.AI.Seats(ctx, model.ID)
 		if err != nil {
 			return out, err

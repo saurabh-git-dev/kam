@@ -342,6 +342,9 @@ func testPilotMessageFiles(t *testing.T, s suggestionTest, stored *testStorage, 
 		t.Fatalf("the film was not attached: %+v", decided)
 	}
 
+	testFetchedAhead(t, s, place, script, last, ask, func(text, name string) string { return listed(text)[name].ID }, until)
+	testShownFiles(t, s, script, sent)
+
 	// Nobody else can use the files of someone's message.
 	theirs := strings.TrimSpace(s.call("member", "POST", "/pilot/sessions", `{}`, 201))
 	var made struct{ ID string }

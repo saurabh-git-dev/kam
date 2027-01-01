@@ -85,9 +85,14 @@ func holdsKeys(name string) bool {
 	return keyFile.MatchString(name) && !strings.HasSuffix(strings.ToLower(name), ".example")
 }
 
-func readable(name, kind string, size int64) bool {
+func isTextType(name, kind string) bool {
 	name = strings.ToLower(name)
-	return !holdsKeys(name) && size > 0 && size <= maxFile && (strings.HasPrefix(kind, "text/") || slices.ContainsFunc(textKinds, func(end string) bool { return strings.HasSuffix(name, end) }) || kind == "application/json" || kind == "application/xml")
+	return strings.HasPrefix(kind, "text/") || slices.ContainsFunc(textKinds, func(end string) bool { return strings.HasSuffix(name, end) }) || kind == "application/json" || kind == "application/xml"
+}
+
+// IsText says whether a file is text that kam reads itself, for any model.
+func IsText(name, kind string, size int64) bool {
+	return !holdsKeys(name) && size > 0 && size <= maxFile && isTextType(name, kind)
 }
 
 // itemFiles are the files of a work item by the comment they are on, 0 for the item itself. It is nil without Sources.
@@ -120,18 +125,14 @@ func fileLines(out *strings.Builder, who Caller, project, indent string, files [
 		}
 		fmt.Fprintf(out, "%s%s · %s · ID %s", indent, line(file.FileName), fileSize(file.SizeBytes), file.ID)
 		switch {
-		case mayRead && readable(file.FileName, file.MediaType, file.SizeBytes):
-			out.WriteString(" · read_file reads it\n")
-		case mayRead && who.Download != nil && !holdsKeys(file.FileName):
-			if inline(file.MediaType, file.SizeBytes) {
-				out.WriteString(" · read_file shows it\n")
-			} else {
-				out.WriteString(" · read_file gives an address to save it\n")
-			}
-		case mayRead && who.Download == nil && viewable(file.MediaType, file.SizeBytes):
+		case !mayRead:
+			out.WriteString(" · can be attached, but not read\n")
+		case who.Download == nil || holdsKeys(file.FileName) || IsText(file.FileName, file.MediaType, file.SizeBytes):
+			out.WriteString(" · " + whatReadFileDoes(who.Reads, file.FileName, file.MediaType, file.SizeBytes) + "\n")
+		case inline(file.MediaType, file.SizeBytes):
 			out.WriteString(" · read_file shows it\n")
 		default:
-			out.WriteString(" · can be attached, but not read\n")
+			out.WriteString(" · read_file gives an address to save it\n")
 		}
 	}
 }
@@ -241,12 +242,19 @@ func readFile(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 	if who.Download != nil {
 		return fetchFile(ctx, t, who, id, file, input.Part)
 	}
-	if who.Show != nil && viewable(file.kind, file.size) {
+	how, why := ReadsFile(who.Reads, file.name, file.kind, file.size)
+	if how == "" {
+		return "", inputError("This file can't be read: " + why + ". " + readableHere(who.Reads))
+	}
+	if how == "shows" {
+		if !who.Fits(file.size) {
+			return "", inputError(fmt.Sprintf("The files you opened in this step are as many as can be shown at once (%d files and %s). Read this one again in your next step.", maxShownFiles, limitText(maxShownBytes)))
+		}
 		data, err := t.Sources.File(ctx, id, file.size)
 		if err != nil {
 			return "", err
 		}
-		seen, err := look(file.name, file.kind, data)
+		seen, err := look(who.Reads, file.name, file.kind, data)
 		if err != nil {
 			return "", err
 		}
@@ -255,9 +263,6 @@ func readFile(ctx context.Context, t Tools, who Caller, raw json.RawMessage) (st
 		}
 		who.Show(seen)
 		return fmt.Sprintf("%s%s\n%s\n\nIt is shown below. Describe only what you see in it.\n", fileTitle, line(file.name), file.place), nil
-	}
-	if !readable(file.name, file.kind, file.size) {
-		return "", inputError("Only text files of up to 1 MB, images (PNG, JPEG, GIF, WebP) of up to 3.75 MB and PDFs of up to 2 MB and 20 pages can be read here.")
 	}
 	data, err := t.Sources.File(ctx, id, maxFile)
 	if err != nil {
