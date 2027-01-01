@@ -13,6 +13,7 @@ function Form({ channel, close }: { channel: ChannelDetails; close: () => void }
         // An archived channel opens this to turn sync on again.
         sync: channel.archived && channel.sync === "off" ? "thread" : channel.sync,
         keepDays: channel.keepDays ? String(channel.keepDays) : "",
+        keepFiles: channel.keepFiles,
         importDays: "",
     })
     const save = useAction(setDiscussionSyncOptions(channel.id), [discussionKeys.all], close)

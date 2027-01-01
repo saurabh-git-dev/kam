@@ -22,17 +22,20 @@ describe("Managing a channel", () => {
         // Nothing is or will be kept, so there is nothing to keep for a time or to bring in.
         expect(screen.queryByText("Keep messages for")).toBeNull()
         expect(screen.queryByText("Bring in earlier messages")).toBeNull()
+        expect(screen.queryByText("Keep files")).toBeNull()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Linked threads" }))
         expect(screen.getByText("Keep messages for")).toBeTruthy()
         expect(screen.queryByText("Bring in earlier messages")).toBeNull()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Whole channel" }))
         expect(screen.getByText("Bring in earlier messages")).toBeTruthy()
         expect(screen.getByText(/Slack posts a notice in the channel/)).toBeTruthy()
+        await userEvent.click(screen.getByRole("switch", { hidden: true, name: "Keep files" }))
+        expect(screen.getByText(/Files kept already stay/)).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Save" }))
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith({
                 channel: "c1",
-                body: { sync: "channel", keepDays: null, importDays: 0 },
+                body: { sync: "channel", keepDays: null, keepFiles: false, importDays: 0 },
             }),
         )
         await waitFor(() => expect(close).toHaveBeenCalled())
@@ -116,6 +119,7 @@ describe("Managing a channel", () => {
                     key: "C9",
                     sync: "channel",
                     keepDays: null,
+                    keepFiles: true,
                     importDays: 0,
                 },
             }),

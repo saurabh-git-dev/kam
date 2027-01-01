@@ -37,6 +37,7 @@ export const channelOf = (change: Partial<DiscussionsChannel> = {}): Discussions
 export const detailsOf = (change: Partial<ChannelDetails> = {}): ChannelDetails => ({
     ...channelOf(),
     keepDays: null,
+    keepFiles: true,
     importDays: 0,
     importWaitsUntil: null,
     oldestAt: null,
@@ -61,6 +62,7 @@ export const messageOf = (key: string, text: string, change: Partial<Message> = 
     editedAt: null,
     aboutItem: false,
     item: null,
+    files: [],
     url: "",
     ...change,
 })

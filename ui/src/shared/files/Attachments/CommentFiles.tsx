@@ -1,9 +1,9 @@
 import { useState } from "react"
-import type { Attachment } from "./kinds"
+import type { Shown } from "./kinds"
 import { Thumb } from "./Thumb"
 import { Viewer } from "./Viewer"
 
-export function CommentFiles({ files, base }: { files: Attachment[]; base: string }) {
+export function CommentFiles({ files, base }: { files: Shown[]; base: string }) {
     const [viewer, setViewer] = useState("")
     const [meta, setMeta] = useState("")
     const index = files.findIndex((f) => f.id === viewer)

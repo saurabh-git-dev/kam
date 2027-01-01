@@ -6,6 +6,7 @@ import { Badge, Faces, Name } from "../../../../shared/components/People"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { fullText, timeText } from "../../../../shared/lib/dates"
 import { productName } from "../../../../shared/lib/product"
+import { MessageFiles } from "./MessageFiles"
 import { textAndFiles } from "./messageRuns"
 
 /** kam's own mark, in the place of a face, on what kam posted itself. */
@@ -57,9 +58,9 @@ function Author({ author, source }: { author: Message["author"]; source: string 
     )
 }
 
-/** What a message says, with the names of its files under it. */
-function Body({ text }: { text: string }) {
-    const [words, files] = textAndFiles(text)
+/** What a message says, with its files under it. One stored before kam kept files names them in its text. */
+function Body({ message, source }: { message: Message; source: string }) {
+    const [words, files] = textAndFiles(message.text)
     return (
         <div className="wrap-anywhere">
             {words && <Markdown text={words} plain />}
@@ -68,6 +69,7 @@ function Body({ text }: { text: string }) {
                     <Markdown text={files} plain />
                 </div>
             )}
+            <MessageFiles message={message} source={source} />
         </div>
     )
 }
@@ -89,7 +91,7 @@ export function MessageRow({
         return (
             <div className="group -mt-1.5 flex min-w-0 gap-2.5 pl-8.5 text-sm">
                 <div className="min-w-0 flex-1">
-                    <Body text={message.text} />
+                    <Body message={message} source={source} />
                 </div>
                 <SentAt
                     message={message}
@@ -112,7 +114,7 @@ export function MessageRow({
                     <Author author={message.author} source={source} />
                     <SentAt message={message} />
                 </p>
-                <Body text={message.text} />
+                <Body message={message} source={source} />
             </div>
         </div>
     )

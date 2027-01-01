@@ -56,6 +56,7 @@ function Form({ close }: { close: () => void }) {
     const [choice, setChoice] = useState<SyncChoice>({
         sync: "channel",
         keepDays: "",
+        keepFiles: true,
         importDays: "",
     })
     const add = useAction(addDiscussionChannelOptions(), [discussionKeys.all], (added) => {
