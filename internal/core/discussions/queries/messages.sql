@@ -33,12 +33,12 @@ ON CONFLICT(channel_id,key) DO UPDATE SET
  author_id=coalesce(excluded.author_id,discussion_messages.author_id);
 
 -- name: FindNotice :one
--- The newest message of kam's own app in a channel itself, or in a thread of it, that starts as a notice does: the
--- notice to change in place. There is none when the place was not synced yet as the notice was posted, or the message
+-- The newest message of kam's own app in a thread that starts as a notice does: the notice to change in
+-- place. There is none when the thread was not synced yet as the notice was posted, or the message
 -- is no longer kept.
 SELECT m.key FROM discussion_messages m JOIN discussion_people a ON a.id=m.author_id
 WHERE m.channel_id=sqlc.arg(channel_id)::uuid AND a.kind='self' AND m.key IS NOT NULL
- AND m.thread_key=CASE WHEN sqlc.arg(thread)::text='' THEN m.key ELSE sqlc.arg(thread)::text END
+ AND m.thread_key=sqlc.arg(thread)::text
  AND starts_with(m.text,sqlc.arg(start)::text)
 ORDER BY m.sent_at DESC,m.id DESC LIMIT 1;
 

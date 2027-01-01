@@ -4,7 +4,6 @@ import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { useState, type FormEvent } from "react"
-import { conversationService } from "../../../../providers/registry"
 import {
     addDiscussionChannelOptions,
     discussionKeys,
@@ -105,9 +104,6 @@ function Form({ close }: { close: () => void }) {
                         <SyncFields
                             choice={choice}
                             stored={false}
-                            service={
-                                conversationService(chosen?.source)?.name ?? "The chat service"
-                            }
                             disabled={add.isPending}
                             onChange={setChoice}
                         />

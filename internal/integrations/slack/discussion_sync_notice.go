@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The notice that a channel or a thread is synced: one line everyone there sees, with a button that turns sync off
+// The notice that a thread is synced to a work item: one line everyone there sees, with a button that turns sync off
 // and changes the notice itself.
 
 const syncOffAction = "sync:off"
@@ -30,10 +30,9 @@ const syncOffAction = "sync:off"
 // syncOffLife is how long the button of a notice works.
 const syncOffLife = 7 * 24 * time.Hour
 
-// syncOff is what the button carries: the work item a thread is synced to, none for a whole channel, and when the
-// button stops working.
+// syncOff is what the button carries: the work item the thread is synced to, and when the button stops working.
 type syncOff struct {
-	Item  string `json:"i,omitempty"`
+	Item  string `json:"i"`
 	Until int64  `json:"u"`
 }
 
@@ -44,7 +43,7 @@ type syncedThread struct {
 	Actor  uuid.UUID
 }
 
-// showSyncNotice posts the notice that the place is synced, or changes that notice into one that it no longer is.
+// showSyncNotice posts the notice that the thread is synced, or changes that notice into one that it no longer is.
 // Without the notice's message there is nothing to change, and nothing new is posted.
 func (h Service) showSyncNotice(ctx context.Context, place host.DiscussionPlace, notice discussion.Notice) error {
 	notice.ActorName = support.Cut(notice.ActorName, 100)
@@ -53,16 +52,10 @@ func (h Service) showSyncNotice(ctx context.Context, place host.DiscussionPlace,
 	blocks := []support.H{textSection(text)}
 	switch {
 	case notice.On:
-		message["unfurl_links"], message["unfurl_media"] = false, false
-		if place.Thread != "" {
-			message["thread_ts"] = place.Thread
-		}
+		message["unfurl_links"], message["unfurl_media"], message["thread_ts"] = false, false, place.Thread
 		if strings.HasPrefix(h.interactionURL(), "https://") {
-			value := syncOff{Until: lasts(time.Now(), syncOffLife)}
-			if notice.ProjectKey != "" {
-				value.Item = fmt.Sprintf("%s-%d", notice.ProjectKey, notice.Number)
-			}
-			raw, _ := json.Marshal(value) // Plain fields always marshal.
+			// Plain fields always marshal.
+			raw, _ := json.Marshal(syncOff{Item: fmt.Sprintf("%s-%d", notice.ProjectKey, notice.Number), Until: lasts(time.Now(), syncOffLife)})
 			blocks = append(blocks, support.H{"type": "actions", "elements": []support.H{Button(syncOffAction, string(raw), "Turn off")}})
 		}
 	case place.Message == "":
@@ -107,7 +100,7 @@ func (h handlers) turnSyncOff(c *gin.Context, ctx context.Context, account slack
 	var value syncOff
 	back := CardResponseURL(payload.ResponseURL, account.TeamID)
 	source := ThreadSource{Channel: payload.Channel.ID, Thread: payload.Message.ThreadTS}
-	if json.Unmarshal([]byte(payload.Actions[0].Value), &value) != nil || back == nil || !ChannelID.MatchString(source.Channel) || value.Item != "" && !source.Valid() {
+	if json.Unmarshal([]byte(payload.Actions[0].Value), &value) != nil || back == nil || value.Item == "" || !source.Valid() {
 		h.web.Problem(c, http.StatusBadRequest, "")
 		return
 	}
@@ -133,8 +126,8 @@ func (h handlers) turnSyncOff(c *gin.Context, ctx context.Context, account slack
 	c.Status(http.StatusOK)
 }
 
-// stopSync stops storing a whole channel, or with an item the thread's sync to it, as the person of the account may.
-// It answers their name, or why they may not in words for them.
+// stopSync stops the sync of a thread to an item, as the person of the account may. It answers their name,
+// or why they may not in words for them.
 func (h Service) stopSync(ctx context.Context, account slackAccount, source ThreadSource, item string) (name, refusal string, err error) {
 	err = h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		sender, err := h.senderInTx(ctx, work, account.TeamID, account.SlackUserID)
@@ -146,20 +139,13 @@ func (h Service) stopSync(ctx context.Context, account slackAccount, source Thre
 			return err
 		}
 		acting := work.As(sender.ID)
-		if item == "" {
-			_, err = acting.Discussions.StopSync(ctx, source.Channel)
-			if errors.Is(err, pgx.ErrNoRows) {
-				refusal, err = "Only someone who manages discussions in "+product.Name+" can turn this off.", nil
-			}
-		} else {
-			key, number := h.ParseWorkKey(item)
-			var id uuid.UUID
-			if id, err = acting.Items.WritableItem(ctx, key, number); err == nil {
-				_, err = acting.Discussions.Unlink(ctx, id, source.place())
-			}
-			if errors.Is(err, pgx.ErrNoRows) {
-				refusal, err = "Only someone who can edit "+item+" can turn this off.", nil
-			}
+		key, number := h.ParseWorkKey(item)
+		id, err := acting.Items.WritableItem(ctx, key, number)
+		if err == nil {
+			_, err = acting.Discussions.Unlink(ctx, id, source.place())
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			refusal, err = "Only someone who can edit "+item+" can turn this off.", nil
 		}
 		if err != nil || refusal != "" {
 			return err

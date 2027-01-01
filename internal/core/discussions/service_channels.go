@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 
-	"kam/internal/contracts/host"
 	"kam/internal/contracts/points/discussion"
 	"kam/internal/contracts/provider"
 	shared "kam/internal/core/app/queries"
@@ -185,11 +184,7 @@ func (s Service) SetSync(ctx context.Context, actor, id uuid.UUID, settings Sett
 	}
 	whole := settings.Sync == SyncChannel && channel.Sync != SyncChannel
 	if !whole && !channel.Archived {
-		err := s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
-		if name, unnamed := s.Queries.GetPersonName(ctx, actor); err == nil && unnamed == nil && channel.Sync == SyncChannel && settings.Sync != SyncChannel {
-			s.endNotice(ctx, channel.Source, id, host.DiscussionPlace{Channel: channel.Key}, discussion.Notice{About: discussion.NoticeSync, On: true}, name)
-		}
-		return err
+		return s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
 	}
 	now, driver, plug, err := s.reach(ctx, channel.Source, channel.Key, channel.Name)
 	if err != nil {
@@ -202,14 +197,6 @@ func (s Service) SetSync(ctx context.Context, actor, id uuid.UUID, settings Sett
 		return err
 	}
 	s.refreshMembers(ctx, driver, plug, channel.Source, id, channel.Key)
-	if whole && driver.Announce != nil {
-		name, err := s.Queries.GetPersonName(ctx, actor)
-		if err == nil {
-			err = driver.Announce(plug)(ctx, host.DiscussionPlace{Channel: channel.Key}, discussion.Notice{About: discussion.NoticeSync, On: true, ActorName: name})
-		}
-		// The channel is synced whether or not the notice could be posted.
-		s.SaveIntegrationError(ctx, channel.Source, "Posting the notice that a channel is synced", err)
-	}
 	return nil
 }
 

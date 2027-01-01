@@ -28,7 +28,7 @@ describe("Managing a channel", () => {
         expect(screen.queryByText("Bring in earlier messages")).toBeNull()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Whole channel" }))
         expect(screen.getByText("Bring in earlier messages")).toBeTruthy()
-        expect(screen.getByText(/Slack posts a notice in the channel/)).toBeTruthy()
+        expect(screen.queryByText(/posts a notice/)).toBeNull()
         await userEvent.click(screen.getByRole("switch", { hidden: true, name: "Keep files" }))
         expect(screen.getByText(/Files kept already stay/)).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { hidden: true, name: "Save" }))

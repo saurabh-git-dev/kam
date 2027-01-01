@@ -76,8 +76,8 @@ func (s Service) RemoveItemLink(ctx context.Context, person uuid.UUID, key strin
 	return err
 }
 
-// endNotice has the provider change the notice that a place is synced, as on says it, into one that it no longer is.
-// The notice is a message of the place itself, which was stored as the provider posted it: nothing is changed when it
+// endNotice has the provider change the notice that a thread is synced, as on says it, into one that it no longer is.
+// The notice is a message of the thread itself, which was stored as the provider posted it: nothing is changed when it
 // is not among the stored messages. A failure is noted in the integration's errors, and sync is off all the same.
 func (s Service) endNotice(ctx context.Context, source string, channel uuid.UUID, place host.DiscussionPlace, on discussion.Notice, actor string) {
 	driver, plug, ok := s.plugged(source)
@@ -92,5 +92,5 @@ func (s Service) endNotice(ctx context.Context, source string, channel uuid.UUID
 		place.Message = *message
 		err = driver.Announce(plug)(ctx, place, discussion.Notice{About: discussion.NoticeSync, ActorName: actor})
 	}
-	s.SaveIntegrationError(ctx, source, "Changing the notice that a place is synced", err)
+	s.SaveIntegrationError(ctx, source, "Changing the notice that a thread is synced", err)
 }

@@ -65,9 +65,6 @@ type ActingDiscussionsInTx interface {
 	Link(ctx context.Context, item uuid.UUID, place DiscussionPlace, updates bool) (bool, error)
 	// Unlink removes the link of an item that the person may edit, and says whether there was one.
 	Unlink(ctx context.Context, item uuid.UUID, place DiscussionPlace) (bool, error)
-	// StopSync stops storing the messages of a whole channel, as who manages discussions may, and says whether they
-	// were stored. The channel's linked threads stay synced. It is pgx.ErrNoRows when the person may not.
-	StopSync(ctx context.Context, channel string) (bool, error)
 	// Share posts a comment of the item into a linked conversation now, as the person, and says whether it was not
 	// shared there before.
 	Share(ctx context.Context, key string, item uuid.UUID, link int64, comment int64) (bool, error)

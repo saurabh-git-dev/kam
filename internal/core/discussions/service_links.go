@@ -56,18 +56,6 @@ func (l actingLinks) Unlink(ctx context.Context, item uuid.UUID, place host.Disc
 	return removed > 0, err
 }
 
-func (l actingLinks) StopSync(ctx context.Context, channel string) (bool, error) {
-	person, nobody := l.acting()
-	if nobody != nil {
-		return false, nobody
-	}
-	row, err := l.s.queries(l.tx).StopChannelSync(ctx, queries.StopChannelSyncParams{Actor: person, Provider: l.kind, Channel: channel})
-	if err == nil && !row.Allowed {
-		err = pgx.ErrNoRows
-	}
-	return row.Stopped > 0, err
-}
-
 func (l actingLinks) LinkedItems(ctx context.Context, place host.DiscussionPlace) ([]host.Found, error) {
 	person, nobody := l.acting()
 	if nobody != nil {

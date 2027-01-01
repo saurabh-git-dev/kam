@@ -68,8 +68,8 @@ func TestDiscussionChannels(t *testing.T) {
 	details, err := s.Channel(ctx, c.owner, added)
 	must(err)
 	if details.Name != "design" || details.Sync != discussions.SyncChannel || !details.Importing || details.ImportDays != 30 || !details.Member || details.Members != 1 ||
-		!details.Connected || details.MembersStale || len(syncFake.notices) != 1 || syncFake.notices[0] != (host.DiscussionPlace{Channel: "C2"}) {
-		t.Fatalf("the added channel has the provider's name and members, waits for its import and was announced: %+v %+v", details, syncFake.notices)
+		!details.Connected || details.MembersStale || len(syncFake.notices) != 0 {
+		t.Fatalf("the added channel has the provider's name and members, waits for its import, and the channel is told nothing: %+v %+v", details, syncFake.notices)
 	}
 	if c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND workspace='W1' AND created_by=$2", added, c.manager) != 1 {
 		t.Fatal("the channel is of the provider's workspace")

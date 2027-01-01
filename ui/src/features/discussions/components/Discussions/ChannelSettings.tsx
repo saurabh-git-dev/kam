@@ -1,7 +1,6 @@
 import type { ChannelDetails } from "@kam/api"
 import { Alert, AlertDescription, Button, DialogTitle } from "@kam/ui"
 import { useState, type FormEvent } from "react"
-import { conversationService } from "../../../../providers/registry"
 import { discussionKeys, setDiscussionSyncOptions } from "../../../../shared/api/hooks/discussions"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -34,7 +33,6 @@ function Form({ channel, close }: { channel: ChannelDetails; close: () => void }
             <SyncFields
                 choice={choice}
                 stored={channel.messages > 0}
-                service={conversationService(channel.source)?.name ?? "The chat service"}
                 disabled={save.isPending}
                 onChange={setChoice}
             />

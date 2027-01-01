@@ -33,8 +33,8 @@ type Driver struct {
 	Self func(p *provider.Plug) func(ctx context.Context) (host.DiscussionPerson, error)
 	// Places are the channels the provider can post in and the person can see, for choosing where to subscribe an item.
 	Places func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) ([]Channel, error)
-	// Announce posts the notice that a channel's sync or an item's subscription was turned on or off, in the place.
-	// A notice that sync is on says Notice.Text, and offers to turn it off where the service has buttons. One that
+	// Announce posts the notice that an item's subscription, or the sync of a thread to it, was turned on or off, in
+	// the place. Nothing is said about the sync of a whole channel. A notice that sync is on says Notice.Text, and offers to turn it off where the service has buttons. One that
 	// sync is off comes with the message of the notice that it was on, which the provider changes in place: it posts
 	// nothing new.
 	Announce func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, notice Notice) error
@@ -85,13 +85,13 @@ const (
 	NoticeSubscription = "subscription"
 )
 
-// Notice says that something was turned on or off in a channel, and by whom.
+// Notice says that something was turned on or off in a channel or a thread, and by whom.
 type Notice struct {
-	// About is NoticeSync or NoticeSubscription.
+	// About is NoticeSync, for a thread, or NoticeSubscription.
 	About     string
 	On        bool
 	ActorName string
-	// The work item of a subscription, or the one a thread is synced to. A channel's sync has none.
+	// The work item of a subscription, or the one a thread is synced to.
 	ProjectKey string
 	Number     int64
 	Title      string
@@ -100,15 +100,12 @@ type Notice struct {
 // Text is the one line a notice about sync says, the same in every service.
 func (n Notice) Text() string { return n.Start() + n.ActorName + "." }
 
-// Start is how Text begins, whoever did it. Core finds a notice among the stored messages of its place by it.
+// Start is how Text begins, whoever did it. Core finds a notice among the stored messages of its thread by it.
 func (n Notice) Start() string {
-	switch {
-	case !n.On:
+	if !n.On {
 		return "Sync off, by "
-	case n.ProjectKey != "":
-		return fmt.Sprintf("Synced to %s-%d by ", n.ProjectKey, n.Number)
 	}
-	return "Sync on, by "
+	return fmt.Sprintf("Synced to %s-%d by ", n.ProjectKey, n.Number)
 }
 
 // Page is one page of a channel's earlier messages.

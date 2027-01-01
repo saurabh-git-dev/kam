@@ -23,13 +23,11 @@ export const syncInput = (choice: SyncChoice): SyncInput => ({
 export function SyncFields({
     choice,
     stored,
-    service,
     disabled,
     onChange,
 }: {
     choice: SyncChoice
     stored: boolean
-    service: string
     disabled: boolean
     onChange: (next: SyncChoice) => void
 }) {
@@ -50,7 +48,7 @@ export function SyncFields({
                 </ToggleGroup>
                 <small>
                     {choice.sync === "channel"
-                        ? `Every message of the channel is kept from now on. ${service} posts a notice in the channel that says so.`
+                        ? "Every message of the channel is kept from now on."
                         : choice.sync === "thread"
                           ? "Only the threads that are linked to a work item."
                           : "No new message is kept. What is kept already stays."}

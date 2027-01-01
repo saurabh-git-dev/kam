@@ -226,7 +226,7 @@ more than one thing, or is a comment from a private channel. You can also write 
 key as `atl42`, `ATL 42` or `#ATL-42`. In a thread linked to one work item you can leave out the
 key. kam sees only the message that mentions it, unless you ask for work from a discussion, and does not save messages that look like they contain a password or key.
 The channels and threads with sync on are the exception: kam keeps every message of those, as
-[Messages kept in kam](#messages-kept-in-kam) says, and Slack posts a notice there when sync is turned on.
+[Messages kept in kam](#messages-kept-in-kam) says.
 
 #### Personal notifications
 
@@ -525,15 +525,13 @@ are asked for.
   Someone who may edit a work item and is in the channel syncs a thread to the item (above), which always keeps that
   thread: a channel that kept nothing keeps its linked threads from then on. kam's
   Slack app must be in the channel.
-- **The notice.** When sync is turned on, kam posts one short line where everyone there sees it: "Sync on, by Casey."
-  in a channel, or "Synced to ATL-42 by Casey." in a thread. It means that kam keeps the messages of this channel, or
-  of this thread, from now on, and that the members of the channel can read them in kam. Under it is **Turn off**,
-  for seven days. In a channel it works for someone who manages discussions and stops keeping the whole channel; its
-  linked threads stay synced. In a thread it works for someone who may edit the work item and stops the thread's sync
-  to it. The same message then reads "Sync off, by Casey." and has no button; anyone else who presses it is told,
-  alone, that they may not. Turning sync off in kam changes that same message too, when kam kept it: a notice posted
-  before the place was synced, or one that is no longer kept, stays as it was. Turning sync on again posts a new
-  notice. Nothing is posted when a person is added or removed in kam.
+- **The notice.** When a thread is synced to a work item, kam posts one short line in it: "Synced to ATL-42 by Casey."
+  It means that kam keeps the messages of this thread from now on, and that the members of the channel can read them in
+  kam. Under it is **Turn off**, for seven days: it works for someone who may edit the work item and stops the thread's
+  sync to it. The same message then reads "Sync off, by Casey." and has no button; anyone else who presses it is told,
+  alone, that they may not. Removing the thread from the item in kam changes that same message too, when kam kept it:
+  one that is no longer kept stays as it was. Nothing is posted when the sync of a whole channel is turned on or off,
+  nor when a person is added or removed in kam.
 - **The text.** A message is kept with its formatting, as Markdown, and shown that way: bold, italic, struck and code
   text, quotes, lists, links, and the names of the people and channels it mentions. Headings, tables and pictures are
   not drawn, so a message reads as it does in Slack. Changing a channel to the whole channel with earlier messages

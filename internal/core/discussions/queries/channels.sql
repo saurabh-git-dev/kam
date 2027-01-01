@@ -81,18 +81,6 @@ UPDATE discussion_channels c SET sync=sqlc.arg(sync)::text,keep_days=sqlc.narg(k
   WHEN sqlc.arg(sync)::text='channel' THEN c.import_due_at END
 WHERE c.id=sqlc.arg(channel_id)::uuid;
 
--- name: StopChannelSync :one
--- The whole channel is no longer stored, as someone who manages discussions asks from the channel itself. Its linked
--- threads stay synced, and stored messages stay. stopped is 0 when the whole channel was not stored.
-WITH stopped AS (
- UPDATE discussion_channels c SET import_due_at=NULL,import_cursor=NULL,
-  sync=CASE WHEN EXISTS(SELECT 1 FROM item_discussion_links l WHERE l.channel_id=c.id AND l.thread_key<>'') THEN 'thread' ELSE 'off' END
- WHERE c.source=sqlc.arg(provider)::text AND c.key=sqlc.arg(channel)::text AND c.archived_at IS NULL AND c.sync='channel'
-  AND can(sqlc.arg(actor)::uuid,'discussions.manage')
- RETURNING c.id
-)
-SELECT can(sqlc.arg(actor)::uuid,'discussions.manage')::boolean AS allowed,(SELECT count(*) FROM stopped)::bigint AS stopped;
-
 -- name: SetArchivedChannelSettings :exec
 UPDATE discussion_channels SET keep_days=sqlc.narg(keep_days)::int,keep_files=coalesce(sqlc.narg(keep_files)::boolean,keep_files) WHERE id=sqlc.arg(channel_id)::uuid;
 

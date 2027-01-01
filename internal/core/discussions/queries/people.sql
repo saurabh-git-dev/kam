@@ -36,6 +36,3 @@ WHERE d.person_id=sqlc.arg(person_id)::uuid;
 
 -- name: HasLinkedAccount :one
 SELECT EXISTS(SELECT 1 FROM discussion_people WHERE person_id=sqlc.arg(person_id)::uuid)::boolean;
-
--- name: GetPersonName :one
-SELECT name FROM people WHERE id=sqlc.arg(person_id)::uuid;

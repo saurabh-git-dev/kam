@@ -167,8 +167,8 @@ func (h Service) postingChannels(ctx context.Context, person uuid.UUID) ([]discu
 	return found, nil
 }
 
-// postNotice says in the place that an item's updates stopped there, or that the channel or the thread is synced or
-// no longer is. Other notices are not Slack's to post.
+// postNotice says in the place that an item's updates stopped there, or that the thread is synced or no longer
+// is. Other notices are not Slack's to post.
 func (h Service) postNotice(ctx context.Context, place host.DiscussionPlace, notice discussion.Notice) error {
 	if notice.About == discussion.NoticeSync {
 		return h.showSyncNotice(ctx, place, notice)
