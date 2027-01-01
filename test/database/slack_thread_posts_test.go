@@ -200,7 +200,7 @@ func TestSlackThreadPosts(t *testing.T) {
 	exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C123'", owner)
 	send("owner", "GET", links, "", 200, `"updates":true`)
 	send("owner", "GET", subscriptions, "", 200, `"thread":true,"linkId":`+strconv.FormatInt(thread, 10)+`,"comments":false,"subscribedBy":"Casey"`)
-	send("owner", "GET", "/..", "", 200, `"subscriptions":1`)
+	send("owner", "GET", "/..", "", 200, `"discussions":1`)
 	send("owner", "GET", links, "", 200, `"member":true,"channelId":"`)
 	send("owner", "GET", links, "", 200, `"channelName":"general","thread":"1234567890.000001","url":"https://app.slack.com/archives/C123/p1234567890000001`)
 	send("owner", "GET", links, "", 200, `"linkedBy":"Casey"`)

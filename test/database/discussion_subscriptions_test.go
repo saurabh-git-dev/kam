@@ -248,7 +248,7 @@ func TestItemSubscriptions(t *testing.T) {
 	if got := listed(c.owner); len(got) != 1 || got[0].Member || got[0].Channel != "" || got[0].SubscribedBy != "Casey" || got[0].Thread || !got[0].Connected {
 		t.Fatalf("who is not in the channel sees no name: %+v", got)
 	}
-	c.exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C1'", c.owner)
+	c.exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C1' ON CONFLICT DO NOTHING", c.owner)
 	c.exec(`WITH account AS (INSERT INTO discussion_people(source,workspace,key,name,person_id) VALUES ($1,'W1','U7','jordan',$2) RETURNING id)
  INSERT INTO discussion_members(channel_id,discussion_person_id) SELECT c.id,account.id FROM discussion_channels c,account WHERE c.key='C1'`, cardsKind, c.viewer)
 	// An account at the provider counts only while the provider's member list is confirmed.
@@ -336,5 +336,58 @@ func TestItemSubscriptions(t *testing.T) {
 	}
 	if c.waiting()+len(listed(c.owner)) != 0 || c.count("SELECT count(*) FROM discussion_messages WHERE item_id=$1", c.item) == 0 {
 		t.Fatal("the subscription and what waited are gone, and the entries stay")
+	}
+
+	// The item's tab has one entry for a place, whether the item is linked to it, posts its changes there or both.
+	places := func(person uuid.UUID) []discussions.ItemPlace {
+		t.Helper()
+		answer, err := s.ItemPlaces(ctx, person, "TST", c.item)
+		if err != nil || !slices.Contains(answer.Connected, cardsKind) {
+			t.Fatalf("the places of the item: %v %+v", err, answer)
+		}
+		return answer.Places
+	}
+	if err := s.AddSubscription(ctx, c.owner, "TST", c.item, design); err != nil {
+		t.Fatal(err)
+	}
+	thread := host.DiscussionPlace{Channel: "C1", Thread: "500.0"}
+	for _, place := range []host.DiscussionPlace{thread, {Channel: "C1", Thread: "500.0", Message: "500.4"}, {Channel: "C1", Thread: "600.0"}} {
+		if _, err := c.as(c.owner).Link(ctx, c.item, place, place == thread); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.exec("INSERT INTO discussion_members(channel_id,person_id) SELECT id,$1 FROM discussion_channels WHERE key='C1' ON CONFLICT DO NOTHING", c.owner)
+	c.exec("INSERT INTO discussion_messages(channel_id,key,thread_key,text,sent_at) SELECT id,x,'500.0','said',now() FROM discussion_channels,unnest(ARRAY['500.0','500.1','500.2']) x WHERE key='C1'")
+	got3 := places(c.owner)
+	if len(got3) != 3 {
+		t.Fatalf("a channel and two threads are three entries, a message linked in a thread none of its own: %+v", got3)
+	}
+	byThread := map[string]discussions.ItemPlace{}
+	for _, place := range got3 {
+		byThread[place.Thread] = place
+	}
+	if one := byThread[""]; one.Kind != "channel" || !one.Member || one.ChannelName != "design" || one.ChannelKey != "C1" || one.LinkID != nil || one.SubscriptionID == nil ||
+		!one.Updates || !one.Comments || one.LinkedBy != "Casey" || one.Synced || !one.Connected {
+		t.Fatalf("the channel the item posts its changes in: %+v", one)
+	}
+	if one := byThread["500.0"]; one.Kind != "thread" || one.LinkID == nil || one.SubscriptionID == nil || !one.Updates || one.Comments || !one.Synced || !one.Importing ||
+		one.Messages != 3 || one.StartedAt == nil || one.LinkedBy != "Casey" {
+		t.Fatalf("a thread that is linked and gets the updates is one entry: %+v", one)
+	}
+	if one := byThread["600.0"]; one.LinkID == nil || one.SubscriptionID != nil || one.Updates || one.Messages != 0 || one.StartedAt != nil {
+		t.Fatalf("a thread that is only linked: %+v", one)
+	}
+	if count := c.count("SELECT count(*) FROM (SELECT channel_id,thread_key FROM item_subscriptions WHERE item_id=$1 UNION SELECT channel_id,thread_key FROM item_discussion_links WHERE item_id=$1) x", c.item); count != len(got3) {
+		t.Fatalf("the tab counts its entries: %d", count)
+	}
+	// Who reads the item and is not in the channel learns that the places are there, and nothing of the channel.
+	c.exec("DELETE FROM discussion_members m USING discussion_channels c WHERE c.id=m.channel_id AND c.key='C1' AND m.person_id IS DISTINCT FROM $1", c.owner)
+	for _, one := range places(c.viewer) {
+		if one.Member || one.ChannelName != "" || one.ChannelKey != "" || one.ChannelID != nil || one.Thread != "" || one.URL != "" || one.Messages != 0 || one.StartedAt != nil || one.Synced {
+			t.Fatalf("someone outside the channel learns only that a place is there: %+v", one)
+		}
+	}
+	if _, err := s.ItemPlaces(ctx, uuid.New(), "TST", c.item); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("who may not read the item sees none of its places: %v", err)
 	}
 }

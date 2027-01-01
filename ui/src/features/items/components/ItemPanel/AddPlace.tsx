@@ -9,7 +9,7 @@ import { ConversationMark } from "../../../../shared/components/ConversationMark
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
 import { Listed, Popup, SwitchRow } from "../../../settings/SettingsParts"
-import type { ItemSubscriptionActions } from "../../hooks/useItemSubscriptions"
+import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
 import { ItemPicker, type Option } from "../Pickers/ItemPicker"
 import { usePanel } from "./context"
 import { placeName } from "./subscriptionPlace"
@@ -89,7 +89,7 @@ function PlaceForm({
     places: SubscriptionPlaces
     linkId?: number
     itemKey: string
-    add: ItemSubscriptionActions["add"]
+    add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
     const [chosen, setChosen] = useState(linkId ? "thread:" + linkId : "")
@@ -165,7 +165,7 @@ export function AddPlace({
     open: boolean
     linkId?: number
     itemKey: string
-    add: ItemSubscriptionActions["add"]
+    add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
     const { url } = usePanel()

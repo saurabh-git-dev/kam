@@ -1,0 +1,210 @@
+import type { ItemPlace } from "@kam/api"
+import {
+    Badge,
+    Button,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    Switch,
+} from "@kam/ui"
+import { Lock, MoreHorizontal } from "@kam/ui/icons"
+import { conversationService } from "../../../../providers/registry"
+import { AppLink } from "../../../../shared/components/AppLink"
+import { ConversationMark } from "../../../../shared/components/ConversationMark"
+import { confirm } from "../../../../shared/lib/confirm"
+import { dayOnly } from "../../../../shared/lib/dates"
+import { channelPath } from "../../../discussions/hooks/useDiscussions"
+import { Row } from "../../../settings/SettingsParts"
+import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
+import { placeAbout, placeTitle, placeWords } from "./discussionPlace"
+import { KeptMessages } from "./KeptMessages"
+
+type Shown = { place: ItemPlace; canEdit: boolean; actions: ItemDiscussionActions }
+
+/** Why nothing is posted in a place now, or nothing when its changes are posted or were never asked for. */
+function Halt({ place, canEdit, actions, service }: Shown & { service: string }) {
+    if (place.stoppedAt)
+        return (
+            <p className="text-xs text-destructive">
+                Stopped on <time dateTime={place.stoppedAt}>{dayOnly(place.stoppedAt)}</time>:{" "}
+                {service} can no longer post there.
+            </p>
+        )
+    if (!place.updates) return null
+    if (!place.connected)
+        return <p className="text-xs text-muted">{service} is disconnected. Nothing is posted.</p>
+    if (!place.paused) return null
+    return (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+            {place.subscribedBy} turned the updates on and may no longer edit this item, so nothing
+            is posted.{" "}
+            {canEdit && place.subscriptionId && (
+                <Button
+                    variant="link"
+                    className="h-auto p-0 text-xs"
+                    disabled={actions.isPending}
+                    onClick={() => actions.takeOver.mutate(place.subscriptionId!)}
+                >
+                    Post as me instead
+                </Button>
+            )}
+        </p>
+    )
+}
+
+/** The two switches of a place: the item's changes are posted there, and its comments with them. */
+function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: string }) {
+    const name = placeTitle(place)
+    const service = conversationService(place.source)?.name ?? "The chat service"
+    const start = () =>
+        place.kind === "thread" && place.linkId
+            ? actions.add.mutate({ linkId: place.linkId, comments: false })
+            : actions.add.mutate({
+                  source: place.source,
+                  channel: place.channelKey,
+                  comments: place.comments,
+              })
+    const stop = () =>
+        confirm(
+            {
+                title: "Stop posting " + itemKey + " in " + placeWords(place) + "?",
+                about:
+                    (place.kind === "thread"
+                        ? "Nothing more is posted in the thread. "
+                        : "The item's card stays in the channel as it is now. It no longer changes, and no reply is added. ") +
+                    service +
+                    " posts a notice that it stopped.",
+                action: "Stop posting",
+                danger: true,
+            },
+            () => actions.stop.mutate(place.subscriptionId!),
+        )
+    // Updates can start in a linked thread, or again in a channel the reader still sees.
+    const canStart = place.kind === "thread" ? !!place.linkId : !!place.channelKey
+    const fixed = !canEdit || actions.isPending || place.archived
+    return (
+        <span className="flex flex-none items-center gap-3 text-xs text-muted">
+            <label className="flex items-center gap-1.5">
+                Updates
+                <Switch
+                    size="sm"
+                    aria-label={"Post updates in " + name}
+                    checked={place.updates}
+                    disabled={fixed || (!place.updates && !canStart)}
+                    onCheckedChange={(on) => (on ? start() : stop())}
+                />
+            </label>
+            <label className="flex items-center gap-1.5">
+                Comments too
+                <Switch
+                    size="sm"
+                    aria-label={"Post comments in " + name}
+                    checked={place.updates && place.comments}
+                    disabled={fixed || !place.updates}
+                    onCheckedChange={(comments) =>
+                        actions.setComments.mutate({
+                            subscription: place.subscriptionId!,
+                            comments,
+                        })
+                    }
+                />
+            </label>
+        </span>
+    )
+}
+
+/**
+ * One channel or thread that the item is linked to or posts its changes in. Someone who may not edit the item only
+ * reads it, and someone who is not in its channel sees that it is there and no more.
+ */
+export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { itemKey: string }) {
+    const service = conversationService(place.source)?.name ?? "the chat service"
+    const name = placeTitle(place)
+    const remove = () =>
+        confirm(
+            {
+                title: "Remove " + placeWords(place) + " from " + itemKey + "?",
+                about:
+                    place.kind === "thread"
+                        ? "The thread is no longer linked to this item and gets no more updates. Its messages that are kept stay."
+                        : "The item's changes are no longer posted in the channel. Its card stays there as it is now.",
+                action: "Remove",
+                danger: true,
+            },
+            () =>
+                place.linkId
+                    ? actions.unlink.mutate(place.linkId)
+                    : actions.stop.mutate(place.subscriptionId!),
+        )
+    return (
+        <Row className="flex-wrap">
+            {place.member ? (
+                <ConversationMark source={place.source} size={17} />
+            ) : (
+                <Lock size={15} className="text-muted" aria-hidden />
+            )}
+            <span className="min-w-0 flex-1">
+                <strong className="flex items-center gap-1.5 font-medium">
+                    {place.channelId ? (
+                        <AppLink
+                            href={channelPath(place.channelId)}
+                            className="truncate hover:underline"
+                        >
+                            {name}
+                        </AppLink>
+                    ) : (
+                        <span className="truncate">{name}</span>
+                    )}
+                    {place.stoppedAt && <Badge variant="destructive">Stopped</Badge>}
+                    {!place.stoppedAt && place.updates && place.paused && (
+                        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                            Paused
+                        </Badge>
+                    )}
+                </strong>
+                <small className="block text-xs text-muted">{placeAbout(place)}</small>
+                <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
+            </span>
+            <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
+            {(place.url || canEdit) && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={"More for " + name}
+                                disabled={actions.isPending}
+                            />
+                        }
+                    >
+                        <MoreHorizontal />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="z-50 w-44">
+                        {place.url && (
+                            <DropdownMenuItem
+                                render={
+                                    <a
+                                        href={place.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        aria-label={"Open in " + service}
+                                    />
+                                }
+                            >
+                                Open in {service}
+                            </DropdownMenuItem>
+                        )}
+                        {canEdit && (
+                            <DropdownMenuItem variant="destructive" onClick={remove}>
+                                Remove…
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+            {place.kind === "thread" && <KeptMessages place={place} />}
+        </Row>
+    )
+}

@@ -49,8 +49,8 @@ export type ItemTab =
     | "Comments"
     | "Activities"
     | "Relations"
-    | "Development and Slack"
-    | "Subscriptions"
+    | "Development"
+    | "Discussions"
 
 export type Person = {
     id: string

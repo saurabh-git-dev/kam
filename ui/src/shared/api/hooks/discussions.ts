@@ -18,6 +18,8 @@ export const discussionKeys = {
     places: () => [root, "places"] as const,
     /** Among the item's own keys, so it is read again with the item when something of it changes. */
     links: (url: string) => [...itemKeys.detail(url), "discussion-links"] as const,
+    /** Among the item's own keys, so it is read again with the item when something of it changes. */
+    itemPlaces: (url: string) => [...itemKeys.detail(url), "discussions"] as const,
 }
 
 export const listDiscussionChannelsOptions = () =>
@@ -96,6 +98,13 @@ export const removeDiscussionMemberOptions = (channel: string) =>
     })
 
 // What of the chat services is linked to a work item. url is the item's address, which names it in the keys.
+
+/** The channels and threads that the item is linked to or posts its changes in, for its Discussions tab. */
+export const listItemDiscussionsOptions = (url: string) =>
+    queryOptions({
+        queryKey: discussionKeys.itemPlaces(url),
+        queryFn: ({ signal }) => discussionsApi.listItemDiscussions(itemAt(url), { signal }),
+    })
 
 export const listItemDiscussionLinksOptions = (url: string) =>
     queryOptions({

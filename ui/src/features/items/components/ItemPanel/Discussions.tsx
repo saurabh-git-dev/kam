@@ -5,21 +5,21 @@ import { conversationServices } from "../../../../providers/registry"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { can, useMe } from "../../../../shared/lib/me"
+import { productName } from "../../../../shared/lib/product"
 import { List, Listed } from "../../../settings/SettingsParts"
-import { useItemSubscriptions } from "../../hooks/useItemSubscriptions"
+import { useItemDiscussions } from "../../hooks/useItemDiscussions"
 import { AddPlace } from "./AddPlace"
 import { usePanel } from "./context"
-import { SubscriptionRow } from "./SubscriptionRow"
-import { placeCount } from "./subscriptionPlace"
+import { DiscussionRow } from "./DiscussionRow"
 
 const note = "rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted"
 
-/** No chat service is connected: nothing can be posted, and only who may set one up can change that. */
+/** No chat service is connected: nothing can be linked, and only who may set one up can change that. */
 function NotConnected() {
     const me = useMe().data
     return (
         <div className={note + " grid justify-items-center gap-3"}>
-            <p>No chat service is connected, so there is no place to post this item's changes.</p>
+            <p>No chat service is connected, so no channel or thread can be linked to this item.</p>
             {can(me, "integrations.manage") &&
                 conversationServices.map((service) => (
                     <AppLink
@@ -34,42 +34,43 @@ function NotConnected() {
     )
 }
 
-/** The tab of an open item that lists where its changes are posted, and adds or removes a place. */
-export function Subscriptions() {
+/**
+ * The tab of an open item for everything about the chat services: the channels and threads linked to it, one row
+ * each, with whether its changes are posted there.
+ */
+export function Discussions() {
     const { url, canEdit, projectKey, detail } = usePanel()
     const itemKey = projectKey + "-" + detail?.number
-    const actions = useItemSubscriptions(url)
+    const actions = useItemDiscussions(url)
     const [adding, setAdding] = useState(false)
     return (
         <Listed list={actions.list}>
-            {({ connected, items }) => (
-                <div className="grid gap-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="min-w-0 flex-1 text-sm text-muted">
-                            {items.length
-                                ? `Changes of ${itemKey} are posted in ${placeCount(items.length)}: its status, its assignee and, where on, its comments.`
-                                : "This item's changes are not posted anywhere."}
-                        </p>
-                        {canEdit && connected && (
+            {({ connected, places }) => (
+                <section aria-label="Linked" className="grid gap-3">
+                    <header className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-semibold">Linked</h4>
+                        <span className="flex-1 text-xs text-muted">{places.length || ""}</span>
+                        {canEdit && connected.length > 0 && (
                             <Button size="sm" onClick={() => setAdding(true)}>
                                 <Plus />
-                                Add a place
+                                Link a channel
                             </Button>
                         )}
-                    </div>
-                    {!connected && <NotConnected />}
-                    {connected && !items.length && canEdit && (
+                    </header>
+                    {!connected.length && <NotConnected />}
+                    {connected.length > 0 && !places.length && (
                         <p className={note}>
-                            Add a channel, and its status, assignee and comments are posted there as
-                            they change. The subscribe command in a channel does the same.
+                            Nothing is linked. Link a channel to post this item's status, assignee
+                            and comments there as they change. A thread is linked in its chat
+                            service: mention {productName} in the thread.
                         </p>
                     )}
-                    {items.length > 0 && (
+                    {places.length > 0 && (
                         <>
-                            <List label="Places where changes are posted">
-                                {items.map((place) => (
-                                    <SubscriptionRow
-                                        key={place.id}
+                            <List label="Linked channels and threads">
+                                {places.map((place) => (
+                                    <DiscussionRow
+                                        key={place.kind + (place.linkId ?? place.subscriptionId)}
                                         place={place}
                                         itemKey={itemKey}
                                         canEdit={canEdit}
@@ -78,19 +79,21 @@ export function Subscriptions() {
                                 ))}
                             </List>
                             <p className="text-xs text-muted">
-                                Everyone in these channels sees {itemKey}'s key, title, status and
-                                assignee, also people who may not open this project.
+                                Where updates are on, everyone in the channel sees {itemKey}'s key,
+                                title, status and assignee, also people who may not open this
+                                project.
                             </p>
                         </>
                     )}
-                    <ErrorText error={actions.error} />
+                    {/* While the dialog is open, it says itself why a place was refused. */}
+                    <ErrorText error={adding ? null : actions.error} />
                     <AddPlace
                         open={adding}
                         itemKey={itemKey}
                         add={actions.add}
                         onClose={() => setAdding(false)}
                     />
-                </div>
+                </section>
             )}
         </Listed>
     )

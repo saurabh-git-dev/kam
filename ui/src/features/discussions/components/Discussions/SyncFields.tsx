@@ -51,7 +51,7 @@ export function SyncFields({
                     {choice.sync === "channel"
                         ? `Every message of the channel is kept from now on. ${service} posts a notice in the channel that says so.`
                         : choice.sync === "thread"
-                          ? "Only the threads that someone turns sync on for, at a work item they are linked to."
+                          ? "Only the threads that are linked to a work item."
                           : "No new message is kept. What is kept already stays."}
                 </small>
             </fieldset>

@@ -6,6 +6,7 @@ import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
 import { detailOf } from "../../itemAnswer"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CommentDialog } from "../../CommentDialog"
+import { Discussions } from "./Discussions"
 import { DevelopmentLinks } from "../../DevelopmentLinks"
 import { useCommentOutbox } from "../../hooks/useCommentOutbox"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
@@ -17,7 +18,6 @@ import { useRelationEditor } from "../../hooks/useItemPanelLinks"
 import { useItemPanelScroll } from "../../hooks/useItemPanelScroll"
 import { useItemPanelWrite } from "../../hooks/useItemPanelWrite"
 // The styles of the development links and the key button, which show in the panel and leave with it.
-import { LinkedThreads } from "../../LinkedThreads"
 import { Byline, mergedBody } from "./Byline"
 import { Composer } from "./Comments"
 import { ItemPanelContext, type Entry, type ItemPanelProps, type ItemPanelValue } from "./context"
@@ -28,7 +28,6 @@ import { Notices } from "./Notices"
 import { Overview } from "./Overview"
 import { ReadOnlyNote } from "./ReadOnlyNote"
 import { Relations } from "./Relations"
-import { Subscriptions } from "./Subscriptions"
 import { SplitHandle, useSplit } from "./SplitHandle"
 import { ItemTabPanel, TabList, tabId } from "./Tabs"
 
@@ -159,8 +158,8 @@ export function ItemPanel(props: ItemPanelProps) {
                                         <Relations selected={current === "Relations"} />
                                     </ItemTabPanel>
                                     <ItemTabPanel
-                                        name="Development and Slack"
-                                        selected={current === "Development and Slack"}
+                                        name="Development"
+                                        selected={current === "Development"}
                                     >
                                         <DevelopmentLinks
                                             onChange={onSave}
@@ -168,13 +167,12 @@ export function ItemPanel(props: ItemPanelProps) {
                                             itemKey={projectKey + "-" + item.number}
                                             canEdit={canEdit}
                                         />
-                                        <LinkedThreads />
                                     </ItemTabPanel>
                                     <ItemTabPanel
-                                        name="Subscriptions"
-                                        selected={current === "Subscriptions"}
+                                        name="Discussions"
+                                        selected={current === "Discussions"}
                                     >
-                                        <Subscriptions />
+                                        <Discussions />
                                     </ItemTabPanel>
                                     {(current === "Comments" || current === "Activities") && (
                                         <Feed key={current} feed={feed} />

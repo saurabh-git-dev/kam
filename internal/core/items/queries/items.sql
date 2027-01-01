@@ -74,7 +74,8 @@ ORDER BY c.id LIMIT sqlc.arg(page)::int;
 -- name: ItemCounts :one
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
  (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id)::bigint AS activities,
- (SELECT count(*) FROM item_subscriptions s WHERE s.item_id=w.id)::bigint AS subscriptions
+ (SELECT count(*) FROM (SELECT s.channel_id,s.thread_key FROM item_subscriptions s WHERE s.item_id=w.id
+   UNION SELECT l.channel_id,l.thread_key FROM item_discussion_links l WHERE l.item_id=w.id) places)::bigint AS discussions
 FROM work_items w JOIN projects p ON p.id=w.project_id
 WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false);
 

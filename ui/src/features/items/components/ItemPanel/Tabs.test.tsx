@@ -1,7 +1,10 @@
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
+import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
+import { discussionsApi } from "../../../../shared/api/hooks/subscriptions"
+import { tabInAddress, tabName } from "../../itemTabs"
 import type { Entry } from "./context"
 import { ReadOnlyNote } from "./ReadOnlyNote"
 import { ItemTabPanel, TabList } from "./Tabs"
@@ -22,7 +25,20 @@ function Switch() {
 }
 
 describe("The tabs of an open item", () => {
-    it("counts comments always", () => {
+    it("counts comments always, and shows the tabs of outside services as marks only", async () => {
+        vi.spyOn(discussionsApi, "listItemDiscussions").mockResolvedValue({
+            connected: ["slack"],
+            places: [{}, {}] as never,
+        })
+        vi.spyOn(codehostsApi, "itemDevelopment").mockResolvedValue({
+            activity: [],
+            settingsPath: "",
+            hosts: [
+                { kind: "github", status: "ready", links: [], hidden: [] },
+                { kind: "gitlab", status: "unlinked", links: [], hidden: [] },
+                { kind: "gitea", status: "unavailable", links: [], hidden: [] },
+            ],
+        } as never)
         renderPanel(<TabList split={false} />, {
             detail: detailOf({
                 history: [comment],
@@ -32,26 +48,52 @@ describe("The tabs of an open item", () => {
                     activities: 1,
                     relations: 0,
                     attachments: 0,
-                    subscriptions: 2,
+                    discussions: 2,
                 },
             }),
         })
-        const tabs = screen.getAllByRole("tab")
-        expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual([
+        const discussions = await screen.findByRole("tab", { name: "Discussions" })
+        expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"))).toEqual([
             "Overview",
             "Comments",
             "Activities",
             "Relations",
-            "Development and Slack",
-            "Subscriptions",
+            "Development",
+            "Discussions",
         ])
         expect(screen.getByRole("tab", { name: "Comments" }).textContent).toBe("Comments1")
-        expect(screen.getByRole("tab", { name: "Development and Slack" }).textContent).toBe(
-            "Dev & Slack",
-        )
-        expect(screen.getByRole("tab", { name: "Subscriptions" }).textContent).toBe(
-            "Subscriptions2",
-        )
+        // No name shows, also when selected: the marks of what is connected, the count, and the name as a tooltip.
+        expect(discussions.textContent).toBe("2")
+        expect(discussions.title).toBe("Discussions")
+        expect(discussions.querySelectorAll("svg")).toHaveLength(1)
+        const development = screen.getByRole("tab", { name: "Development" })
+        await waitFor(() => expect(development.querySelectorAll("svg")).toHaveLength(2))
+        expect(development.textContent).toBe("")
+    })
+
+    it("hides Discussions while no chat service is connected, and keeps the plain code icon", async () => {
+        const read = vi
+            .spyOn(discussionsApi, "listItemDiscussions")
+            .mockResolvedValue({ connected: [], places: [] })
+        renderPanel(<TabList split={false} />)
+        await waitFor(() => expect(read).toHaveBeenCalled())
+        expect(screen.queryByRole("tab", { name: "Discussions" })).toBeNull()
+        const development = screen.getByRole("tab", { name: "Development" })
+        expect(development.querySelectorAll("svg")).toHaveLength(1)
+        expect(development.textContent).toBe("")
+    })
+
+    it("opens Discussions from an address saved for the tab it replaced", () => {
+        for (const [name, tab] of [
+            ["subscriptions", "Discussions"],
+            ["discussions", "Discussions"],
+            ["development", "Development"],
+            ["nothing", "Overview"],
+        ]) {
+            history.replaceState(null, "", "/projects/ATL?item=ATL-7&tab=" + name)
+            expect(tabInAddress()).toBe(tab)
+        }
+        expect(tabName("Discussions")).toBe("discussions")
     })
 
     it("leaves the overview out of the tabs in the split view", () => {
@@ -69,10 +111,10 @@ describe("The tabs of an open item", () => {
         await userEvent.keyboard("{ArrowRight}")
         expect(setTab).toHaveBeenLastCalledWith("Activities")
         await userEvent.keyboard("{End}")
-        expect(setTab).toHaveBeenLastCalledWith("Subscriptions")
+        expect(setTab).toHaveBeenLastCalledWith("Development")
         screen.getByRole("tab", { name: "Overview" }).focus()
         await userEvent.keyboard("{ArrowLeft}")
-        expect(setTab).toHaveBeenLastCalledWith("Subscriptions")
+        expect(setTab).toHaveBeenLastCalledWith("Development")
     })
 
     it("draws a tab on its first visit and keeps it after", async () => {

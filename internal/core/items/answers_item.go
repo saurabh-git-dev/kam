@@ -90,8 +90,8 @@ type ItemTabCounts struct {
 	Activities  int64 `json:"activities"`
 	Relations   int   `json:"relations"`
 	Attachments int   `json:"attachments"`
-	// Subscriptions are the places where the item's changes are posted.
-	Subscriptions int64 `json:"subscriptions"`
+	// Discussions are the channels and threads of the chat services that the item is linked to or posts its changes in.
+	Discussions int64 `json:"discussions"`
 }
 
 type ItemRights struct {
@@ -144,6 +144,6 @@ func itemAnswer(key string, item queries.ItemDetailsRow, labels []uuid.UUID, fil
 			shown++
 		}
 	}
-	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activities: counts.Activities, Relations: len(answer.Relations), Attachments: shown, Subscriptions: counts.Subscriptions}
+	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activities: counts.Activities, Relations: len(answer.Relations), Attachments: shown, Discussions: counts.Discussions}
 	return answer
 }

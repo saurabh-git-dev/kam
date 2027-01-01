@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { authApi } from "../../../../shared/api/hooks/auth"
 import { discussionsApi } from "../../../../shared/api/hooks/subscriptions"
-import { Subscriptions } from "./Subscriptions"
+import { Discussions } from "./Discussions"
 import { renderPanel } from "./testing"
 
 const found = {
@@ -19,16 +19,16 @@ const hidden = { hidden: true }
 
 async function openDialog(places: typeof found) {
     vi.spyOn(discussionsApi, "listSubscriptionPlaces").mockResolvedValue(places as never)
-    renderPanel(<Subscriptions />)
-    await userEvent.click(await screen.findByRole("button", { name: "Add a place" }))
+    renderPanel(<Discussions />)
+    await userEvent.click(await screen.findByRole("button", { name: "Link a channel" }))
 }
 
 beforeEach(() => {
     vi.spyOn(authApi, "showMe").mockResolvedValue({ id: "p1", permissions: [] } as never)
-    vi.spyOn(discussionsApi, "listItemSubscriptions").mockResolvedValue({
-        connected: true,
-        items: [],
-    } as never)
+    vi.spyOn(discussionsApi, "listItemDiscussions").mockResolvedValue({
+        connected: ["slack"],
+        places: [],
+    })
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -37,8 +37,8 @@ describe("Adding a place to an open item", () => {
         const places = vi
             .spyOn(discussionsApi, "listSubscriptionPlaces")
             .mockResolvedValue(found as never)
-        renderPanel(<Subscriptions />)
-        const add = await screen.findByRole("button", { name: "Add a place" })
+        renderPanel(<Discussions />)
+        const add = await screen.findByRole("button", { name: "Link a channel" })
         expect(places).not.toHaveBeenCalled()
         await userEvent.click(add)
         await waitFor(() => expect(places).toHaveBeenCalledTimes(1))

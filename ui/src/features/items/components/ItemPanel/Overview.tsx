@@ -26,7 +26,7 @@ export function Overview() {
         <div className="[--face-ring:0_0_0_2px_var(--background)] [--face:23px]">
             <Properties />
             <RelationSummary />
-            <DevelopmentSummary itemURL={url} open={() => setTab("Development and Slack")} />
+            <DevelopmentSummary itemURL={url} open={() => setTab("Development")} />
             <Description
                 key={id}
                 itemURL={url}

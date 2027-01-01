@@ -1,23 +1,15 @@
 import { DiscussionsApi, type SubscribeItemInput } from "@kam/api"
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 import { configuration } from "../client"
-import { itemAt, itemKeys } from "./items"
+import { itemAt } from "./items"
 
 export const discussionsApi = /* @__PURE__ */ new DiscussionsApi(configuration)
 
 // The places where a work item's changes are posted. url is the item's address, which names it in the keys.
 
 export const subscriptionKeys = {
-    /** Among the item's own keys, so it is read again with the item when something of it changes. */
-    list: (url: string) => [...itemKeys.detail(url), "subscriptions"] as const,
     places: (url: string) => ["item-subscription-places", url] as const,
 }
-
-export const listItemSubscriptionsOptions = (url: string) =>
-    queryOptions({
-        queryKey: subscriptionKeys.list(url),
-        queryFn: ({ signal }) => discussionsApi.listItemSubscriptions(itemAt(url), { signal }),
-    })
 
 /** The channels and linked threads to choose from. It asks the chat service, so read it when someone adds a place. */
 export const listSubscriptionPlacesOptions = (url: string) =>

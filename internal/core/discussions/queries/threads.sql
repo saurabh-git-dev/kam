@@ -43,3 +43,49 @@ WITH removed AS (
  DELETE FROM discussion_posts x USING last WHERE x.item_id=last.item_id AND x.channel_id=last.channel_id AND x.thread_key=last.thread_key
 )
 SELECT count(*) FROM removed;
+
+-- name: ListItemPlaces :many
+-- Every place of the chat services that has to do with a work item the person may read, one row for a channel or a
+-- thread of one: the item's link to it and its subscription there, whichever there are. updates: the item's changes
+-- are posted there, and the provider has not stopped it. paused: who turned the updates on may no longer edit the
+-- item. The channel's name and key, and what is stored of the thread, are for a member of the channel only.
+WITH item AS (
+ SELECT w.id,p.id AS project_id FROM work_items w JOIN projects p ON p.id=w.project_id
+ JOIN people me ON me.id=sqlc.arg(actor)::uuid AND me.active
+ WHERE w.id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,me.id,'project.read',false)
+), places AS (
+ SELECT l.channel_id,l.thread_key FROM item_discussion_links l JOIN item ON item.id=l.item_id
+ UNION
+ SELECT s.channel_id,s.thread_key FROM item_subscriptions s JOIN item ON item.id=s.item_id
+), listed AS (
+ SELECT pl.thread_key,c.id AS channel_id,c.source,c.key AS channel_key,c.name AS channel_name,c.sync,(c.archived_at IS NOT NULL)::boolean AS archived,
+  EXISTS(SELECT 1 FROM discussion_members dm LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id
+   WHERE dm.channel_id=c.id AND (dm.person_id=sqlc.arg(actor)::uuid OR dp.person_id=sqlc.arg(actor)::uuid
+    AND (c.archived_at IS NOT NULL OR NOT c.source=ANY(sqlc.arg(connected)::text[]) OR c.members_synced_at>now()-interval '24 hours')))::boolean AS member,
+  coalesce(l.id,0)::bigint AS link_id,l.linked_at,coalesce(l.linked_by,'')::text AS linked_by,coalesce(l.importing,false)::boolean AS importing,
+  coalesce(s.id,0)::bigint AS subscription_id,coalesce(s.comments,false)::boolean AS comments,s.created_at AS subscribed_at,s.stopped_at,
+  coalesce(s.card_key,'')::text AS card_key,coalesce(s.subscribed_by,'')::text AS subscribed_by,coalesce(s.paused,false)::boolean AS paused,
+  (SELECT count(*) FROM discussion_messages g WHERE g.channel_id=c.id AND g.thread_key=pl.thread_key AND pl.thread_key<>'')::bigint AS messages,
+  (SELECT min(g.sent_at) FROM discussion_messages g WHERE g.channel_id=c.id AND g.thread_key=pl.thread_key AND pl.thread_key<>'')::timestamptz AS started_at
+ FROM places pl JOIN discussion_channels c ON c.id=pl.channel_id CROSS JOIN item
+ LEFT JOIN LATERAL (
+  SELECT k.id,k.linked_at,linker.name AS linked_by,(k.import_due_at IS NOT NULL) AS importing
+  FROM item_discussion_links k LEFT JOIN people linker ON linker.id=k.linked_by
+  WHERE k.item_id=item.id AND k.channel_id=pl.channel_id AND k.thread_key=pl.thread_key ORDER BY k.message_key,k.id LIMIT 1) l ON true
+ LEFT JOIN LATERAL (
+  SELECT u.id,u.comments,u.created_at,u.stopped_at,u.card_key,who.name AS subscribed_by,
+   NOT (who.active AND EXISTS(SELECT 1 FROM person_roles r WHERE r.person_id=who.id) AND project_can(item.project_id,who.id,'items.write',false)) AS paused
+  FROM item_subscriptions u JOIN people who ON who.id=u.subscribed_by
+  WHERE u.item_id=item.id AND u.channel_id=pl.channel_id AND u.thread_key=pl.thread_key) s ON true
+)
+SELECT x.thread_key,x.source,x.archived,x.member,x.link_id,x.linked_at,x.linked_by,x.importing,x.subscription_id,x.comments,x.subscribed_at,x.stopped_at,
+ x.subscribed_by,x.paused,
+ (CASE WHEN x.member THEN x.channel_id ELSE '00000000-0000-0000-0000-000000000000'::uuid END)::uuid AS channel_id,
+ (CASE WHEN x.member THEN x.channel_key ELSE '' END)::text AS channel_key,
+ (CASE WHEN x.member THEN x.channel_name ELSE '' END)::text AS channel_name,
+ (CASE WHEN x.member THEN x.card_key ELSE '' END)::text AS card_key,
+ (CASE WHEN x.member THEN x.sync ELSE '' END)::text AS sync,
+ (CASE WHEN x.member THEN x.messages ELSE 0 END)::bigint AS messages,
+ (CASE WHEN x.member THEN x.started_at END)::timestamptz AS started_at
+FROM listed x
+ORDER BY coalesce(x.linked_at,x.subscribed_at) DESC,x.link_id DESC,x.subscription_id DESC LIMIT 100;

@@ -1,16 +1,47 @@
-import { Bell, Code, FileText, History, MessageSquare, Network } from "@kam/ui/icons"
+import { Code, FileText, Hash, History, MessageSquare, Network } from "@kam/ui/icons"
+import { useQuery } from "@tanstack/react-query"
 import { feedLook } from "./styles"
 import { useState, type ReactNode } from "react"
+import { codeHost, conversationService } from "../../../../providers/registry"
+import { listItemDiscussionsOptions } from "../../../../shared/api/hooks/discussions"
+import type { Mark } from "../../../../shared/components/PlatformMarks"
 import { useItemPanelLinks } from "../../hooks/useItemPanelLinks"
+import { useDevelopment } from "../Development/useDevelopment"
 import { usePanel, type ItemTab } from "./context"
+import { TabMarks } from "./TabMarks"
 
 const tabIcons: Record<ItemTab, typeof FileText> = {
     Overview: FileText,
     Comments: MessageSquare,
     Activities: History,
     Relations: Network,
-    "Development and Slack": Code,
-    Subscriptions: Bell,
+    Development: Code,
+    Discussions: Hash,
+}
+
+/** The marks of the kinds that the registry knows, each once. */
+function marksOf(kinds: string[], find: (kind: string) => { Mark: Mark } | undefined) {
+    return [...new Set(kinds)].flatMap((kind) => find(kind)?.Mark ?? [])
+}
+
+/**
+ * What the two tabs of outside services show in place of a name: the marks of the code hosts and of the chat
+ * services that are connected. Discussions is left out of the tabs while no chat service is connected.
+ */
+function useServiceTabs(url: string) {
+    const hosts = useDevelopment(url).data?.hosts ?? []
+    const discussions = useQuery({ ...listItemDiscussionsOptions(url), retry: false }).data
+    return {
+        marks: {
+            Development: marksOf(
+                hosts.filter((one) => one.status !== "unavailable").map((one) => one.kind),
+                codeHost,
+            ),
+            Discussions: marksOf(discussions?.connected ?? [], conversationService),
+        } as Partial<Record<ItemTab, Mark[]>>,
+        places: discussions?.places.length,
+        chat: !!discussions?.connected.length,
+    }
 }
 
 export function tabId(name: ItemTab) {
@@ -18,10 +49,13 @@ export function tabId(name: ItemTab) {
 }
 
 export function TabList({ split }: { split: boolean }) {
-    const { current, setTab, detail, restrictedRefs } = usePanel()
+    const { url, current, setTab, detail, restrictedRefs } = usePanel()
     const { parent, children } = useItemPanelLinks()
+    const services = useServiceTabs(url)
     const tabs = (Object.keys(tabIcons) as ItemTab[]).filter(
-        (name) => !split || name !== "Overview",
+        (name) =>
+            (!split || name !== "Overview") &&
+            (name !== "Discussions" || services.chat || current === name),
     )
     const counts: Partial<Record<ItemTab, number>> = {
         Comments: detail?.counts.comments,
@@ -30,7 +64,7 @@ export function TabList({ split }: { split: boolean }) {
             restrictedRefs.length +
             children.length +
             (detail?.relations.length ?? 0),
-        Subscriptions: detail?.counts.subscriptions,
+        Discussions: services.places ?? detail?.counts.discussions,
     }
     return (
         <div
@@ -42,6 +76,7 @@ export function TabList({ split }: { split: boolean }) {
                 const Icon = tabIcons[name]
                 const selected = name === current
                 const count = counts[name]
+                const marks = services.marks[name]
                 return (
                     <button
                         key={name}
@@ -70,16 +105,19 @@ export function TabList({ split }: { split: boolean }) {
                             document.getElementById(tabId(target))?.focus()
                         }}
                     >
-                        <Icon size={15} />
-                        <span
-                            className={
-                                "hidden group-aria-selected/tab:inline @min-[660px]:inline" +
-                                (index < 2 ? " @min-[440px]:inline" : "") +
-                                (split ? " @min-[600px]:inline!" : "")
-                            }
-                        >
-                            {name === "Development and Slack" ? "Dev & Slack" : name}
-                        </span>
+                        {marks?.length ? <TabMarks marks={marks} /> : <Icon size={15} />}
+                        {/* The tabs of outside services show marks only; their name is the tooltip. */}
+                        {!(name in services.marks) && (
+                            <span
+                                className={
+                                    "hidden group-aria-selected/tab:inline @min-[660px]:inline" +
+                                    (index < 2 ? " @min-[440px]:inline" : "") +
+                                    (split ? " @min-[600px]:inline!" : "")
+                                }
+                            >
+                                {name}
+                            </span>
+                        )}
                         {count !== undefined && (count > 0 || name === "Comments") && (
                             <span className="rounded-sm bg-muted px-1 text-[11px] @max-[319px]:group-aria-[selected=false]/tab:hidden">
                                 {count}
@@ -113,7 +151,7 @@ export function ItemTabPanel({
             aria-labelledby={tabId(name)}
             hidden={!selected}
         >
-            {name !== "Development and Slack" && <h3 className="mb-3 font-semibold">{name}</h3>}
+            {name !== "Development" && <h3 className="mb-3 font-semibold">{name}</h3>}
             {(selected || visited) && children}
         </div>
     )

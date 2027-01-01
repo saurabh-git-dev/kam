@@ -191,6 +191,35 @@ func TestDiscussions(t *testing.T) {
 		if outside := links(t, people.Outsider, list); len(outside) != 0 {
 			t.Fatalf("the outsider, who may not read the item, reads %+v", outside)
 		}
+		// The item's Discussions tab reads the same places, by the same rule.
+		type place struct {
+			Kind        string  `json:"kind"`
+			Member      bool    `json:"member"`
+			ChannelName string  `json:"channelName"`
+			ChannelKey  string  `json:"channelKey"`
+			ChannelID   *string `json:"channelId"`
+			Thread      string  `json:"thread"`
+			LinkID      *int64  `json:"linkId"`
+			Messages    int64   `json:"messages"`
+			Synced      bool    `json:"synced"`
+		}
+		places := func(c *harness.Client) []place {
+			t.Helper()
+			var answer struct {
+				Places []place `json:"places"`
+			}
+			c.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+item+"/discussions").Want(200).JSON(&answer)
+			return answer.Places
+		}
+		if got := places(people.Member); len(got) != 1 || got[0].Kind != "thread" || !got[0].Member || got[0].ChannelName != "planning" || got[0].ChannelKey != "C0PLANNING" ||
+			got[0].Thread != "100.1" || got[0].LinkID == nil || *got[0].LinkID != linked || got[0].Messages != 2 || !got[0].Synced {
+			t.Fatalf("the member reads %+v", got)
+		}
+		if got := places(people.Viewer); len(got) != 1 || got[0].Member || got[0].ChannelName != "" || got[0].ChannelKey != "" || got[0].ChannelID != nil || got[0].Thread != "" || got[0].Messages != 0 || got[0].Synced {
+			t.Fatalf("the viewer, who is not in the channel, reads %+v", got)
+		}
+		people.Outsider.Get(t, "/api/v1/projects/"+harness.Project+"/items/"+item+"/discussions").Want(404)
+		env.NewClient("anyone").Get(t, "/api/v1/projects/"+harness.Project+"/items/"+item+"/discussions").Want(401)
 		one := list + "/" + strconv.FormatInt(linked, 10)
 		people.Outsider.Post(t, one+"/remove", nil).Want(404)
 		people.Viewer.Post(t, one+"/remove", nil).Want(404)

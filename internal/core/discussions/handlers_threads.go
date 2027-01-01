@@ -8,6 +8,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// ListItemDiscussions answers the Discussions tab of an open item: one entry for each channel or thread.
+func (s Handlers) ListItemDiscussions(c *gin.Context) {
+	scope, ok := base.DetailScope(c)
+	if !ok {
+		return
+	}
+	places, err := s.Service.ItemPlaces(c.Request.Context(), scope.Actor, scope.Key, scope.ItemID)
+	if err != nil {
+		base.ItemError(c, err)
+		return
+	}
+	c.JSON(200, places)
+}
+
 func (s Handlers) ListItemDiscussionLinks(c *gin.Context) {
 	scope, ok := base.DetailScope(c)
 	if !ok {
