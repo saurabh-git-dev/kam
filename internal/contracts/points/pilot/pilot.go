@@ -10,6 +10,8 @@ package pilot
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"time"
 
 	"kam/internal/contracts/extension"
 	"kam/internal/contracts/provider"
@@ -77,6 +79,10 @@ type Surface struct {
 	// Mark shows on a person's message, by its origin, where it stands: waiting while an earlier answer runs in its
 	// session, then taken when an answer takes it up. Nil where the place shows nothing of it.
 	Mark func(p *provider.Plug) func(ctx context.Context, origin json.RawMessage, mark string) error
+	// File opens the content of a file that the surface handed over with a message, by the message's origin and the
+	// file's key. Core sets the time it may take in ctx, and reads and stores what it gives. Nil where messages have
+	// no files.
+	File func(p *provider.Plug) func(ctx context.Context, origin json.RawMessage, key string) (FileContent, error)
 	// SearchesAll lets the place's sessions search and read the person's sessions of every surface, as a page of kam
 	// may. Otherwise they reach only the sessions of their own surface: a place outside kam never reads a web chat.
 	SearchesAll bool
@@ -140,6 +146,30 @@ type Message struct {
 	Shared, OnlyAsker, Private bool
 	// Session goes on in one of the asker's sessions, such as with a choice they pressed. Zero finds one by the place.
 	Session uuid.UUID
+	// Files came with the message. Core asks the surface's File for the content of those it needs.
+	Files []File
+}
+
+// File is a file that came with a message, as its place describes it.
+type File struct {
+	// Key names the file for the surface's File, in the provider's words.
+	Key, Name, MediaType string
+	// Size is in bytes; zero when the place doesn't say.
+	Size int64
+	// Gone says that the place has no content of the file, such as of a deleted one.
+	Gone bool
+}
+
+// FileContent is the content of a file of a message, or why there is none now.
+type FileContent struct {
+	// Content is nil when one of the others says why. Core closes it.
+	Content io.ReadCloser
+	// Gone says that the place has no content of the file any more.
+	Gone bool
+	// NotAllowed says that the place lets kam read no files until an admin allows it there.
+	NotAllowed bool
+	// Wait is how long the place asks to wait before it is asked for a file again.
+	Wait time.Duration
 }
 
 // Asker is a person who asks Pilot, as core knows them. MayAsk says whether their role includes Pilot AI.
