@@ -60,25 +60,19 @@ func (s Handlers) ListImports(c *gin.Context) {
 	}
 	shown := make([]importRun, 0, len(runs))
 	for _, r := range runs {
-		shown = append(shown, importRun{r, raw(r.Statuses, "[]"), raw(r.Mapping, "null"), raw(r.Skipped, "[]"), raw(r.Columns, "null"), raw(r.Inputs, "{}")})
+		shown = append(shown, importRun{r, r.Preview, r.Mapping, r.Skipped, r.Inputs})
 	}
 	c.JSON(200, ListImportsAnswer{Runs: shown, States: states, CanImport: err == nil})
 }
 
 type importRun struct {
 	queries.ImportRunsRow
-	Statuses json.RawMessage `json:"statuses"`
-	Mapping  json.RawMessage `json:"mapping"`
-	Skipped  json.RawMessage `json:"skipped"`
-	Columns  json.RawMessage `json:"columns"`
-	Inputs   json.RawMessage `json:"inputs"`
-}
-
-func raw(value []byte, empty string) json.RawMessage {
-	if len(value) == 0 || string(value) == "null" {
-		return json.RawMessage(empty)
-	}
-	return value
+	// Preview is null until the source was read.
+	Preview base.Raw[Preview] `json:"preview" nullable:"true"`
+	// Mapping is what was chosen so far while the import waits, else null.
+	Mapping base.Raw[Choices]         `json:"mapping" nullable:"true"`
+	Skipped base.Raw[[]importer.Skip] `json:"skipped"`
+	Inputs  base.Raw[Inputs]          `json:"inputs"`
 }
 
 // StartImport reads what the admin typed, or the file, and starts the import in the background. The token is used
@@ -128,26 +122,38 @@ func (s Handlers) StartImport(c *gin.Context) {
 	}
 }
 
-func (s Handlers) ConfirmImport(c *gin.Context) {
+// SaveChoices keeps what the admin chose so far. The run goes on waiting, with a new preview when the columns changed.
+func (s Handlers) SaveChoices(c *gin.Context) { s.choose(c, false) }
+
+// ConfirmImport saves the choices and lets the run bring the items over.
+func (s Handlers) ConfirmImport(c *gin.Context) { s.choose(c, true) }
+
+func (s Handlers) choose(c *gin.Context, confirm bool) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		base.Problem(c, base.BadRequest, "Reload the page and try again.")
 		return
 	}
-	var input ConfirmImportInput
-	if !base.BindUpTo(c, &input, 65536) {
+	var input Choices
+	if !base.BindUpTo(c, &input, 1<<18) {
 		return
 	}
-	mapping, _ := json.Marshal(input.Mapping)
-	changed, err := s.Queries.ConfirmImport(c.Request.Context(), queries.ConfirmImportParams{ID: id, Mapping: mapping,
+	if input.Statuses == nil {
+		input.Statuses = map[string]uuid.UUID{}
+	}
+	if input.People == nil {
+		input.People = map[string]*uuid.UUID{}
+	}
+	mapping, _ := json.Marshal(input)
+	changed, err := s.Queries.SaveImportChoices(c.Request.Context(), queries.SaveImportChoicesParams{ID: id, Mapping: mapping, Confirm: confirm,
 		Key: c.Param("key"), Actor: base.Me(c).ID})
 	if err != nil {
-		log.Printf("Import %s could not go on: %v", id, err)
-		base.Problem(c, base.Internal, product.Name+" could not save the statuses. Try again.")
+		log.Printf("Import %s could not keep what was chosen: %v", id, err)
+		base.Problem(c, base.Internal, product.Name+" could not save what you chose. Try again.")
 		return
 	}
 	if changed == 0 {
-		base.Problem(c, base.Conflict, "This import is not waiting for statuses any more, or a status was removed. Reload the page.")
+		base.Problem(c, base.Conflict, "This import is not waiting any more, or a status or person you chose is gone. Reload the page.")
 		return
 	}
 	c.Status(204)
@@ -170,11 +176,6 @@ func (s Handlers) StopImport(c *gin.Context) {
 		return
 	}
 	c.Status(204)
-}
-
-type ConfirmImportInput struct {
-	// Mapping gives the state for each status. 1600 is more than the 64 KB body holds.
-	Mapping map[string]uuid.UUID `json:"mapping" check:"max=1600"`
 }
 
 type ListImportsAnswer struct {

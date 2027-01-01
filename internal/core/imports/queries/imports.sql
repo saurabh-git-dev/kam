@@ -19,7 +19,7 @@ RETURNING id;
 -- name: ImportRuns :many
 SELECT i.id,i.source,i.label,
  CASE WHEN i.phase IN ('fetching','mapping','importing') AND i.alive_at<now()-interval '2 minutes' THEN 'stopped' ELSE i.phase END::text AS phase,
- i.found,i.done,i.created,i.updated,i.statuses,i.mapping,i.people_missing,i.skipped,i.columns,
+ i.found,i.done,i.created,i.updated,i.preview,CASE WHEN i.phase='mapping' THEN i.mapping END::jsonb AS mapping,i.skipped,
  CASE WHEN i.phase IN ('fetching','mapping','importing') AND i.alive_at<now()-interval '2 minutes'
   THEN 'kam restarted during the import. Start it again; items brought over already are updated, not doubled.' ELSE i.error END::text AS error,
  i.stop_asked,i.started_at,i.finished_at,coalesce(nullif(u.name,''),u.email)::text AS started_by,i.inputs
@@ -32,21 +32,27 @@ UPDATE item_imports SET alive_at=now(),found=sqlc.arg(found)::int,done=sqlc.arg(
 WHERE id=sqlc.arg(id)::uuid
 RETURNING phase,stop_asked,mapping;
 
--- name: ImportFound :exec
-UPDATE item_imports SET phase='mapping',alive_at=now(),label=sqlc.arg(label)::text,found=sqlc.arg(found)::int,statuses=sqlc.arg(statuses)::jsonb,
- people_missing=sqlc.arg(people_missing)::text[],skipped=sqlc.arg(skipped)::jsonb,columns=sqlc.narg(columns)::jsonb
-WHERE id=sqlc.arg(id)::uuid AND phase='fetching';
+-- name: SaveImportPreview :exec
+-- A run reads its source again when other columns are chosen, so the preview can change while it waits.
+UPDATE item_imports SET phase=CASE WHEN phase='fetching' THEN 'mapping' ELSE phase END,alive_at=now(),label=sqlc.arg(label)::text,
+ found=sqlc.arg(found)::int,preview=sqlc.arg(preview)::jsonb,skipped=sqlc.arg(skipped)::jsonb
+WHERE id=sqlc.arg(id)::uuid AND phase IN ('fetching','mapping','importing');
 
 -- name: FinishItemImport :exec
 UPDATE item_imports SET phase=sqlc.arg(phase)::text,error=sqlc.arg(error)::text,skipped=sqlc.arg(skipped)::jsonb,
  done=sqlc.arg(done)::int,created=sqlc.arg(created)::int,updated=sqlc.arg(updated)::int,alive_at=now(),finished_at=now()
 WHERE id=sqlc.arg(id)::uuid;
 
--- name: ConfirmImport :execrows
-UPDATE item_imports i SET mapping=sqlc.arg(mapping)::jsonb,phase='importing'
+-- name: SaveImportChoices :execrows
+-- Saves what the admin chose while the run waits, and with confirm lets it go on. Every status must be one of the
+-- project, and every person one who may open it.
+UPDATE item_imports i SET mapping=sqlc.arg(mapping)::jsonb,phase=CASE WHEN sqlc.arg(confirm)::boolean THEN 'importing' ELSE i.phase END
 FROM projects p
 WHERE p.id=i.project_id AND i.id=sqlc.arg(id)::uuid AND i.phase='mapping' AND i.alive_at>=now()-interval '2 minutes' AND p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
- AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(sqlc.arg(mapping)::jsonb) m WHERE NOT EXISTS(SELECT 1 FROM project_states s WHERE s.project_id=p.id AND s.id::text=m.value));
+ AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(sqlc.arg(mapping)::jsonb->'statuses') m
+  WHERE NOT EXISTS(SELECT 1 FROM project_states s WHERE s.project_id=p.id AND s.id::text=m.value))
+ AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(sqlc.arg(mapping)::jsonb->'people') m WHERE m.value IS NOT NULL
+  AND NOT EXISTS(SELECT 1 FROM people u WHERE u.id::text=m.value AND u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'project.read',false)));
 
 -- name: StopImport :execrows
 UPDATE item_imports i SET stop_asked=true FROM projects p
@@ -58,8 +64,8 @@ WHERE s.project_id=sqlc.arg(project_id)::uuid AND project_can(s.project_id,sqlc.
 ORDER BY s.position,s.name;
 
 -- name: ImportPeople :many
--- People who may open the project, to match the source's people by email, or by login at the code host that the
--- importer names (accounts, empty for none). Nobody else is assigned.
+-- People who may open the project, to match the source's people by email, by login at the code host that the importer
+-- names (accounts, empty for none), or by name. Nobody else is assigned.
 SELECT u.id,u.email,u.name,coalesce(g.login,'')::text AS login FROM people u
 JOIN projects p ON p.id=sqlc.arg(project_id)::uuid
 LEFT JOIN code_host_logins g ON g.person_id=u.id AND g.site=sqlc.arg(accounts)::text
@@ -70,6 +76,14 @@ WHERE u.active AND u.kind='person' AND NOT u.machine AND project_can(p.id,u.id,'
 SELECT i.source_key,i.item_id FROM imported_items i
 WHERE i.project_id=sqlc.arg(project_id)::uuid AND i.source=sqlc.arg(source)::text AND i.site=sqlc.arg(site)::text
  AND project_can(i.project_id,sqlc.arg(actor)::uuid,'project.manage',false);
+
+-- name: ImportNames :many
+-- The labels, modules and cycles the project has, which an import uses instead of making new ones.
+SELECT n.kind::text AS kind,lower(n.name)::text AS name FROM (
+ SELECT 'label' AS kind,l.name FROM labels l WHERE l.project_id=sqlc.arg(project_id)::uuid
+ UNION ALL SELECT 'module',m.name FROM modules m WHERE m.project_id=sqlc.arg(project_id)::uuid
+ UNION ALL SELECT 'cycle',c.name FROM cycles c WHERE c.project_id=sqlc.arg(project_id)::uuid
+) n WHERE project_can(sqlc.arg(project_id)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
 
 -- name: MarkImportSource :exec
 -- History written in this transaction says it came from an import, and so tells nobody.

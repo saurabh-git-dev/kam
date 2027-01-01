@@ -54,17 +54,15 @@ erDiagram
 | done | integer |  | 0 |
 | created | integer |  | 0 |
 | updated | integer |  | 0 |
-| statuses | jsonb |  | '[]'::jsonb |
 | mapping | jsonb | yes |  |
-| people_missing | text[] |  | '{}'::text[] |
 | skipped | jsonb |  | '[]'::jsonb |
-| columns | jsonb | yes |  |
 | error | text |  | ''::text |
 | stop_asked | boolean |  | false |
 | started_at | timestamp with time zone |  | now() |
 | alive_at | timestamp with time zone |  | now() |
 | finished_at | timestamp with time zone | yes |  |
 | inputs | jsonb |  | '{}'::jsonb |
+| preview | jsonb | yes |  |
 
 - CHECK ((length(label) <= 300))
 - CHECK ((phase = ANY (ARRAY['fetching'::text, 'mapping'::text, 'importing'::text, 'done'::text, 'failed'::text, 'stopped'::text])))

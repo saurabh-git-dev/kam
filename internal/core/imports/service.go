@@ -38,6 +38,9 @@ type Service struct {
 	Wait time.Duration
 }
 
+// waitingBeat is how often a run that waits for the admin reads what they chose, which its page shows right after.
+const waitingBeat = 500 * time.Millisecond
+
 func NewService(a *app.App) Service {
 	return Service{app: a, queries: queries.New(a.DB), Beat: 2 * time.Second, Wait: time.Hour}
 }
@@ -109,7 +112,9 @@ type run struct {
 	skipped            []importer.Skip
 	undated            map[string]int
 	stop               context.CancelFunc
-	mapping            chan map[string]uuid.UUID
+	answers            chan answer
+	// waiting means that the run waits for the admin, who should see a change soon.
+	waiting atomic.Bool
 }
 
 func (r *run) skip(key, reason string) {
@@ -120,18 +125,11 @@ func (r *run) skip(key, reason string) {
 	}
 }
 
-type StatusChoice struct {
-	Name  string `json:"name"`
-	Kind  string `json:"kind"`
-	Count int    `json:"count"`
-	State string `json:"state"`
-}
-
 func (r *run) work() {
 	ctx, cancel := context.WithCancel(context.Background())
 	r.stop = cancel
 	defer cancel()
-	r.mapping = make(chan map[string]uuid.UUID, 1)
+	r.answers = make(chan answer, 1)
 	beat := make(chan struct{})
 	go r.heartbeat(ctx, beat)
 	defer close(beat)
@@ -150,18 +148,27 @@ func (r *run) work() {
 			message = "The import stopped because of an error in " + product.Name + ". Items brought over before that stay; try it again."
 		}
 	}
-	r.mu.Lock()
-	skipped, _ := json.Marshal(r.skipped)
-	r.mu.Unlock()
-	finish := queries.FinishItemImportParams{ID: r.id, Phase: phase, Error: message, Skipped: skipped,
+	finish := queries.FinishItemImportParams{ID: r.id, Phase: phase, Error: message, Skipped: r.skippedJSON(),
 		Done: r.done.Load(), Created: r.created.Load(), Updated: r.updated.Load()}
 	if err := r.queries.FinishItemImport(context.Background(), finish); err != nil {
 		log.Printf("Import %s could not be finished: %v", r.id, err)
 	}
 }
 
+func (r *run) skippedJSON() []byte {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	skipped := make([]importer.Skip, len(r.skipped))
+	for i, one := range r.skipped {
+		skipped[i] = importer.Skip{Key: excerpt(one.Key, 250), Reason: excerpt(one.Reason, 500)}
+	}
+	written, _ := json.Marshal(skipped)
+	return written
+}
+
 func (r *run) heartbeat(ctx context.Context, end chan struct{}) {
-	tick := time.NewTicker(r.Beat)
+	last := time.Now()
+	tick := time.NewTicker(min(r.Beat, waitingBeat))
 	defer tick.Stop()
 	for {
 		select {
@@ -169,6 +176,10 @@ func (r *run) heartbeat(ctx context.Context, end chan struct{}) {
 			return
 		case <-tick.C:
 		}
+		if !r.waiting.Load() && time.Since(last) < r.Beat {
+			continue
+		}
+		last = time.Now()
 		now, err := r.queries.ImportAlive(ctx, queries.ImportAliveParams{ID: r.id, Found: r.found.Load(), Done: r.done.Load(), Created: r.created.Load(), Updated: r.updated.Load()})
 		if err != nil {
 			if ctx.Err() == nil {
@@ -180,172 +191,26 @@ func (r *run) heartbeat(ctx context.Context, end chan struct{}) {
 			r.stop()
 			return
 		}
-		if now.Phase == "importing" && len(now.Mapping) > 0 {
-			var chosen map[string]uuid.UUID
-			if json.Unmarshal(now.Mapping, &chosen) == nil {
-				select {
-				case r.mapping <- chosen:
-				default:
-				}
+		if len(now.Mapping) > 0 {
+			next := answer{confirmed: now.Phase == "importing"}
+			if err := json.Unmarshal(now.Mapping, &next.choices); err != nil {
+				log.Printf("Import %s could not read what was chosen: %v", r.id, err)
+				continue
+			}
+			// The same answer comes with every beat, so one that finds the run busy is not lost.
+			select {
+			case r.answers <- next:
+			default:
 			}
 		}
-	}
-}
-
-func (r *run) carry(ctx context.Context) error {
-	batch, err := r.source.Fetch(ctx, func(n int) { r.found.Store(int32(n)) })
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		// The sources write their errors for the admin and never put the token in them.
-		return importer.Problem(err.Error())
-	}
-	r.found.Store(int32(len(batch.Items)))
-	r.skipped = append(r.skipped, batch.Skipped...)
-	q := r.queries
-	states, err := q.ImportStates(ctx, queries.ImportStatesParams{ProjectID: r.project, Actor: r.actor})
-	if err != nil {
-		return err
-	}
-	if len(states) == 0 {
-		return importer.Problem("You may no longer manage this project, or it has no statuses.")
-	}
-	people, err := q.ImportPeople(ctx, queries.ImportPeopleParams{ProjectID: r.project, Actor: r.actor, Accounts: accounts(r.source.Name())})
-	if err != nil {
-		return err
-	}
-	match := matcher(people)
-	missing := map[string]bool{}
-	for _, item := range batch.Items {
-		for _, p := range item.Assignees {
-			if _, ok := match(p); !ok {
-				missing[label(p)] = true
-			}
-		}
-	}
-	choices := Suggest(batch.Items, states)
-	statuses, _ := json.Marshal(choices)
-	r.mu.Lock()
-	skipped, _ := json.Marshal(r.skipped)
-	r.mu.Unlock()
-	var columns []byte
-	if c, ok := r.source.(importer.Columned); ok {
-		columns, _ = json.Marshal(c.Columns())
-	}
-	missingNames := make([]string, 0, len(missing))
-	for name := range missing {
-		missingNames = append(missingNames, name)
-	}
-	slices.Sort(missingNames)
-	if err := q.ImportFound(ctx, queries.ImportFoundParams{ID: r.id, Label: batch.Label, Found: int32(len(batch.Items)), Statuses: statuses,
-		PeopleMissing: missingNames, Skipped: skipped, Columns: columns}); err != nil {
-		return err
-	}
-	if len(batch.Items) == 0 {
-		return nil
-	}
-	var mapping map[string]uuid.UUID
-	select {
-	case mapping = <-r.mapping:
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(r.Wait):
-		return importer.Problem("Nobody confirmed the statuses in time, so nothing was brought over. Start it again when you are ready.")
-	}
-	return r.write(ctx, batch, mapping, states, match)
-}
-
-// Suggest picks a project status for each status of the source: the one with the same name or alias, else the first
-// of the same kind, else the first not started one.
-func Suggest(found []importer.Item, states []queries.ImportStatesRow) []StatusChoice {
-	var out []StatusChoice
-	at := map[string]int{}
-	for _, item := range found {
-		if i, ok := at[item.Status.Name]; ok {
-			out[i].Count++
-			continue
-		}
-		at[item.Status.Name] = len(out)
-		out = append(out, StatusChoice{Name: item.Status.Name, Kind: item.Status.Kind, Count: 1, State: suggestState(item.Status, states).String()})
-	}
-	return out
-}
-
-func suggestState(st importer.Status, states []queries.ImportStatesRow) uuid.UUID {
-	name := strings.ToLower(strings.TrimSpace(st.Name))
-	alias := func(s queries.ImportStatesRow) bool {
-		return slices.ContainsFunc(s.Aliases, func(a string) bool { return strings.ToLower(a) == name })
-	}
-	// The same name first, then an alias of the same kind: "In Progress" may have the alias "open" for pull requests,
-	// which is not where an open issue belongs.
-	for _, s := range states {
-		if strings.ToLower(s.Name) == name {
-			return s.ID
-		}
-	}
-	for _, s := range states {
-		if alias(s) && (st.Kind == "" || s.StateGroup == st.Kind) {
-			return s.ID
-		}
-	}
-	if st.Kind == "" {
-		for _, s := range states {
-			if alias(s) {
-				return s.ID
-			}
-		}
-	}
-	for _, kind := range []string{st.Kind, "unstarted", "backlog"} {
-		for _, s := range states {
-			if s.StateGroup == kind {
-				return s.ID
-			}
-		}
-	}
-	return states[0].ID
-}
-
-func label(p importer.Person) string {
-	switch {
-	case p.Name != "" && p.Email != "" && p.Name != p.Email:
-		return p.Name + " <" + p.Email + ">"
-	case p.Name != "":
-		return p.Name
-	case p.Email != "":
-		return p.Email
-	default:
-		return p.Login
-	}
-}
-
-func matcher(people []queries.ImportPeopleRow) func(importer.Person) (uuid.UUID, bool) {
-	byEmail, byLogin := map[string]uuid.UUID{}, map[string]uuid.UUID{}
-	for _, p := range people {
-		byEmail[strings.ToLower(p.Email)] = p.ID
-		if p.Login != "" {
-			byLogin[strings.ToLower(p.Login)] = p.ID
-		}
-	}
-	return func(p importer.Person) (uuid.UUID, bool) {
-		if p.Email != "" {
-			if id, ok := byEmail[strings.ToLower(strings.TrimSpace(p.Email))]; ok {
-				return id, true
-			}
-		}
-		if p.Login != "" {
-			if id, ok := byLogin[strings.ToLower(p.Login)]; ok {
-				return id, true
-			}
-		}
-		return uuid.Nil, false
 	}
 }
 
 var labelColors = []string{"#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#64748b"}
 
 // write brings the items in, each in its own transaction, then links parents once every item exists.
-func (r *run) write(ctx context.Context, batch importer.Batch, mapping map[string]uuid.UUID, states []queries.ImportStatesRow, match func(importer.Person) (uuid.UUID, bool)) error {
+func (r *run) write(ctx context.Context, batch importer.Batch, choices Choices, project projectNow) error {
+	states, match := project.states, choices.person(project.match)
 	q := r.queries
 	source := r.source.Name()
 	tracker := trackerName(source)
@@ -376,7 +241,7 @@ func (r *run) write(ctx context.Context, batch importer.Batch, mapping map[strin
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		state, ok := mapping[item.Status.Name]
+		state, ok := choices.Statuses[item.Status.Name]
 		if !ok {
 			state = suggestState(item.Status, states)
 		}

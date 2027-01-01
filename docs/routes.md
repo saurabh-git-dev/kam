@@ -345,7 +345,8 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/projects/:key/members/remove` | `internal/core/projects/handlers_projects.go` `RemoveMember` | projects.RemoveMemberInput | 204 |
 | GET `/api/v1/projects/:key/imports` | `internal/core/imports/handlers.go` `ListImports` |  | 200 imports.ListImportsAnswer |
 | POST `/api/v1/projects/:key/imports` | `internal/core/imports/handlers.go` `StartImport` | imports.Request | 202 imports.StartImportAnswer |
-| POST `/api/v1/projects/:key/imports/:id/confirm` | `internal/core/imports/handlers.go` `ConfirmImport` | imports.ConfirmImportInput | 204 |
+| POST `/api/v1/projects/:key/imports/:id/choices` | `internal/core/imports/handlers.go` `SaveChoices` | imports.Choices | 204 |
+| POST `/api/v1/projects/:key/imports/:id/confirm` | `internal/core/imports/handlers.go` `ConfirmImport` | imports.Choices | 204 |
 | POST `/api/v1/projects/:key/imports/:id/stop` | `internal/core/imports/handlers.go` `StopImport` |  | 204 |
 | GET `/api/v1/icons` | `internal/core/board/handlers_customize.go` `Icons` |  | 200 board.IconsAnswer |
 | GET `/api/v1/projects/:key/board` | `internal/core/board/handlers_board.go` `Board` | board.BoardQuery | 200 board.BoardAnswer |

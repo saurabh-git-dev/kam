@@ -89,16 +89,6 @@ type Source interface {
 	Fetch(ctx context.Context, found func(int)) (Batch, error)
 }
 
-// Columned is a source that reads a file and says, once Fetch has run, which of its columns it used.
-type Columned interface {
-	Columns() Columns
-}
-
-type Columns struct {
-	Used   map[string]string `json:"used"` // kam field → the file's column name
-	Unused []string          `json:"unused"`
-}
-
 // Tabular is a source that reads a table, such as a CSV file, whose columns the admin can choose for kam's fields.
 type Tabular interface {
 	Source

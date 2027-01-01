@@ -106,21 +106,21 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	run := importRun(t, owner, "mapping")
 	id := run["id"].(string)
 	owner.call(409, "POST", "/api/v1/projects/IMP/imports", start)
-	if run["found"].(float64) != 3 || len(run["peopleMissing"].([]any)) != 1 {
+	if run["found"].(float64) != 3 || run["preview"].(map[string]any)["new"].(float64) != 3 {
 		t.Fatal(run)
 	}
 	var states []struct{ ID, Name, StateGroup string }
 	statesJSON := text(`SELECT json_agg(json_build_object('ID',s.id,'Name',s.name,'StateGroup',s.state_group))::text FROM project_states s JOIN projects p ON p.id=s.project_id WHERE p.key='IMP'`)
 	json.Unmarshal([]byte(statesJSON), &states)
-	mapping := map[string]string{}
-	for _, choice := range run["statuses"].([]any) {
-		c := choice.(map[string]any)
-		mapping[c["name"].(string)] = c["state"].(string)
+	people := run["preview"].(map[string]any)["people"].([]any)
+	if first := people[0].(map[string]any); len(people) != 2 || first["name"] != "someone-else" || first["member"] != nil {
+		t.Fatal(people)
 	}
+	mapping := suggestedStatuses(run)
 	other := text(`SELECT s.id::text FROM project_states s JOIN projects p ON p.id=s.project_id WHERE p.key<>'IMP' LIMIT 1`)
-	owner.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": map[string]string{"Open": other}})
-	person.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": mapping})
-	owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": mapping})
+	owner.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"statuses": map[string]string{"Open": other}, "people": map[string]any{}})
+	person.call(409, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"statuses": mapping, "people": map[string]any{}})
+	owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"statuses": mapping, "people": map[string]any{}})
 	run = importRun(t, owner, "done")
 	if run["created"].(float64) != 3 || run["skipped"] == nil {
 		t.Fatal(run)
@@ -161,7 +161,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	title.Store("Parent, renamed")
 	owner.call(202, "POST", "/api/v1/projects/IMP/imports", start)
 	id = importRun(t, owner, "mapping")["id"].(string)
-	owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"mapping": mapping})
+	owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+id+"/confirm", map[string]any{"statuses": mapping, "people": map[string]any{}})
 	run = importRun(t, owner, "done")
 	if run["created"].(float64) != 0 || run["updated"].(float64) != 1 {
 		t.Fatal(run)
@@ -201,12 +201,7 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	} {
 		upload(file.name, file.content)
 		run = importRun(t, owner, "mapping")
-		statuses := map[string]string{}
-		for _, choice := range run["statuses"].([]any) {
-			c := choice.(map[string]any)
-			statuses[c["name"].(string)] = c["state"].(string)
-		}
-		owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+run["id"].(string)+"/confirm", map[string]any{"mapping": statuses})
+		owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+run["id"].(string)+"/confirm", map[string]any{"statuses": suggestedStatuses(run), "people": map[string]any{}})
 		run = importRun(t, owner, "done")
 		if run["created"].(float64) != float64(1-i) || run["updated"].(float64) != float64(i) {
 			t.Fatal(file.name, run)
@@ -220,4 +215,44 @@ func testImports(t *testing.T, owner, person *browser, robin uuid.UUID, exec fun
 	owner.call(204, "POST", "/api/v1/projects/IMP/imports/"+run["id"].(string)+"/stop", nil)
 	importRun(t, owner, "stopped")
 	check("4", `SELECT count(*)::text `+items)
+
+	// A file whose columns kam does not know waits for them, and shows a new preview once they are chosen.
+	upload("aufgaben.csv", "Aufgabe,Stand,Wer,Bis\nPlanen,Offen,Nobody Known,03/04/2026\n")
+	run = importRun(t, owner, "mapping")
+	if run["found"].(float64) != 0 || len(run["preview"].(map[string]any)["table"].(map[string]any)["columns"].([]any)) != 4 {
+		t.Fatal(run)
+	}
+	path := "/api/v1/projects/IMP/imports/" + run["id"].(string)
+	choices := map[string]any{"statuses": map[string]string{}, "people": map[string]any{}, "dayFirst": true,
+		"columns": map[string]string{"title": "Aufgabe", "status": "Stand", "assignees": "Wer", "due": "Bis"}}
+	person.call(409, "POST", path+"/choices", choices)
+	owner.call(204, "POST", path+"/choices", choices)
+	for deadline := time.Now().Add(20 * time.Second); run["found"].(float64) != 1; run = importRun(t, owner, "mapping") {
+		if time.Now().After(deadline) {
+			t.Fatal(run)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	preview := run["preview"].(map[string]any)
+	if first := preview["items"].([]any)[0].(map[string]any); first["title"] != "Planen" || first["dueDate"] != "2026-04-03" {
+		t.Fatal(first)
+	}
+	// Someone who cannot open the project is not assigned to its work.
+	outsider := text(`INSERT INTO people(email,name) VALUES('outside-import@example.test','Nobody Known') RETURNING id::text`)
+	choices["statuses"], choices["people"] = suggestedStatuses(run), map[string]any{"Nobody Known": outsider}
+	owner.call(409, "POST", path+"/confirm", choices)
+	choices["people"] = map[string]any{"Nobody Known": robin.String()}
+	owner.call(204, "POST", path+"/confirm", choices)
+	importRun(t, owner, "done")
+	check("2026-04-03|"+robin.String(), `SELECT w.due_date::text||'|'||a.person_id::text `+items+` JOIN item_assignees a ON a.item_id=w.id WHERE w.title='Planen'`)
+}
+
+// suggestedStatuses takes the status that the preview suggests for each one found.
+func suggestedStatuses(run map[string]any) map[string]string {
+	statuses := map[string]string{}
+	for _, choice := range run["preview"].(map[string]any)["statuses"].([]any) {
+		c := choice.(map[string]any)
+		statuses[c["name"].(string)] = c["state"].(string)
+	}
+	return statuses
 }
