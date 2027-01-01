@@ -179,7 +179,7 @@ WITH open AS (SELECT c.id FROM pilot_sessions c WHERE c.id=sqlc.arg(id)::uuid AN
   AND EXISTS(SELECT 1 FROM pilot_messages w WHERE w.session_id=c.id AND w.state='waiting') FOR UPDATE),
 claimed AS (UPDATE pilot_sessions c SET working_until=now()+interval '90 seconds',working_on=NULL
  FROM open WHERE c.id=open.id RETURNING c.id)
-SELECT m.id,m.text,m.origin FROM pilot_messages m JOIN claimed ON claimed.id=m.session_id WHERE m.state='waiting' ORDER BY m.id;
+SELECT m.id,m.text,m.origin,m.files FROM pilot_messages m JOIN claimed ON claimed.id=m.session_id WHERE m.state='waiting' ORDER BY m.id;
 
 -- name: RenewSessionLease :execrows
 -- None when the person stopped the answer.

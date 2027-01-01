@@ -8,7 +8,7 @@ SELECT created_at FROM added;
 
 -- name: Messages :many
 -- Sub is the sub session whose result a reference message keeps.
-SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note,
+SELECT m.id,m.role,m.content,m.ending,m.created_at,m.covers_id,m.request_id,m.state,m.files,r.good,coalesce(r.reason,'')::text AS reason,coalesce(r.note,'')::text AS note,
  coalesce((SELECT s.id::text FROM pilot_sessions s WHERE s.id=m.refers_session_id AND s.parent_id=m.session_id),'')::text AS sub
 FROM pilot_messages m JOIN pilot_sessions c ON c.id=m.session_id LEFT JOIN pilot_ratings r ON r.message_id=m.id
 WHERE c.id=sqlc.arg(session_id)::uuid AND c.person_id=sqlc.arg(actor)::uuid AND m.role<>'note'
@@ -60,8 +60,8 @@ SELECT coalesce(max(id),0)::bigint FROM pilot_messages WHERE session_id=sqlc.arg
 -- name: AddWaitingMessage :one
 -- A person's message waits in its session until an answer takes it, with every other that waits there. Only so many
 -- wait at once; nothing is added past them.
-WITH added AS (INSERT INTO pilot_messages(session_id,role,content,text,origin,state,audience)
- SELECT sqlc.arg(session_id)::uuid,'user',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.narg(origin)::jsonb,'waiting',sqlc.arg(audience)::text
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,text,origin,files,state,audience)
+ SELECT sqlc.arg(session_id)::uuid,'user',sqlc.arg(content)::json,sqlc.arg(text)::text,sqlc.narg(origin)::jsonb,sqlc.narg(files)::jsonb,'waiting',sqlc.arg(audience)::text
  WHERE (SELECT count(*) FROM pilot_messages w WHERE w.session_id=sqlc.arg(session_id)::uuid AND w.state='waiting')
   <coalesce((SELECT a.waiting_messages FROM pilot_settings a),10)
  RETURNING id,session_id),
@@ -72,14 +72,18 @@ SELECT id FROM added;
 -- The messages an answer takes are written again after everything in their session, in their order: an answer that
 -- ran while they waited wrote its own messages after them. Returns their new ids.
 WITH gone AS (DELETE FROM pilot_messages WHERE id=ANY(sqlc.arg(ids)::bigint[])
- RETURNING id,session_id,role,content,created_at,origin,text,audience)
-INSERT INTO pilot_messages(session_id,role,content,created_at,origin,text,audience,request_id)
-SELECT session_id,role,content,created_at,origin,text,audience,sqlc.narg(request_id)::bigint FROM gone ORDER BY id
+ RETURNING id,session_id,role,content,created_at,origin,files,text,audience)
+INSERT INTO pilot_messages(session_id,role,content,created_at,origin,files,text,audience,request_id)
+SELECT session_id,role,content,created_at,origin,files,text,audience,sqlc.narg(request_id)::bigint FROM gone ORDER BY id
 RETURNING id;
 
 -- name: SetQuestion :exec
 -- The last message an answer takes carries what kam tells the model with it.
 UPDATE pilot_messages SET content=sqlc.arg(content)::json WHERE id=sqlc.arg(id)::bigint;
+
+-- name: SetMessageFiles :exec
+-- Saves the files of a message back, with the IDs kam chose for them and why it leaves one out.
+UPDATE pilot_messages SET files=sqlc.arg(files)::jsonb WHERE id=sqlc.arg(id)::bigint;
 
 -- name: HoldMessages :many
 -- An answer that failed or stopped holds its messages and every other that waits behind it, until the person runs it

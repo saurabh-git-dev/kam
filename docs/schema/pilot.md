@@ -239,6 +239,7 @@ erDiagram
 | audience | text |  | 'private'::text |
 | refers_session_id | uuid | yes |  |
 | refers_until_id | bigint | yes |  |
+| files | jsonb | yes |  |
 
 - CHECK (((origin IS NULL) OR (jsonb_typeof(origin) = 'object'::text)))
 - FOREIGN KEY (refers_session_id) REFERENCES pilot_sessions(id) ON DELETE SET NULL
