@@ -46,8 +46,6 @@ func Weight(media []Media) int {
 	return sum
 }
 
-var pdfPage = regexp.MustCompile(`/Type\s*/Page[^s]`)
-
 type aFile struct {
 	name, kind, place, project string
 	size                       int64

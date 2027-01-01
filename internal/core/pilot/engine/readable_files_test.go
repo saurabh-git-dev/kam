@@ -118,6 +118,9 @@ func TestPageLimit(t *testing.T) {
 	if _, err := look(five, "a.pdf", "application/pdf", pdf); err == nil || !strings.Contains(err.Error(), "up to 5 pages") {
 		t.Errorf("six pages for a model that reads five: %v", err)
 	}
+	if _, err := look(claudeReads(), "a.pdf", "application/pdf", append(pdf, "<</Encrypt 9 0 R>>"...)); err == nil || err.Error() != "This PDF can't be read here." {
+		t.Errorf("a locked PDF: %v", err)
+	}
 }
 
 // One answer holds so many files and so many bytes, whichever is reached first.

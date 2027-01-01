@@ -168,8 +168,12 @@ func look(reads []ai.ReadableFiles, name, mediaType string, data []byte) (Media,
 			return Media{}, inputError("This file is not a PDF that can be read.")
 		}
 		limit := pageLimit(reads)
-		media.Pages = len(pdfPage.FindAll(data, limit+1))
-		if media.Pages > limit {
+		pages, ok := pdfPages(data, limit)
+		if !ok {
+			return Media{}, inputError("This PDF can't be read here.")
+		}
+		media.Pages = pages
+		if pages > limit {
 			return Media{}, inputError(fmt.Sprintf("Only PDFs of up to %d pages can be read.", limit))
 		}
 	case ai.KindOffice:
