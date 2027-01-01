@@ -49,6 +49,18 @@ func (s Service) filesToKeep(given []pilotpoint.File) ([]byte, error) {
 	return json.Marshal(kept)
 }
 
+// uploadedFiles is the list that is kept with a question of the web chat, or nil without files.
+func uploadedFiles(added []engine.SessionFile) ([]byte, error) {
+	if len(added) == 0 {
+		return nil, nil
+	}
+	kept := make([]engine.MessageFile, len(added))
+	for i, file := range added {
+		kept[i] = engine.MessageFile{Name: file.Name, Type: file.MediaType, Size: file.Size, ID: file.ID.String()}
+	}
+	return json.Marshal(kept)
+}
+
 func filesOf(kept []byte) ([]engine.MessageFile, error) {
 	if len(kept) == 0 {
 		return nil, nil

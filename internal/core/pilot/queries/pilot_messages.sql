@@ -31,8 +31,8 @@ WHERE r.message_id=m.id AND c.id=m.session_id AND m.id=sqlc.arg(message)::bigint
 -- and orders the list.
 -- A person's message keeps where it was written, in the words of the provider that handed it over.
 -- In a comment's session, what is written for the comment is public; everything else is private.
-WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin,text,audience)
- VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb,
+WITH added AS (INSERT INTO pilot_messages(session_id,role,content,ending,request_id,origin,files,text,audience)
+ VALUES(sqlc.arg(session_id)::uuid,sqlc.arg(role)::text,sqlc.arg(content)::json,sqlc.arg(ending)::text,sqlc.narg(request_id)::bigint,sqlc.narg(origin)::jsonb,sqlc.narg(files)::jsonb,
   sqlc.arg(text)::text,coalesce(nullif(sqlc.arg(audience)::text,''),'private'))
  RETURNING session_id)
 UPDATE pilot_sessions SET used_at=now() WHERE id IN (SELECT session_id FROM added);

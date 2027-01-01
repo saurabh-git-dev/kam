@@ -48,6 +48,8 @@ func testPilotFiles(t *testing.T, s suggestionTest, stored *testStorage, script 
 	s.call("owner", "POST", chat+"/messages", `{"text":"What is this?","files":["`+added.ID+`"]}`, 200)
 	s.check(last(), true, `"type":"image"`, `"media_type":"image/png"`, "The person added these files", "shot.png")
 	s.check(one("SELECT string_agg(content::text,'') FROM pilot_messages WHERE session_id=$1::uuid", strings.TrimPrefix(chat, "/pilot/sessions/")), false, `"base64"`)
+	s.check(one("SELECT files::text FROM pilot_messages WHERE session_id=$1::uuid AND files IS NOT NULL", strings.TrimPrefix(chat, "/pilot/sessions/")), true,
+		`"id": "`+added.ID+`"`, `"key": ""`, `"name": "shot.png"`, `"type": "image/png"`, `"size": 48`)
 	s.check(s.call("owner", "GET", chat, "", 200), true, `"files":[{"id":"`+added.ID+`","name":"shot.png","mediaType":"image/png"`)
 
 	// A new work item takes copies of the ticked files: the picture from the chat, but not the unticked log.

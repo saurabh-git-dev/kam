@@ -586,6 +586,7 @@ func (s Handlers) Ask(c *gin.Context) {
 	}
 	var last string
 	var drop int64
+	var attached []byte
 	if a.History, last, drop, err = s.Service.SessionHistory(ctx, session.ID, person.ID, input.Retry, input.Continue); err != nil {
 		aiError(c, err)
 		return
@@ -637,6 +638,10 @@ func (s Handlers) Ask(c *gin.Context) {
 		}
 		question := engine.Question(input.Text, s.Service.Today(ctx, person.ID), person.Name, names, who.Suggests, who.Acts, place+pointed+a.Web.Context()+a.Outside.Context()+memory, earlier)
 		a.History = append(a.History, engine.WithFiles(question, files))
+		if attached, err = uploadedFiles(files); err != nil {
+			base.ItemError(c, err)
+			return
+		}
 	}
 	// The server's normal deadlines are shorter than an answer. A passed read deadline would also cancel the request.
 	longest := s.Service.answerTime(ctx, false, research)
@@ -661,7 +666,7 @@ func (s Handlers) Ask(c *gin.Context) {
 			if err := q.DropUnfinishedAnswer(ctx, queries.DropUnfinishedAnswerParams{SessionID: session.ID, First: drop}); err != nil {
 				return err
 			}
-		} else if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: session.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Text: input.Text}); err != nil {
+		} else if err := q.AddMessage(ctx, queries.AddMessageParams{SessionID: session.ID, Role: "user", Content: a.History[len(a.History)-1].Content, Files: attached, Text: input.Text}); err != nil {
 			return err
 		}
 		if input.Model != nil {
