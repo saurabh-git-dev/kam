@@ -41,7 +41,7 @@ func (h handlers) slackAsk(c *gin.Context, ctx context.Context, actor slackAccou
 	}
 	var ask func(context.Context)
 	if err == nil {
-		ask, err = h.ask(ctx, person, text, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.commandAt(ctx, channel))
+		ask, err = h.ask(ctx, person, text, nil, askOrigin{Reply: back.String(), Team: actor.TeamID, Private: true}, h.commandAt(ctx, channel))
 	}
 	if refusal, ok := errors.AsType[pilot.Refusal](err); ok {
 		slackEphemeral(c, refusal.Message)
@@ -118,6 +118,7 @@ type botPlace struct {
 	Message         string // Their message, which carries the bot's working reaction.
 	Direct          bool
 	People          map[string]string // The Slack members the message named, by name.
+	Files           []pilot.File      // The files sent with their message.
 	working         string            // In a direct message, the bot's message that becomes the answer.
 }
 
@@ -158,7 +159,7 @@ func (h Service) askPilotAI(ctx context.Context, actor slackAccount, token strin
 			log.Printf("The Slack bot could not say Pilot AI is working: %v", err)
 		}
 	}
-	ask, err := h.ask(ctx, person, fallback.Ask, from, place)
+	ask, err := h.ask(ctx, person, fallback.Ask, at.Files, from, place)
 	if err != nil {
 		if waits {
 			_ = at.react(ctx, token, "hourglass_flowing_sand", false)

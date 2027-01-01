@@ -115,7 +115,7 @@ func (h handlers) Events(c *gin.Context) {
 				chat.Source.Thread = event.TS
 			}
 		}
-		at = botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct}
+		at = botPlace{Channel: event.Channel, Member: event.User, Message: event.TS, Direct: direct, Files: pilotFiles(event.Files)}
 		if MessageTS.MatchString(event.Thread) {
 			at.Thread = event.Thread
 		}

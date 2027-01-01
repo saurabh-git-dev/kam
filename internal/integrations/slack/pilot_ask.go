@@ -29,7 +29,7 @@ var Entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&amp;", "&")
 const slackAnswerLimit = 8000
 
 // Surface is Slack as a place where people talk with Pilot: the answer goes under the message that asked.
-var Surface = pilot.Surface{Label: "Slack", Post: postAnswer, Source: askSource, Mark: markAsked,
+var Surface = pilot.Surface{Label: "Slack", Post: postAnswer, Source: askSource, Mark: markAsked, File: openPilotFile,
 	Shows: pilot.Shows{Buttons: true, Update: true, Private: true, Reacts: true, TextLimit: slackAnswerLimit, Markup: "markdown"}}
 
 // askOrigin is where a message to Pilot was written in Slack, which kam keeps with the message: the answer goes there.
@@ -95,11 +95,11 @@ func threadKey(channel, thread string) string { return channel + "/" + thread }
 // topKey names one person's conversation at the top of a channel. It sits under the channel, beside its threads.
 func topKey(channel, member string) string { return channel + "/top-" + member }
 
-// ask hands a message to Pilot.
-func (h Service) ask(ctx context.Context, person pilot.Asker, text string, from askOrigin, at askedAt) (func(context.Context), error) {
+// ask hands a message to Pilot, with the files that came with it.
+func (h Service) ask(ctx context.Context, person pilot.Asker, text string, files []pilot.File, from askOrigin, at askedAt) (func(context.Context), error) {
 	here := at.Here
 	message := pilot.Message{Asker: person, Text: text, Surface: Kind, Session: at.Session, PlaceKey: at.Key, Ongoing: at.Ongoing,
-		Shared: !from.Direct, OnlyAsker: from.Private, Private: at.Private}
+		Shared: !from.Direct, OnlyAsker: from.Private, Private: at.Private, Files: files}
 	var err error
 	if message.Origin, err = json.Marshal(from); err != nil {
 		return nil, err

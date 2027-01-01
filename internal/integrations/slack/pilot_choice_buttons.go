@@ -79,7 +79,7 @@ func (h handlers) chooseAnswer(c *gin.Context, ctx context.Context, actor slackA
 		return
 	}
 	from := askOrigin{Reply: back.String(), Team: actor.TeamID, Replace: true, Private: true}
-	answer, err := h.ask(ctx, person, value.Choice, from, askedAt{Here: value.Place, Session: value.Chat, Private: true})
+	answer, err := h.ask(ctx, person, value.Choice, nil, from, askedAt{Here: value.Place, Session: value.Chat, Private: true})
 	if refusal, ok := errors.AsType[pilot.Refusal](err); ok {
 		replace(icon.Problem.Mark(refusal.Message))
 		return
