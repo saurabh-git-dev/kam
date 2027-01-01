@@ -1,7 +1,9 @@
 import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
 import { useEffect, useMemo, type RefObject } from "react"
+import { DayLine } from "../../../../shared/components/DayLine"
 import { FileForm } from "../../../../shared/editor/FileForm"
+import { dayOf } from "../../../../shared/lib/dates"
 import type { OutboxRecord } from "../../../../shared/lib/outbox"
 import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
@@ -57,9 +59,14 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
                 </button>
             </li>
         ),
-        ...threads
-            .slice(threads.length - drawn)
-            .map((thread) => <Conversation key={thread.id} thread={thread} />),
+        ...threads.slice(threads.length - drawn).flatMap((thread, i, shown) => [
+            (!i || dayOf(startedAt(thread)) !== dayOf(startedAt(shown[i - 1]))) && (
+                <li key={"day-" + thread.id} data-day-line className="mb-4">
+                    <DayLine at={startedAt(thread)} />
+                </li>
+            ),
+            <Conversation key={thread.id} thread={thread} />,
+        ]),
         ...awayThreads(threads, outbox).map((thread) => (
             <AwayReplies key={"away-" + thread} thread={thread} />
         )),
@@ -67,6 +74,13 @@ export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) 
             .filter((one) => one.thread === null)
             .map((one) => <WaitingComment key={one.localId} comment={one} />),
     ]
+}
+
+/** When the thread began. Of one whose first comment is gone for good, its first reply says. */
+function startedAt({ first, gone, replies: [reply] }: Thread) {
+    if (first) return first.at
+    if (gone) return gone.createdAt
+    return isEntry(reply) ? reply.at : reply.createdAt
 }
 
 /** Threads with a reply that is not sent, or is written again, which are on an older page or gone. */

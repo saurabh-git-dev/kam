@@ -2,17 +2,11 @@ import { Button, Input } from "@kam/ui"
 import { ListChecks, Search } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingNotices } from "../../../../shared/components/LoadingPages"
-import { dayOf, dayOnly, today } from "../../../../shared/lib/dates"
+import { dayName } from "../../../../shared/lib/dates"
 import { filters, useInbox, type Inbox } from "../../hooks/useInbox"
 import { RootNotices } from "../../RootNotices"
 import { InboxEmpty } from "./InboxEmpty"
 import { EntryRow } from "./kinds"
-
-function day(at: string) {
-    const date = dayOf(at)
-    if (date === today()) return "Today"
-    return date === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
-}
 
 function Tools({ inbox }: { inbox: Inbox }) {
     const { filter, update, readAll, pending } = inbox
@@ -109,9 +103,9 @@ export function InboxFeed({ workspace }: { workspace: string }) {
             {entries.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
             {groups.map((group, i) => (
                 <div key={group[0].id}>
-                    {(!i || day(groups[i - 1][0].at) !== day(group[0].at)) && (
+                    {(!i || dayName(groups[i - 1][0].at) !== dayName(group[0].at)) && (
                         <h3 className="mt-6 mb-2 text-xs font-semibold text-muted">
-                            {day(group[0].at)}
+                            {dayName(group[0].at)}
                         </h3>
                     )}
                     <EntryRow group={group} inbox={inbox} />

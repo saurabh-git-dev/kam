@@ -26,7 +26,13 @@ const comment = (id: number, change: Partial<Entry> = {}) =>
 const replies = (from: number, count: number, replyTo: number) =>
     Array.from({ length: count }, (_, i) => comment(from + i, { replyTo }))
 
-const list = () => screen.getAllByRole("listitem").map((one) => one.id)
+const dayLines = () =>
+    screen.getAllByRole("listitem").filter((one) => one.dataset.dayLine !== undefined)
+const list = () =>
+    screen
+        .getAllByRole("listitem")
+        .filter((one) => !dayLines().includes(one))
+        .map((one) => one.id)
 const drawn = () => list().filter((id) => id.startsWith("comment-"))
 
 describe("Threads of comments", () => {
@@ -105,6 +111,38 @@ describe("The Comments tab", () => {
         )
         expect(screen.getByText("This comment was deleted.")).toBeTruthy()
         expect(list()).toEqual(["", "comment-4", "comment-5"])
+    })
+
+    it("has a line with the day over the first comment of each day, not over replies", () => {
+        const day = 24 * 60 * 60 * 1000
+        const on = (days: number) => ({ at: new Date(Date.now() - days * day).toISOString() })
+        renderPanel(
+            <ol>
+                <Comments />
+            </ol>,
+            {
+                canComment: false,
+                detail: detailOf({
+                    history: [
+                        comment(1, { at: "2026-03-04T12:00:00Z" }),
+                        comment(2, { at: "2026-03-04T12:05:00Z" }),
+                        comment(3, on(1)),
+                        comment(4, on(0)),
+                        comment(5, { ...on(0), replyTo: 1 }),
+                    ],
+                }),
+            },
+        )
+        expect(dayLines().map((one) => one.textContent)).toEqual([
+            "4 Mar 2026",
+            "Yesterday",
+            "Today",
+        ])
+        expect(dayLines().map((one) => one.nextElementSibling!.id)).toEqual([
+            "comment-1",
+            "comment-3",
+            "comment-4",
+        ])
     })
 
     it("offers a reply to who may comment, and the delete only for their own", async () => {

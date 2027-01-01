@@ -3,7 +3,8 @@
 //   dateText   14 Dec · 14 Dec 2026 outside this year · 14 Dec, 20:16 today. The short form for lists and asides.
 //   fullText   14 Dec 2026, 20:16. On hover, and where the exact moment matters.
 //   dayOnly    14 Dec · 14 Dec 2026. A moment written as its day, without the time.
-//   agoText    2 minutes ago · yesterday · 3 days ago, then dateText. Pair it with fullText on hover.
+//   dayName    Today · Yesterday, then dayOnly. The heading over a day's entries in a feed.
+//   agoText   2 minutes ago · yesterday · 3 days ago, then dateText. Pair it with fullText on hover.
 //   timeText   20:16. Only beside a heading that already names the day.
 //   dayText    14 Dec · 14 Dec 2026, for days stored without a time zone (start and due dates, cycles).
 
@@ -75,6 +76,12 @@ export const fullText = (at: Moment, timeZone?: string) =>
         : ""
 
 export const dayOnly = (at: Moment) => (valid(at) ? dayText(dayOf(at)) : "")
+
+export function dayName(at: Moment) {
+    const day = dayOf(at)
+    if (day === today()) return "Today"
+    return day === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
+}
 
 export const timeText = (at: Moment) => (valid(at) ? write(at, clock) : "")
 
