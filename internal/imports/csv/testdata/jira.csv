@@ -1,0 +1,3 @@
+Summary,Issue key,Issue id,Parent id,Issue Type,Status,Priority,Assignee,Created,Due date,Fix Version/s,Labels,Labels,Sprint,Sprint,Custom field (Story Points),Custom field (Empty)
+Sign in with a code,WEB-1,10001,,Epic,In Progress,High,Ada Byron,03/Jan/26 3:04 PM,2/Mar/2026,1.0,auth,mail,Sprint 1,Sprint 2,3,
+Send the code,WEB-2,10002,10001,Sub-task,To Do,Lowest,,04/Jan/26 9:00 AM,,1.0,auth,,,,5,

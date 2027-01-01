@@ -1,0 +1,4 @@
+Task ID,Created At,Completed At,Last Modified,Name,Section/Column,Assignee,Assignee Email,Start Date,Due Date,Tags,Notes,Projects,Parent task,Blocked By (Dependencies),Blocking (Dependencies)
+1201,2026-01-05,,2026-01-06,Plan the launch,To do,Ada Byron,ada@example.com,2026-02-01,2026-02-20,"launch,web",Ask *everyone*,Site,,,
+1202,2026-01-05,2026-01-09,2026-01-09,Write the copy,To do,Sam,,,,,,Site,Plan the launch,,
+1203,2026-01-06,2026-01-10,2026-01-10,Pick a name,Done,,,,,,,Site,,,

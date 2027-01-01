@@ -1,194 +1,255 @@
 package csv
 
 import (
-	"bytes"
 	"context"
-	"encoding/csv"
-	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"time"
-	"unicode"
 
 	"kam/internal/contracts/points/importer"
 )
 
-// csvColumns are the names a column may have, written without spaces, dashes or underscores, in lower case.
-var csvColumns = map[string][]string{
-	"key":         {"key", "id", "issuekey", "issueid", "identifier", "number", "ticket"},
-	"title":       {"title", "summary", "name", "subject"},
-	"description": {"description", "body", "details", "text"},
-	"status":      {"status", "state"},
-	"priority":    {"priority"},
-	"labels":      {"labels", "label", "tags", "tag"},
-	"assignees":   {"assignee", "assignees", "assigneeemail", "assignedto", "owner"},
-	"due":         {"duedate", "due", "dueon", "deadline"},
-	"start":       {"startdate", "start", "starton"},
-	"parent":      {"parent", "parentkey", "parentid", "parentissue"},
-	"cycle":       {"cycle", "sprint", "iteration"},
-	"module":      {"module", "milestone", "epic", "fixversion", "release"},
-	"url":         {"url", "link", "sourceurl"},
-	"created":     {"created", "createdat", "createddate", "createdon"},
-}
-
 type csvSource struct {
-	name    string
-	data    []byte
-	options importer.Options
-	columns importer.Columns
+	name     string
+	data     []byte
+	options  importer.Options
+	matching importer.Matching
+	table    *table
+	shown    importer.Table
 }
 
-// NewCSV reads a CSV file with a header row. Columns are matched by their names (see csvColumns); a title column is
-// needed. Without a key column, the title is the key, so a later run finds the item again only by its title.
+// NewCSV reads a CSV file with a header row, as people write one and as Asana and Jira export it. Columns are matched by
+// their names (see columnNames) until Match says otherwise; without a title column there are no items. Without a key
+// column, the title is the key, so a later run finds the item again only by its title.
 func NewCSV(fileName string, data []byte, o importer.Options) importer.Source {
 	return &csvSource{name: fileName, data: data, options: o}
 }
 
 func (s *csvSource) Name() string { return Kind }
 
-// Columns is known once Fetch has run.
-func (s *csvSource) Columns() importer.Columns { return s.columns }
+func (s *csvSource) Table() importer.Table { return s.shown }
 
-func csvName(header string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			return unicode.ToLower(r)
-		}
-		return -1
-	}, header)
-}
+func (s *csvSource) Match(m importer.Matching) { s.matching = m }
 
 func (s *csvSource) Fetch(ctx context.Context, found func(int)) (importer.Batch, error) {
-	data := bytes.TrimPrefix(s.data, []byte("\xef\xbb\xbf"))
-	r := csv.NewReader(bytes.NewReader(data))
-	r.FieldsPerRecord = -1
-	r.LazyQuotes = true
-	if bytes.Count(data[:min(len(data), 4096)], []byte(";")) > bytes.Count(data[:min(len(data), 4096)], []byte(",")) {
-		r.Comma = ';'
-	}
-	header, err := r.Read()
-	if errors.Is(err, io.EOF) {
-		return importer.Batch{}, errors.New("The file is empty. It needs a header row and one row for each item.")
-	}
-	if err != nil {
-		return importer.Batch{}, fmt.Errorf("The file could not be read as CSV: %v", err)
-	}
-	at := map[string]int{}
-	s.columns = importer.Columns{Used: map[string]string{}}
-	for i, h := range header {
-		name := csvName(h)
-		matched := ""
-		for field, names := range csvColumns {
-			for _, n := range names {
-				if n == name {
-					matched = field
-				}
-			}
+	if s.table == nil {
+		read, err := readTable(s.data)
+		if err != nil {
+			return importer.Batch{}, err
 		}
-		if _, taken := at[matched]; matched == "" || taken {
-			if strings.TrimSpace(h) != "" {
-				s.columns.Unused = append(s.columns.Unused, strings.TrimSpace(h))
-			}
-			continue
-		}
-		at[matched] = i
-		s.columns.Used[matched] = strings.TrimSpace(h)
+		s.table, s.data = read, nil
 	}
-	if _, ok := at["title"]; !ok {
-		return importer.Batch{}, errors.New("The file has no title column. Name one of its columns Title or Summary.")
+	columns := s.matching.Columns
+	if columns == nil {
+		columns = s.table.byRules()
 	}
-	label := "CSV " + s.name
+	r := newReader(s.table, columns, s.matching.DayFirst)
+	s.shown = importer.Table{Columns: s.table.describe(columns), Rows: len(s.table.rows), DatesOpen: r.datesOpen}
 	// Every CSV file of a project shares one site: a later export has another name, and its keys still name the same items.
-	batch := importer.Batch{Site: "csv", Label: strings.TrimSpace(label)}
-	seen := map[string]bool{}
-	row := 1
-	for {
+	batch := importer.Batch{Site: "csv", Label: strings.TrimSpace("CSV " + s.name), Skipped: append([]importer.Skip(nil), s.table.skipped...)}
+	if _, ok := r.at["title"]; !ok {
+		return batch, nil
+	}
+	lines := map[string]int{}
+	for _, row := range s.table.rows {
 		if err := ctx.Err(); err != nil {
 			return importer.Batch{}, err
 		}
-		record, err := r.Read()
-		if errors.Is(err, io.EOF) {
-			break
+		item, skipped := r.item(row)
+		if item.Key != "" && lines[item.Key] > 0 {
+			skipped = []importer.Skip{{Key: fmt.Sprintf("row %d", row.line), Reason: "has the same key as an earlier row: " + importer.ShownKey(item.Key)}}
+			item.Key = ""
 		}
-		row++
-		if err != nil {
-			batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "could not be read: " + err.Error()})
+		if item.Key == "" {
+			batch.Skipped = append(batch.Skipped, skipped...)
 			continue
 		}
-		cell := func(field string) string {
-			i, ok := at[field]
-			if !ok || i >= len(record) {
-				return ""
-			}
-			return strings.TrimSpace(record[i])
-		}
-		title := cell("title")
-		if title == "" {
-			if strings.TrimSpace(strings.Join(record, "")) != "" {
-				batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "has no title"})
-			}
-			continue
-		}
-		if len([]rune(title)) > 250 {
-			title = string([]rune(title)[:249]) + "…"
-		}
-		key := cell("key")
-		if key == "" {
-			key = importer.TitleKey + strings.ToLower(title)
-		}
-		if seen[key] {
-			batch.Skipped = append(batch.Skipped, importer.Skip{Key: fmt.Sprintf("row %d", row), Reason: "has the same key as an earlier row: " + importer.ShownKey(key)})
-			continue
-		}
-		seen[key] = true
-		status := cell("status")
-		item := importer.Item{
-			Key: key, URL: cell("url"), Title: title, Description: cell("description"),
-			Status:    importer.Status{Name: status, Kind: importer.GuessKind(status)},
-			Priority:  csvPriority(cell("priority")),
-			ParentKey: cell("parent"), Module: cell("module"),
-		}
-		if item.Status.Name == "" {
-			item.Status.Name = "(no status)"
-		}
+		lines[item.Key] = row.line
 		if s.options.OnlyOpen && !item.Open() {
 			continue
 		}
-		for _, l := range splitList(cell("labels")) {
-			item.Labels = append(item.Labels, l)
-		}
-		for _, a := range splitList(cell("assignees")) {
-			if strings.Contains(a, "@") {
-				item.Assignees = append(item.Assignees, importer.Person{Name: a, Email: a})
-			} else {
-				item.Assignees = append(item.Assignees, importer.Person{Name: a})
-			}
-		}
-		for field, into := range map[string]*string{"due": &item.DueDate, "start": &item.StartDate} {
-			if v := cell(field); v != "" {
-				if day, ok := csvDay(v); ok {
-					*into = day
-				} else {
-					batch.Skipped = append(batch.Skipped, importer.Skip{Key: importer.ShownKey(key), Reason: fmt.Sprintf("the date %q is not understood, so it was left out", v)})
-				}
-			}
-		}
-		if c := cell("cycle"); c != "" {
-			item.Cycle = &importer.Plan{Name: c}
-		}
-		if v := cell("created"); v != "" {
-			if t, ok := csvTime(v); ok {
-				item.CreatedAt = t
-			}
-		}
+		batch.Skipped = append(batch.Skipped, skipped...)
 		batch.Items = append(batch.Items, item)
 		if len(batch.Items)%200 == 0 {
 			found(len(batch.Items))
 		}
 	}
+	linkParents(batch.Items, r.otherKeys)
 	found(len(batch.Items))
 	return batch, nil
+}
+
+// reader makes items of a table's rows.
+type reader struct {
+	at        map[string]int
+	orders    map[string]dayOrder
+	datesOpen bool
+	// ids are the columns that could be a key, such as Jira's issue id beside its issue key.
+	ids []int
+	// otherKeys are the keys of items by their other ids and titles, as parents are written in some exports: Jira's by
+	// the issue id, Asana's by the title. An empty key means that several items have it.
+	otherKeys map[string]string
+}
+
+var dateFields = []string{"due", "start", "created", "completed"}
+
+func newReader(t *table, columns map[string]string, chosen *bool) *reader {
+	r := &reader{at: map[string]int{}, orders: map[string]dayOrder{}, otherKeys: map[string]string{}}
+	for i, name := range t.names {
+		for field, column := range columns {
+			if column == name {
+				r.at[field] = i
+			}
+		}
+		for _, known := range columnNames["key"] {
+			if simpleName(name) == known {
+				r.ids = append(r.ids, i)
+			}
+		}
+	}
+	// A column whose own dates fit both orders is read as the other columns of the file are.
+	said := map[dayOrder]bool{}
+	for _, field := range dateFields {
+		i, ok := r.at[field]
+		if !ok {
+			continue
+		}
+		var values []string
+		for _, row := range t.rows {
+			values = append(values, row.cells[i]...)
+		}
+		r.orders[field] = orderOf(values)
+		said[r.orders[field]] = true
+	}
+	order := openOrder
+	switch {
+	case said[dayFirst] != said[monthFirst] && said[dayFirst]:
+		order = dayFirst
+	case said[dayFirst] != said[monthFirst]:
+		order = monthFirst
+	case said[openOrder]:
+		r.datesOpen = true
+		if chosen != nil && *chosen {
+			order = dayFirst
+		} else if chosen != nil {
+			order = monthFirst
+		}
+	}
+	for field, one := range r.orders {
+		if one == openOrder {
+			r.orders[field] = order
+		}
+	}
+	return r
+}
+
+// cell is the first value of the field's column.
+func (r *reader) cell(one row, field string) string {
+	if values := r.cells(one, field); len(values) > 0 {
+		return values[0]
+	}
+	return ""
+}
+
+func (r *reader) cells(one row, field string) []string {
+	if i, ok := r.at[field]; ok {
+		return one.cells[i]
+	}
+	return nil
+}
+
+// item reads one row. Its key is empty when the row makes no item, which skipped then explains.
+func (r *reader) item(one row) (item importer.Item, skipped []importer.Skip) {
+	title := r.cell(one, "title")
+	if title == "" {
+		return item, []importer.Skip{{Key: fmt.Sprintf("row %d", one.line), Reason: "has no title"}}
+	}
+	if len([]rune(title)) > 250 {
+		title = string([]rune(title)[:249]) + "…"
+	}
+	key := r.cell(one, "key")
+	if key == "" {
+		key = importer.TitleKey + strings.ToLower(title)
+	}
+	r.remember(one, key, title)
+	status := r.cell(one, "status")
+	item = importer.Item{
+		Key: key, URL: r.cell(one, "url"), Title: title, Description: r.cell(one, "description"),
+		Status:    importer.Status{Name: status, Kind: importer.GuessKind(status)},
+		Priority:  priority(r.cell(one, "priority")),
+		ParentKey: r.cell(one, "parent"), Module: r.cell(one, "module"),
+	}
+	if status == "" {
+		item.Status.Name = "(no status)"
+	}
+	// Asana keeps a finished task in its section, so the section alone would make it open work.
+	if r.cell(one, "completed") != "" && item.Open() {
+		item.Status = importer.Status{Name: item.Status.Name + " (completed)", Kind: "completed"}
+	}
+	for _, cell := range r.cells(one, "labels") {
+		item.Labels = append(item.Labels, splitList(cell)...)
+	}
+	for _, cell := range r.cells(one, "assignees") {
+		for _, name := range splitList(cell) {
+			person := importer.Person{Name: name}
+			if strings.Contains(name, "@") {
+				person.Email = name
+			}
+			item.Assignees = append(item.Assignees, person)
+		}
+	}
+	date := func(field string) (time.Time, bool) {
+		value := r.cell(one, field)
+		if value == "" {
+			return time.Time{}, false
+		}
+		at, understood, open := readDate(value, r.orders[field])
+		if open {
+			skipped = append(skipped, importer.Skip{Key: importer.ShownKey(key), Reason: fmt.Sprintf("the date %q can be read day first or month first, so it was left out", value)})
+		} else if !understood {
+			skipped = append(skipped, importer.Skip{Key: importer.ShownKey(key), Reason: fmt.Sprintf("the date %q is not understood, so it was left out", value)})
+		}
+		return at, understood
+	}
+	if at, ok := date("due"); ok {
+		item.DueDate = at.Format(time.DateOnly)
+	}
+	if at, ok := date("start"); ok {
+		item.StartDate = at.Format(time.DateOnly)
+	}
+	item.CreatedAt, _ = date("created")
+	// Jira repeats the column for each sprint the issue was in, the newest last.
+	if sprints := r.cells(one, "cycle"); len(sprints) > 0 {
+		item.Cycle = &importer.Plan{Name: sprints[len(sprints)-1]}
+	}
+	return item, skipped
+}
+
+func (r *reader) remember(one row, key, title string) {
+	names := []string{title}
+	for _, i := range r.ids {
+		names = append(names, one.cells[i]...)
+	}
+	for _, name := range names {
+		if had, ok := r.otherKeys[name]; ok && had != key {
+			r.otherKeys[name] = ""
+		} else {
+			r.otherKeys[name] = key
+		}
+	}
+}
+
+// linkParents gives parents that are named by another id or by their title the key of that item.
+func linkParents(items []importer.Item, otherKeys map[string]string) {
+	keys := map[string]bool{}
+	for _, item := range items {
+		keys[item.Key] = true
+	}
+	for i, item := range items {
+		if key := otherKeys[item.ParentKey]; item.ParentKey != "" && !keys[item.ParentKey] && key != "" {
+			items[i].ParentKey = key
+		}
+	}
 }
 
 func splitList(v string) []string {
@@ -201,26 +262,7 @@ func splitList(v string) []string {
 	return out
 }
 
-var csvLayouts = []string{"2006-01-02", time.RFC3339, "2006-01-02 15:04:05", "2006-01-02T15:04:05", "2006/01/02", "Jan 2, 2006", "2 Jan 2006", "02/Jan/06", "02/Jan/06 3:04 PM", "January 2, 2006"}
-
-func csvTime(v string) (time.Time, bool) {
-	for _, layout := range csvLayouts {
-		if t, err := time.Parse(layout, v); err == nil {
-			return t, true
-		}
-	}
-	return time.Time{}, false
-}
-
-func csvDay(v string) (string, bool) {
-	t, ok := csvTime(v)
-	if !ok {
-		return "", false
-	}
-	return t.Format("2006-01-02"), true
-}
-
-func csvPriority(word string) string {
+func priority(word string) string {
 	switch strings.ToLower(strings.TrimSpace(word)) {
 	case "urgent", "highest", "critical", "blocker", "p0", "1":
 		return "urgent"

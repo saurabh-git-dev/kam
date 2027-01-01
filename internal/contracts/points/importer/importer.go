@@ -97,6 +97,48 @@ type Columns struct {
 	Unused []string          `json:"unused"`
 }
 
+// Tabular is a source that reads a table, such as a CSV file, whose columns the admin can choose for kam's fields.
+type Tabular interface {
+	Source
+	// Table is known once Fetch has run.
+	Table() Table
+	// Match says what the next Fetch reads from the table.
+	Match(Matching)
+}
+
+// Matching is what the admin chose about a table. A nil Columns leaves the columns to the source's own rules.
+type Matching struct {
+	// Columns gives the column each field is read from. A field that is not in it is left empty.
+	Columns map[string]string `json:"columns"`
+	// DayFirst says how to read dates such as 03/04/2026 where the table itself does not tell.
+	DayFirst *bool `json:"dayFirst"`
+}
+
+type Table struct {
+	Columns []Column `json:"columns"`
+	Rows    int      `json:"rows"`
+	// DatesOpen means a date such as 03/04/2026 can be read both ways. It is left out until DayFirst is chosen.
+	DatesOpen bool `json:"datesOpen"`
+}
+
+// Column is one column that has a value somewhere. Columns of the same name count as one.
+type Column struct {
+	Name string `json:"name"`
+	// Field is the field that is read from it, one of Fields, or "".
+	Field   string   `json:"field" enum:",key,title,description,status,priority,labels,assignees,due,start,parent,cycle,module,url,created,completed"`
+	Samples []string `json:"samples"`
+	// Frequent are the values that come more than once, the most frequent first.
+	Frequent []Value `json:"frequent"`
+}
+
+type Value struct {
+	Text  string `json:"text"`
+	Count int    `json:"count"`
+}
+
+// Fields are what a column can be read as.
+var Fields = []string{"key", "title", "description", "status", "priority", "labels", "assignees", "due", "start", "parent", "cycle", "module", "url", "created", "completed"}
+
 type Options struct {
 	OnlyOpen   bool
 	NoComments bool
