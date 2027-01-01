@@ -89,9 +89,17 @@ func LoadDefaults(ctx context.Context, q *queries.Queries, kind string) (int, er
 
 func addParams(kind string, m aipoint.ModelInfo, origin string) queries.AddAIModelParams {
 	return queries.AddAIModelParams{Provider: kind, Model: m.ID, Name: m.Name, ContextWindow: m.ContextWindow, MaxInputTokens: m.MaxInputTokens,
-		MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision, InputPrice: m.InputPrice,
+		MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Reads: reads(m.Reads), InputPrice: m.InputPrice,
 		OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice, PriceTiers: tiers(m.PriceTiers), Origin: origin,
 		BuiltinTools: builtinTools(m.BuiltinTools), CompactAt: m.CompactAt}
+}
+
+// reads keeps "not known" apart from "none", as efforts does.
+func reads(list []aipoint.ReadableFiles) []byte {
+	if list == nil {
+		return nil
+	}
+	return encode(list, "[]")
 }
 
 // builtinTools keeps "not known" apart from "none", as efforts does.
@@ -140,7 +148,7 @@ func Add(ctx context.Context, q *queries.Queries, kind string, m aipoint.ModelIn
 // Change saves what an admin set for a model. One whose price was taken away is turned off with it.
 func Change(ctx context.Context, q *queries.Queries, kind string, id uuid.UUID, m aipoint.ModelInfo, enabled bool) (string, error) {
 	return q.ChangeAIModel(ctx, queries.ChangeAIModelParams{ID: id, Provider: kind, Name: m.Name, ContextWindow: m.ContextWindow,
-		MaxInputTokens: m.MaxInputTokens, MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Vision: m.Vision,
+		MaxInputTokens: m.MaxInputTokens, MaxOutputTokens: m.MaxOutputTokens, EffortLevels: efforts(m.EffortLevels), Tools: m.Tools, Reads: reads(m.Reads),
 		InputPrice: m.InputPrice, OutputPrice: m.OutputPrice, CacheReadPrice: m.CacheReadPrice, CacheWritePrice: m.CacheWritePrice,
 		PriceTiers: tiers(m.PriceTiers), BuiltinTools: builtinTools(m.BuiltinTools), CompactAt: m.CompactAt, Enabled: enabled && Priced(m)})
 }

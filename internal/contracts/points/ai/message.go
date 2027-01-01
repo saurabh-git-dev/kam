@@ -65,7 +65,6 @@ type ModelInfo struct {
 	// EffortLevels is nil when not known and empty when the model has none.
 	EffortLevels []string `json:"effortLevels,omitempty"`
 	Tools        *bool    `json:"tools,omitempty"`
-	Vision       *bool    `json:"vision,omitempty"`
 	// Reads are the files that the model can be shown. Without any it is shown text only.
 	Reads           []ReadableFiles `json:"reads,omitempty"`
 	InputPrice      *float64        `json:"inputPrice,omitempty"`

@@ -58,7 +58,6 @@ erDiagram
 | max_output_tokens | integer | yes |  |
 | effort_levels | jsonb | yes |  |
 | tools | boolean | yes |  |
-| vision | boolean | yes |  |
 | input_price | double precision | yes |  |
 | output_price | double precision | yes |  |
 | cache_read_price | double precision | yes |  |
@@ -69,6 +68,7 @@ erDiagram
 | updated_at | timestamp with time zone |  | now() |
 | builtin_tools | jsonb | yes |  |
 | compact_at | integer | yes |  |
+| reads | jsonb | yes |  |
 
 - CHECK (((length(model) >= 1) AND (length(model) <= 200)))
 - CHECK ((length(name) <= 200))

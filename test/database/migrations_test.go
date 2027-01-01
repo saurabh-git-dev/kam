@@ -80,6 +80,57 @@ func TestMigrations(t *testing.T) {
 	if migration.Known([]string{"core/0002"}) || migration.Known([]string{"core/0001", "slack/0002"}) || migration.Known([]string{"core/9999"}) {
 		t.Error("Known takes a list that skips migrations or has ones this kam lacks")
 	}
+	testModelReads(t, db)
+}
+
+// testModelReads takes models that only said whether they see images to the list of what each reads, and back.
+func testModelReads(t *testing.T, db *pgxpool.Pool) {
+	t.Helper()
+	ctx := t.Context()
+	run := func(down bool) {
+		t.Helper()
+		if err := migration.Run(ctx, db, down); err != nil {
+			t.Fatal(err)
+		}
+	}
+	takeBack := func() {
+		t.Helper()
+		for {
+			applied, err := migration.Applied(ctx, db)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(applied, "core/0043") {
+				return
+			}
+			run(true)
+		}
+	}
+	want := func(what, column string, models map[string]string) {
+		t.Helper()
+		for model, value := range models {
+			var got string
+			if err := db.QueryRow(ctx, "SELECT coalesce("+column+"::text,'unknown') FROM ai_models WHERE model=$1", model).Scan(&got); err != nil || got != value {
+				t.Errorf("%s of %s: %s, want %s (%v)", what, model, got, value, err)
+			}
+		}
+	}
+	takeBack()
+	if _, err := db.Exec(ctx, `INSERT INTO ai_models(provider,model,origin,vision) VALUES('anthropic','a','default',true),('openai','o','default',true),('gemini','g','default',true),
+		('anthropic','sees','manual',true),('openai','blind','manual',false),('openai','unsaid','manual',NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	run(false)
+	want("types and limits", `(SELECT string_agg(jsonb_array_length(one->'types')||' '||coalesce(one->>'maxSize','-')||' '||coalesce(one->>'maxPages','-'),', ' ORDER BY n)
+		FROM jsonb_array_elements(reads) WITH ORDINALITY AS list(one,n))`, map[string]string{"a": "4 7500000 -, 1 - 600", "o": "4 15700000 -, 1 50000000 -, 3 50000000 -",
+		"g": "3 - -, 1 50000000 1000", "sees": "4 - -", "blind": "unknown", "unsaid": "unknown"})
+	want("reads", "reads", map[string]string{"blind": "[]", "unsaid": "unknown"})
+	takeBack()
+	want("vision", "vision", map[string]string{"a": "true", "g": "true", "sees": "true", "blind": "false", "unsaid": "unknown"})
+	run(false)
+	if _, err := db.Exec(ctx, "DELETE FROM ai_models WHERE model IN ('a','o','g','sees','blind','unsaid')"); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func describe(t *testing.T, db *pgxpool.Pool) []string {

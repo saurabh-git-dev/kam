@@ -1,4 +1,4 @@
-import type { BuiltinTool, Model, ModelInput, PriceTier } from "@kam/api"
+import type { BuiltinTool, Model, ModelInput, PriceTier, ReadableFiles } from "@kam/api"
 import { useState } from "react"
 import { Button, DialogTitle, ToggleGroup, ToggleGroupItem } from "@kam/ui"
 import { addModelOptions, changeModelOptions } from "../../../../shared/api/hooks/ai"
@@ -9,7 +9,7 @@ import { Fields, More, Popup, SwitchRow } from "../../../settings/SettingsParts"
 import { Switches } from "../../../settings/components/Kit/Lists"
 import type { AIProviderPage } from "../../../settings/components/PilotSettings/providers"
 import { BuiltinTools } from "./BuiltinTools"
-import { noPrice, priced } from "./model"
+import { imageTypes, noPrice, pdfTypes, priced, readsAny, withReads } from "./model"
 import { PriceTiers } from "./PriceTiers"
 
 const levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const
@@ -67,7 +67,8 @@ function ModelForm({
     )
     const [effort, setEffort] = useState<Level[]>(model?.effortLevels ?? [])
     const [tools, setTools] = useState(model?.tools ?? true)
-    const [vision, setVision] = useState(model?.vision ?? false)
+    // Null is not known, and stays so until one of its switches is pressed.
+    const [reads, setReads] = useState<ReadableFiles[] | null>(model ? model.reads : [])
     const [tiers, setTiers] = useState<PriceTier[]>(model?.priceTiers ?? [])
     // Null is not known, and stays so until the tools are changed.
     const [builtin, setBuiltin] = useState<BuiltinTool[] | null>(
@@ -88,7 +89,7 @@ function ModelForm({
                     ...Object.fromEntries(numbers.map(([field]) => [field, read(field)])),
                     effortLevels: effort,
                     tools,
-                    vision,
+                    reads: reads ?? undefined,
                     priceTiers: tiers,
                     builtinTools: builtin ?? undefined,
                     // Taking a price away turns the model off.
@@ -172,10 +173,16 @@ function ModelForm({
                         onChange={setTools}
                     />
                     <SwitchRow
-                        name="Images"
-                        about="It can read pictures and PDF pages."
-                        checked={vision}
-                        onChange={setVision}
+                        name="Reads images"
+                        about="Pilot can show it pictures."
+                        checked={readsAny(reads ?? [], imageTypes)}
+                        onChange={(on) => setReads(withReads(reads ?? [], imageTypes, on))}
+                    />
+                    <SwitchRow
+                        name="Reads PDFs"
+                        about="Pilot can show it PDFs of up to 20 pages."
+                        checked={readsAny(reads ?? [], pdfTypes)}
+                        onChange={(on) => setReads(withReads(reads ?? [], pdfTypes, on))}
                     />
                     <SwitchRow
                         name="On"

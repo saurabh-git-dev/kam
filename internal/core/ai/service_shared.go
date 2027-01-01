@@ -16,17 +16,17 @@ import (
 // Available is a model that can answer now, with what a caller needs to choose it. A limit or an ability that is nil
 // is not known.
 type Available struct {
-	ID              uuid.UUID `json:"id"`
-	Provider        string    `json:"provider" enum:"@ai"`
-	Model           string    `json:"model" doc:"The name the provider knows it by."`
-	Name            string    `json:"name"`
-	ContextWindow   *int32    `json:"contextWindow" nullable:"true"`
-	MaxInputTokens  *int32    `json:"maxInputTokens" nullable:"true"`
-	MaxOutputTokens *int32    `json:"maxOutputTokens" nullable:"true"`
-	CompactAt       int32     `json:"compactAt" doc:"Tokens a chat on it may hold before it is summarised. 0 when neither it nor the window is known."`
-	EffortLevels    []string  `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
-	Tools           *bool     `json:"tools" nullable:"true"`
-	Vision          *bool     `json:"vision" nullable:"true"`
+	ID              uuid.UUID               `json:"id"`
+	Provider        string                  `json:"provider" enum:"@ai"`
+	Model           string                  `json:"model" doc:"The name the provider knows it by."`
+	Name            string                  `json:"name"`
+	ContextWindow   *int32                  `json:"contextWindow" nullable:"true"`
+	MaxInputTokens  *int32                  `json:"maxInputTokens" nullable:"true"`
+	MaxOutputTokens *int32                  `json:"maxOutputTokens" nullable:"true"`
+	CompactAt       int32                   `json:"compactAt" doc:"Tokens a chat on it may hold before it is summarised. 0 when neither it nor the window is known."`
+	EffortLevels    []string                `json:"effortLevels" nullable:"true" enum:"none,minimal,low,medium,high,xhigh,max" doc:"Null when not known, empty when the model has none."`
+	Tools           *bool                   `json:"tools" nullable:"true"`
+	Reads           []aipoint.ReadableFiles `json:"reads" nullable:"true" doc:"The files it can be shown. Null when not known: it is then shown text only."`
 	// Web lists the web tools the provider runs for it, such as web_search. Empty when it has none or they are not known.
 	Web []string `json:"web" enum:"web_search,web_fetch"`
 }
@@ -66,7 +66,7 @@ func AvailableModels(ctx context.Context, db queries.DBTX) ([]Available, error) 
 			continue
 		}
 		one := Available{ID: row.ID, Provider: row.Provider, Model: row.Model, Name: row.Name, ContextWindow: row.ContextWindow,
-			CompactAt: CompactAt(row.CompactAt, row.ContextWindow), MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Vision: row.Vision, Web: []string{}}
+			CompactAt: CompactAt(row.CompactAt, row.ContextWindow), MaxInputTokens: row.MaxInputTokens, MaxOutputTokens: row.MaxOutputTokens, Tools: row.Tools, Reads: readableFiles(row.Reads), Web: []string{}}
 		for _, tool := range readBuiltins(row.BuiltinTools) {
 			if tool.Name == aipoint.WebSearch || tool.Name == aipoint.WebFetch {
 				one.Web = append(one.Web, tool.Name)

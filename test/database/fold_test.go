@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"kam/internal/core/ai"
 	"kam/internal/core/app"
 	"kam/internal/core/notifications"
 	"kam/internal/database/migration"
@@ -32,8 +31,6 @@ var foldPrepare = filepath.Join("..", "..", "scripts", "fold-prepare.sql")
 // foldGenerated are the columns of first rows whose value is made anew on each install: left out (""), or shown by
 // what they point at. A fresh install and an old database may make them in another order or at another time.
 var foldGenerated = map[string]string{
-	"ai_models.id":                     "",
-	"ai_models.updated_at":             "",
 	"backup_settings.changed_at":       "",
 	"notification_channel_settings.id": "",
 	"notification_rules.place_id":      "(SELECT coalesce(s.person_id::text,'everyone')||' '||s.provider FROM notification_channel_settings s WHERE s.id=t.place_id)",
@@ -268,8 +265,8 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 	}
 }
 
-// startUp writes what a start writes from the registries: the notification channels with their defaults, and the AI
-// models. A fresh install's rows are those of its first start. The setup code of a kam without Root is left out: each
+// startUp writes what a start writes from the registries: the notification channels with their defaults. The AI models
+// are left out, because they need a column that is newer than the fold. A fresh install's rows are those of its first start. The setup code of a kam without Root is left out: each
 // start makes a new one.
 func startUp(t *testing.T, db *pgxpool.Pool) {
 	t.Helper()
@@ -278,9 +275,6 @@ func startUp(t *testing.T, db *pgxpool.Pool) {
 	}
 	kam := app.App{DB: db, Origin: "https://kam.example.test"}
 	if err := notifications.NewService(&kam).SyncChannels(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if err := ai.NewService(&kam).FillRegistry(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 }

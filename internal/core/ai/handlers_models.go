@@ -2,6 +2,8 @@ package ai
 
 import (
 	"context"
+	"mime"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -42,6 +44,11 @@ func (s Handlers) ListModels(c *gin.Context) {
 	base.List(c, list, "")
 }
 
+func notMediaType(name string) bool {
+	parsed, _, err := mime.ParseMediaType(name)
+	return err != nil || parsed != name || !strings.Contains(name, "/")
+}
+
 // input reads a model and refuses one that could not be saved, naming each wrong field.
 func (s Handlers) input(c *gin.Context, adding bool) (in ModelInput, ok bool) {
 	problems, ok := base.Read(c, &in, 16384)
@@ -61,6 +68,11 @@ func (s Handlers) input(c *gin.Context, adding bool) (in ModelInput, ok bool) {
 	for i, tier := range in.PriceTiers {
 		if tier.MinPromptTokens < 1 || tier.Input < 0 || tier.Output < 0 {
 			problems = append(problems, base.FieldError{Pointer: "#/priceTiers/" + strconv.Itoa(i), Detail: "A price step needs a number of tokens above zero and prices that are not below zero."})
+		}
+	}
+	for i, one := range in.Reads {
+		if len(one.Types) == 0 || len(one.Types) > 20 || slices.ContainsFunc(one.Types, notMediaType) || one.MaxSize < 0 || one.MaxPages < 0 {
+			problems = append(problems, base.FieldError{Pointer: "#/reads/" + strconv.Itoa(i), Detail: "Give media types such as image/png, and limits that are not below zero."})
 		}
 	}
 	seen := map[string]bool{}

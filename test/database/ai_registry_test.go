@@ -32,6 +32,15 @@ func testAIRegistry(t *testing.T, s suggestionTest) {
 		t.Fatal("no id of the added model", err)
 	}
 	one := registry + "/anthropic/models/" + added.ID
+	// What a model reads is not known until it is set, and every entry is kept as it was given.
+	s.check(list, true, `"reads":[{"types":["image/png","image/jpeg","image/gif","image/webp"],"maxSize":7500000},{"types":["application/pdf"],"maxPages":600}]`)
+	s.check(s.call("owner", "GET", registry+"/anthropic", "", 200), true, `"reads":null`)
+	for _, wrong := range []string{`{"types":[]}`, `{"types":["png"]}`, `{"types":["image/png"],"maxSize":-1}`} {
+		s.check(s.call("owner", "POST", one, `{"name":"Fixture","reads":[`+wrong+`]}`, 422), true, `"pointer":"#/reads/0"`)
+	}
+	const office = `"reads":[{"types":["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],"maxSize":5}]`
+	s.call("owner", "POST", one, `{"name":"Fixture",`+office+`}`, 204)
+	s.check(s.call("owner", "GET", registry+"/anthropic", "", 200), true, office)
 	s.call("member", "POST", one, `{"name":"Theirs"}`, 403)
 	s.call("owner", "POST", registry+"/openai/models/"+added.ID, `{"name":"Wrong provider"}`, 404)
 	s.check(s.call("owner", "POST", one, `{"name":"Fixture","inputPrice":1,"enabled":true}`, 422), true, "Set the input and output price first.")

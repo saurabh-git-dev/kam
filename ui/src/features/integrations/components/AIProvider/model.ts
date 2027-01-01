@@ -1,4 +1,4 @@
-import type { Model, ModelInput } from "@kam/api"
+import type { Model, ModelInput, ReadableFiles } from "@kam/api"
 
 /** What the registry is sent back when one thing of a model changes: everything else as it was. */
 export const inputOf = (m: Model): ModelInput => ({
@@ -9,7 +9,7 @@ export const inputOf = (m: Model): ModelInput => ({
     compactAt: m.compactAt ?? undefined,
     effortLevels: m.effortLevels ?? undefined,
     tools: m.tools ?? undefined,
-    vision: m.vision ?? undefined,
+    reads: m.reads ?? undefined,
     inputPrice: m.inputPrice ?? undefined,
     outputPrice: m.outputPrice ?? undefined,
     cacheReadPrice: m.cacheReadPrice ?? undefined,
@@ -18,6 +18,22 @@ export const inputOf = (m: Model): ModelInput => ({
     builtinTools: m.builtinTools ?? undefined,
     enabled: m.enabled,
 })
+
+export const imageTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"]
+
+export const pdfTypes = ["application/pdf"]
+
+/** Whether a model can be shown any file of these types. */
+export const readsAny = (reads: ReadableFiles[], types: string[]) =>
+    reads.some((one) => one.types.some((type) => types.includes(type)))
+
+/** What a model reads with these types turned on, without limits, or off. Every other type stays as it was. */
+export function withReads(reads: ReadableFiles[], types: string[], on: boolean): ReadableFiles[] {
+    const others = reads
+        .map((one) => ({ ...one, types: one.types.filter((type) => !types.includes(type)) }))
+        .filter((one) => one.types.length > 0)
+    return on ? [...others, { types }] : others
+}
 
 /** Only a model with an input and an output price can be on. */
 export const priced = (m: { inputPrice?: number | null; outputPrice?: number | null }) =>
