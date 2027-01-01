@@ -105,7 +105,7 @@ func (s Handlers) StartImport(c *gin.Context) {
 			return
 		}
 		input = Request{Source: kind, FileName: header.Filename, File: data,
-			OnlyOpen: c.PostForm("onlyOpen") == "true", NoComments: true}
+			OnlyOpen: c.PostForm("onlyOpen") == "true", NoComments: c.PostForm("noComments") == "true", Archived: c.PostForm("archived") == "true"}
 	} else if !base.BindUpTo(c, &input, 65536) {
 		return
 	}

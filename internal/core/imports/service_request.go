@@ -19,6 +19,7 @@ type Request struct {
 	API        string `json:"api" check:"max=4000"`
 	OnlyOpen   bool   `json:"onlyOpen"`
 	NoComments bool   `json:"noComments"`
+	Archived   bool   `json:"-"`
 	FileName   string `json:"-"`
 	File       []byte `json:"-"`
 }
@@ -44,5 +45,5 @@ func Open(r Request) (importer.Source, error) {
 		return nil, importer.Problem("Choose where to import from.")
 	}
 	return one.Open(importer.Request{Token: r.Token, Email: r.Email, Site: r.Site, Team: r.Team, Project: r.Project, Repository: r.Repository,
-		API: r.API, OnlyOpen: r.OnlyOpen, NoComments: r.NoComments, FileName: r.FileName, File: r.File})
+		API: r.API, OnlyOpen: r.OnlyOpen, NoComments: r.NoComments, Archived: r.Archived, FileName: r.FileName, File: r.File})
 }

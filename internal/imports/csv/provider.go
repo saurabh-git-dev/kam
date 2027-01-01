@@ -2,6 +2,8 @@
 package csv
 
 import (
+	"bytes"
+
 	"kam/internal/contracts/points/importer"
 	"kam/internal/contracts/provider"
 )
@@ -29,6 +31,9 @@ func reads(string, []byte) bool { return true }
 func open(r importer.Request) (importer.Source, error) {
 	if len(r.File) == 0 {
 		return nil, importer.Problem("Choose a CSV file.")
+	}
+	if start := bytes.TrimSpace(r.File); bytes.HasPrefix(start, []byte("{")) || bytes.HasPrefix(start, []byte("PK\x03\x04")) {
+		return nil, importer.Problem("This file cannot be read. Choose a CSV file, or the JSON export of a board.")
 	}
 	return NewCSV(r.FileName, r.File, importer.Options{OnlyOpen: r.OnlyOpen, NoComments: r.NoComments}), nil
 }

@@ -54,8 +54,10 @@ func Lookup(kind string) (Importer, bool) {
 type Request struct {
 	Token, Email, Site, Team, Project, Repository, API string
 	OnlyOpen, NoComments                               bool
-	FileName                                           string
-	File                                               []byte
+	// Archived brings archived work too, where the source tells it apart.
+	Archived bool
+	FileName string
+	File     []byte
 }
 
 // Problem is an error that is said to the admin as it is.
@@ -142,6 +144,7 @@ var Fields = []string{"key", "title", "description", "status", "priority", "labe
 type Options struct {
 	OnlyOpen   bool
 	NoComments bool
+	Archived   bool
 	HTTP       *http.Client
 }
 
