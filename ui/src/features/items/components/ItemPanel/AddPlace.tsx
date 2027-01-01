@@ -119,6 +119,10 @@ function PlaceForm({
                         {place?.display ?? "Choose a channel"}
                     </span>
                 </ItemPicker>
+                <small className="text-xs text-muted">
+                    A channel is listed once {productName}'s app is invited to it. A private one
+                    also needs your own account linked and in it.
+                </small>
             </div>
             <SwitchRow
                 name="Comments too"

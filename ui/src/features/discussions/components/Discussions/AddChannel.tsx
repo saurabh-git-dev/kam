@@ -97,6 +97,10 @@ function Form({ close }: { close: () => void }) {
                                     <span className="text-muted">Choose a channel</span>
                                 )}
                             </ItemPicker>
+                            <small className="text-xs text-muted">
+                                A channel is listed once {productName}'s app is invited to it. A
+                                private one also needs your own account linked and in it.
+                            </small>
                         </div>
                         <SyncFields
                             choice={choice}
