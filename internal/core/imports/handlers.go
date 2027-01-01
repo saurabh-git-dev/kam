@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"kam/internal/contracts/points/importer"
 	"kam/internal/core/base"
 	"kam/internal/core/imports/queries"
 	"kam/internal/platform/product"
@@ -85,8 +86,7 @@ func raw(value []byte, empty string) json.RawMessage {
 func (s Handlers) StartImport(c *gin.Context) {
 	var input Request
 	if strings.HasPrefix(c.ContentType(), "multipart/") {
-		kind, name := fileImporter()
-		tooBig := "Choose a " + name + " file of at most 20 MB."
+		const tooBig = "Choose a file of at most 20 MB."
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, mostFile+1<<20)
 		file, header, err := c.Request.FormFile("file")
 		if err != nil {
@@ -97,6 +97,11 @@ func (s Handlers) StartImport(c *gin.Context) {
 		data, err := io.ReadAll(io.LimitReader(file, mostFile+1))
 		if err != nil || len(data) > mostFile {
 			base.Problem(c, base.BadRequest, tooBig)
+			return
+		}
+		kind, found := importer.ForFile(header.Filename, data)
+		if !found {
+			base.Problem(c, base.BadRequest, product.Name+" cannot read this kind of file.")
 			return
 		}
 		input = Request{Source: kind, FileName: header.Filename, File: data,

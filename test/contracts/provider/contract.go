@@ -408,6 +408,9 @@ func importerCheck(t *testing.T, kind string) {
 	if one.Accounts != "" && !kindShape.MatchString(one.Accounts) {
 		t.Errorf("%s: matches logins at %q, which is no kind of code host", kind, one.Accounts)
 	}
+	if one.File != (one.Reads != nil) {
+		t.Errorf("%s: an importer of files, and only one, says with Reads which files it reads", kind)
+	}
 	source, err := one.Open(importer.Request{})
 	var problem importer.Problem
 	if source != nil || !errors.As(err, &problem) || problem == "" {

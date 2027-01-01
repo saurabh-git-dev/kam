@@ -145,7 +145,7 @@ func (s *csvSource) Fetch(ctx context.Context, found func(int)) (importer.Batch,
 		status := cell("status")
 		item := importer.Item{
 			Key: key, URL: cell("url"), Title: title, Description: cell("description"),
-			Status:    importer.Status{Name: status, Kind: csvKind(status)},
+			Status:    importer.Status{Name: status, Kind: importer.GuessKind(status)},
 			Priority:  csvPriority(cell("priority")),
 			ParentKey: cell("parent"), Module: cell("module"),
 		}
@@ -218,32 +218,6 @@ func csvDay(v string) (string, bool) {
 		return "", false
 	}
 	return t.Format("2006-01-02"), true
-}
-
-func csvKind(status string) string {
-	s := strings.ToLower(status)
-	has := func(words ...string) bool {
-		for _, w := range words {
-			if strings.Contains(s, w) {
-				return true
-			}
-		}
-		return false
-	}
-	switch {
-	case s == "":
-		return ""
-	case has("cancel", "won't", "wont", "declin", "duplicate", "not planned", "rejected"):
-		return "cancelled"
-	case has("done", "closed", "complete", "resolved", "shipped", "released", "fixed"):
-		return "completed"
-	case has("progress", "doing", "review", "started", "testing", "qa", "active"):
-		return "started"
-	case has("backlog", "icebox", "triage", "later"):
-		return "backlog"
-	default:
-		return "unstarted"
-	}
 }
 
 func csvPriority(word string) string {

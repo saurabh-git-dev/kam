@@ -6,6 +6,7 @@ package importer
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +19,9 @@ type Importer struct {
 	Name string
 	// File means it reads a file that the admin uploads, which comes as a form rather than in the request's fields.
 	File bool
+	// Reads tells, for an importer with File, whether it reads this one. They are asked in the order they registered, so
+	// one that takes anything comes last.
+	Reads func(name string, data []byte) bool
 	// Accounts is the kind of code host whose accounts, linked in kam, match a Person's Login, or "" when people are
 	// matched by email only.
 	Accounts string
@@ -26,6 +30,16 @@ type Importer struct {
 }
 
 var Importers = extension.Point[Importer]{Name: "importer"}
+
+// ForFile is the importer that reads a file with this name and content.
+func ForFile(name string, data []byte) (kind string, found bool) {
+	for _, one := range Importers.All() {
+		if one.Impl.File && one.Impl.Reads(name, data) {
+			return one.Kind, true
+		}
+	}
+	return "", false
+}
 
 func Lookup(kind string) (Importer, bool) {
 	for _, one := range Importers.All() {
@@ -154,6 +168,28 @@ type Item struct {
 	Module    string
 	CreatedAt time.Time // zero when unknown
 	Comments  []Comment
+}
+
+// GuessKind reads the kind of a status from the English words in its name, for a source that does not say it.
+func GuessKind(status string) string {
+	s := strings.ToLower(status)
+	has := func(words ...string) bool {
+		return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(s, w) })
+	}
+	switch {
+	case s == "":
+		return ""
+	case has("cancel", "won't", "wont", "declin", "duplicate", "not planned", "rejected"):
+		return "cancelled"
+	case has("done", "closed", "complete", "resolved", "shipped", "released", "fixed"):
+		return "completed"
+	case has("progress", "doing", "review", "started", "testing", "qa", "active"):
+		return "started"
+	case has("backlog", "icebox", "triage", "later"):
+		return "backlog"
+	default:
+		return "unstarted"
+	}
 }
 
 func (i Item) Open() bool {

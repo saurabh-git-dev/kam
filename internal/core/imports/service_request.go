@@ -46,13 +46,3 @@ func Open(r Request) (importer.Source, error) {
 	return one.Open(importer.Request{Token: r.Token, Email: r.Email, Site: r.Site, Team: r.Team, Project: r.Project, Repository: r.Repository,
 		API: r.API, OnlyOpen: r.OnlyOpen, NoComments: r.NoComments, FileName: r.FileName, File: r.File})
 }
-
-// fileImporter is the importer that reads a file, which an import's form sends.
-func fileImporter() (kind, name string) {
-	for _, one := range importer.Importers.All() {
-		if one.Impl.File {
-			return one.Kind, one.Impl.Name
-		}
-	}
-	return "", ""
-}
