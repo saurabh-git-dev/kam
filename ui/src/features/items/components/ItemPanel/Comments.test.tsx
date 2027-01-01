@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { itemsApi } from "../../../../shared/api/hooks/items"
+import { dayOnly } from "../../../../shared/lib/dates"
 import { threadsOf } from "../../hooks/useItemPanelHistory"
 import { Comments } from "./Comments"
 import type { Entry } from "./context"
@@ -134,7 +135,7 @@ describe("The Comments tab", () => {
             },
         )
         expect(dayLines().map((one) => one.textContent)).toEqual([
-            "4 Mar 2026",
+            dayOnly("2026-03-04T12:00:00Z"),
             "Yesterday",
             "Today",
         ])
