@@ -188,7 +188,8 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	// posted there.
 	count("SELECT count(*) FROM discussion_channels WHERE archived_at IS NOT NULL AND unreachable_at IS NOT NULL AND sync='off'", 1)
 	count("SELECT count(*) FROM item_discussion_links", 1)
-	count("SELECT (SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL)+(SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL)", 0)
+	count("SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL", 1)
+	count("SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL", 0)
 
 	// An app installed in another workspace waits, and connects only when the admin says to replace the one kept.
 	send("/disconnect", "{}", 204)
@@ -217,6 +218,7 @@ func TestSlackKeepWorkspace(t *testing.T) {
 	// A channel without stored messages went with it; the archived one stays, and nothing is posted there.
 	count("SELECT count(*) FROM discussion_channels c WHERE NOT EXISTS(SELECT 1 FROM discussion_messages m WHERE m.channel_id=c.id)", 0)
 	count("SELECT count(*) FROM discussion_channels WHERE archived_at IS NULL", 0)
-	count("SELECT (SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL)+(SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL)", 0)
+	count("SELECT count(*) FROM item_subscriptions WHERE stopped_at IS NULL", 1)
+	count("SELECT count(*) FROM discussion_posts WHERE sent_at IS NULL", 0)
 	send("", "", 200, `"connected":false`)
 }

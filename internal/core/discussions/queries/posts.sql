@@ -2,9 +2,10 @@
 
 -- name: LeaseDiscussionPosts :many
 -- The posts of one item for one place that are due, and those due soon after, so that quick changes go together.
--- Each attempt waits twice as long as the one before.
+-- Each attempt waits twice as long as the one before. Nothing is posted in an archived channel.
 WITH next AS (
- SELECT x.item_id,x.channel_id,x.thread_key FROM discussion_posts x WHERE x.sent_at IS NULL AND x.due_at<=now() ORDER BY x.due_at LIMIT 1 FOR UPDATE SKIP LOCKED
+ SELECT x.item_id,x.channel_id,x.thread_key FROM discussion_posts x JOIN discussion_channels c ON c.id=x.channel_id
+ WHERE x.sent_at IS NULL AND x.due_at<=now() AND c.archived_at IS NULL ORDER BY x.due_at LIMIT 1 FOR UPDATE OF x SKIP LOCKED
 )
 UPDATE discussion_posts x SET attempts=x.attempts+1,due_at=now()+interval '1 minute'*(2^(x.attempts+1))
 FROM next WHERE x.item_id=next.item_id AND x.channel_id=next.channel_id AND x.thread_key=next.thread_key
@@ -64,6 +65,19 @@ WITH dropped AS (
 )
 UPDATE item_subscriptions s SET stopped_at=now()
 WHERE s.item_id=sqlc.arg(item_id)::uuid AND s.channel_id=sqlc.arg(channel_id)::uuid AND s.thread_key=sqlc.arg(thread_key)::text AND s.stopped_at IS NULL;
+
+-- name: DeleteWaitingPosts :exec
+-- Anything left from before the channel was archived, such as a change saved at that very moment.
+DELETE FROM discussion_posts x WHERE x.channel_id=sqlc.arg(channel_id)::uuid AND x.sent_at IS NULL;
+
+-- name: QueueChannelCards :exec
+-- A channel came back: the card of each item whose changes are posted there is brought up to date once, as who
+-- subscribed the item.
+INSERT INTO discussion_posts(item_id,channel_id,thread_key,activity_id,subscription_id,shared_by,due_at)
+SELECT s.item_id,s.channel_id,s.thread_key,latest.id,s.id,s.subscribed_by,now()
+FROM item_subscriptions s CROSS JOIN LATERAL (SELECT max(a.id) AS id FROM item_activities a WHERE a.item_id=s.item_id) latest
+WHERE s.channel_id=sqlc.arg(channel_id)::uuid AND s.thread_key='' AND s.stopped_at IS NULL AND latest.id IS NOT NULL
+ON CONFLICT DO NOTHING;
 
 -- name: DeleteProviderPosts :exec
 -- What waits for a provider that is not connected: it could not be posted, and is not posted after it connects again.

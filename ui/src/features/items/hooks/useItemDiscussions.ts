@@ -3,6 +3,7 @@ import {
     discussionKeys,
     listItemDiscussionsOptions,
     removeItemDiscussionLinkOptions,
+    restoreItemDiscussionOptions,
 } from "../../../shared/api/hooks/discussions"
 import { itemKeys } from "../../../shared/api/hooks/items"
 import {
@@ -24,14 +25,16 @@ export function useItemDiscussions(url: string) {
     const add = useAction(subscribeItemOptions(url), places)
     const stop = useAction(unsubscribeItemOptions(url), places)
     const unlink = useAction(removeItemDiscussionLinkOptions(url), places)
+    const restore = useAction(restoreItemDiscussionOptions(url), places)
     const setComments = useAction(setSubscriptionCommentsOptions(url), own)
     const takeOver = useAction(takeOverSubscriptionOptions(url), own)
-    const changes = [add, stop, unlink, setComments, takeOver]
+    const changes = [add, stop, unlink, restore, setComments, takeOver]
     return {
         list,
         add,
         stop,
         unlink,
+        restore,
         setComments,
         takeOver,
         isPending: changes.some((one) => one.isPending),

@@ -97,8 +97,8 @@ SELECT can(sqlc.arg(actor)::uuid,'discussions.manage')::boolean AS allowed,(SELE
 UPDATE discussion_channels SET keep_days=sqlc.narg(keep_days)::int,keep_files=coalesce(sqlc.narg(keep_files)::boolean,keep_files) WHERE id=sqlc.arg(channel_id)::uuid;
 
 -- name: ArchiveChannel :exec
--- Read-only from now on: nothing is read from the provider, files included, and nothing is posted there, so its
--- subscriptions stop and what waits for them is dropped.
+-- Read-only from now on: nothing is read from the provider, files included, and nothing is posted there. What waits to
+-- be posted is dropped; the subscriptions stay, and go on when the channel comes back.
 WITH archived AS (
  UPDATE discussion_channels c SET archived_at=now(),sync='off',import_due_at=NULL,import_cursor=NULL
  WHERE c.id=sqlc.arg(channel_id)::uuid AND c.archived_at IS NULL RETURNING c.id
@@ -107,10 +107,8 @@ WITH archived AS (
 ), files AS (
  UPDATE discussion_message_files f SET skipped='off',due_at=NULL FROM discussion_messages m,archived
  WHERE m.id=f.message_id AND m.channel_id=archived.id AND f.due_at IS NOT NULL
-), dropped AS (
- DELETE FROM discussion_posts x USING archived WHERE x.channel_id=archived.id AND x.sent_at IS NULL AND x.shared_by IS NULL
 )
-UPDATE item_subscriptions s SET stopped_at=now() FROM archived WHERE s.channel_id=archived.id AND s.stopped_at IS NULL;
+DELETE FROM discussion_posts x USING archived WHERE x.channel_id=archived.id AND x.sent_at IS NULL;
 
 -- name: GetArchivedPlace :one
 -- The archived channel that a place names, for someone who may edit the item that is about to post its changes there.
@@ -124,7 +122,7 @@ ORDER BY (c.workspace=''),c.created_at LIMIT 1;
 
 -- name: RestoreChannel :exec
 -- An archived channel comes back keeping nothing new. When a row was made for it meanwhile, which is merged into it
--- next, it takes what that row keeps, and the updates that are on there win over those that archiving stopped here.
+-- next, it takes what that row keeps, and the updates that are on there win over those the provider stopped here.
 -- Its members are confirmed again before those of the provider read it.
 WITH twin AS (
  SELECT t.* FROM discussion_channels c JOIN discussion_channels t ON t.source=c.source AND t.key=c.key AND t.id<>c.id AND t.archived_at IS NULL

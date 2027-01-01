@@ -79,13 +79,17 @@ WITH target AS (
 SELECT (SELECT count(*) FROM target)::bigint AS allowed,(SELECT count(*) FROM subscribed)::bigint AS added,
  EXISTS(SELECT 1 FROM found WHERE archived)::boolean AS archived;
 
--- name: GetLinkedChannel :one
--- The channel of a linked thread of the item, for someone who may edit the item.
-SELECT c.id,c.source,c.workspace,c.key,(c.archived_at IS NOT NULL)::boolean AS archived
-FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id
-JOIN work_items w ON w.id=l.item_id JOIN projects p ON p.id=w.project_id
-WHERE l.item_id=sqlc.arg(item_id)::uuid AND l.id=sqlc.arg(link_id)::bigint AND l.thread_key<>'' AND p.key=sqlc.arg(project_key)::text
- AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
+-- name: GetItemPlaceChannel :one
+-- The channel of a link or a subscription of the item, for someone who may edit the item.
+SELECT c.id,c.source,c.workspace,c.key,x.thread_key,(c.archived_at IS NOT NULL)::boolean AS archived
+FROM (
+ SELECT l.item_id,l.channel_id,l.thread_key FROM item_discussion_links l WHERE l.id=sqlc.arg(link_id)::bigint
+ UNION ALL SELECT s.item_id,s.channel_id,s.thread_key FROM item_subscriptions s WHERE s.id=sqlc.arg(subscription_id)::bigint
+) x JOIN discussion_channels c ON c.id=x.channel_id
+JOIN work_items w ON w.id=x.item_id JOIN projects p ON p.id=w.project_id
+WHERE x.item_id=sqlc.arg(item_id)::uuid AND p.key=sqlc.arg(project_key)::text
+ AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
+LIMIT 1;
 
 -- name: SubscribeLinkedThread :one
 -- The item's changes are posted into the link's thread as the person. found: the link is the item's, of a thread in a
@@ -114,14 +118,15 @@ WHERE s.item_id=sqlc.arg(item_id)::uuid AND c.id=s.channel_id AND w.id=s.item_id
  AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false);
 
 -- name: DeleteItemSubscription :one
--- The changes that wait for the subscription go with it. It answers where it was, for the notice there.
+-- The changes that wait for the subscription go with it. It answers where it was, for the notice
+-- there; stopped: nothing can be posted there.
 WITH removed AS (
  DELETE FROM item_subscriptions s USING work_items w,projects p
  WHERE s.id=sqlc.arg(id)::bigint AND s.item_id=sqlc.arg(item_id)::uuid AND w.id=s.item_id AND p.id=w.project_id
   AND p.key=sqlc.arg(project_key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'items.write',false)
  RETURNING s.item_id,s.channel_id,s.thread_key,s.card_key,s.stopped_at
 )
-SELECT c.source,c.key AS channel,r.thread_key,coalesce(r.card_key,'')::text AS card_key,(r.stopped_at IS NOT NULL)::boolean AS stopped,
+SELECT c.source,c.key AS channel,r.thread_key,coalesce(r.card_key,'')::text AS card_key,(r.stopped_at IS NOT NULL OR c.archived_at IS NOT NULL)::boolean AS stopped,
  p.key AS project_key,w.number,w.title,u.name AS actor_name
 FROM removed r JOIN discussion_channels c ON c.id=r.channel_id JOIN work_items w ON w.id=r.item_id JOIN projects p ON p.id=w.project_id
 JOIN people u ON u.id=sqlc.arg(actor)::uuid;
@@ -141,7 +146,8 @@ WITH taken AS (
 ), card AS (
  INSERT INTO discussion_posts(item_id,channel_id,thread_key,activity_id,subscription_id,shared_by,due_at)
  SELECT t.item_id,t.channel_id,t.thread_key,latest.id,t.id,sqlc.arg(actor)::uuid,now()
- FROM taken t CROSS JOIN LATERAL (SELECT max(a.id) AS id FROM item_activities a WHERE a.item_id=t.item_id) latest
+ FROM taken t JOIN discussion_channels c ON c.id=t.channel_id AND c.archived_at IS NULL
+ CROSS JOIN LATERAL (SELECT max(a.id) AS id FROM item_activities a WHERE a.item_id=t.item_id) latest
  WHERE t.thread_key='' AND t.stopped_at IS NULL AND latest.id IS NOT NULL
  ON CONFLICT DO NOTHING
 )

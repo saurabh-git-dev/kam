@@ -31,6 +31,9 @@ var syncFake struct {
 	asked       []string
 	since       []time.Time
 	notices     []host.DiscussionPlace
+	posted      []host.DiscussionPlace
+	cards       int
+	updated     []discussion.Card
 	places      []discussion.Channel
 	memberCalls int
 	files       map[string]func() (discussion.File, error)
@@ -58,6 +61,24 @@ func (syncing) Register(*provider.Plug) error {
 			return func(_ context.Context, place host.DiscussionPlace, key string) (discussion.File, error) {
 				syncFake.filesAsked = append(syncFake.filesAsked, place.Channel+"/"+place.Message+"/"+key)
 				return syncFake.files[key]()
+			}
+		},
+		Post: func(*provider.Plug) func(context.Context, host.DiscussionPlace, []discussion.Change) (string, discussion.Delivery, error) {
+			return func(_ context.Context, place host.DiscussionPlace, _ []discussion.Change) (string, discussion.Delivery, error) {
+				syncFake.posted = append(syncFake.posted, place)
+				return "", discussion.Delivered, nil
+			}
+		},
+		PostCard: func(*provider.Plug) func(context.Context, host.DiscussionPlace, discussion.Card) (string, discussion.Delivery, error) {
+			return func(context.Context, host.DiscussionPlace, discussion.Card) (string, discussion.Delivery, error) {
+				syncFake.cards++
+				return "900.1", discussion.Delivered, nil
+			}
+		},
+		Update: func(*provider.Plug) func(context.Context, host.DiscussionPlace, discussion.Card) (discussion.Delivery, error) {
+			return func(_ context.Context, _ host.DiscussionPlace, card discussion.Card) (discussion.Delivery, error) {
+				syncFake.updated = append(syncFake.updated, card)
+				return discussion.Delivered, nil
 			}
 		},
 		Members: func(*provider.Plug) func(context.Context, string) ([]host.DiscussionPerson, error) {
@@ -107,6 +128,7 @@ func newSyncTest(t *testing.T, database string) syncTest {
 		}
 	})
 	syncFake.connected, syncFake.channel, syncFake.channelErr = true, discussion.Channel{Workspace: "W1", Name: "planning"}, nil
+	syncFake.posted, syncFake.updated, syncFake.cards = nil, nil, 0
 	syncFake.files, syncFake.filesAsked = map[string]func() (discussion.File, error){}, nil
 	syncFake.members, syncFake.pages, syncFake.historyErr, syncFake.asked, syncFake.since, syncFake.notices, syncFake.places = nil, nil, nil, nil, nil, nil, nil
 	c.service = discussions.NewService(c.s)

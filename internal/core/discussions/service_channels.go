@@ -218,6 +218,9 @@ func (s Service) applySync(ctx context.Context, id uuid.UUID, now discussion.Cha
 	return s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
 		if archived {
+			if err := q.DeleteWaitingPosts(ctx, id); err != nil {
+				return err
+			}
 			if err := mergeTwin(ctx, q, id); err != nil {
 				return err
 			}
@@ -225,7 +228,11 @@ func (s Service) applySync(ctx context.Context, id uuid.UUID, now discussion.Cha
 		if err := q.SetChannelFacts(ctx, queries.SetChannelFactsParams{ChannelID: id, Name: now.Name, Workspace: now.Workspace}); err != nil {
 			return err
 		}
-		return q.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
+		err := q.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
+		if err == nil && archived {
+			err = q.QueueChannelCards(ctx, id)
+		}
+		return err
 	})
 }
 
@@ -260,7 +267,8 @@ func mergeTwin(ctx context.Context, q *queries.Queries, channel uuid.UUID) error
 }
 
 // Archive makes a channel read-only, by someone who manages discussions: nothing more is read from its provider or
-// posted there, and it keeps its messages for the same members.
+// posted there, and it keeps its messages for the same members. The items stay subscribed to it, and their updates go
+// on when it comes back.
 func (s Service) Archive(ctx context.Context, actor, id uuid.UUID) error {
 	if _, err := s.Queries.GetManagedChannel(ctx, queries.GetManagedChannelParams{ChannelID: id, Actor: actor}); errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound

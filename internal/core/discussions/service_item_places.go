@@ -35,11 +35,11 @@ type ItemPlace struct {
 	StartedAt *time.Time `json:"startedAt" nullable:"true" doc:"When the thread's first stored message was sent."`
 
 	SubscriptionID *int64     `json:"subscriptionId" nullable:"true" doc:"The item's subscription there, also one that was stopped."`
-	Updates        bool       `json:"updates" doc:"The item's changes are posted there."`
+	Updates        bool       `json:"updates" doc:"The item's changes are posted there, unless the channel is archived: then they wait for it to come back."`
 	Comments       bool       `json:"comments" doc:"New comments are posted too."`
 	SubscribedBy   string     `json:"subscribedBy" doc:"Who turned the updates on. The changes are posted as them."`
 	Paused         bool       `json:"paused" doc:"Who turned the updates on may no longer edit the item, so nothing is posted."`
-	StoppedAt      *time.Time `json:"stoppedAt" nullable:"true" doc:"When the updates stopped: the chat service could no longer post there, or the channel was archived."`
+	StoppedAt      *time.Time `json:"stoppedAt" nullable:"true" doc:"When the chat service could no longer post there."`
 }
 
 // ItemDiscussions is what the chat services have to do with a work item.

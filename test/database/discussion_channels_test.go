@@ -105,7 +105,7 @@ func TestDiscussionChannels(t *testing.T) {
 		t.Fatalf("a provider that lists no channels offers none: %v %+v", err, places)
 	}
 
-	// Archiving: read-only, sync off, the item's updates there stop, and the messages stay for the same members.
+	// Archiving: read-only, sync off, the item stays subscribed there, and the messages stay for the same members.
 	must(s.SetSync(ctx, c.manager, added, whole))
 	must(c.links.SaveMessages(ctx, "C2", []host.DiscussionMessage{message("100.1", "", "U1", "kept after archiving", 1)}))
 	place := host.DiscussionPlace{Channel: "C2", Thread: "100.1"}
@@ -122,8 +122,8 @@ func TestDiscussionChannels(t *testing.T) {
 	if !details.Archived || details.Sync != discussions.SyncOff || details.Importing || details.Messages != 1 || !details.Member {
 		t.Fatalf("an archived channel is off and keeps its messages and members: %+v", details)
 	}
-	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NOT NULL", added) != 1 || c.waiting() != 0 {
-		t.Fatal("archiving stops the updates posted there and drops what waits")
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 1 || c.waiting() != 0 {
+		t.Fatal("archiving leaves the updates on and drops what waits")
 	}
 	if synced, _ := c.links.Synced(ctx, "C2", "100.1"); synced {
 		t.Fatal("nothing is stored from an archived channel")
@@ -150,8 +150,8 @@ func TestDiscussionChannels(t *testing.T) {
 	if !errors.Is(err, pgx.ErrNoRows) || c.count("SELECT count(*) FROM discussion_channels WHERE id=$1 AND archived_at IS NOT NULL", added) != 1 {
 		t.Fatalf("someone who may not edit the item does not bring the channel back: %v", err)
 	}
-	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 0 || c.waiting() != 0 {
-		t.Fatal("nothing is posted in an archived channel")
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1", added) != 1 || c.waiting() != 0 {
+		t.Fatal("a thread linked in an archived channel is not subscribed")
 	}
 	// Archived, the channel is offered again, as the one that comes back.
 	syncFake.places = []discussion.Channel{{Workspace: "W1", Key: "C2", Name: "design"}, {Workspace: "W1", Key: "C9", Name: "new"}}
@@ -214,9 +214,9 @@ func TestDiscussionChannels(t *testing.T) {
 		c.count("SELECT count(*) FROM item_discussion_links WHERE channel_id=$1", added) != 2 {
 		t.Fatal("a channel with stored messages is archived with its links")
 	}
-	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 0 || c.waiting() != 0 ||
+	if c.count("SELECT count(*) FROM item_subscriptions WHERE channel_id=$1 AND stopped_at IS NULL", added) != 2 || c.waiting() != 0 ||
 		c.count("SELECT count(*) FROM item_subscriptions s JOIN discussion_channels x ON x.id=s.channel_id WHERE x.key='C5'") != 0 {
-		t.Fatal("nothing is posted for a provider that was removed")
+		t.Fatal("the updates of a provider that was removed stay on where the channel stays, and nothing waits")
 	}
 	// Its members are frozen: who was a member through a linked account, or was added in kam, goes on reading, also
 	// after they link an account of the workspace that replaced it. Nobody else reads it.

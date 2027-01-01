@@ -68,7 +68,7 @@ describe("Managing a channel", () => {
         await userEvent.click(await screen.findByText("Archive…"))
         expect(asked[0].title).toBe("Archive planning?")
         expect(asked[0].list).toContain(
-            "2 work items are linked to it: updates stop being posted, and linked threads stop being synced",
+            "2 work items are linked to it: updates pause until the channel is restored, and linked threads stop being synced",
         )
         await waitFor(() => expect(archive).toHaveBeenCalledWith({ channel: "c1" }))
     })

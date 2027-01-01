@@ -41,7 +41,7 @@ export function ChannelMenu({
                               (channel.linkedItems === 1
                                   ? "1 work item is"
                                   : channel.linkedItems + " work items are") +
-                                  " linked to it: updates stop being posted, and linked threads stop being synced",
+                                  " linked to it: updates pause until the channel is restored, and linked threads stop being synced",
                           ]
                         : []),
                     `It comes back with “Turn sync on” while ${service} is connected to the same workspace and the channel is still there`,

@@ -169,6 +169,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/v1/discussions/channels/:channel/members` | `internal/core/discussions/handlers_members.go` `AddDiscussionMember` | discussions.AddMemberInput | 201 |
 | POST `/api/v1/discussions/channels/:channel/members/:member/remove` | `internal/core/discussions/handlers_members.go` `RemoveDiscussionMember` |  | 204 |
 | GET `/api/v1/projects/:key/items/:item/discussions` | `internal/core/discussions/handlers_threads.go` `ListItemDiscussions` |  | 200 discussions.ItemDiscussions |
+| POST `/api/v1/projects/:key/items/:item/discussions/restore` | `internal/core/discussions/handlers_subscriptions.go` `RestoreItemDiscussion` | discussions.RestorePlaceInput | 204 |
 | GET `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `ListItemSubscriptions` |  | 200 discussions.ItemSubscriptions |
 | GET `/api/v1/projects/:key/items/:item/subscription-places` | `internal/core/discussions/handlers_subscriptions.go` `ListSubscriptionPlaces` |  | 200 discussions.SubscriptionPlaces |
 | POST `/api/v1/projects/:key/items/:item/subscriptions` | `internal/core/discussions/handlers_subscriptions.go` `SubscribeItem` | discussions.SubscribeItemInput | 204 |

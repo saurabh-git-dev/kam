@@ -202,7 +202,11 @@ func (s Service) AddSubscription(ctx context.Context, person uuid.UUID, key stri
 		return err
 	}
 	if in.LinkID != 0 {
-		return s.subscribeThread(ctx, person, key, item, in)
+		row, err := s.Queries.SubscribeLinkedThread(ctx, queries.SubscribeLinkedThreadParams{Actor: person, ItemID: item, LinkID: in.LinkID, ProjectKey: key, Comments: in.Comments})
+		if err == nil && row.Found == 0 {
+			err = pgx.ErrNoRows
+		}
+		return err
 	}
 	places, err := s.providerPlaces(ctx, in.Source, person)
 	if err != nil {
@@ -232,7 +236,7 @@ func (s Service) subscribe(ctx context.Context, tx pgx.Tx, person, item uuid.UUI
 		return added, restored, err
 	}
 	if thread == "" {
-		if restored, err = s.restorePlace(ctx, tx, person, item, kind, channel); err != nil {
+		if restored, err = s.restoreNamed(ctx, tx, person, item, kind, channel); err != nil {
 			return false, uuid.Nil, err
 		}
 	}

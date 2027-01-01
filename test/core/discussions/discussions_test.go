@@ -288,16 +288,18 @@ func TestDiscussions(t *testing.T) {
 		if !details.Archived || details.Sync != "off" || details.Messages != 2 {
 			t.Errorf("the archived channel reads %+v", details)
 		}
-		// A linked thread would bring the channel back, for someone who may edit the item, if its provider were connected.
+		// Someone who may edit the item would bring the channel back from its linked thread, if the provider were connected.
 		var again int64
 		if err := env.DB.QueryRow(ctx, "INSERT INTO item_discussion_links(item_id,channel_id,thread_key) VALUES ($1,$2,'100.1') RETURNING id", item, id).Scan(&again); err != nil {
 			t.Fatal(err)
 		}
-		subscriptions := "/api/v1/projects/" + harness.Project + "/items/" + item + "/subscriptions"
+		restoring := "/api/v1/projects/" + harness.Project + "/items/" + item + "/discussions/restore"
 		restore := map[string]any{"linkId": again}
-		people.Viewer.Post(t, subscriptions, restore).Want(404)
-		people.Outsider.Post(t, subscriptions, restore).Want(404)
-		people.Member.Post(t, subscriptions, restore).Want(409)
+		people.Member.Post(t, restoring, map[string]any{}).Want(422)
+		people.Member.Post(t, restoring, map[string]any{"subscriptionId": 999999}).Want(404)
+		people.Viewer.Post(t, restoring, restore).Want(404)
+		people.Outsider.Post(t, restoring, restore).Want(404)
+		people.Member.Post(t, restoring, restore).Want(409)
 		// Its members go on reading what is stored.
 		if n := threads(t, people.Member, at+"/messages"); n != 1 {
 			t.Errorf("the member reads %d threads of the archived channel", n)

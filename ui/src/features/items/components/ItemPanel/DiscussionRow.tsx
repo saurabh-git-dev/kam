@@ -22,41 +22,40 @@ import { KeptMessages } from "./KeptMessages"
 
 type Shown = { place: ItemPlace; canEdit: boolean; actions: ItemDiscussionActions }
 
-/** What turns the updates of a place on: a linked thread by its link, a channel by its key. */
-const startInput = (place: ItemPlace, comments: boolean) =>
-    place.kind === "thread" && place.linkId
-        ? { linkId: place.linkId, comments }
-        : { source: place.source, channel: place.channelKey, comments }
-
-/** Updates can start in a linked thread, or in a channel the reader still sees. */
-const canStart = (place: ItemPlace) =>
-    place.kind === "thread" ? !!place.linkId : !!place.channelKey
+/** An archived channel is restored by the item's linked thread, or by a channel the reader still sees. */
+const canRestore = (place: ItemPlace) =>
+    place.connected && (place.kind === "thread" ? !!place.linkId : !!place.channelKey)
 
 /** Why nothing is posted in a place now, or nothing when its changes are posted or were never asked for. */
 function Halt({ place, canEdit, actions, service }: Shown & { service: string }) {
     if (place.archived)
         return (
             <p className="text-xs text-muted">
-                This channel is archived, so updates are no longer posted. Restore it to post
-                updates again.{" "}
-                {canEdit && place.connected && canStart(place) && (
+                This channel is archived, so updates are not posted. Restore it to post updates
+                again.{" "}
+                {canEdit && canRestore(place) && (
                     <Button
                         variant="link"
                         className="h-auto p-0 text-xs"
                         disabled={actions.isPending}
-                        onClick={() => actions.add.mutate(startInput(place, place.comments))}
+                        onClick={() =>
+                            actions.restore.mutate(
+                                place.linkId
+                                    ? { linkId: place.linkId }
+                                    : { subscriptionId: place.subscriptionId! },
+                            )
+                        }
                     >
                         Restore
                     </Button>
                 )}
             </p>
         )
-    // The updates that archiving stopped stay off when the channel comes back for another place.
     if (place.stoppedAt)
         return (
             <p className="text-xs text-destructive">
                 Stopped on <time dateTime={place.stoppedAt}>{dayOnly(place.stoppedAt)}</time>:{" "}
-                {service} could not post there, or the channel was archived.
+                {service} can no longer post there.
             </p>
         )
     if (!place.updates) return null
@@ -86,7 +85,13 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
     const name = placeTitle(place)
     const service = conversationService(place.source)?.name ?? "The chat service"
     const start = () =>
-        actions.add.mutate(startInput(place, place.kind === "channel" && place.comments))
+        place.kind === "thread" && place.linkId
+            ? actions.add.mutate({ linkId: place.linkId, comments: false })
+            : actions.add.mutate({
+                  source: place.source,
+                  channel: place.channelKey,
+                  comments: place.comments,
+              })
     const stop = () =>
         confirm(
             {
@@ -102,6 +107,8 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
             },
             () => actions.stop.mutate(place.subscriptionId!),
         )
+    // Updates can start in a linked thread, or again in a channel the reader still sees.
+    const canStart = place.kind === "thread" ? !!place.linkId : !!place.channelKey
     const fixed = !canEdit || actions.isPending || place.archived
     return (
         <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
@@ -111,7 +118,7 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
                     size="sm"
                     aria-label={"Post updates in " + name}
                     checked={place.updates}
-                    disabled={fixed || (!place.updates && !canStart(place))}
+                    disabled={fixed || (!place.updates && !canStart)}
                     onCheckedChange={(on) => (on ? start() : stop())}
                 />
             </label>
@@ -180,7 +187,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                         {place.stoppedAt && !place.archived && (
                             <Badge variant="destructive">Stopped</Badge>
                         )}
-                        {!place.stoppedAt && place.updates && place.paused && (
+                        {!place.archived && !place.stoppedAt && place.updates && place.paused && (
                             <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
                                 Paused
                             </Badge>

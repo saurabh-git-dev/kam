@@ -2,11 +2,14 @@ package database
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"testing"
 
 	"kam/internal/contracts/host"
 	"kam/internal/contracts/points/discussion"
 	"kam/internal/core/discussions"
+	"kam/internal/database/migration"
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
@@ -79,31 +82,101 @@ func TestDiscussionRestore(t *testing.T) {
 		t.Fatalf("a restored channel keeps its messages: %v", got)
 	}
 
-	// A thread's link brings its channel back too, unless another workspace is connected or the app is not in it.
+	// Archived, every link stays with its updates on, and nothing is posted. Restoring it posts the next change by
+	// itself, and nothing of the time between.
 	if _, err := c.as(c.owner).Link(ctx, c.item, host.DiscussionPlace{Channel: "C1", Thread: "100.1"}, true); err != nil {
 		t.Fatal(err)
 	}
 	state("C1", discussions.SyncThread, false, "a linked thread is synced")
-	thread := discussions.NewSubscription{LinkID: c.link()}
-	must(s.Archive(ctx, c.manager, c.channel))
-	if err := s.AddSubscription(ctx, c.viewer, "TST", c.item, thread); !errors.Is(err, pgx.ErrNoRows) {
-		t.Fatalf("someone who may not edit the item does not restore the thread's channel: %v", err)
+	// send posts what is due, and gives where a change was posted.
+	send := func() []host.DiscussionPlace {
+		t.Helper()
+		c.exec("UPDATE discussion_posts SET due_at=now() WHERE sent_at IS NULL")
+		syncFake.posted, syncFake.updated = nil, nil
+		for {
+			sent, err := s.SendPosts(ctx)
+			must(err)
+			if !sent {
+				return syncFake.posted
+			}
+		}
 	}
+	both := func(why string) {
+		t.Helper()
+		c.change("state", "")
+		if got := send(); len(got) != 2 || !slices.Contains(got, host.DiscussionPlace{Channel: "C1", Thread: "100.1"}) || !slices.Contains(got, host.DiscussionPlace{Channel: "C1", Thread: "900.1"}) {
+			t.Fatalf("%s: %+v", why, got)
+		}
+	}
+	both("the channel's card and the thread get the change")
+	c.change("state", "")
+	must(s.Archive(ctx, c.manager, c.channel))
+	if posting("C1") != 2 || c.waiting() != 0 {
+		t.Fatal("archiving leaves the updates on and drops what waits")
+	}
+	cards := syncFake.cards
+	c.change("state", "")
+	c.exec(addComment, c.item, c.owner, "Said meanwhile")
+	if c.waiting() != 0 {
+		t.Fatal("nothing waits for an archived channel")
+	}
+	if got := send(); len(got) != 0 || len(syncFake.updated) != 0 || syncFake.cards != cards {
+		t.Fatalf("nothing is posted in an archived channel: %+v", got)
+	}
+	thread := discussions.PlaceOfItem{LinkID: c.link()}
+	var itself discussions.PlaceOfItem
+	if err := c.db.QueryRow(ctx, "SELECT id FROM item_subscriptions WHERE item_id=$1 AND channel_id=$2 AND thread_key=''", c.item, c.channel).Scan(&itself.SubscriptionID); err != nil {
+		t.Fatal(err)
+	}
+	for _, person := range []uuid.UUID{c.viewer, c.stranger} {
+		for _, place := range []discussions.PlaceOfItem{thread, itself} {
+			if err := s.RestorePlace(ctx, person, "TST", c.item, place); !errors.Is(err, pgx.ErrNoRows) {
+				t.Fatalf("someone who may not edit the item does not restore its channel: %v", err)
+			}
+		}
+	}
+	// Another workspace does not bring it back, nor does a channel the app is not in or the person cannot see.
 	var refusal support.Refusal
 	syncFake.channel.Workspace = "W2"
-	if err := s.AddSubscription(ctx, c.owner, "TST", c.item, thread); !errors.As(err, &refusal) {
+	if err := s.RestorePlace(ctx, c.owner, "TST", c.item, thread); !errors.As(err, &refusal) {
 		t.Fatalf("another workspace does not bring it back: %v", err)
 	}
 	syncFake.channel = discussion.Channel{Workspace: "W1", Name: "planning", Unreachable: true}
-	if err := s.AddSubscription(ctx, c.owner, "TST", c.item, thread); !errors.As(err, &refusal) {
+	if err := s.RestorePlace(ctx, c.owner, "TST", c.item, thread); !errors.As(err, &refusal) {
 		t.Fatalf("a channel the app is not in does not come back: %v", err)
 	}
-	state("C1", discussions.SyncOff, true, "a refused restore leaves the channel archived")
 	syncFake.channel.Unreachable = false
-	must(s.AddSubscription(ctx, c.owner, "TST", c.item, thread))
-	if state("C1", discussions.SyncOff, false, "the thread's channel comes back with its sync off"); posting("C1") != 1 {
-		t.Fatal("only the updates of that place are on again")
+	offered := syncFake.places
+	syncFake.places = nil
+	if err := s.RestorePlace(ctx, c.owner, "TST", c.item, itself); !errors.Is(err, discussions.ErrNoSuchPlace) {
+		t.Fatalf("a channel the person cannot see does not come back: %v", err)
 	}
+	syncFake.places = offered
+	state("C1", discussions.SyncOff, true, "a refused restore leaves the channel archived")
+	for i, place := range []discussions.PlaceOfItem{thread, itself} {
+		title := fmt.Sprintf("Fix login %d", i)
+		c.exec("UPDATE work_items SET title=$1,state_id=(SELECT s.id FROM project_states s WHERE s.project_id=$2 ORDER BY s.position DESC LIMIT 1) WHERE id=$3", title, c.project, c.item)
+		c.change("state", "")
+		must(s.RestorePlace(ctx, c.owner, "TST", c.item, place))
+		state("C1", discussions.SyncOff, false, "the channel comes back with its sync off")
+		if got := send(); len(got) != 0 {
+			t.Fatalf("what changed while it was archived is not posted: %+v", got)
+		}
+		var now string
+		must(c.db.QueryRow(ctx, "SELECT s.name FROM work_items w JOIN project_states s ON s.id=w.state_id WHERE w.id=$1", c.item).Scan(&now))
+		if cards := syncFake.updated; len(cards) != 1 || cards[0].Title != title || cards[0].State != now || len(cards[0].Recent) == 0 || syncFake.cards != 1 {
+			t.Fatalf("the card is brought up to date once, in place: %+v", cards)
+		}
+		both("the next change is posted again, with no switch touched")
+		must(s.Archive(ctx, c.manager, c.channel))
+	}
+	// Turning sync on brings it back the same way.
+	must(s.SetSync(ctx, c.manager, c.channel, discussions.Settings{Sync: discussions.SyncThread}))
+	if got := send(); len(got) != 0 || len(syncFake.updated) != 1 {
+		t.Fatalf("the settings bring the card up to date too: %+v %+v", got, syncFake.updated)
+	}
+	both("the updates go on after the settings bring the channel back")
+	c.exec("DELETE FROM item_subscriptions WHERE thread_key=''")
 
 	// What archiving the channel, or turning its sync off, would stop: one item with a thread and a channel, and one
 	// with the channel alone. Updates that stopped count no more.
@@ -124,6 +197,14 @@ func TestDiscussionRestore(t *testing.T) {
 	counts(1, 1)
 	c.exec("DELETE FROM work_items WHERE id=$1", second)
 
+	// Archived with its workspace, the links stay with their updates on and go on when it is restored.
+	must(c.links.Archive(ctx))
+	if posting("C1") != 2 {
+		t.Fatal("the updates stay on when the workspace goes")
+	}
+	must(s.RestorePlace(ctx, c.owner, "TST", c.item, thread))
+	both("the next change is posted once the workspace's channel is back")
+
 	// Archived with its workspace, which is connected again: a row made for the channel meanwhile keeps its sync and
 	// the updates that are on there, and one row is left.
 	must(c.links.Archive(ctx))
@@ -135,10 +216,25 @@ func TestDiscussionRestore(t *testing.T) {
 	}
 	c.exec("INSERT INTO item_subscriptions(item_id,channel_id,thread_key,subscribed_by) SELECT $1,id,'',$2 FROM discussion_channels WHERE key='C1' AND archived_at IS NULL", other, c.owner)
 	must(s.AddSubscription(ctx, c.owner, "TST", c.item, in("C1")))
-	if state("C1", discussions.SyncThread, false, "the channel comes back as one row that keeps what the newer one kept"); posting("C1") != 2 {
+	if state("C1", discussions.SyncThread, false, "the channel comes back as one row that keeps what the newer one kept"); posting("C1") != 3 {
 		t.Fatal("the item's updates and those that were on already are on")
 	}
-	if got := c.texts(c.owner); len(got) != 1 {
+	if got := c.texts(c.owner); !slices.Contains(got, "kept") {
 		t.Fatalf("its messages are there: %v", got)
+	}
+
+	// Updates that archiving stopped before it left them on are on again after the upgrade; one the provider stopped is not.
+	must(s.Archive(ctx, c.manager, c.channel))
+	for applied, err := migration.Applied(ctx, c.db); applied[len(applied)-1] != "core/0039"; applied, err = migration.Applied(ctx, c.db) {
+		must(err)
+		must(migration.Run(ctx, c.db, true))
+	}
+	if posting("C1") != 0 {
+		t.Fatal("before the upgrade an archived channel's updates are stopped")
+	}
+	c.exec("UPDATE item_subscriptions SET stopped_at=now()-interval '1 day' WHERE item_id=$1", other)
+	must(migration.Run(ctx, c.db, false))
+	if posting("C1") == 0 || c.count("SELECT count(*) FROM item_subscriptions WHERE item_id=$1 AND stopped_at IS NULL", other) != 0 {
+		t.Fatal("only the updates that archiving stopped are on again")
 	}
 }

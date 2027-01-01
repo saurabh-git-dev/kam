@@ -32,7 +32,7 @@ type ItemSubscription struct {
 	SubscribedBy string     `json:"subscribedBy" doc:"The name of who turned it on. The changes are posted as them."`
 	SubscribedAt time.Time  `json:"subscribedAt"`
 	Paused       bool       `json:"paused" doc:"Who turned it on may no longer edit the item, so nothing is posted."`
-	StoppedAt    *time.Time `json:"stoppedAt" nullable:"true" doc:"When the updates stopped: the chat service could no longer post there, or the channel was archived."`
+	StoppedAt    *time.Time `json:"stoppedAt" nullable:"true" doc:"When the chat service could no longer post there."`
 	Connected    bool       `json:"connected" doc:"Whether its chat service is connected now."`
 }
 
@@ -136,7 +136,39 @@ func (s Handlers) SubscribeItem(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	err := s.Service.AddSubscription(ctx, scope.Actor, scope.Key, scope.ItemID, NewSubscription(input))
+	placed(c, s.Service.AddSubscription(ctx, scope.Actor, scope.Key, scope.ItemID, NewSubscription(input)))
+}
+
+// RestorePlaceInput names a place of the item, as its discussions list it.
+type RestorePlaceInput struct {
+	LinkID         int64 `json:"linkId,omitempty" check:"min=0" doc:"The item's link to the place."`
+	SubscriptionID int64 `json:"subscriptionId,omitempty" check:"min=0" doc:"The item's subscription there, instead of a link."`
+}
+
+// RestoreItemDiscussion brings back the archived channel of a place of the item, with its sync off.
+func (s Handlers) RestoreItemDiscussion(c *gin.Context) {
+	scope, ok := base.DetailScope(c)
+	if !ok {
+		return
+	}
+	var input RestorePlaceInput
+	problems, ok := base.Read(c, &input, 4096)
+	if !ok {
+		return
+	}
+	if (input.LinkID == 0) == (input.SubscriptionID == 0) {
+		problems = append(problems, base.FieldError{Pointer: "#", Detail: "Give a link or a subscription of the item."})
+	}
+	if base.Refuse(c, problems...) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	defer cancel()
+	placed(c, s.Service.RestorePlace(ctx, scope.Actor, scope.Key, scope.ItemID, PlaceOfItem(input)))
+}
+
+// placed answers a request that had the item posted in a place, or the place restored.
+func placed(c *gin.Context, err error) {
 	if errors.Is(err, ErrNoSuchPlace) {
 		base.Problem(c, base.Conflict, "That channel can no longer be chosen. The app must be in it, and you must be able to see it.")
 		return

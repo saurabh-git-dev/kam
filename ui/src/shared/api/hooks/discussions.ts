@@ -1,4 +1,4 @@
-import type { AddChannelInput, SyncInput } from "@kam/api"
+import type { AddChannelInput, RestorePlaceInput, SyncInput } from "@kam/api"
 import { infiniteQueryOptions, mutationOptions, queryOptions } from "@tanstack/react-query"
 import { itemAt, itemKeys } from "./items"
 import { discussionsApi } from "./subscriptions"
@@ -111,6 +111,13 @@ export const listItemDiscussionLinksOptions = (url: string) =>
         queryKey: discussionKeys.links(url),
         queryFn: async ({ signal }) =>
             (await discussionsApi.listItemDiscussionLinks(itemAt(url), { signal })).items,
+    })
+
+/** Brings back the archived channel of a place of the item, with its sync off. */
+export const restoreItemDiscussionOptions = (url: string) =>
+    mutationOptions({
+        mutationFn: (body: RestorePlaceInput) =>
+            discussionsApi.restoreItemDiscussion({ ...itemAt(url), body }),
     })
 
 export const removeItemDiscussionLinkOptions = (url: string) =>

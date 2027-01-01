@@ -470,9 +470,10 @@ too**, which shows while Updates is on, posts new comments as well. The row's me
 removes it from the item. **Link a channel** adds a channel, or turns updates on in a synced thread.
 
 A row shows as **Paused** when the person who turned its updates on may no longer edit the item, where **Post as me
-instead** takes it over, and as **Stopped** when the service could not post there, or when its channel was archived
-and came back for another place: turn **Updates** on to go on. While a channel is archived, its rows say so, and
-**Restore** brings the channel back with its sync off and turns the row's updates on. Someone who is not in a channel
+instead** takes it over, and as **Stopped** when the service can no longer post there. While a channel is archived,
+nothing is posted there and its rows say so, with their switches as they were. **Restore** brings the channel back
+with its sync off, and every update that was on there goes on: the cards there are brought up to date, and what changed
+meanwhile is not posted. Someone who is not in a channel
 sees the row as "a channel you are not in", without its name.
 
 #### Synced Slack threads
@@ -504,7 +505,7 @@ in the channel. An item can have several places. `/kam subscriptions` lists what
 
 Linking a channel for updates never turns sync on: a channel that is new to kam is added with its sync off, and one
 that is there keeps its sync as it is. An archived channel comes back with its sync off and the messages it had; you
-do not need to manage discussions for that. The updates of other work items there stay off.
+do not need to manage discussions for that.
 
 In a channel, kam posts one card for the item and changes it in place: status, assignee and the item's latest five
 changes. Status and assignee changes are also replies under the card, and new comments too while **Comments too** is
@@ -520,8 +521,9 @@ are asked for.
   adds a channel on the **Discussions** page and chooses what is kept: nothing, the linked
   threads, or the whole channel, with earlier messages of up to a year and 20,000 messages. They change it there at
   any time; what is stored stays. Before sync is turned off, the settings say how many linked threads will no longer
-  get new messages; updates that work items post in the channel go on. Someone who may edit a work item and is in the channel syncs a thread to the item
-  (above), which always keeps that thread: a channel that kept nothing keeps its linked threads from then on. kam's
+  get new messages; updates that work items post in the channel go on.
+  Someone who may edit a work item and is in the channel syncs a thread to the item (above), which always keeps that
+  thread: a channel that kept nothing keeps its linked threads from then on. kam's
   Slack app must be in the channel.
 - **The notice.** When sync is turned on, kam posts one short line where everyone there sees it: "Sync on, by Casey."
   in a channel, or "Synced to ATL-42 by Casey." in a thread. It means that kam keeps the messages of this channel, or
@@ -556,12 +558,12 @@ are asked for.
   message, and those an edit takes out. A file deleted in Slack on its own stays in kam. Messages that look like they contain a
   password or key are stored without it.
 - **Archive.** **Archive…** in a channel's menu makes it read-only, after saying how many work items are linked to
-  it: nothing more is read from Slack or posted there,
-  its subscriptions stop, and its messages stay for the same members, under **More → Archived**. The same happens to
+  it: nothing more is read from Slack or posted there. The updates of work items pause until it is restored, and its
+  messages stay for the same members, under **More → Archived**. The same happens to
   every channel with kept messages when Slack's data is removed or another workspace replaces it; channels without
   messages go, with their links. An archived channel comes back with **Turn sync on…**, or from **Add a channel**,
-  once the same workspace is connected and kam's app is in the channel, or with its sync off when someone links a
-  work item to it again.
+  once the same workspace is connected and kam's app is in the channel, or with its sync off when someone who
+  may edit a work item linked there chooses **Restore** on the item's row, or links an item to it.
 - **Pilot** searches and reads these messages when you ask what was said somewhere, as you: only the channels you are
   a member of. It does not read them for an answer in a comment or a summary, which others read, nor in a reminder's
   run. An answer in Slack that read another channel than the one you asked in is shown to you alone, and sharing it

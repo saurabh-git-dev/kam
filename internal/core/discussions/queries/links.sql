@@ -110,8 +110,8 @@ SELECT count(*) FROM (
 
 -- name: ArchiveProviderChannels :exec
 -- The provider was removed, or its workspace replaced. Its channels with stored messages become read-only and keep
--- their messages, members and links to work items: nothing more is read from the provider or posted there, so their
--- subscriptions stop and what waits for them is dropped. They count as unreachable, which tells them from a channel
+-- their messages, members, links to work items and subscriptions: nothing more is read from the provider or posted
+-- there, and what waits to be posted is dropped. They count as unreachable, which tells them from a channel
 -- archived by hand in a workspace that is still connected. The other channels go with their links and subscriptions.
 WITH kept AS (
  UPDATE discussion_channels c SET archived_at=coalesce(c.archived_at,now()),unreachable_at=coalesce(c.unreachable_at,now()),sync='off',import_due_at=NULL,import_cursor=NULL
@@ -124,8 +124,6 @@ WITH kept AS (
  WHERE m.id=f.message_id AND m.channel_id=kept.id AND f.due_at IS NOT NULL
 ), dropped AS (
  DELETE FROM discussion_posts x USING kept WHERE x.channel_id=kept.id AND x.sent_at IS NULL
-), stopped AS (
- UPDATE item_subscriptions s SET stopped_at=now() FROM kept WHERE s.channel_id=kept.id AND s.stopped_at IS NULL
 )
 DELETE FROM discussion_channels c
 WHERE c.source=sqlc.arg(provider)::text AND NOT EXISTS(SELECT 1 FROM discussion_messages m WHERE m.channel_id=c.id);
