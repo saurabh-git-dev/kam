@@ -15,10 +15,10 @@ WHERE x.member OR can(sqlc.arg(actor)::uuid,'discussions.manage')
 ORDER BY lower(x.name),x.id LIMIT 1000;
 
 -- name: GetChannel :one
-SELECT x.id,x.source,x.workspace,x.key,x.name,x.sync,x.keep_days,x.import_days,x.import_due_at,x.members_synced_at,x.unreachable_at,x.archived_at,x.member,
+SELECT x.id,x.source,x.workspace,x.key,x.name,x.sync,x.keep_days,x.keep_files,x.import_days,x.import_due_at,x.members_synced_at,x.unreachable_at,x.archived_at,x.member,
  x.members,x.messages,x.oldest_at,x.synced_threads,x.subscribed_items
 FROM (
- SELECT c.id,c.source,c.workspace,c.key,c.name,c.sync,c.keep_days,c.import_days,c.import_due_at,c.members_synced_at,c.unreachable_at,c.archived_at,
+ SELECT c.id,c.source,c.workspace,c.key,c.name,c.sync,c.keep_days,c.keep_files,c.import_days,c.import_due_at,c.members_synced_at,c.unreachable_at,c.archived_at,
   EXISTS(SELECT 1 FROM discussion_members dm JOIN people me ON me.id=sqlc.arg(actor)::uuid AND me.active
    LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id
    WHERE dm.channel_id=c.id AND (dm.person_id=me.id OR dp.person_id=me.id
@@ -65,8 +65,13 @@ RETURNING id;
 -- name: SetChannelSync :exec
 -- Stored messages stay whatever sync becomes. Earlier messages are brought in whenever the whole channel is asked
 -- for with days to bring in, also when they were brought in before: what is stored already is read again. With no
--- days an import that runs goes on, and none runs once it is not the whole channel.
-UPDATE discussion_channels c SET sync=sqlc.arg(sync)::text,keep_days=sqlc.narg(keep_days)::int,archived_at=NULL,
+-- days an import that runs goes on, and none runs once it is not the whole channel. Files that wait to be fetched
+-- are left out once the channel keeps none.
+WITH skipped AS (
+ UPDATE discussion_message_files f SET skipped='off',due_at=NULL FROM discussion_messages m
+ WHERE m.id=f.message_id AND m.channel_id=sqlc.arg(channel_id)::uuid AND f.due_at IS NOT NULL AND NOT sqlc.narg(keep_files)::boolean
+)
+UPDATE discussion_channels c SET sync=sqlc.arg(sync)::text,keep_days=sqlc.narg(keep_days)::int,keep_files=coalesce(sqlc.narg(keep_files)::boolean,c.keep_files),archived_at=NULL,
  import_days=CASE WHEN sqlc.arg(sync)::text='channel' AND c.sync='channel' AND sqlc.arg(import_days)::int=0 THEN c.import_days ELSE sqlc.arg(import_days)::int END,
  import_cursor=CASE WHEN sqlc.arg(sync)::text='channel' AND (c.sync<>'channel' OR sqlc.arg(import_days)::int>0) THEN NULL
   WHEN sqlc.arg(sync)::text='channel' THEN c.import_cursor END,
@@ -86,17 +91,20 @@ WITH stopped AS (
 )
 SELECT can(sqlc.arg(actor)::uuid,'discussions.manage')::boolean AS allowed,(SELECT count(*) FROM stopped)::bigint AS stopped;
 
--- name: SetChannelKeepDays :exec
-UPDATE discussion_channels SET keep_days=sqlc.narg(keep_days)::int WHERE id=sqlc.arg(channel_id)::uuid;
+-- name: SetArchivedChannelSettings :exec
+UPDATE discussion_channels SET keep_days=sqlc.narg(keep_days)::int,keep_files=coalesce(sqlc.narg(keep_files)::boolean,keep_files) WHERE id=sqlc.arg(channel_id)::uuid;
 
 -- name: ArchiveChannel :exec
--- Read-only from now on: nothing is read from the provider, and nothing is posted there, so its subscriptions stop
--- and what waits for them is dropped.
+-- Read-only from now on: nothing is read from the provider, files included, and nothing is posted there, so its
+-- subscriptions stop and what waits for them is dropped.
 WITH archived AS (
  UPDATE discussion_channels c SET archived_at=now(),sync='off',import_due_at=NULL,import_cursor=NULL
  WHERE c.id=sqlc.arg(channel_id)::uuid AND c.archived_at IS NULL RETURNING c.id
 ), waiting AS (
  UPDATE item_discussion_links l SET import_due_at=NULL,import_cursor=NULL FROM archived WHERE l.channel_id=archived.id AND l.import_due_at IS NOT NULL
+), files AS (
+ UPDATE discussion_message_files f SET skipped='off',due_at=NULL FROM discussion_messages m,archived
+ WHERE m.id=f.message_id AND m.channel_id=archived.id AND f.due_at IS NOT NULL
 ), dropped AS (
  DELETE FROM discussion_posts x USING archived WHERE x.channel_id=archived.id AND x.sent_at IS NULL AND x.shared_by IS NULL
 )

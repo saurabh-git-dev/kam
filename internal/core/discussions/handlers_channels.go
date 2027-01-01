@@ -117,12 +117,13 @@ func (s Handlers) ListDiscussionPlaces(c *gin.Context) {
 type SyncInput struct {
 	Sync       string `json:"sync" enum:"off,thread,channel"`
 	KeepDays   *int32 `json:"keepDays,omitempty" nullable:"true" doc:"30, 90, 180 or 365; left out, messages are kept always."`
+	KeepFiles  *bool  `json:"keepFiles,omitempty" doc:"Store the files of new messages too. Left out, it stays as it is, which is on for a new channel. Files that are stored already stay."`
 	ImportDays int32  `json:"importDays,omitempty" doc:"How many days of earlier messages to bring in now, when the whole channel is stored: 0 for none, or 30, 90, 180 or 365. Messages that are stored already are read again. At most 20,000 messages."`
 }
 
 // read reads the settings of a request, or answers what is wrong with them.
 func (in SyncInput) read(c *gin.Context) (Settings, bool) {
-	settings := Settings{Sync: in.Sync, KeepDays: in.KeepDays, ImportDays: in.ImportDays}
+	settings := Settings{Sync: in.Sync, KeepDays: in.KeepDays, KeepFiles: in.KeepFiles, ImportDays: in.ImportDays}
 	if field, detail := settings.Check(); field != "" {
 		base.Refuse(c, base.FieldError{Pointer: "#/" + field, Detail: detail})
 		return settings, false

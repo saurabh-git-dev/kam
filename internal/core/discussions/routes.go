@@ -14,6 +14,7 @@ func (s Handlers) Routes(scoped *spec.Group) {
 	all.GET("/channels/:channel", s.ShowDiscussionChannel).Returns(200, ChannelDetails{}).Problems(404)
 	all.GET("/channels/:channel/messages", s.ListDiscussionMessages).Query(base.Paging{}).Returns(200, base.Page[Thread]{}).Problems(400, 404)
 	all.GET("/channels/:channel/threads/:thread", s.ShowDiscussionThread).Returns(200, Thread{}).Problems(404)
+	all.GET("/channels/:channel/files/:file", s.DownloadDiscussionFile).Query(base.FileQuery{}).Raw(200, "application/octet-stream").Raw(206, "application/octet-stream").Problems(404, 410, 502, 503)
 	all.GET("/channels/:channel/members", s.ListDiscussionMembers).Returns(200, base.Page[Member]{}).Problems(404)
 	manage := all.Group("", middleware.Need("discussions.manage"))
 	manage.GET("/places", s.ListDiscussionPlaces).Returns(200, base.Page[Place]{}).Problems(409)

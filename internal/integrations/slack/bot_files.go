@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"unicode"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -133,7 +132,7 @@ func (h Service) saveSlackFile(ctx context.Context, token string, job queries.Le
 	}
 	defer received.Discard()
 	if strings.HasPrefix(received.MediaType, "text/") {
-		secret, err := h.holdsSecret(io.NewSectionReader(received, 0, received.Size))
+		secret, err := support.HoldsSecret(io.NewSectionReader(received, 0, received.Size))
 		if err != nil {
 			return err
 		}
@@ -175,13 +174,7 @@ func (h Service) attach(ctx context.Context, job int64, file host.Attachment) (b
 }
 
 func (h Service) slackFileName(name string) string {
-	name = strings.Map(func(r rune) rune {
-		if r == '/' || r == '\\' || unicode.IsControl(r) {
-			return '-'
-		}
-		return r
-	}, strings.TrimSpace(strings.ToValidUTF8(name, "")))
-	if name = support.Cut(support.ScrubSecrets(name), 200); !h.files.ValidFileName(name) {
+	if name = support.FileName(name); !h.files.ValidFileName(name) {
 		return ""
 	}
 	return name
@@ -223,24 +216,4 @@ func (h Service) DownloadFile(ctx context.Context, token, address, mimeType stri
 	}
 	limit, _ := h.files.FileLimits()
 	return h.files.ReceiveFile(http.MaxBytesReader(nil, response.Body, limit))
-}
-
-// holdsSecret reads the text in overlapping parts, so a secret across two parts is still found.
-func (h Service) holdsSecret(text io.Reader) (bool, error) {
-	const part, overlap = 1 << 20, 4 << 10
-	buffer, kept := make([]byte, part+overlap), 0
-	for {
-		n, err := io.ReadFull(text, buffer[kept:])
-		chunk := strings.ToValidUTF8(string(buffer[:kept+n]), " ")
-		if support.ScrubSecrets(chunk) != chunk || support.LeaveOutSecrets(chunk) != chunk {
-			return true, nil
-		}
-		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return false, nil
-		}
-		if err != nil {
-			return false, err
-		}
-		kept = copy(buffer, buffer[kept+n-overlap:kept+n])
-	}
 }

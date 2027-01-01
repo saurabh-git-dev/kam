@@ -23,6 +23,8 @@ type Settings struct {
 	// KeepDays is nil to keep messages always.
 	KeepDays   *int32
 	ImportDays int32
+	// KeepFiles is nil to leave it as it is, which is on for a new channel.
+	KeepFiles *bool
 }
 
 var (
@@ -179,11 +181,11 @@ func (s Service) SetSync(ctx context.Context, actor, id uuid.UUID, settings Sett
 		return err
 	}
 	if channel.Archived && settings.Sync == SyncOff {
-		return s.Queries.SetChannelKeepDays(ctx, queries.SetChannelKeepDaysParams{ChannelID: id, KeepDays: settings.KeepDays})
+		return s.Queries.SetArchivedChannelSettings(ctx, queries.SetArchivedChannelSettingsParams{ChannelID: id, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles})
 	}
 	whole := settings.Sync == SyncChannel && channel.Sync != SyncChannel
 	if !whole && !channel.Archived {
-		err := s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, ImportDays: settings.ImportDays})
+		err := s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
 		if name, unnamed := s.Queries.GetPersonName(ctx, actor); err == nil && unnamed == nil && channel.Sync == SyncChannel && settings.Sync != SyncChannel {
 			s.endNotice(ctx, channel.Source, id, host.DiscussionPlace{Channel: channel.Key}, discussion.Notice{About: discussion.NoticeSync, On: true}, name)
 		}
@@ -223,7 +225,7 @@ func (s Service) applySync(ctx context.Context, id uuid.UUID, now discussion.Cha
 		if err := q.SetChannelFacts(ctx, queries.SetChannelFactsParams{ChannelID: id, Name: now.Name, Workspace: now.Workspace}); err != nil {
 			return err
 		}
-		return q.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, ImportDays: settings.ImportDays})
+		return q.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, KeepFiles: settings.KeepFiles, ImportDays: settings.ImportDays})
 	})
 }
 

@@ -86,14 +86,25 @@ WHERE sqlc.arg(whole)::boolean OR r.thread_size<=5 OR r.position<=2 OR r.positio
 ORDER BY r.started_at,r.starter_id,r.position LIMIT 2000;
 
 -- name: SearchDiscussionMessages :many
--- The messages with these words in the channels the person may read, best first, optionally of one channel, by an
--- author whose shown name has the given text, or of a period.
+-- The messages with these words, in their text or the names of their files, in the channels the person may read, best
+-- first, optionally of one channel, by an author whose shown name has the given text, or of a period. A name such as
+-- release-notes.pdf is found by its whole and by its parts.
+WITH named AS (
+ SELECT f.message_id,string_agg(f.name||' '||translate(f.name,'._-','   '),' ') AS names FROM discussion_message_files f GROUP BY f.message_id
+), found AS (
+ SELECT t.id,to_tsvector('english'::regconfig,t.text) AS words FROM discussion_messages t
+ WHERE to_tsvector('english'::regconfig,t.text) @@ websearch_to_tsquery('english'::regconfig,sqlc.arg(words)::text)
+  AND NOT EXISTS(SELECT 1 FROM discussion_message_files f WHERE f.message_id=t.id)
+ UNION ALL
+ SELECT t.id,to_tsvector('english'::regconfig,t.text||' '||n.names) FROM discussion_messages t JOIN named n ON n.message_id=t.id
+ WHERE to_tsvector('english'::regconfig,t.text||' '||n.names) @@ websearch_to_tsquery('english'::regconfig,sqlc.arg(words)::text)
+)
 SELECT c.id AS channel_id,c.name AS channel_name,c.source,c.key AS channel_key,coalesce(m.key,'')::text AS key,coalesce(m.thread_key,'')::text AS thread_key,
- m.text,m.sent_at,m.edited_at,coalesce(u.name,a.person_name,a.name,'')::text AS author_name,coalesce(a.kind,'')::text AS author_kind
-FROM discussion_messages m JOIN discussion_channels c ON c.id=m.channel_id
+ m.text,m.sent_at,m.edited_at,coalesce(u.name,a.person_name,a.name,'')::text AS author_name,coalesce(a.kind,'')::text AS author_kind,
+ ARRAY(SELECT f.name FROM discussion_message_files f WHERE f.message_id=m.id ORDER BY f.position,f.id)::text[] AS file_names
+FROM found JOIN discussion_messages m ON m.id=found.id JOIN discussion_channels c ON c.id=m.channel_id
 LEFT JOIN discussion_people a ON a.id=m.author_id LEFT JOIN people u ON u.id=a.person_id
-WHERE to_tsvector('english'::regconfig,m.text) @@ websearch_to_tsquery('english'::regconfig,sqlc.arg(words)::text)
- AND (sqlc.narg(channel_id)::uuid IS NULL OR c.id=sqlc.narg(channel_id)::uuid)
+WHERE (sqlc.narg(channel_id)::uuid IS NULL OR c.id=sqlc.narg(channel_id)::uuid)
  AND (sqlc.arg(author)::text='' OR position(lower(sqlc.arg(author)::text) IN lower(coalesce(u.name,a.person_name,a.name,'')))>0)
  AND (sqlc.narg(sent_from)::timestamptz IS NULL OR m.sent_at>=sqlc.narg(sent_from)::timestamptz)
  AND (sqlc.narg(sent_to)::timestamptz IS NULL OR m.sent_at<sqlc.narg(sent_to)::timestamptz)
@@ -101,7 +112,7 @@ WHERE to_tsvector('english'::regconfig,m.text) @@ websearch_to_tsquery('english'
   LEFT JOIN discussion_people dp ON dp.id=dm.discussion_person_id
   WHERE dm.channel_id=c.id AND (dm.person_id=me.id OR dp.person_id=me.id
    AND (c.archived_at IS NOT NULL OR NOT c.source=ANY(sqlc.arg(connected)::text[]) OR c.members_synced_at>now()-interval '24 hours')))
-ORDER BY ts_rank(to_tsvector('english'::regconfig,m.text),websearch_to_tsquery('english'::regconfig,sqlc.arg(words)::text)) DESC,m.sent_at DESC,m.id DESC
+ORDER BY ts_rank(found.words,websearch_to_tsquery('english'::regconfig,sqlc.arg(words)::text)) DESC,m.sent_at DESC,m.id DESC
 LIMIT 20;
 
 -- name: DeleteExpiredMessages :execrows
@@ -115,7 +126,8 @@ SELECT count(*) FROM discussion_messages WHERE channel_id=sqlc.arg(channel_id)::
 -- name: ReadDiscussionMessages :many
 -- The messages of one channel that the person may read, oldest first: one thread of it, or those of a period.
 SELECT c.id AS channel_id,c.name AS channel_name,c.source,c.key AS channel_key,coalesce(m.key,'')::text AS key,coalesce(m.thread_key,'')::text AS thread_key,
- m.text,m.sent_at,m.edited_at,coalesce(u.name,a.person_name,a.name,'')::text AS author_name,coalesce(a.kind,'')::text AS author_kind
+ m.text,m.sent_at,m.edited_at,coalesce(u.name,a.person_name,a.name,'')::text AS author_name,coalesce(a.kind,'')::text AS author_kind,
+ ARRAY(SELECT f.name FROM discussion_message_files f WHERE f.message_id=m.id ORDER BY f.position,f.id)::text[] AS file_names
 FROM discussion_messages m JOIN discussion_channels c ON c.id=m.channel_id
 LEFT JOIN discussion_people a ON a.id=m.author_id LEFT JOIN people u ON u.id=a.person_id
 WHERE c.id=sqlc.arg(channel_id)::uuid

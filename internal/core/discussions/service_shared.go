@@ -33,7 +33,9 @@ type FoundMessage struct {
 	// Source is the kind of the channel's provider, and ChannelKey the provider's own name for the channel.
 	Source, ChannelKey string
 	Thread             string
-	Message            Message
+	// Message has no Files here: FileNames are all another area reads of them.
+	Message   Message
+	FileNames []string
 }
 
 // Search is what to look for in the stored messages. Channel, Author, From and To are optional.
@@ -44,7 +46,7 @@ type Search struct {
 	From, To time.Time
 }
 
-// Search finds the messages with these words in the channels the person may read, best first. Nothing found reads
+// Search finds the messages with these words, in their text or the names of their files, in the channels the person may read, best first. Nothing found reads
 // the same whether nothing matches or the person may not read where it is.
 func (s Service) Search(ctx context.Context, person uuid.UUID, search Search) ([]FoundMessage, error) {
 	connected, err := s.connected(ctx)
@@ -105,7 +107,7 @@ func (s Service) ReadableChannels(ctx context.Context, person uuid.UUID) ([]Chan
 }
 
 func (s Service) found(ctx context.Context, row queries.ReadDiscussionMessagesRow) FoundMessage {
-	return FoundMessage{ChannelID: row.ChannelID, ChannelName: row.ChannelName, Source: row.Source, ChannelKey: row.ChannelKey, Thread: row.ThreadKey,
+	return FoundMessage{ChannelID: row.ChannelID, ChannelName: row.ChannelName, Source: row.Source, ChannelKey: row.ChannelKey, Thread: row.ThreadKey, FileNames: row.FileNames,
 		Message: Message{Key: row.Key, Text: row.Text, SentAt: row.SentAt.Time.UTC(), EditedAt: timeOf(row.EditedAt),
 			Author: author(row.AuthorName, row.AuthorKind, pgtype.UUID{}),
 			URL:    s.linker(row.Source)(ctx, host.DiscussionPlace{Channel: row.ChannelKey, Thread: row.ThreadKey, Message: row.Key})}}

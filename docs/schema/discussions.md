@@ -12,8 +12,10 @@ erDiagram
     discussion_channels }o--|| discussion_posts : "channel_id"
     discussion_channels }o--|| item_discussion_links : "channel_id"
     discussion_channels }o--|| item_subscriptions : "channel_id"
+    discussion_messages }o--|| discussion_message_files : "message_id"
     discussion_people }o--|| discussion_members : "discussion_person_id"
     discussion_people }o--|| discussion_messages : "author_id"
+    files }o--|| discussion_message_files : "file_id"
     item_activities }o--|| discussion_posts : "activity_id"
     item_subscriptions }o--|| discussion_posts : "subscription_id"
     people }o--|| discussion_channels : "created_by"
@@ -49,6 +51,7 @@ erDiagram
 | archived_at | timestamp with time zone | yes |  |
 | created_by | uuid | yes |  |
 | created_at | timestamp with time zone |  | now() |
+| keep_files | boolean |  | true |
 
 - CHECK ((import_days >= 0))
 - CHECK (((keep_days IS NULL) OR (keep_days >= 1)))
@@ -78,6 +81,32 @@ erDiagram
 - CREATE INDEX discussion_members_of_provider ON discussion_members (discussion_person_id) WHERE (discussion_person_id IS NOT NULL)
 - CREATE UNIQUE INDEX discussion_members_added ON discussion_members (channel_id, person_id) WHERE (person_id IS NOT NULL)
 - CREATE UNIQUE INDEX discussion_members_provider ON discussion_members (channel_id, discussion_person_id) WHERE (discussion_person_id IS NOT NULL)
+
+## discussion_message_files
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| id | bigint |  | identity |
+| message_id | bigint |  |  |
+| key | text |  |  |
+| position | integer |  | 0 |
+| name | text |  |  |
+| size_bytes | bigint |  | 0 |
+| media_type | text |  | ''::text |
+| file_id | uuid | yes |  |
+| skipped | text |  | ''::text |
+| attempts | integer |  | 0 |
+| due_at | timestamp with time zone | yes | now() |
+| created_at | timestamp with time zone |  | now() |
+
+- CHECK (((length(name) >= 1) AND (length(name) <= 200)))
+- CHECK ((size_bytes >= 0))
+- FOREIGN KEY (file_id) REFERENCES files(id)
+- FOREIGN KEY (message_id) REFERENCES discussion_messages(id) ON DELETE CASCADE
+- PRIMARY KEY (id)
+- UNIQUE (message_id, key)
+- CREATE INDEX discussion_message_files_due ON discussion_message_files (due_at, id) WHERE (due_at IS NOT NULL)
+- CREATE INDEX discussion_message_files_file ON discussion_message_files (file_id) WHERE (file_id IS NOT NULL)
 
 ## discussion_messages
 

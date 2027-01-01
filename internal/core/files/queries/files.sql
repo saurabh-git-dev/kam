@@ -11,8 +11,10 @@ SELECT ((SELECT count(*) FROM items)+(SELECT count(*) FROM pages))::bigint;
 -- A file nothing links to or keeps, a day old, goes with its bytes: a draft no save took, or one whose last place let
 -- it go.
 -- A file a save is linking right now is locked by it, so it is skipped, not waited for, and seen again next time.
+-- The files of messages of a discussion are linked by the message alone, which nobody can use elsewhere.
 WITH due AS (
- SELECT f.id FROM files f WHERE f.created_at<now()-interval '24 hours' AND NOT file_linked(f.id) FOR UPDATE SKIP LOCKED
+ SELECT f.id FROM files f WHERE f.created_at<now()-interval '24 hours' AND NOT file_linked(f.id)
+  AND NOT EXISTS(SELECT 1 FROM discussion_message_files d WHERE d.file_id=f.id) FOR UPDATE SKIP LOCKED
 ), gone AS (
  DELETE FROM files f USING due WHERE f.id=due.id RETURNING f.id
 )

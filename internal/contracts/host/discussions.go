@@ -16,8 +16,8 @@ type Discussions interface {
 	// Synced says whether the messages of a channel, or of a thread of it, are stored: the check for a message that
 	// comes in.
 	Synced(ctx context.Context, channel, thread string) (bool, error)
-	// SaveMessages stores new and edited messages of a channel, each with its text as Markdown. Core scrubs secrets
-	// from the text first.
+	// SaveMessages stores new and edited messages of a channel, each with its text as Markdown and its files. Core
+	// scrubs secrets from the text and the names of the files first, and fetches the files afterwards.
 	SaveMessages(ctx context.Context, channel string, messages []DiscussionMessage) error
 	// DeleteMessage removes a message that was deleted in the service.
 	DeleteMessage(ctx context.Context, channel, message string) error
@@ -119,6 +119,22 @@ type DiscussionMessage struct {
 	SentAt time.Time
 	// EditedAt is zero for a message that was not edited.
 	EditedAt time.Time
+	// Files are all the files of the message as it is now, in order: one that an edit leaves out goes from kam too.
+	// Text does not name them.
+	Files []DiscussionFile
+}
+
+// DiscussionFile is a file of a message, as the service describes it with the message. Core scrubs its name, decides
+// whether kam keeps it, and then asks the provider for its content (discussion.Driver.File).
+type DiscussionFile struct {
+	// Key names the file in the service.
+	Key, Name string
+	// Size is in bytes, 0 when the service does not say.
+	Size      int64
+	MediaType string
+	// Gone says that the service has no content of it to give, such as a file that was deleted there or is only a link
+	// to another service.
+	Gone bool
 }
 
 type DiscussionLink struct {

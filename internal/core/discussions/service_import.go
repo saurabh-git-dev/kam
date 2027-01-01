@@ -52,7 +52,7 @@ func (s Service) importChannel(ctx context.Context) (bool, error) {
 	}
 	return true, s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := saveMessages(ctx, q, claimed.Source, claimed.ID, page.Messages); err != nil {
+		if err := s.saveMessages(ctx, tx, claimed.Source, claimed.ID, page.Messages, true); err != nil {
 			return err
 		}
 		stored, err := q.CountChannelMessages(ctx, claimed.ID)
@@ -87,7 +87,7 @@ func (s Service) importThread(ctx context.Context) (bool, error) {
 	}
 	return true, s.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.Queries.WithTx(tx)
-		if err := saveMessages(ctx, q, claimed.Source, claimed.ChannelID, page.Messages); err != nil {
+		if err := s.saveMessages(ctx, tx, claimed.Source, claimed.ChannelID, page.Messages, true); err != nil {
 			return err
 		}
 		return finish(q, page.Cursor, page.Wait)

@@ -160,6 +160,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/api/v1/discussions/channels/:channel` | `internal/core/discussions/handlers_channels.go` `ShowDiscussionChannel` |  | 200 discussions.ChannelDetails |
 | GET `/api/v1/discussions/channels/:channel/messages` | `internal/core/discussions/handlers_channels.go` `ListDiscussionMessages` | base.Paging | 200 base.Page[core/discussions.Thread] |
 | GET `/api/v1/discussions/channels/:channel/threads/:thread` | `internal/core/discussions/handlers_channels.go` `ShowDiscussionThread` |  | 200 discussions.Thread |
+| GET `/api/v1/discussions/channels/:channel/files/:file` | `internal/core/discussions/handlers_files.go` `DownloadDiscussionFile` | base.FileQuery | 200 application/octet-stream, 206 application/octet-stream |
 | GET `/api/v1/discussions/channels/:channel/members` | `internal/core/discussions/handlers_members.go` `ListDiscussionMembers` |  | 200 base.Page[core/discussions.Member] |
 | GET `/api/v1/discussions/places` | `internal/core/discussions/handlers_channels.go` `ListDiscussionPlaces` |  | 200 base.Page[core/discussions.Place] |
 | POST `/api/v1/discussions/channels` | `internal/core/discussions/handlers_channels.go` `AddDiscussionChannel` | discussions.AddChannelInput | 201 discussions.AddedChannel |

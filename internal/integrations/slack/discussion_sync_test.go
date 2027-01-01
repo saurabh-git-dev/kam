@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +107,7 @@ func TestDiscussionMessage(t *testing.T) {
 	want := host.DiscussionMessage{Key: "1700000000.000200", Thread: "1700000000.000100", Text: "**Done** @Meera Nair, see [the page](https://example.test) & #general\n\nFiles: release notes.pdf, b.png",
 		Author: host.DiscussionPerson{Workspace: "T1", Key: "U111", Kind: host.DiscussionPersonKind, Name: "Meera Nair"},
 		SentAt: time.Unix(1700000000, 200000).UTC(), EditedAt: time.Unix(1700000060, 0).UTC()}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got  %+v\nwant %+v", got, want)
 	}
 	if calls["users.info"] != 1 {

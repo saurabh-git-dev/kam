@@ -47,6 +47,7 @@ type Channel struct {
 type ChannelDetails struct {
 	Channel
 	KeepDays         *int32     `json:"keepDays" nullable:"true" doc:"Null keeps messages always."`
+	KeepFiles        bool       `json:"keepFiles" doc:"The files of new messages are stored too."`
 	ImportDays       int32      `json:"importDays"`
 	ImportWaitsUntil *time.Time `json:"importWaitsUntil" nullable:"true" doc:"When the import goes on, while it runs."`
 	OldestAt         *time.Time `json:"oldestAt" nullable:"true" doc:"The time of the earliest stored message."`
@@ -81,14 +82,15 @@ type MessageItem struct {
 }
 
 type Message struct {
-	Key       string       `json:"key"`
-	Author    Author       `json:"author"`
-	Text      string       `json:"text"`
-	SentAt    time.Time    `json:"sentAt"`
-	EditedAt  *time.Time   `json:"editedAt" nullable:"true"`
-	AboutItem bool         `json:"aboutItem" doc:"An entry kam posted about a work item."`
-	Item      *MessageItem `json:"item" nullable:"true" doc:"That item, when the reader may open it."`
-	URL       string       `json:"url" doc:"Its address at the provider, or empty."`
+	Key       string        `json:"key"`
+	Author    Author        `json:"author"`
+	Text      string        `json:"text"`
+	SentAt    time.Time     `json:"sentAt"`
+	EditedAt  *time.Time    `json:"editedAt" nullable:"true"`
+	AboutItem bool          `json:"aboutItem" doc:"An entry kam posted about a work item."`
+	Files     []MessageFile `json:"files"`
+	Item      *MessageItem  `json:"item" nullable:"true" doc:"That item, when the reader may open it."`
+	URL       string        `json:"url" doc:"Its address at the provider, or empty."`
 }
 
 // Thread is a thread of a channel: its first stored message and the replies under it.
@@ -156,7 +158,7 @@ func (s Service) Channel(ctx context.Context, person, channel uuid.UUID) (Channe
 	details := ChannelDetails{
 		Channel: Channel{ID: row.ID, Source: row.Source, Name: row.Name, Sync: row.Sync, Archived: row.ArchivedAt.Valid,
 			Unreachable: row.UnreachableAt.Valid, Importing: row.ImportDueAt.Valid, Member: row.Member},
-		KeepDays: row.KeepDays, ImportDays: row.ImportDays, ImportWaitsUntil: timeOf(row.ImportDueAt), OldestAt: timeOf(row.OldestAt),
+		KeepDays: row.KeepDays, KeepFiles: row.KeepFiles, ImportDays: row.ImportDays, ImportWaitsUntil: timeOf(row.ImportDueAt), OldestAt: timeOf(row.OldestAt),
 		UnreachableAt: timeOf(row.UnreachableAt), ArchivedAt: timeOf(row.ArchivedAt), MembersSyncedAt: timeOf(row.MembersSyncedAt),
 		Members: row.Members, Messages: row.Messages, SyncedThreads: row.SyncedThreads, SubscribedItems: row.SubscribedItems,
 		URL: s.linker(row.Source)(ctx, host.DiscussionPlace{Channel: row.Key}),
@@ -234,6 +236,14 @@ func (s Service) threads(ctx context.Context, list queries.ListDiscussionMessage
 	if err != nil {
 		return nil, nil, err
 	}
+	ids := make([]int64, len(rows))
+	for i, row := range rows {
+		ids[i] = row.ID
+	}
+	files, err := s.messageFiles(ctx, list.ChannelID, ids)
+	if err != nil {
+		return nil, nil, err
+	}
 	link := s.linker(source)
 	threads, starters := []Thread{}, []MessageCursor{}
 	for _, row := range rows {
@@ -242,6 +252,7 @@ func (s Service) threads(ctx context.Context, list queries.ListDiscussionMessage
 			starters = append(starters, MessageCursor{At: row.StartedAt.Time, ID: row.StarterID})
 		}
 		message := Message{Key: row.Key, Text: row.Text, SentAt: row.SentAt.Time.UTC(), EditedAt: timeOf(row.EditedAt), AboutItem: row.AboutItem,
+			Files:  files[row.ID],
 			Author: author(row.AuthorName, row.AuthorKind, row.AuthorPersonID),
 			URL:    link(ctx, host.DiscussionPlace{Channel: key, Thread: row.ThreadKey, Message: row.Key})}
 		if row.ProjectKey != "" {

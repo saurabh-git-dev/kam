@@ -3,6 +3,7 @@ package support
 import (
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -19,6 +20,18 @@ func Cut(text string, limit int) string {
 		return text
 	}
 	return string(runes[:limit-1]) + "…"
+}
+
+// FileName makes a name that came from outside fit for a file: no path, no control characters, no secret and at most
+// 200 characters. It is empty when nothing is left of it.
+func FileName(name string) string {
+	name = strings.Map(func(r rune) rune {
+		if r == '/' || r == '\\' || unicode.IsControl(r) {
+			return '-'
+		}
+		return r
+	}, strings.TrimSpace(strings.ToValidUTF8(name, "")))
+	return Cut(ScrubSecrets(name), 200)
 }
 
 func ValidName(name string) bool {

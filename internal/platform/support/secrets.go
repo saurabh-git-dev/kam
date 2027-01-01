@@ -1,7 +1,10 @@
 package support
 
 import (
+	"errors"
+	"io"
 	"regexp"
+	"strings"
 )
 
 var secretInText = regexp.MustCompile(`(?i)\b(?:gh[pousr]_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[a-z]-[a-z0-9-]{10,}|sk-[a-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]+)`)
@@ -27,4 +30,24 @@ func ScrubSecrets(text string) string {
 	text = secretInText.ReplaceAllString(text, "[secret removed]")
 	text = credentialURLInText.ReplaceAllString(text, "${1}[secret removed]@")
 	return assignmentInText.ReplaceAllString(text, "${1}${2}[secret removed]")
+}
+
+// HoldsSecret says whether a text looks like it contains a credential. It reads the text in overlapping parts, so a secret across two parts is still found.
+func HoldsSecret(text io.Reader) (bool, error) {
+	const part, overlap = 1 << 20, 4 << 10
+	buffer, kept := make([]byte, part+overlap), 0
+	for {
+		n, err := io.ReadFull(text, buffer[kept:])
+		chunk := strings.ToValidUTF8(string(buffer[:kept+n]), " ")
+		if ScrubSecrets(chunk) != chunk || LeaveOutSecrets(chunk) != chunk {
+			return true, nil
+		}
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		kept = copy(buffer, buffer[kept+n-overlap:kept+n])
+	}
 }

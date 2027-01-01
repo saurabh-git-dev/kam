@@ -94,12 +94,23 @@ func TestDiscussions(t *testing.T) {
 		return answer.ID
 	}
 	at := "/api/v1/discussions/channels/" + id
+	// A file of the first message, stored, and one that was too large.
+	var stored string
+	if err := env.DB.QueryRow(ctx, `WITH f AS (INSERT INTO files(id,file_name,size_bytes,uploaded_by) SELECT gen_random_uuid(),'plan.pdf',13,p.id FROM people p WHERE p.id='00000000-0000-4000-8000-000000000003' RETURNING id),
+ m AS (SELECT id FROM discussion_messages WHERE key='100.1'),
+ kept AS (INSERT INTO discussion_message_files(message_id,key,name,size_bytes,media_type,file_id,due_at) SELECT m.id,'F1','plan.pdf',13,'application/pdf',f.id,NULL FROM m,f),
+ large AS (INSERT INTO discussion_message_files(message_id,key,position,name,skipped,due_at) SELECT m.id,'F2',1,'huge.zip','too_large',NULL FROM m)
+ SELECT id::text FROM f`).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	file := at + "/files/" + stored
 	sync := map[string]any{"sync": "thread"}
 
 	t.Run("without a session nothing answers", func(t *testing.T) {
 		anyone := env.NewClient("anyone")
 		anyone.Get(t, "/api/v1/discussions/channels").Want(401)
 		anyone.Get(t, at+"/messages").Want(401)
+		anyone.Get(t, file).Want(401)
 		anyone.Post(t, at+"/sync", sync).Want(401)
 	})
 
@@ -108,7 +119,7 @@ func TestDiscussions(t *testing.T) {
 			if got := channels(t, c); len(got) != 0 {
 				t.Errorf("%s lists %+v", c.Name, got)
 			}
-			for _, path := range []string{at, at + "/messages", at + "/threads/100.1", at + "/members"} {
+			for _, path := range []string{at, at + "/messages", at + "/threads/100.1", at + "/members", file} {
 				c.Get(t, path).Want(404)
 			}
 			c.Get(t, "/api/v1/discussions/channels/00000000-0000-4000-8000-000000000000/messages").Want(404)
@@ -129,6 +140,7 @@ func TestDiscussions(t *testing.T) {
 			t.Errorf("the admin reads %d threads of a channel they are not in", n)
 		}
 		people.Admin.Get(t, at+"/members").Want(200)
+		people.Admin.Get(t, file).Want(404)
 	})
 
 	t.Run("only who manages discussions changes a channel or its members", func(t *testing.T) {
@@ -176,6 +188,29 @@ func TestDiscussions(t *testing.T) {
 			t.Fatalf("the members read %+v", members.Items)
 		}
 		people.Viewer.Get(t, at+"/messages").Want(404)
+	})
+
+	t.Run("a member reads the files of a message, and opens a stored one", func(t *testing.T) {
+		var thread struct {
+			Messages []struct {
+				Files []struct {
+					Name  string `json:"name"`
+					State string `json:"state"`
+					URL   string `json:"url"`
+				} `json:"files"`
+			} `json:"messages"`
+		}
+		people.Member.Get(t, at+"/threads/100.1").Want(200).JSON(&thread)
+		got := thread.Messages[0].Files
+		if len(got) != 2 || got[0].Name != "plan.pdf" || got[0].State != "stored" || got[0].URL != file || got[1].State != "too_large" || got[1].URL != "" || len(thread.Messages[1].Files) != 0 {
+			t.Fatalf("the files read %+v", thread)
+		}
+		// This kam has no file storage, which only someone who may open the file learns.
+		people.Member.Get(t, file).Want(503)
+		people.Viewer.Get(t, file).Want(404)
+		people.Member.Get(t, at+"/files/00000000-0000-4000-8000-000000000000").Want(404)
+		people.Member.Get(t, at+"/files/plan.pdf").Want(404)
+		people.Member.Get(t, "/api/v1/discussions/channels/00000000-0000-4000-8000-000000000000/files/"+stored).Want(404)
 	})
 
 	t.Run("an item's linked thread names its channel only for a member of it", func(t *testing.T) {
@@ -233,11 +268,17 @@ func TestDiscussions(t *testing.T) {
 		people.Admin.Post(t, at+"/sync", map[string]any{"sync": "thread", "keepDays": 90}).Want(204)
 		var details struct {
 			channel
-			KeepDays *int `json:"keepDays"`
+			KeepDays  *int `json:"keepDays"`
+			KeepFiles bool `json:"keepFiles"`
 		}
 		people.Admin.Get(t, at).Want(200).JSON(&details)
-		if details.Sync != "thread" || details.KeepDays == nil || *details.KeepDays != 90 {
+		if details.Sync != "thread" || details.KeepDays == nil || *details.KeepDays != 90 || !details.KeepFiles {
 			t.Errorf("the settings read %+v", details)
+		}
+		people.Admin.Post(t, at+"/sync", map[string]any{"sync": "thread", "keepFiles": false}).Want(204)
+		people.Admin.Get(t, at).Want(200).JSON(&details)
+		if details.KeepFiles {
+			t.Error("the channel keeps no files from now on")
 		}
 		people.Admin.Post(t, at+"/sync", map[string]any{"sync": "channel"}).Want(409)
 		people.Admin.Post(t, "/api/v1/discussions/channels", map[string]any{"source": "slack", "key": "C0OTHER", "sync": "off"}).Want(409)
@@ -265,5 +306,6 @@ func TestDiscussions(t *testing.T) {
 		people.Admin.Get(t, at+"/members").Want(200).JSON(&members)
 		people.Admin.Post(t, at+"/members/"+strconv.FormatInt(*members.Items[0].AddedID, 10)+"/remove", nil).Want(204)
 		people.Member.Get(t, at+"/messages").Want(404)
+		people.Member.Get(t, file).Want(404)
 	})
 }

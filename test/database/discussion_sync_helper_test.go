@@ -33,6 +33,8 @@ var syncFake struct {
 	notices     []host.DiscussionPlace
 	places      []discussion.Channel
 	memberCalls int
+	files       map[string]func() (discussion.File, error)
+	filesAsked  []string
 }
 
 func (syncing) Kind() string { return syncKind }
@@ -50,6 +52,12 @@ func (syncing) Register(*provider.Plug) error {
 				channel := syncFake.channel
 				channel.Key = key
 				return channel, syncFake.channelErr
+			}
+		},
+		File: func(*provider.Plug) func(context.Context, host.DiscussionPlace, string) (discussion.File, error) {
+			return func(_ context.Context, place host.DiscussionPlace, key string) (discussion.File, error) {
+				syncFake.filesAsked = append(syncFake.filesAsked, place.Channel+"/"+place.Message+"/"+key)
+				return syncFake.files[key]()
 			}
 		},
 		Members: func(*provider.Plug) func(context.Context, string) ([]host.DiscussionPerson, error) {
@@ -99,6 +107,7 @@ func newSyncTest(t *testing.T, database string) syncTest {
 		}
 	})
 	syncFake.connected, syncFake.channel, syncFake.channelErr = true, discussion.Channel{Workspace: "W1", Name: "planning"}, nil
+	syncFake.files, syncFake.filesAsked = map[string]func() (discussion.File, error){}, nil
 	syncFake.members, syncFake.pages, syncFake.historyErr, syncFake.asked, syncFake.since, syncFake.notices, syncFake.places = nil, nil, nil, nil, nil, nil, nil
 	c.service = discussions.NewService(c.s)
 	c.links = c.service.InTx(syncKind, nil)

@@ -7,6 +7,7 @@ package discussion
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"kam/internal/contracts/extension"
@@ -40,6 +41,10 @@ type Driver struct {
 	// History reads one page of the earlier messages of a channel, or of a thread of it, not older than since. cursor
 	// is empty for the first page, and then what the page before answered.
 	History func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, since time.Time, cursor string) (Page, error)
+	// File opens the content of a file that the provider handed over with the message of the place, by the file's key.
+	// Core calls it for one file at a time, sets the time it may take in ctx, and reads and stores what it gives.
+	// An error is noted in the integration's errors, and core asks again a few times.
+	File func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, key string) (File, error)
 	// Members is the full member list of a channel.
 	Members func(p *provider.Plug) func(ctx context.Context, channel string) ([]host.DiscussionPerson, error)
 	// Channel reads a channel as the provider knows it now.
@@ -112,6 +117,16 @@ type Page struct {
 	// Cursor asks for the page after this one. It is empty after the last one.
 	Cursor string
 	// Wait is how long the provider asks to wait before the next page.
+	Wait time.Duration
+}
+
+// File is the content of a file of a message, or why there is none now.
+type File struct {
+	// Content is nil when Gone or Wait says why. Core closes it.
+	Content io.ReadCloser
+	// Gone says that the service has no content of the file any more, so core does not ask again.
+	Gone bool
+	// Wait is how long the provider asks to wait before it is asked for a file again.
 	Wait time.Duration
 }
 

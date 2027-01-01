@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 
 	"kam/internal/core/discussions"
 	"kam/internal/core/pilot/engine"
@@ -38,8 +39,20 @@ func pilotMessages(found []discussions.FoundMessage) []engine.DiscussionMessage 
 	messages := make([]engine.DiscussionMessage, len(found))
 	for i, one := range found {
 		messages[i] = engine.DiscussionMessage{ChannelID: one.ChannelID, ChannelName: one.ChannelName, Source: one.Source, ChannelKey: one.ChannelKey, Thread: one.Thread,
-			Author: one.Message.Author.Name, AuthorKind: one.Message.Author.Kind, Text: one.Message.Text, SentAt: one.Message.SentAt,
+			Author: one.Message.Author.Name, AuthorKind: one.Message.Author.Kind, Text: withFileNames(one.Message.Text, one.FileNames), SentAt: one.Message.SentAt,
 			Edited: one.Message.EditedAt != nil, URL: one.Message.URL}
 	}
 	return messages
+}
+
+// withFileNames is the text of a message with the names of its files below it: all Pilot reads of them.
+func withFileNames(text string, names []string) string {
+	if len(names) == 0 {
+		return text
+	}
+	label := "Files: "
+	if len(names) == 1 {
+		label = "File: "
+	}
+	return strings.TrimPrefix(text+"\n\n"+label+strings.Join(names, ", "), "\n\n")
 }

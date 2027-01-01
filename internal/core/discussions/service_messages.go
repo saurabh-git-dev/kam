@@ -19,26 +19,31 @@ func (l links) Synced(ctx context.Context, channel, thread string) (bool, error)
 }
 
 func (l links) SaveMessages(ctx context.Context, channel string, messages []host.DiscussionMessage) error {
-	q := l.s.queries(l.tx)
-	id, err := q.GetProviderChannel(ctx, queries.GetProviderChannelParams{Provider: l.kind, Channel: channel})
+	id, err := l.s.queries(l.tx).GetProviderChannel(ctx, queries.GetProviderChannelParams{Provider: l.kind, Channel: channel})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	return saveMessages(ctx, q, l.kind, id, messages)
+	if l.tx != nil {
+		return l.s.saveMessages(ctx, l.tx, l.kind, id, messages, false)
+	}
+	return l.s.Tx(ctx, func(tx pgx.Tx) error { return l.s.saveMessages(ctx, tx, l.kind, id, messages, false) })
 }
 
 func (l links) DeleteMessage(ctx context.Context, channel, message string) error {
 	return l.s.queries(l.tx).DeleteDiscussionMessage(ctx, queries.DeleteDiscussionMessageParams{Provider: l.kind, Channel: channel, Message: message})
 }
 
-// saveMessages stores messages of a channel of the provider of kind, with their authors, after taking secrets out of
-// the text. A message without a key is left out.
-func saveMessages(ctx context.Context, q *queries.Queries, kind string, channel uuid.UUID, messages []host.DiscussionMessage) error {
+// saveMessages stores messages of a channel of the provider of kind, with their authors and files, after taking
+// secrets out of the text. A message without a key is left out. earlier says that an import brought them in, which
+// has the files that kam does not have yet fetched.
+func (s Service) saveMessages(ctx context.Context, tx pgx.Tx, kind string, channel uuid.UUID, messages []host.DiscussionMessage, earlier bool) error {
+	q := s.Queries.WithTx(tx)
 	save := queries.SaveDiscussionMessagesParams{ChannelID: channel}
 	var authors []host.DiscussionPerson
+	var latest []host.DiscussionMessage
 	seen := map[string]bool{}
 	// The latest of a message handed over twice is the one that counts.
 	for _, message := range slices.Backward(messages) {
@@ -46,6 +51,7 @@ func saveMessages(ctx context.Context, q *queries.Queries, kind string, channel 
 			continue
 		}
 		seen[message.Key] = true
+		latest = append(latest, message)
 		thread := message.Thread
 		if thread == "" {
 			thread = message.Key
@@ -67,5 +73,8 @@ func saveMessages(ctx context.Context, q *queries.Queries, kind string, channel 
 	if err := upsertPeople(ctx, q, kind, authors); err != nil {
 		return err
 	}
-	return q.SaveDiscussionMessages(ctx, save)
+	if err := q.SaveDiscussionMessages(ctx, save); err != nil {
+		return err
+	}
+	return s.saveFiles(ctx, q, channel, latest, earlier)
 }

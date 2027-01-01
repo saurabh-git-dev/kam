@@ -119,6 +119,9 @@ WITH kept AS (
  RETURNING c.id
 ), waiting AS (
  UPDATE item_discussion_links l SET import_due_at=NULL,import_cursor=NULL FROM kept WHERE l.channel_id=kept.id AND l.import_due_at IS NOT NULL
+), files AS (
+ UPDATE discussion_message_files f SET skipped='off',due_at=NULL FROM discussion_messages m,kept
+ WHERE m.id=f.message_id AND m.channel_id=kept.id AND f.due_at IS NOT NULL
 ), dropped AS (
  DELETE FROM discussion_posts x USING kept WHERE x.channel_id=kept.id AND x.sent_at IS NULL
 ), stopped AS (
