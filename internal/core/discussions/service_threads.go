@@ -2,12 +2,15 @@ package discussions
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"kam/internal/contracts/host"
+	"kam/internal/contracts/points/discussion"
 	"kam/internal/core/discussions/queries"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // ItemLink is a channel, a thread or a message linked to a work item. Someone who is not a member of its channel
@@ -59,11 +62,35 @@ func (s Service) ItemLinks(ctx context.Context, person uuid.UUID, key string, it
 	return links, err
 }
 
-// RemoveItemLink removes a link of an item that the person may edit, or is ErrNotFound.
+// RemoveItemLink removes a link of an item that the person may edit, or is ErrNotFound. A thread that is no longer
+// synced to the item has its notice in the service say so.
 func (s Service) RemoveItemLink(ctx context.Context, person uuid.UUID, key string, item uuid.UUID, link int64) error {
 	removed, err := s.Queries.RemoveItemLink(ctx, queries.RemoveItemLinkParams{Actor: person, ItemID: item, ProjectKey: key, LinkID: link})
-	if err == nil && removed == 0 {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
+	if err == nil && removed.Last && removed.ThreadKey != "" && !removed.Archived {
+		s.endNotice(ctx, removed.Source, removed.ChannelID, host.DiscussionPlace{Channel: removed.Channel, Thread: removed.ThreadKey},
+			discussion.Notice{About: discussion.NoticeSync, On: true, ProjectKey: removed.ProjectKey, Number: removed.Number}, removed.ActorName)
+	}
 	return err
+}
+
+// endNotice has the provider change the notice that a place is synced, as on says it, into one that it no longer is.
+// The notice is a message of the place itself, which was stored as the provider posted it: nothing is changed when it
+// is not among the stored messages. A failure is noted in the integration's errors, and sync is off all the same.
+func (s Service) endNotice(ctx context.Context, source string, channel uuid.UUID, place host.DiscussionPlace, on discussion.Notice, actor string) {
+	driver, plug, ok := s.plugged(source)
+	if !ok || driver.Announce == nil {
+		return
+	}
+	message, err := s.Queries.FindNotice(ctx, queries.FindNoticeParams{ChannelID: channel, Thread: place.Thread, Start: on.Start()})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return
+	}
+	if err == nil {
+		place.Message = *message
+		err = driver.Announce(plug)(ctx, place, discussion.Notice{About: discussion.NoticeSync, ActorName: actor})
+	}
+	s.SaveIntegrationError(ctx, source, "Changing the notice that a place is synced", err)
 }

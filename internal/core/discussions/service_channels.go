@@ -183,7 +183,11 @@ func (s Service) SetSync(ctx context.Context, actor, id uuid.UUID, settings Sett
 	}
 	whole := settings.Sync == SyncChannel && channel.Sync != SyncChannel
 	if !whole && !channel.Archived {
-		return s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, ImportDays: settings.ImportDays})
+		err := s.Queries.SetChannelSync(ctx, queries.SetChannelSyncParams{ChannelID: id, Sync: settings.Sync, KeepDays: settings.KeepDays, ImportDays: settings.ImportDays})
+		if name, unnamed := s.Queries.GetPersonName(ctx, actor); err == nil && unnamed == nil && channel.Sync == SyncChannel && settings.Sync != SyncChannel {
+			s.endNotice(ctx, channel.Source, id, host.DiscussionPlace{Channel: channel.Key}, discussion.Notice{About: discussion.NoticeSync, On: true}, name)
+		}
+		return err
 	}
 	now, driver, plug, err := s.reach(ctx, channel.Source, channel.Key, channel.Name)
 	if err != nil {

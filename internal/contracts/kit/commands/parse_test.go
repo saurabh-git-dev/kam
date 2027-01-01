@@ -167,7 +167,7 @@ var examples = []struct{ message, want string }{
 	{"A few updates:\nWe have made several changes in Golf and Shuffle.\n1. Golf upgraded to Unity 6\n" + strings.Repeat("These packages you can't update as they are shared by every game. ", 5), "report type=task text=Made several changes in Golf and Shuffle"},
 	{"The tablet screen is slow on every lane. " + strings.Repeat("It takes a while to load the page after a game. ", 6), "report text=The tablet screen is slow on every lane"},
 
-	{"link this to ATL-42", "link"}, {"link this thread to ATL-42", "link"}, {"attach this to ATL-42", "link"}, {"link ATL-42", "link"}, {"add this thread to ATL-42", "link"},
+	{"link this to ATL-42", "link"}, {"sync this thread to ATL-42", "link"}, {"sync ATL-42", "link"}, {"unsync this from ATL-42", "unlink!"}, {"stop syncing this thread to ATL-42", "unlink!"}, {"link this thread to ATL-42", "link"}, {"attach this to ATL-42", "link"}, {"link ATL-42", "link"}, {"add this thread to ATL-42", "link"},
 	{"connect this conversation with ATL-42", "link"}, {"track this under ATL-42", "link"}, {"don't link this to ATL-42", "unsure"},
 	{"unlink this from ATL-42", "unlink!"}, {"unlink ATL-42", "unlink!"}, {"detach this thread from ATL-42", "unlink!"}, {"don't unlink ATL-42", "unsure"}, {"unlink this", "unsure"},
 

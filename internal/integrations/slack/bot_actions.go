@@ -471,6 +471,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 	var number int64
 	var reply botReply
 	var replyErr error
+	var synced *syncedThread
 	err = chat.part(ctx, func(saving Bot) error {
 		item, created, err := saving.inTx(actor.ID).Edits.AddItem(ctx, host.NewItem{Key: choice.Project, State: state.ID, Title: choice.Text, Classification: classificationKey(choice.Type)})
 		if err != nil {
@@ -507,7 +508,7 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 				return errAnswered
 			}
 		}
-		if err := saving.linkThread(ctx, item, choice); err != nil {
+		if synced, err = saving.linkThread(ctx, item, fmt.Sprintf("%s-%d", choice.Project, created), choice); err != nil {
 			return err
 		}
 		return saving.queueSlackFiles(ctx, saving.work, actor.ID, item, 0, choice.Files)
@@ -523,7 +524,9 @@ func (chat Bot) create(ctx context.Context, choice BotChoice) (botReply, error) 
 	if choice.guesses != "" {
 		text += " " + choice.guesses
 	}
-	return chat.createdReply(ctx, selection, text)
+	reply, err = chat.createdReply(ctx, selection, text)
+	reply.Synced = synced
+	return reply, err
 }
 
 // createdReply shows new work as it was saved, so the card that offered it can't create it twice. Undo deletes it
@@ -576,14 +579,26 @@ func (chat Bot) deleteCreated(ctx context.Context, selection string) (botReply, 
 	return botReply{Text: text, Saved: true, Blocks: []support.H{textSection(text)}}, nil
 }
 
-func (chat Bot) linkThread(ctx context.Context, item uuid.UUID, choice BotChoice) error {
+// linkThread syncs the thread of the choice to the item, and answers it when it was not synced to the item before:
+// nil for a choice without a thread.
+func (chat Bot) linkThread(ctx context.Context, item uuid.UUID, selection string, choice BotChoice) (*syncedThread, error) {
 	source := ThreadSource{Channel: choice.Channel, Thread: choice.Thread}
 	if !source.Valid() {
-		return nil
+		return nil, nil
+	}
+	discussions := chat.inTx(chat.actor.ID).Discussions
+	before, err := discussions.LinkedItems(ctx, source.place())
+	if err != nil {
+		return nil, err
 	}
 	// Core links the thread only for who may edit the item.
-	_, err := chat.inTx(chat.actor.ID).Discussions.Link(ctx, item, source.place(), false)
-	return err
+	if linked, err := discussions.Link(ctx, item, source.place(), false); err != nil || !linked {
+		return nil, err
+	}
+	if slices.ContainsFunc(before, func(found host.Found) bool { return found.ID == item }) {
+		return nil, nil
+	}
+	return &syncedThread{Item: selection, Source: source, Actor: chat.actor.ID}, nil
 }
 
 func (chat Bot) unlink(ctx context.Context, selection string, choice BotChoice) (botReply, error) {
@@ -597,10 +612,10 @@ func (chat Bot) unlink(ctx context.Context, selection string, choice BotChoice) 
 		return botReply{}, err
 	}
 	if !removed {
-		return chat.savedReply(ctx, selection, "This thread isn't linked to "+selection+".", "", nil)
+		return chat.savedReply(ctx, selection, "This thread isn't synced to "+selection+".", "", nil)
 	}
-	return chat.savedReply(ctx, selection, "Unlinked this thread from "+selection+". "+product.Name+" won't post updates here.", "", nil,
-		BotButton("link", "Link again", BotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
+	return chat.savedReply(ctx, selection, "Stopped syncing this thread to "+selection+". "+product.Name+" won't post updates here.", "", nil,
+		BotButton("link", "Sync again", BotChoice{Item: selection, Channel: choice.Channel, Thread: choice.Thread}))
 }
 
 func (chat Bot) click(ctx context.Context, action string, choice BotChoice) (botReply, error) {
@@ -622,10 +637,13 @@ func (chat Bot) click(ctx context.Context, action string, choice BotChoice) (bot
 		if err != nil {
 			return refused(err)
 		}
-		if err := chat.linkThread(ctx, id, choice); err != nil {
+		synced, err := chat.linkThread(ctx, id, choice.Item, choice)
+		if err != nil {
 			return botReply{}, err
 		}
-		return chat.savedReply(ctx, choice.Item, "Linked this thread to "+choice.Item+".", "", nil, BotButton("unlink", "Unlink", BotChoice{Item: choice.Item, Channel: choice.Channel, Thread: choice.Thread}))
+		reply, err := chat.savedReply(ctx, choice.Item, "Synced this thread to "+choice.Item+".", "", nil, BotButton("unlink", "Stop syncing", BotChoice{Item: choice.Item, Channel: choice.Channel, Thread: choice.Thread}))
+		reply.Synced = synced
+		return reply, err
 	case action == "unlink":
 		return chat.unlink(ctx, choice.Item, choice)
 	}

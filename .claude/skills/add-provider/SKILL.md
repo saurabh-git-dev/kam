@@ -131,6 +131,12 @@ in kam:
     it; `Channel` reads one channel as it is now, with its `Workspace` and whether it is unreachable; `Members` is a
     channel's full list; `History` is a page of earlier messages; `Link` is the address of a channel, thread or
     message; `Announce` posts the notice that sync or a subscription was turned on or off.
+  - A notice that sync is on says `Notice.Text()`, one short line, and offers to turn it off where the service has
+    buttons: the press stops the sync through `Discussions.StopSync` for a channel or `Discussions.Unlink` for a
+    thread, as the person who pressed, and changes the notice itself. When sync is turned off in kam, core hands
+    `Announce` the notice's message in `place.Message`, found among the stored messages by `Notice.Start()`, and the
+    provider changes that message and posts nothing new. A provider that syncs a thread says so there itself, once
+    its unit of work is committed.
   - A reaction made in kam, whether it is connected and forgetting a deleted person are the provider's own
     (`discussion.Reactor`, `provider.Connector`, `provider.PersonRemover`).
 - **What it hands core** (`host.Discussions`, with no person's rights): `Synced` asks whether a message that comes in

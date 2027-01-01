@@ -208,7 +208,7 @@ func (h Service) OpenItemModalWith(ctx context.Context, settings queries.GetSlac
 		}
 		channel := profile.Channel
 		if channel.ID != source.Channel || channel.IsIM || channel.IsMPIM || !(channel.IsChannel || channel.IsGroup) {
-			return errors.New(product.Name + " can link threads from Slack channels only")
+			return errors.New(product.Name + " can sync threads from Slack channels only")
 		}
 	}
 	if action == "create" {
@@ -235,7 +235,7 @@ func (h Service) OpenItemModalWith(ctx context.Context, settings queries.GetSlac
 	metadata := ItemMetadata{ThreadSource: source, Files: start.Files, Origin: start.origin, Card: start.card}
 	switch action {
 	case "link":
-		title, submit = "Link thread to work", "Link"
+		title, submit = "Sync thread to work item", "Sync"
 		picker, err := h.slackItemPicker(ctx, actor, "")
 		if err != nil {
 			return err

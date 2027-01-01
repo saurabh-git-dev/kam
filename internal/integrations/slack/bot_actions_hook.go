@@ -58,4 +58,5 @@ func (h handlers) botAction(c *gin.Context, ctx context.Context, settings querie
 		return
 	}
 	h.deliverSlackPrivateReply(c, ctx, settings, account, payload, reply.Text, reply.Blocks)
+	h.announceSynced(ctx, reply.Synced)
 }

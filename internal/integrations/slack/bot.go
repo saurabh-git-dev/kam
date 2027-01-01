@@ -67,6 +67,9 @@ type botReply struct {
 	People map[string]string
 	// React is a reaction, by name, that answers a message that is only a greeting, in place of a reply.
 	React string
+	// Synced is a thread that the message or the press just synced to a work item, to say so in the thread once that
+	// is committed.
+	Synced *syncedThread
 }
 
 // RulesOnly answers by the rules alone, for a message Pilot AI was asked first and could not start on.
@@ -530,9 +533,9 @@ func (chat Bot) openConversation(ctx context.Context) bool {
 
 func (chat Bot) offerLink(key string, item host.Item) botReply {
 	if !chat.Source.Valid() {
-		return chat.itemReply("Only threads in a channel can be linked. Mention me in the thread you want to link.", key, item, Button(detailsAction, key, "Details"))
+		return chat.itemReply("Only threads in a channel can be synced. Mention me in the thread you want to sync.", key, item, Button(detailsAction, key, "Details"))
 	}
-	return chat.itemReply("Link this thread to "+key+"?", key, item, botPrimary("link", "Link thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
+	return chat.itemReply("Sync this thread to "+key+"?", key, item, botPrimary("link", "Sync thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
 }
 
 func (chat Bot) offerCreate(ctx context.Context, intent commands.Intent, projects []host.Project) (botReply, error) {
@@ -594,7 +597,7 @@ func (chat Bot) offerCreate(ctx context.Context, intent commands.Intent, project
 				key := fmt.Sprintf("%s-%d", item.ProjectKey, item.Number)
 				var buttons []support.H
 				if item.CanEdit && chat.Source.Valid() {
-					buttons = append(buttons, BotButton(fmt.Sprintf("link:%d", i), "Link thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
+					buttons = append(buttons, BotButton(fmt.Sprintf("link:%d", i), "Sync thread", BotChoice{Item: key, Channel: chat.Source.Channel, Thread: chat.Source.Thread}))
 				}
 				if item.CanEdit {
 					buttons = append(buttons, BotButton(fmt.Sprintf("comment:%d", i), "Add as comment", chat.commentChoice(key, message)))
@@ -668,7 +671,7 @@ func (chat Bot) offerCreate(ctx context.Context, intent commands.Intent, project
 		notes = append(notes, support.Plural(len(files), "file")+" will be attached")
 	}
 	if chat.Source.Valid() {
-		notes = append(notes, "This thread will be linked")
+		notes = append(notes, "This thread will be synced")
 	}
 	if len(notes) > 0 {
 		blocks = append(blocks, support.H{"type": "context", "elements": []support.H{kit.Plain(strings.Join(notes, " · "))}})

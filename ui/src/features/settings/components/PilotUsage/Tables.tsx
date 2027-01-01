@@ -51,8 +51,8 @@ export const slackRequestNames: Record<string, string> = {
     change: "Change a work item",
     create: "Create work",
     report: "Report a problem",
-    link: "Link a thread",
-    unlink: "Unlink a thread",
+    link: "Sync a thread",
+    unlink: "Stop syncing a thread",
     unsure: "Not understood",
 }
 

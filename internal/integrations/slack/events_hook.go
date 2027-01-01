@@ -144,6 +144,8 @@ func (h handlers) Events(c *gin.Context) {
 		h.web.Problem(c, http.StatusServiceUnavailable, "")
 		return
 	}
+	// The thread hears that it is synced after the person has their answer.
+	defer func() { h.announceSynced(ctx, reply.Synced) }()
 	if reply.Text == "" && reply.Ask == "" {
 		if reply.React != "" {
 			if err := at.react(ctx, string(token), reply.React, true); err != nil {
@@ -173,6 +175,9 @@ func (h handlers) Events(c *gin.Context) {
 			})
 			if err != nil && !replied {
 				return botReply{}, err
+			}
+			if err == nil {
+				h.announceSynced(ctx, answer.Synced)
 			}
 			return answer, err
 		}

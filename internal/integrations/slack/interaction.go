@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -118,6 +119,10 @@ func (h handlers) Interaction(c *gin.Context) {
 			h.reminderAction(c, ctx, actor, payload)
 			return
 		}
+		if len(payload.Actions) == 1 && payload.Actions[0].ID == syncOffAction {
+			h.turnSyncOff(c, ctx, actor, payload)
+			return
+		}
 		if len(payload.Actions) == 1 && strings.HasPrefix(payload.Actions[0].ID, BotActionPrefix) {
 			h.botAction(c, ctx, settings, actor, payload)
 			return
@@ -217,6 +222,7 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 	}
 	var actor, id uuid.UUID
 	var files []string
+	var synced *syncedThread
 	began := false
 	err = h.plug.Host.InTx(ctx, func(work host.Tx) error {
 		began = true
@@ -243,7 +249,16 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		if len(payload.View.State.Values["files"]["files"].Selections) > 0 {
 			files = ValidFiles(metadata.Files)
 		}
+		var before []host.Found
+		if source.Valid() && action == linkAction {
+			if before, err = work.As(actor).Discussions.LinkedItems(ctx, source.place()); err != nil {
+				return err
+			}
+		}
 		id, number, err = h.SaveItemAction(ctx, work, account, actor, action, key, number, payload, text, source, files, metadata.Origin)
+		if err == nil && source.Valid() && action != commentAction && !slices.ContainsFunc(before, func(found host.Found) bool { return found.ID == id }) {
+			synced = &syncedThread{Source: source, Actor: actor}
+		}
 		if fieldError, ok := errors.AsType[ItemFieldError](err); ok {
 			slackFormError(c, fieldError.Field, fieldError.Message)
 			return errAnswered
@@ -270,8 +285,12 @@ func (h handlers) submitSlackItemModal(c *gin.Context, ctx context.Context, acco
 		go h.redrawCard(context.WithoutCancel(ctx), account, metadata.Card, result, "Comment added")
 		return
 	}
-	title := map[string]string{createAction: "Work item created", linkAction: "Thread linked"}[action]
-	message := map[string]string{createAction: "Created ", linkAction: "Linked the thread to "}[action] + result + "." + FilesNote(files)
+	if synced != nil {
+		synced.Item = result
+		h.announceSynced(ctx, synced)
+	}
+	title := map[string]string{createAction: "Work item created", linkAction: "Thread synced"}[action]
+	message := map[string]string{createAction: "Created ", linkAction: "Synced the thread to "}[action] + result + "." + FilesNote(files)
 	view := h.SavedView(ctx, actor, key, number, id, title, message)
 	c.JSON(http.StatusOK, support.H{"response_action": "update", "view": view})
 }

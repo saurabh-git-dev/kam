@@ -27,7 +27,8 @@ FROM (
 ORDER BY x.linked_at DESC,x.id DESC LIMIT 50;
 
 -- name: RemoveItemLink :one
--- The thread's subscription and what waits for it go with its last link of the item.
+-- The thread's subscription and what waits for it go with its last link of the item. last says that it was, so the
+-- thread is no longer synced to the item.
 WITH removed AS (
  DELETE FROM item_discussion_links l USING work_items w,projects pr
  WHERE l.id=sqlc.arg(link_id)::bigint AND l.item_id=sqlc.arg(item_id)::uuid AND w.id=l.item_id AND pr.id=w.project_id
@@ -42,7 +43,10 @@ WITH removed AS (
 ), dropped AS (
  DELETE FROM discussion_posts x USING last WHERE x.item_id=last.item_id AND x.channel_id=last.channel_id AND x.thread_key=last.thread_key
 )
-SELECT count(*) FROM removed;
+SELECT c.id AS channel_id,c.source,c.key AS channel,(c.archived_at IS NOT NULL)::boolean AS archived,r.thread_key,pr.key AS project_key,w.number,
+ EXISTS(SELECT 1 FROM last)::boolean AS last,
+ coalesce((SELECT u.name FROM people u WHERE u.id=sqlc.arg(actor)::uuid),'')::text AS actor_name
+FROM removed r JOIN discussion_channels c ON c.id=r.channel_id JOIN work_items w ON w.id=r.item_id JOIN projects pr ON pr.id=w.project_id;
 
 -- name: ListItemPlaces :many
 -- Every place of the chat services that has to do with a work item the person may read, one row for a channel or a

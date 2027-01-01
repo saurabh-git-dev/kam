@@ -98,7 +98,7 @@ func TestSlackCollaboration(t *testing.T) {
 	lookup := func(user, text string) *httptest.ResponseRecorder {
 		return request("commands", url.Values{"command": {"/pilot"}, "team_id": {"T123"}, "user_id": {user}, "text": {text}}.Encode(), true)
 	}
-	var modalCalls, mentions, directReplies, refreshed, cardRefreshes, statusChanges, listPages int
+	var modalCalls, mentions, directReplies, syncNotices, refreshed, cardRefreshes, statusChanges, listPages int
 	var blockedCard string
 	redrawn := make(chan string, 1)
 	var opened []byte // The form that Slack was asked to show last.
@@ -198,6 +198,14 @@ func TestSlackCollaboration(t *testing.T) {
 				t.Fatalf("wrong ephemeral recipient or card: %s", payload)
 			}
 		case "/api/chat.postMessage":
+			// The thread is told that it is synced, with the button that turns that off.
+			if strings.Contains(string(payload), `"thread_ts":"1234567890.000001"`) {
+				syncNotices++
+				if !strings.Contains(string(payload), "Synced to TST-1 by Casey.") || !strings.Contains(string(payload), `"action_id":"sync:off"`) {
+					t.Fatalf("wrong notice that the thread is synced: %s", payload)
+				}
+				break
+			}
 			directReplies++
 			if !strings.Contains(string(payload), `"channel":"D123"`) || !strings.Contains(string(payload), "Connect account") {
 				t.Fatalf("wrong DM recipient or connect card: %s", payload)
@@ -239,7 +247,10 @@ func TestSlackCollaboration(t *testing.T) {
 	shortcut := `{"type":"message_action","callback_id":"pilot_link_thread","trigger_id":"link-picker","team":{"id":"T123"},"user":{"id":"U123"},"channel":{"id":"C123"},"message":{"ts":"1234567890.000002","thread_ts":"1234567890.000001"}}`
 	check(request("interactions", form(shortcut), true), 200, "")
 	link := `{"type":"view_submission","team":{"id":"T123"},"user":{"id":"U123"},"view":{"id":"V125","callback_id":"pilot_link","private_metadata":"{\"channel\":\"C123\",\"thread\":\"1234567890.000001\"}","state":{"values":{"item":{"item":{"selected_option":{"value":"TST-1"}}},"updates":{"updates":{"selected_options":[{"value":"on"}]}}}}}}`
-	check(request("interactions", form(link), true), 200, "Linked the thread to TST-1")
+	check(request("interactions", form(link), true), 200, "Synced the thread to TST-1")
+	if syncNotices != 1 {
+		t.Fatalf("the thread is told once that it is synced: %d", syncNotices)
+	}
 	if err := db.QueryRow(ctx, "SELECT count(*) FROM item_discussion_links l JOIN discussion_channels c ON c.id=l.channel_id JOIN item_subscriptions s ON s.item_id=l.item_id AND s.channel_id=l.channel_id AND s.thread_key=l.thread_key WHERE c.source='slack' AND c.key='C123' AND l.thread_key='1234567890.000001' AND s.stopped_at IS NULL").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("expected one thread link: count=%d err=%v", count, err)
 	}

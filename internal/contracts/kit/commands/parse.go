@@ -389,7 +389,7 @@ var (
 	hesitant  = regexp.MustCompile(`(?i)\b(?:maybe|perhaps|might|guess|think|thinking|probably|possibly|not sure|unsure|wonder|wondering|should|could|would|if|unless|hopefully|assume|supposedly|or)\b`)
 	negative  = regexp.MustCompile(`(?i)\b(?:not|never|no longer|cannot|without|nothing|\w+n['’]t|dont|doesnt|isnt|wont|cant|didnt|hasnt)\b`)
 	addressed = regexp.MustCompile(`(?i)\b(?:you|your|u|pilot)\b`)
-	directive = regexp.MustCompile(`(?i)^(?:mark|set|move|change|switch|update|edit|put|make|turn|flag|assign|reassign|unassign|give|close|complete|finish|resolve|reopen|cancel|delete|remove|archive|merge|deploy|remind|ping|notify|tell|ask|show|find|search|open|get|view|list|create|add|log|file|raise|link|unlink|detach|disconnect|attach|connect|track|comment|note|start|stop|block|unblock|undo|revert|rename|split|duplicate|copy|plan|summari[sz]e|draft|snooze|schedule|prioriti[sz]e|bump|lower|increase|write|leave|post|do not|don't|dont|never)\b`)
+	directive = regexp.MustCompile(`(?i)^(?:mark|set|move|change|switch|update|edit|put|make|turn|flag|assign|reassign|unassign|give|close|complete|finish|resolve|reopen|cancel|delete|remove|archive|merge|deploy|remind|ping|notify|tell|ask|show|find|search|open|get|view|list|create|add|log|file|raise|link|unlink|sync|unsync|detach|disconnect|attach|connect|track|comment|note|start|stop|block|unblock|undo|revert|rename|split|duplicate|copy|plan|summari[sz]e|draft|snooze|schedule|prioriti[sz]e|bump|lower|increase|write|leave|post|do not|don't|dont|never)\b`)
 	instructs = regexp.MustCompile(`(?i)\b(?:mark|set|move|assign|reassign|close|reopen|cancel|delete)\b`)
 
 	// "We are reviewing it for ATL-42" names the item only to say where the comment goes. "Working on ATL-42" needs it.
@@ -416,8 +416,8 @@ var (
 	titleProject = regexp.MustCompile(`^(?:in|on|under|to) (?:project )?([A-Z]{2,6})\b[\s:,-]*`)
 
 	commentRule = regexp.MustCompile(`(?is)^(?:(?:add|leave|post|write) )?(?:an? )?(?:comment|note|update)(?: (?:on|to|in|for|about))?(?: (?:the |this )?(?:` + noun + ` )?§| (?:this|that|it)(?: ` + noun + `)?)?(?: (?:that|saying))?\s*[:,–—-]?\s*(.*)$`)
-	linkRule    = rule(`(?:link|attach|connect|track|add|tie|file)(?: (?:this|that|it|the))?(?: (?:thread|conversation|discussion|message|chat))?(?: (?:to|with|in|on|under|against))? ` + refText)
-	unlinkRule  = rule(`(?:unlink|detach|disconnect|untrack)(?: (?:this|that|it|the))?(?: (?:thread|conversation|discussion|message|chat))?(?: (?:from|to|and|with))?(?: ` + refText + `)?`)
+	linkRule    = rule(`(?:link|sync|attach|connect|track|add|tie|file)(?: (?:this|that|it|the))?(?: (?:thread|conversation|discussion|message|chat))?(?: (?:to|with|in|on|under|against))? ` + refText)
+	unlinkRule  = rule(`(?:unlink|unsync|stop syncing|detach|disconnect|untrack)(?: (?:this|that|it|the))?(?: (?:thread|conversation|discussion|message|chat))?(?: (?:from|to|and|with))?(?: ` + refText + `)?`)
 	showRule    = rule(`(?:(?:show|open|find|get|view|see|display|pull up|look up|lookup|edit|update|details|info|status|comment|search|check|check on|look at)(?: me)?(?: (?:on|of|for|the details of|details of|details for))? )?` + refText +
 		`(?: (?:status|details|info|update|eta|progress)(?: (?:please|pls|plz))?)?`)
 	// A summary of the thread itself is a different ask: new work filled from the conversation.

@@ -6,6 +6,7 @@ package discussion
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"kam/internal/contracts/extension"
@@ -31,7 +32,10 @@ type Driver struct {
 	Self func(p *provider.Plug) func(ctx context.Context) (host.DiscussionPerson, error)
 	// Places are the channels the provider can post in and the person can see, for choosing where to subscribe an item.
 	Places func(p *provider.Plug) func(ctx context.Context, person uuid.UUID) ([]Channel, error)
-	// Announce posts the notice that a channel's sync or an item's subscription was turned on or off.
+	// Announce posts the notice that a channel's sync or an item's subscription was turned on or off, in the place.
+	// A notice that sync is on says Notice.Text, and offers to turn it off where the service has buttons. One that
+	// sync is off comes with the message of the notice that it was on, which the provider changes in place: it posts
+	// nothing new.
 	Announce func(p *provider.Plug) func(ctx context.Context, place host.DiscussionPlace, notice Notice) error
 	// History reads one page of the earlier messages of a channel, or of a thread of it, not older than since. cursor
 	// is empty for the first page, and then what the page before answered.
@@ -82,10 +86,24 @@ type Notice struct {
 	About     string
 	On        bool
 	ActorName string
-	// The work item of a subscription.
+	// The work item of a subscription, or the one a thread is synced to. A channel's sync has none.
 	ProjectKey string
 	Number     int64
 	Title      string
+}
+
+// Text is the one line a notice about sync says, the same in every service.
+func (n Notice) Text() string { return n.Start() + n.ActorName + "." }
+
+// Start is how Text begins, whoever did it. Core finds a notice among the stored messages of its place by it.
+func (n Notice) Start() string {
+	switch {
+	case !n.On:
+		return "Sync off, by "
+	case n.ProjectKey != "":
+		return fmt.Sprintf("Synced to %s-%d by ", n.ProjectKey, n.Number)
+	}
+	return "Sync on, by "
 }
 
 // Page is one page of a channel's earlier messages.

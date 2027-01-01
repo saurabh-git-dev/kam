@@ -264,11 +264,24 @@ func TestSlackPilotMessages(t *testing.T) {
 			"authorizations": []map[string]any{{"user_id": "UPILOT", "is_bot": true}}, "event": event})
 		return request("events", string(body))
 	}
+	// followed are the notices that a thread is synced, which the last message or click posted beside its answer.
+	var followed []call
+	apart := func() {
+		followed = nil
+		calls = slices.DeleteFunc(calls, func(sent call) bool {
+			notice := sent.path == "/api/chat.postMessage" && strings.Contains(sent.raw, `"action_id":"sync:off"`)
+			if notice {
+				followed = append(followed, sent)
+			}
+			return notice
+		})
+	}
 	// say sends one message and returns Pilot's only reply.
 	say := func(user, text string, fragments ...string) call {
 		t.Helper()
 		calls = nil
-		if code := send(user, text); code != 200 || len(calls) != 1 {
+		code := send(user, text)
+		if apart(); code != 200 || len(calls) != 1 {
 			t.Fatalf("%q: status %d, replies %v", text, code, calls)
 		}
 		for _, fragment := range fragments {
@@ -305,7 +318,8 @@ func TestSlackPilotMessages(t *testing.T) {
 				}
 				calls = nil
 				form := url.Values{"payload": {string(payload)}}.Encode()
-				if code := request("interactions", form); code != 200 || len(calls) != clickCalls {
+				code := request("interactions", form)
+				if apart(); code != 200 || len(calls) != clickCalls {
 					t.Fatalf("click %q: status %d, calls %v", label, code, calls)
 				}
 				for _, fragment := range fragments {
@@ -313,7 +327,7 @@ func TestSlackPilotMessages(t *testing.T) {
 						t.Fatalf("click %q: misses %q: %s", label, fragment, calls[0].raw)
 					}
 				}
-				shown := calls[0]
+				shown, told := calls[0], followed
 				// Slack repeats a click it got no answer for. That must not run twice.
 				if strings.HasPrefix(button["action_id"].(string), slackprovider.BotActionPrefix) && shown.path != "/api/views.open" && !strings.Contains(shown.raw, "nothing was created") {
 					calls = nil
@@ -321,6 +335,7 @@ func TestSlackPilotMessages(t *testing.T) {
 						t.Fatalf("repeated click %q: status %d, calls %v", label, code, calls)
 					}
 				}
+				followed = told
 				return shown
 			}
 		}
@@ -538,16 +553,23 @@ func TestSlackPilotMessages(t *testing.T) {
 	if report.body["thread_ts"] != thread {
 		t.Fatal("the reply belongs in the thread")
 	}
-	linked := click("UOWNER", report, "Link thread", "Linked this thread to TST-2")
+	// Syncing a thread answers the person, and then says so in the thread, with a button that turns it off.
+	linked := click("UOWNER", report, "Sync thread", "Synced this thread to TST-2")
+	if len(followed) != 1 || followed[0].body["thread_ts"] != thread || !strings.Contains(followed[0].raw, "Synced to TST-2 by Casey Roe.") || !strings.Contains(followed[0].raw, "Turn off") {
+		t.Fatalf("the thread is told that it is synced: %+v", followed)
+	}
 	threads := func() string { return query("SELECT count(*)::text FROM item_discussion_links") }
-	again := click("UOWNER", linked, "Unlink", "Unlinked this thread from TST-2")
+	again := click("UOWNER", linked, "Stop syncing", "Stopped syncing this thread to TST-2")
 	if threads() != "0" {
 		t.Fatal("the thread is still linked")
 	}
-	click("UOWNER", again, "Link again", "Linked this thread to TST-2")
-	say("UOWNER", "unlink this", "Unlinked this thread from TST-2")
-	say("UOWNER", "unlink TST-2", "isn't linked to TST-2")
-	click("UOWNER", again, "Link again", "Linked this thread to TST-2")
+	click("UOWNER", again, "Sync again", "Synced this thread to TST-2")
+	say("UOWNER", "unlink this", "Stopped syncing this thread to TST-2")
+	say("UOWNER", "unsync TST-2", "isn't synced to TST-2")
+	click("UOWNER", again, "Sync again", "Synced this thread to TST-2")
+	if len(followed) != 1 {
+		t.Fatalf("a thread that is synced again is told so: %+v", followed)
+	}
 	say("UOWNER", "mark this as done", "Updated TST-2", "Status: Todo → Completed")
 	say("UOWNER", "mark TST-99 as done", "This thread is linked to TST-2")
 	if form := click("UOWNER", report, "Create bug"); form.path != "/api/views.open" || !strings.Contains(form.raw, `"initial_value":"The export button keeps crashing in Safari"`) || !strings.Contains(form.raw, `"initial_options":[{"text":{"text":"Bug"`) {
