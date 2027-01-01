@@ -35,6 +35,10 @@ branch that will be merged, once:
    web app and answer 404 without it.
 3. `pnpm --dir ui test`, if `ui/` changed and it has not run on the last UI commit.
 
+The three scripts may run side by side to save time, but each starts with `scripts/generate.sh`, which writes the
+same `*.gen.go` files: two that start together fail to compile. Start one, wait until it is past "generate" (its
+Postgres container is up), then start the others.
+
 A failure is fixed and **only the failing packages** run again; the full run is repeated only if the fix reached
 beyond them.
 
