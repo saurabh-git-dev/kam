@@ -151,7 +151,9 @@ export function ItemTabPanel({
             aria-labelledby={tabId(name)}
             hidden={!selected}
         >
-            {name !== "Development" && <h3 className="mb-3 font-semibold">{name}</h3>}
+            {name !== "Development" && name !== "Discussions" && (
+                <h3 className="mb-3 font-semibold">{name}</h3>
+            )}
             {(selected || visited) && children}
         </div>
     )

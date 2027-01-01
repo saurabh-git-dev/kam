@@ -84,7 +84,7 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
     const canStart = place.kind === "thread" ? !!place.linkId : !!place.channelKey
     const fixed = !canEdit || actions.isPending || place.archived
     return (
-        <span className="flex flex-none items-center gap-3 text-xs text-muted">
+        <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
             <label className="flex items-center gap-1.5">
                 Updates
                 <Switch
@@ -138,73 +138,78 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                     : actions.stop.mutate(place.subscriptionId!),
         )
     return (
-        <Row className="flex-wrap">
-            {place.member ? (
-                <ConversationMark source={place.source} size={17} />
-            ) : (
-                <Lock size={15} className="text-muted" aria-hidden />
-            )}
-            <span className="min-w-0 flex-1">
-                <strong className="flex items-center gap-1.5 font-medium">
-                    {place.channelId ? (
-                        <AppLink
-                            href={channelPath(place.channelId)}
-                            className="truncate hover:underline"
-                        >
-                            {name}
-                        </AppLink>
+        <Row>
+            <div className="grid min-w-0 flex-1 gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                    {place.member ? (
+                        <ConversationMark source={place.source} size={17} />
                     ) : (
-                        <span className="truncate">{name}</span>
+                        <Lock size={15} className="text-muted" aria-hidden />
                     )}
-                    {place.stoppedAt && <Badge variant="destructive">Stopped</Badge>}
-                    {!place.stoppedAt && place.updates && place.paused && (
-                        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                            Paused
-                        </Badge>
-                    )}
-                </strong>
-                <small className="block text-xs text-muted">{placeAbout(place)}</small>
-                <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
-            </span>
-            <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
-            {(place.url || canEdit) && (
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        render={
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={"More for " + name}
-                                disabled={actions.isPending}
-                            />
-                        }
-                    >
-                        <MoreHorizontal />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="z-50 w-44">
-                        {place.url && (
-                            <DropdownMenuItem
+                    <strong className="flex min-w-0 flex-1 items-center gap-1.5 font-medium">
+                        {place.channelId ? (
+                            <AppLink
+                                href={channelPath(place.channelId)}
+                                className="truncate hover:underline"
+                            >
+                                {name}
+                            </AppLink>
+                        ) : (
+                            <span className="truncate">{name}</span>
+                        )}
+                        {place.stoppedAt && <Badge variant="destructive">Stopped</Badge>}
+                        {!place.stoppedAt && place.updates && place.paused && (
+                            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                                Paused
+                            </Badge>
+                        )}
+                    </strong>
+                    {(place.url || canEdit) && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
                                 render={
-                                    <a
-                                        href={place.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        aria-label={"Open in " + service}
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label={"More for " + name}
+                                        disabled={actions.isPending}
                                     />
                                 }
                             >
-                                Open in {service}
-                            </DropdownMenuItem>
-                        )}
-                        {canEdit && (
-                            <DropdownMenuItem variant="destructive" onClick={remove}>
-                                Remove…
-                            </DropdownMenuItem>
-                        )}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            )}
-            {place.kind === "thread" && <KeptMessages place={place} />}
+                                <MoreHorizontal />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="z-50 w-44">
+                                {place.url && (
+                                    <DropdownMenuItem
+                                        render={
+                                            <a
+                                                href={place.url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                aria-label={"Open in " + service}
+                                            />
+                                        }
+                                    >
+                                        Open in {service}
+                                    </DropdownMenuItem>
+                                )}
+                                {canEdit && (
+                                    <DropdownMenuItem variant="destructive" onClick={remove}>
+                                        Remove…
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+                {/* The lines under the name start where the name does, past the mark. */}
+                <div className="grid gap-2 pl-6.25">
+                    <small className="block text-xs text-muted">{placeAbout(place)}</small>
+                    <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
+                    <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
+                    {place.kind === "thread" && <KeptMessages place={place} />}
+                </div>
+            </div>
         </Row>
     )
 }

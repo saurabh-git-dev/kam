@@ -46,9 +46,9 @@ export function Discussions() {
     return (
         <Listed list={actions.list}>
             {({ connected, places }) => (
-                <section aria-label="Linked" className="grid gap-3">
+                <section aria-label="Discussions" className="grid gap-3">
                     <header className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-sm font-semibold">Linked</h4>
+                        <h3 className="font-semibold">Discussions</h3>
                         <span className="flex-1 text-xs text-muted">{places.length || ""}</span>
                         {canEdit && connected.length > 0 && (
                             <Button size="sm" onClick={() => setAdding(true)}>

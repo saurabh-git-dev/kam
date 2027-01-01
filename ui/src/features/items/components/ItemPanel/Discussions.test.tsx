@@ -77,7 +77,7 @@ describe("The Discussions tab of an open item", () => {
     it("lists each channel and thread once, with what it is and who linked it", async () => {
         answer([place(), thread()])
         renderPanel(<Discussions />)
-        const linked = await screen.findByRole("region", { name: "Linked" })
+        const linked = await screen.findByRole("region", { name: "Discussions" })
         expect(within(linked).getAllByRole("listitem")).toHaveLength(2)
         const channel = await row("# planning")
         expect(channel.textContent).toContain("Channel · linked by Asha Rao")

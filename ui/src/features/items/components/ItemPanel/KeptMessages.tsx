@@ -19,7 +19,7 @@ export function KeptMessages({ place }: { place: ItemPlace }) {
             <p className="text-xs text-muted">Its messages are being brought in.</p>
         ) : null
     return (
-        <div className="grid basis-full gap-2.5">
+        <div className="grid gap-2.5">
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
                 {place.synced && "Messages synced."}
                 <Button
