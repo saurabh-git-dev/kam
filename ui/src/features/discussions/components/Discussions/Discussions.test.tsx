@@ -52,7 +52,7 @@ describe("The Discussions page", () => {
             within(list)
                 .getAllByRole("link")
                 .map((one) => one.textContent),
-        ).toEqual(["planningSynced"])
+        ).toEqual(["planningSync"])
         expect(within(list).getByRole("button", { name: "Add" })).toBeTruthy()
         await userEvent.click(within(list).getByRole("button", { name: "More" }))
         // One list under More, each channel with a chip for what is kept of it.
@@ -61,7 +61,7 @@ describe("The Discussions page", () => {
                 .getAllByRole("link")
                 .map((one) => one.textContent),
         ).toEqual([
-            "planningSynced",
+            "planningSync",
             "supportSync threads",
             "randomSync off",
             "old-launchArchived",

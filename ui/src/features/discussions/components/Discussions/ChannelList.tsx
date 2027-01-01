@@ -10,7 +10,7 @@ import { channelPath, type DiscussionsPage } from "../../hooks/useDiscussions"
 function kept(one: Channel) {
     if (!one.member) return "Not a member"
     if (one.archived) return "Archived"
-    return { channel: "Synced", thread: "Sync threads", off: "Sync off" }[one.sync]
+    return { channel: "Sync", thread: "Sync threads", off: "Sync off" }[one.sync]
 }
 
 /** The order under More: what is kept comes first, then what is not, then what nobody reads any more. */
@@ -35,7 +35,7 @@ function Links({ channels, current }: { channels: Channel[]; current?: string })
                         <span className="min-w-0 flex-1 truncate">
                             {one.name || "A channel without a name"}
                         </span>
-                        <Badge variant={kept(one) === "Synced" ? "secondary" : "outline"}>
+                        <Badge variant={kept(one) === "Sync" ? "secondary" : "outline"}>
                             {kept(one)}
                         </Badge>
                     </AppLink>
