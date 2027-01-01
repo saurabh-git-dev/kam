@@ -519,7 +519,8 @@ are asked for.
 - **Who turns it on.** Someone who manages discussions (the `discussions.manage` permission, which admins have)
   adds a channel on the **Discussions** page and chooses what is kept: nothing, the linked
   threads, or the whole channel, with earlier messages of up to a year and 20,000 messages. They change it there at
-  any time; what is stored stays. Someone who may edit a work item and is in the channel syncs a thread to the item
+  any time; what is stored stays. Before sync is turned off, the settings say how many linked threads will no longer
+  get new messages; updates that work items post in the channel go on. Someone who may edit a work item and is in the channel syncs a thread to the item
   (above), which always keeps that thread: a channel that kept nothing keeps its linked threads from then on. kam's
   Slack app must be in the channel.
 - **The notice.** When sync is turned on, kam posts one short line where everyone there sees it: "Sync on, by Casey."
@@ -554,7 +555,8 @@ are asked for.
   message deleted in Slack is removed from kam, and an edit replaces its text. Their files go too: those of a removed
   message, and those an edit takes out. A file deleted in Slack on its own stays in kam. Messages that look like they contain a
   password or key are stored without it.
-- **Archive.** **Archive…** in a channel's menu makes it read-only: nothing more is read from Slack or posted there,
+- **Archive.** **Archive…** in a channel's menu makes it read-only, after saying how many work items are linked to
+  it: nothing more is read from Slack or posted there,
   its subscriptions stop, and its messages stay for the same members, under **More → Archived**. The same happens to
   every channel with kept messages when Slack's data is removed or another workspace replaces it; channels without
   messages go, with their links. An archived channel comes back with **Turn sync on…**, or from **Add a channel**,

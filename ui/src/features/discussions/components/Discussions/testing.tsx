@@ -50,6 +50,7 @@ export const detailsOf = (change: Partial<ChannelDetails> = {}): ChannelDetails 
     messages: 12,
     syncedThreads: 0,
     subscribedItems: 0,
+    linkedItems: 0,
     url: "https://app.slack.com/archives/C1",
     ...change,
 })

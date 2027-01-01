@@ -36,11 +36,12 @@ export function ChannelMenu({
                 about: `${productName} reads nothing more from this channel and posts nothing there. Nothing changes in ${service}.`,
                 list: [
                     "Its messages stay readable for the same members",
-                    ...(channel.subscribedItems
+                    ...(channel.linkedItems
                         ? [
-                              channel.subscribedItems === 1
-                                  ? "1 work item no longer posts its changes there"
-                                  : `${channel.subscribedItems} work items no longer post their changes there`,
+                              (channel.linkedItems === 1
+                                  ? "1 work item is"
+                                  : channel.linkedItems + " work items are") +
+                                  " linked to it: updates stop being posted, and linked threads stop being synced",
                           ]
                         : []),
                     `It comes back with “Turn sync on” while ${service} is connected to the same workspace and the channel is still there`,

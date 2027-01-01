@@ -60,6 +60,7 @@ type ChannelDetails struct {
 	Messages         int64      `json:"messages"`
 	SyncedThreads    int64      `json:"syncedThreads"`
 	SubscribedItems  int64      `json:"subscribedItems" doc:"The work items whose changes are posted there."`
+	LinkedItems      int64      `json:"linkedItems" doc:"The work items that are linked to it or to a thread of it, or whose changes are posted there."`
 	URL              string     `json:"url" doc:"Its address at the provider, or empty."`
 }
 
@@ -160,7 +161,7 @@ func (s Service) Channel(ctx context.Context, person, channel uuid.UUID) (Channe
 			Unreachable: row.UnreachableAt.Valid, Importing: row.ImportDueAt.Valid, Member: row.Member},
 		KeepDays: row.KeepDays, KeepFiles: row.KeepFiles, ImportDays: row.ImportDays, ImportWaitsUntil: timeOf(row.ImportDueAt), OldestAt: timeOf(row.OldestAt),
 		UnreachableAt: timeOf(row.UnreachableAt), ArchivedAt: timeOf(row.ArchivedAt), MembersSyncedAt: timeOf(row.MembersSyncedAt),
-		Members: row.Members, Messages: row.Messages, SyncedThreads: row.SyncedThreads, SubscribedItems: row.SubscribedItems,
+		Members: row.Members, Messages: row.Messages, SyncedThreads: row.SyncedThreads, SubscribedItems: row.SubscribedItems, LinkedItems: row.LinkedItems,
 		URL: s.linker(row.Source)(ctx, host.DiscussionPlace{Channel: row.Key}),
 	}
 	for _, kind := range connected {

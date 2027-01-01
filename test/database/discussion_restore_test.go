@@ -105,6 +105,25 @@ func TestDiscussionRestore(t *testing.T) {
 		t.Fatal("only the updates of that place are on again")
 	}
 
+	// What archiving the channel, or turning its sync off, would stop: one item with a thread and a channel, and one
+	// with the channel alone. Updates that stopped count no more.
+	second := uuid.New()
+	c.exec("INSERT INTO work_items(id,project_id,number,title,state_id,created_by) SELECT $1,project_id,3,'Second',state_id,created_by FROM work_items WHERE id=$2", second, c.item)
+	counts := func(items, threads int64) {
+		t.Helper()
+		details, err := s.Channel(ctx, c.manager, c.channel)
+		if must(err); details.LinkedItems != items || details.SyncedThreads != threads {
+			t.Fatalf("want %d items and %d threads linked: %+v", items, threads, details)
+		}
+	}
+	counts(1, 1)
+	must(s.AddSubscription(ctx, c.owner, "TST", second, in("C1")))
+	must(s.AddSubscription(ctx, c.owner, "TST", c.item, in("C1")))
+	counts(2, 1)
+	c.exec("UPDATE item_subscriptions SET stopped_at=now() WHERE item_id=$1", second)
+	counts(1, 1)
+	c.exec("DELETE FROM work_items WHERE id=$1", second)
+
 	// Archived with its workspace, which is connected again: a row made for the channel meanwhile keeps its sync and
 	// the updates that are on there, and one row is left.
 	must(c.links.Archive(ctx))

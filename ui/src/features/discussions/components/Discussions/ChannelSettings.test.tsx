@@ -61,14 +61,50 @@ describe("Managing a channel", () => {
             go()
         })
         const archive = vi.spyOn(discussionsApi, "archiveDiscussionChannel").mockResolvedValue()
-        show(<ChannelMenu channel={detailsOf({ subscribedItems: 2 })} openSettings={() => {}} />)
+        show(<ChannelMenu channel={detailsOf({ linkedItems: 2 })} openSettings={() => {}} />)
         await userEvent.click(
             await screen.findByRole("button", { hidden: true, name: "More for planning" }),
         )
         await userEvent.click(await screen.findByText("Archive…"))
         expect(asked[0].title).toBe("Archive planning?")
-        expect(asked[0].list).toContain("2 work items no longer post their changes there")
+        expect(asked[0].list).toContain(
+            "2 work items are linked to it: updates stop being posted, and linked threads stop being synced",
+        )
         await waitFor(() => expect(archive).toHaveBeenCalledWith({ channel: "c1" }))
+    })
+
+    it("names no work items before archiving a channel that has none", async () => {
+        const asked: Question[] = []
+        setShow((question) => asked.push(question))
+        show(<ChannelMenu channel={detailsOf()} openSettings={() => {}} />)
+        await userEvent.click(
+            await screen.findByRole("button", { hidden: true, name: "More for planning" }),
+        )
+        await userEvent.click(await screen.findByText("Archive…"))
+        expect(asked[0].list?.join()).not.toContain("linked")
+    })
+
+    it.each(["thread", "channel"] as const)(
+        "says before saving how many linked threads turning sync off leaves, from %s",
+        async (sync) => {
+            const warning = /2 linked threads will no longer get new messages in .+/
+            show(
+                <ChannelSettings channel={detailsOf({ sync, syncedThreads: 2 })} close={vi.fn()} />,
+            )
+            const off = await screen.findByRole("button", { hidden: true, name: "Off" })
+            expect(screen.queryByText(warning)).toBeNull()
+            await userEvent.click(off)
+            // The updates posted to the channel do not depend on its sync.
+            expect(screen.getByText(warning).textContent).toContain(
+                "Updates of work items are still posted in the channel.",
+            )
+        },
+    )
+
+    it("says nothing of threads when none is linked", async () => {
+        show(<ChannelSettings channel={detailsOf({ sync: "thread" })} close={vi.fn()} />)
+        await userEvent.click(await screen.findByRole("button", { hidden: true, name: "Off" }))
+        expect(screen.queryByText(/no longer get new messages/)).toBeNull()
     })
 
     it("adds a channel the chat service reaches, with what to keep of it", async () => {

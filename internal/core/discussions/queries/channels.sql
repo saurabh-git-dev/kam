@@ -16,7 +16,7 @@ ORDER BY lower(x.name),x.id LIMIT 1000;
 
 -- name: GetChannel :one
 SELECT x.id,x.source,x.workspace,x.key,x.name,x.sync,x.keep_days,x.keep_files,x.import_days,x.import_due_at,x.members_synced_at,x.unreachable_at,x.archived_at,x.member,
- x.members,x.messages,x.oldest_at,x.synced_threads,x.subscribed_items
+ x.members,x.messages,x.oldest_at,x.synced_threads,x.subscribed_items,x.linked_items
 FROM (
  SELECT c.id,c.source,c.workspace,c.key,c.name,c.sync,c.keep_days,c.keep_files,c.import_days,c.import_due_at,c.members_synced_at,c.unreachable_at,c.archived_at,
   EXISTS(SELECT 1 FROM discussion_members dm JOIN people me ON me.id=sqlc.arg(actor)::uuid AND me.active
@@ -28,7 +28,9 @@ FROM (
   (SELECT count(*) FROM discussion_messages g WHERE g.channel_id=c.id)::bigint AS messages,
   (SELECT min(g.sent_at) FROM discussion_messages g WHERE g.channel_id=c.id)::timestamptz AS oldest_at,
   (SELECT count(DISTINCT l.thread_key) FROM item_discussion_links l WHERE l.channel_id=c.id AND l.thread_key<>'')::bigint AS synced_threads,
-  (SELECT count(DISTINCT s.item_id) FROM item_subscriptions s WHERE s.channel_id=c.id AND s.stopped_at IS NULL)::bigint AS subscribed_items
+  (SELECT count(DISTINCT s.item_id) FROM item_subscriptions s WHERE s.channel_id=c.id AND s.stopped_at IS NULL)::bigint AS subscribed_items,
+  (SELECT count(*) FROM (SELECT l.item_id FROM item_discussion_links l WHERE l.channel_id=c.id
+   UNION SELECT s.item_id FROM item_subscriptions s WHERE s.channel_id=c.id AND s.stopped_at IS NULL) linked)::bigint AS linked_items
  FROM discussion_channels c WHERE c.id=sqlc.arg(channel_id)::uuid AND c.kind='external'
 ) x
 WHERE x.member OR can(sqlc.arg(actor)::uuid,'discussions.manage');
