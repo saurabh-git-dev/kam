@@ -1,6 +1,6 @@
 import { Button } from "@kam/ui"
 import { confirm } from "../../../../shared/lib/confirm"
-import { needsMarkdown } from "../../../../shared/editor/TextEditor"
+import { needsMarkdown } from "../../../../shared/editor/needsMarkdown"
 import { removeDraft } from "../../../../shared/lib/drafts"
 import type { WikiDraftState } from "../../hooks/useWikiDraft"
 import { draftBar } from "../../styles"

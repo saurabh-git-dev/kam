@@ -1,7 +1,8 @@
 import { getSchema } from "@tiptap/core"
 import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap"
 import type * as Y from "yjs"
-import { extensions, parseMarkdown } from "../../../../shared/editor/Markdown"
+import { extensions } from "../../../../shared/editor/editorMarkdown"
+import { parseMarkdown } from "../../../../shared/editor/reading"
 
 export const schema = () => getSchema(extensions)
 

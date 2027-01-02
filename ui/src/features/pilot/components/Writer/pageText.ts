@@ -1,7 +1,8 @@
 import type { Editor, JSONContent } from "@tiptap/core"
 import { Fragment, Slice } from "@tiptap/pm/model"
 import { itemsWithKeys } from "../../../../shared/editor/ItemReferences"
-import { markdown, parseMarkdown } from "../../../../shared/editor/Markdown"
+import { markdown } from "../../../../shared/editor/editorMarkdown"
+import { parseMarkdown } from "../../../../shared/editor/reading"
 import type { Piece } from "../../pilotAnswer"
 
 export const forSelection = [

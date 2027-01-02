@@ -60,8 +60,9 @@ func build(a app.App) (*gin.Engine, *spec.Registry) {
 	registry := &spec.Registry{Codes: problemCodes()}
 	// A route that needs a right answers 403 to someone without it.
 	registry.Refusing(runtime.FuncForPC(reflect.ValueOf(middleware.Need).Pointer()).Name()+".", 403)
-	// Mark puts the route's flags on each request first, for the middleware after it.
-	router.Use(registry.Mark(), base.RequestIDs(a.Origin), gin.CustomRecovery(base.Recover), registry.Check())
+	// Mark puts the route's flags on each request first, for the middleware after it. Answers are zipped outside the
+	// others, so a problem written on a panic is zipped too and Check reads the answer as it was written.
+	router.Use(registry.Mark(), base.RequestIDs(a.Origin), base.Compress(), gin.CustomRecovery(base.Recover), registry.Check())
 	// Requests from providers are proven by their signature in each handler: their routes are base.Signed.
 	router.Use(s.Middleware.Protect)
 	root := spec.New(router, registry)

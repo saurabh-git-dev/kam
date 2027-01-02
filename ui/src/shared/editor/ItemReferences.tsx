@@ -1,7 +1,7 @@
 import type { ItemReferencesRow } from "@kam/api"
 import { itemReferencesOptions, itemsApi } from "../api/hooks/items"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { Node, type Editor } from "@tiptap/core"
+import type { Editor } from "@tiptap/core"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { Lock } from "@kam/ui/icons"
 import { AppLink } from "../components/AppLink"
@@ -9,46 +9,6 @@ import { batchLoader, currentWorkspace } from "../lib/batch"
 
 // Someone who can't open the item gets only its key and status: no title, and no ID when they asked by key.
 export type ItemReference = ItemReferencesRow
-
-// Saved as [#ATL-1](item:id). Titles are not saved, because some readers may not be allowed to see them.
-const saved = /^\[#([A-Z][A-Z0-9]*-\d+)\]\(item:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)/
-export const ItemMention = Node.create({
-    name: "itemReference",
-    group: "inline",
-    inline: true,
-    atom: true,
-    addAttributes: () => ({
-        item: { default: "", parseHTML: (el) => el.getAttribute("data-item") },
-        label: {
-            default: "",
-            parseHTML: (el) => el.getAttribute("data-label") ?? el.textContent?.replace(/^#/, ""),
-        },
-    }),
-    // A shown reference is a link with its title; copied from a page, it becomes a reference again.
-    parseHTML: () => [{ tag: "span[data-item]" }, { tag: "a[data-item]", priority: 60 }],
-    renderHTML: ({ node }) => [
-        "span",
-        { "data-item": node.attrs.item, class: "mention" },
-        "#" + node.attrs.label,
-    ],
-    renderText: ({ node }) => "#" + node.attrs.label,
-    markdownTokenizer: {
-        name: "itemReference",
-        level: "inline",
-        start: (src) => src.indexOf("[#"),
-        tokenize: (src) => {
-            const match = saved.exec(src)
-            return match
-                ? { type: "itemReference", raw: match[0], label: match[1], item: match[2] }
-                : undefined
-        },
-    },
-    parseMarkdown: (token) => ({
-        type: "itemReference",
-        attrs: { item: token.item, label: token.label },
-    }),
-    renderMarkdown: (node) => "[#" + node.attrs?.label + "](item:" + node.attrs?.item + ")",
-})
 
 // By id it is still asked for itself: the API description has no id parameter for this list yet.
 const byIds = async (ids: URLSearchParams) =>

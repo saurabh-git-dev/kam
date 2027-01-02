@@ -1,5 +1,5 @@
 import { CodeBlock } from "./CodeBlock"
-import { Diagram, isDiagram } from "./Diagram"
+import { Diagram, isDiagram } from "./ShownDiagram"
 import { PilotDiagram } from "./PilotDiagram"
 import { isSvgCode, PilotSvg } from "./PilotSvg"
 

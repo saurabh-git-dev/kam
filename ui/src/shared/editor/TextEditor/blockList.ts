@@ -118,8 +118,7 @@ export function blockChoices(
     )
 }
 
-/** The editor would change what only raw Markdown can hold: a page header, or a picture from another website. */
-export const needsMarkdown = (text: string) => /^---\r?\n|!\[[^\]]*\]\((?!file:)/.test(text)
+export { needsMarkdown } from "../needsMarkdown"
 
 /** What is typed after a slash at the start of the line, while the blocks to insert are listed. */
 export function slash(editor: Editor) {

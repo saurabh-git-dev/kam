@@ -69,7 +69,7 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if zippable[path.Ext(name)] {
 		w.Header().Add("Vary", "Accept-Encoding")
-		if acceptsGzip(r) {
+		if AcceptsGzip(r) {
 			if packed, ok := gzipped(root, name); ok {
 				if kind := mime.TypeByExtension(path.Ext(name)); kind != "" {
 					w.Header().Set("Content-Type", kind)
@@ -84,7 +84,8 @@ func Serve(w http.ResponseWriter, r *http.Request) {
 	http.ServeFileFS(w, r, root, name)
 }
 
-func acceptsGzip(r *http.Request) bool {
+// AcceptsGzip says whether the client takes gzip: listed, and not with q=0.
+func AcceptsGzip(r *http.Request) bool {
 	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
 		coding, quality, _ := strings.Cut(strings.TrimSpace(part), ";")
 		if strings.EqualFold(strings.TrimSpace(coding), "gzip") && strings.ReplaceAll(quality, " ", "") != "q=0" {

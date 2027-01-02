@@ -1,53 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { InputRule, Node, type Editor } from "@tiptap/core"
 import { NodeSelection, TextSelection } from "@tiptap/pm/state"
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react"
-import { firstMatch } from "./find"
-
-type Katex = typeof import("katex").default
-let katex: Katex | undefined
-let loading: Promise<Katex> | undefined
-const load = () =>
-    (loading ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")])
-        .then(([module]) => (katex = module.default))
-        .catch((failure) => {
-            loading = undefined
-            throw failure
-        }))
-
-export function Formula({ tex, block = false }: { tex: string; block?: boolean }) {
-    const root = useRef<HTMLSpanElement>(null)
-    const [ready, setReady] = useState(!!katex)
-    useEffect(() => {
-        let here = true
-        if (!ready)
-            load().then(
-                () => here && setReady(true),
-                () => {},
-            )
-        return () => void (here = false)
-    }, [ready])
-    useLayoutEffect(() => {
-        if (!ready || !root.current) return
-        // Without trust, a formula cannot make links, load pictures or add HTML.
-        katex!.render(tex, root.current, {
-            displayMode: block,
-            throwOnError: false,
-            trust: false,
-            strict: "ignore",
-            maxSize: 20,
-        })
-    }, [ready, tex, block])
-    const name = block ? "formula block" : "formula"
-    // Two elements, so React never takes out text that the formula has replaced.
-    return ready ? (
-        <span key="drawn" ref={root} className={name} data-text={tex} />
-    ) : (
-        <code key="source" className={name} data-text={tex}>
-            {tex}
-        </code>
-    )
-}
+import { formulaBlockSyntax } from "../syntax/blocks"
+import { formulaSyntax, plainFormula } from "../syntax/inline"
+import { Formula } from "./ShownFormula"
 
 /** Puts the cursor beside a formula, also when it is the last thing on the page. */
 function leave(editor: Editor, pos: number, before = false) {
@@ -151,22 +108,6 @@ function EditorFormula({ node, editor, selected, getPos, deleteNode }: NodeViewP
     )
 }
 
-// Prices and shell variables use the same sign: "$5 and $10" and "$HOME/$USER" must stay text.
-const plain = /^\$(?![\s$])((?:\\[^\n]|[^$\\\n])*?(?:\\[^\n]|[^\s\\$\-–—/+=(,:;&|]))\$(?![\w$])/
-// The form GitHub also reads, for a formula that touches a word.
-const ticked = /^\$`([^`\n]+)`\$/
-const block =
-    /^ {0,3}\$\$[ \t]*\n?((?:(?!\$\$|\n[ \t]*\n)[\s\S])*?\S)[ \t]*\n?[ \t]*\$\$[ \t]*(?:\n|$)/
-const sign = /(?<![\w$\\])\$(?=[^\s$])/g
-
-/** Text that would turn into a formula when it is read again. */
-export const looksLikeFormula = (text: string) =>
-    firstMatch(text, sign, plain) >= 0 || firstMatch(text, /(?<=^|\n) {0,3}\$\$/g, block) >= 0
-/** Between letters, or with an unusual end, the plain form would not be read as a formula. */
-export const needsTicks = (tex: string, before: string, after: string) =>
-    !tex.includes("`") &&
-    (/[\w$\\]$/.test(before) || /^[\w$]/.test(after) || !plain.test("$" + tex + "$"))
-
 const tex = {
     default: "",
     parseHTML: (el: HTMLElement) => el.getAttribute("data-formula"),
@@ -191,7 +132,7 @@ export const InlineFormula = Node.create({
                 find: (text) => {
                     const at = text.endsWith("$") ? text.lastIndexOf("$", text.length - 2) : -1
                     if (at < 0 || /[\w$\\]$/.test(text.slice(0, at))) return null
-                    const found = plain.exec(text.slice(at))
+                    const found = plainFormula.exec(text.slice(at))
                     return found && { index: at, text: found[0], data: { tex: found[1] } }
                 },
                 handler: ({ state, range, match }) => {
@@ -204,21 +145,8 @@ export const InlineFormula = Node.create({
             }),
         ]
     },
-    markdownTokenizer: {
-        name: "formula",
-        level: "inline",
-        start: (src) => {
-            const found = [firstMatch(src, sign, plain), firstMatch(src, /\$`/g, ticked)].filter(
-                (at) => at >= 0,
-            )
-            return found.length ? Math.min(...found) : -1
-        },
-        tokenize: (src) => {
-            const match = ticked.exec(src) ?? plain.exec(src)
-            return match ? { type: "formula", raw: match[0], tex: match[1] } : undefined
-        },
-    },
-    parseMarkdown: (token) => ({ type: "formula", attrs: { tex: token.tex } }),
+    markdownTokenizer: formulaSyntax.tokenizer,
+    parseMarkdown: formulaSyntax.parse,
     renderMarkdown: (node) => {
         const source = (node.attrs?.tex ?? "").trim()
         return !source ? "" : node.attrs?.ticks ? "$`" + source + "`$" : "$" + source + "$"
@@ -253,16 +181,8 @@ export const BlockFormula = Node.create({
             }),
         ]
     },
-    markdownTokenizer: {
-        name: "formulaBlock",
-        level: "block",
-        start: (src) => firstMatch(src, /(?<=^|\n) {0,3}\$\$/g, block, true),
-        tokenize: (src) => {
-            const match = block.exec(src)
-            return match ? { type: "formulaBlock", raw: match[0], tex: match[1] } : undefined
-        },
-    },
-    parseMarkdown: (token) => ({ type: "formulaBlock", attrs: { tex: token.tex } }),
+    markdownTokenizer: formulaBlockSyntax.tokenizer,
+    parseMarkdown: formulaBlockSyntax.parse,
     renderMarkdown: (node) => {
         // An empty line or another $$ would end the formula early.
         const source = (node.attrs?.tex ?? "")

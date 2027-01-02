@@ -7,7 +7,7 @@ import {
     removeSession,
     showSessionOptions,
 } from "../../../shared/api/hooks/pilot"
-import { markdown } from "../../../shared/editor/Markdown"
+import { markdown } from "../../../shared/editor/editorMarkdown"
 import { currentWorkspace } from "../../../shared/lib/batch"
 import { placeIn, put, ready, textOf, write } from "../components/Writer/pageText"
 import { ask, reloadChat, useAnswer, type Writing } from "../pilotAnswer"

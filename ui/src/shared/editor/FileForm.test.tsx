@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeAll, describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it, vi } from "vitest"
 import { FileForm } from "./FileForm"
+
+// The editor is there at once, as if writing had started.
+vi.mock("./LazyTextEditor", async () => ({ TextEditor: (await import("./TextEditor")).TextEditor }))
 
 const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect
 

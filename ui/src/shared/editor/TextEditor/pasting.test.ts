@@ -1,6 +1,7 @@
 import { Editor } from "@tiptap/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import { extensions, markdown, parseMarkdown } from "../Markdown"
+import { extensions, markdown } from "../editorMarkdown"
+import { parseMarkdown } from "../reading"
 import { paste, type Pasting } from "./pasting"
 
 const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect

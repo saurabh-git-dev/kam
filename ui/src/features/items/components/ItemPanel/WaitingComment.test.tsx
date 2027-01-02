@@ -14,6 +14,10 @@ import { FeedList } from "./FeedList"
 import { ItemPanelContext, usePanel, type Entry } from "./context"
 import { detailOf, renderPanel } from "./testing"
 
+// The editor is there at once, as if writing had started.
+vi.mock("../../../../shared/editor/LazyTextEditor", async () => ({
+    TextEditor: (await import("../../../../shared/editor/TextEditor")).TextEditor,
+}))
 vi.mock("../../../../shared/editor/uploadFile", () => ({
     uploadFile: vi.fn(async () => "f1"),
     uploadDraft: vi.fn(async () => "d1"),

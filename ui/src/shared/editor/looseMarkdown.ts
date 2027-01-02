@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/core"
-import { markdown, parseMarkdown } from "./Markdown"
+import { markdown } from "./editorMarkdown"
+import { parseMarkdown } from "./reading"
 
 const signs =
     /(^|\n)(#{1,6} |[-*+] |\d+\. |>|~~~|\x60{3}|\|?[ :]*-{3,}[ :]*\|)|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\((https?:|mailto:)/

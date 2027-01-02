@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core"
 import { Button } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 import { CopyText } from "../../components/CopyLink"
-import { Diagram } from "./Diagram"
+import { Diagram } from "./ShownDiagram"
 
 /** The code block at the end of a text whose closing fence is missing, as while Pilot is still writing it. */
 export function unfinishedCode(doc: JSONContent, text: string) {

@@ -3,6 +3,7 @@ import { ListChecks, Search } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingNotices } from "../../../../shared/components/LoadingPages"
 import { dayName } from "../../../../shared/lib/dates"
+import { useWindowedRows } from "../../../../shared/lib/windowedRows"
 import { filters, useInbox, type Inbox } from "../../hooks/useInbox"
 import { RootNotices } from "../../RootNotices"
 import { InboxEmpty } from "./InboxEmpty"
@@ -88,6 +89,8 @@ export function InboxFeed({ workspace }: { workspace: string }) {
     const { entries } = inbox
     // An error hides what was there before it, unless it only failed to load older pages.
     const groups = entries.error && !entries.isFetchNextPageError ? [] : inbox.groups
+    // A long inbox draws only the entries in view.
+    const rows = useWindowedRows(groups.length, { estimate: 64 })
     return (
         <div>
             <Tools inbox={inbox} />
@@ -101,16 +104,24 @@ export function InboxFeed({ workspace }: { workspace: string }) {
                 </div>
             )}
             {entries.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
-            {groups.map((group, i) => (
-                <div key={group[0].id}>
-                    {(!i || dayName(groups[i - 1][0].at) !== dayName(group[0].at)) && (
-                        <h3 className="mt-6 mb-2 text-xs font-semibold text-ink-faint">
-                            {dayName(group[0].at)}
-                        </h3>
-                    )}
-                    <EntryRow group={group} inbox={inbox} />
-                </div>
-            ))}
+            <div {...rows.list}>
+                {rows.parts.map((part) => {
+                    if ("space" in part)
+                        return <div key={part.key} aria-hidden style={{ height: part.space }} />
+                    const i = part.index
+                    const group = groups[i]
+                    return (
+                        <div key={group[0].id} data-row={i}>
+                            {(!i || dayName(groups[i - 1][0].at) !== dayName(group[0].at)) && (
+                                <h3 className="mt-6 mb-2 text-xs font-semibold text-ink-faint">
+                                    {dayName(group[0].at)}
+                                </h3>
+                            )}
+                            <EntryRow group={group} inbox={inbox} />
+                        </div>
+                    )
+                })}
+            </div>
             <Older inbox={inbox} />
         </div>
     )
