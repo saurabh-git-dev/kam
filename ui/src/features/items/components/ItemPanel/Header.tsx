@@ -1,4 +1,4 @@
-import { IconButton, Input } from "@kam/ui"
+import { IconButton, Input, toast } from "@kam/ui"
 import { Check, ChevronRight, Link2, X } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -6,34 +6,39 @@ import { listProjectsOptions } from "../../../../shared/api/hooks/projects"
 import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { copy } from "../../../../shared/lib/copy"
 import { useItemPanelLinks } from "../../hooks/useItemPanelLinks"
+import { useNarrowPanel } from "../../hooks/useNarrowPanel"
 import { KeyButton } from "../../KeyButton"
 import { usePanel } from "./context"
 import { HeaderActions } from "./HeaderActions"
 
-/** The project, the parent and the item's key, then watching, more, the link and close. */
+/** The project, the parent and the item's key, then watching, more, the link and close. On a phone, More holds watching and the link. */
 export function Header() {
     const { close, itemLink } = usePanel()
+    const phone = useNarrowPanel()
     const [manual, setManual] = useState(false)
     const [copied, setCopied] = useCopied()
     async function copyLink() {
         try {
             await copy(itemLink)
             setManual(false)
-            setCopied()
+            if (phone) toast({ title: "Link copied" })
+            else setCopied()
         } catch {
             setManual(true)
         }
     }
     return (
         <>
-            <header className="flex min-h-12 items-center gap-1 px-4 py-2 text-sm text-ink-faint max-md:flex-wrap max-md:px-2">
+            <header className="flex min-h-12 items-center gap-1 px-4 py-2 text-sm text-ink-faint max-md:px-2">
                 <Crumbs />
                 <span className="flex-1" />
-                <HeaderActions />
-                <IconButton label="Copy item link" className="relative" onClick={copyLink}>
-                    {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
-                    <Copied show={copied} text="Link copied" />
-                </IconButton>
+                <HeaderActions phone={phone} copyLink={copyLink} />
+                {!phone && (
+                    <IconButton label="Copy item link" className="relative" onClick={copyLink}>
+                        {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+                        <Copied show={copied} text="Link copied" />
+                    </IconButton>
+                )}
                 <IconButton label="Close" onClick={close}>
                     <X />
                 </IconButton>

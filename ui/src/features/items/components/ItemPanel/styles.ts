@@ -3,13 +3,16 @@ import { cn } from "@kam/ui"
 export const sheet =
     "gap-0 overflow-hidden bg-panel text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
-/** Two columns, each with its own scroll. On a narrow screen the side comes first, with a scroll of its own too. */
+/**
+ * Two columns, each with its own scroll. On a tablet the side comes first, with a scroll of its own too. On a phone
+ * there is one column, whose feed holds the side at its end.
+ */
 export const body =
-    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)]"
+    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] max-md:grid-rows-1"
 
 /** The title, the feed's scroll, the notices and the composer. */
 export const mainColumn =
-    "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0"
+    "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0 max-md:row-1"
 
 export const sideColumn =
     "slim-scrollbar min-h-0 min-w-0 overflow-y-auto wrap-anywhere max-lg:row-1 max-lg:max-h-[40dvh] max-lg:border-b max-lg:border-line"
@@ -24,14 +27,15 @@ export const entryLook = cn(
 
 /**
  * A change, or what happened to the code or a comment: one line of text beside a small face. The face sits in a box
- * as wide as a comment card's and as far in, so the names of both start at one edge.
+ * as wide as a comment card's and as far in, so the names of both start at one edge, and as tall as the first line,
+ * so a line that wraps keeps its face beside its start.
  */
 export const lineLook = cn(
-    "mb-1 flex items-center gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
+    "mb-1 flex items-start gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
 )
 
 /** The box of a line's face or kind icon: a comment card's face wide, with the smaller face in its middle. */
-export const lineFace = "flex w-5.5 flex-none justify-center"
+export const lineFace = "flex h-6 w-5.5 flex-none items-center justify-center"
 
 /** The card of a comment: a header row, a line, the text and the reactions. */
 export const postLook = "min-w-0 flex-1 rounded-lg border border-line bg-panel"

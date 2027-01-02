@@ -18,10 +18,11 @@ const toggleVariants = cva(
             },
             size: {
                 default: "h-ctl min-w-ctl px-3",
-                sm: "h-ctl-sm min-w-ctl-sm px-2.5 [&_svg:not([class*='size-'])]:size-3.5",
+                sm: "h-ctl-sm min-w-ctl-sm px-2.5 pointer-coarse:min-h-ctl-lg pointer-coarse:min-w-ctl-lg [&_svg:not([class*='size-'])]:size-3.5",
                 lg: "h-ctl-lg min-w-ctl-lg px-3",
-                // The parts of a segmented control, inside its track of the small control height.
-                xs: "h-6 min-w-6 rounded-sm px-2.5",
+                // The parts of a segmented control, inside its track of the small control height; on a touch screen, of the
+                // large one.
+                xs: "h-6 min-w-6 rounded-sm px-2.5 pointer-coarse:min-h-ctl-lg pointer-coarse:min-w-ctl-lg",
             },
         },
         defaultVariants: {

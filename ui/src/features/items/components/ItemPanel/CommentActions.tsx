@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, toast } from "@kam/ui"
 import {
     Copy,
     History,
@@ -20,6 +20,7 @@ import { copy } from "../../../../shared/lib/copy"
 import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
+import { useNarrowPanel } from "../../hooks/useNarrowPanel"
 import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
 import { ReactButton } from "./Reactions"
@@ -52,15 +53,24 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
     const { url, at, itemLink, canComment, canManage, write, detail, history, commenting } =
         usePanel()
     const share = useShareComment(url, h.id)
+    // On a phone the copy buttons are in the menu, so the name and the time keep the card's header to one line.
+    const phone = useNarrowPanel()
     const [copied, setCopied] = useCopied()
     const [copyError, setCopyError] = useState<Error | null>(null)
     const [versions, setVersions] = useState(false)
+    const done = () => (phone ? toast({ title: "Copied" }) : setCopied())
     const copyNow = (text: string | Promise<string>) =>
-        Promise.resolve(text).then(copy).then(setCopied, setCopyError)
+        Promise.resolve(text).then(copy).then(done, setCopyError)
     const text = withoutFilesText(h.newValue)
     const copyText = () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text)
     const copyLink = () => copyNow(itemLink + "#comment-" + h.id)
     const entries: MenuEntry[] = [
+        ...(phone
+            ? [
+                  { label: "Copy text", icon: Copy, run: copyText },
+                  { label: "Copy link", icon: Link2, run: copyLink },
+              ]
+            : []),
         { label: "Open in a large view", icon: Maximize2, run: () => commenting.setReading(h.id) },
         ...(canComment && h.mine
             ? [{ label: "Edit", icon: Pencil, run: () => commenting.setEditing(h.id) }]
@@ -98,26 +108,30 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
         })
     return (
         <>
-            <Button
-                variant="ghost"
-                size="icon-sm"
-                className="relative"
-                title="Copy text"
-                aria-label={"Copy the text of the comment by " + h.name}
-                onClick={copyText}
-            >
-                <Copy size={14} />
-                <Copied show={copied} />
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Copy link"
-                aria-label={"Copy a link to the comment by " + h.name}
-                onClick={copyLink}
-            >
-                <Link2 size={14} />
-            </Button>
+            {!phone && (
+                <>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="relative"
+                        title="Copy text"
+                        aria-label={"Copy the text of the comment by " + h.name}
+                        onClick={copyText}
+                    >
+                        <Copy size={14} />
+                        <Copied show={copied} />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Copy link"
+                        aria-label={"Copy a link to the comment by " + h.name}
+                        onClick={copyLink}
+                    >
+                        <Link2 size={14} />
+                    </Button>
+                </>
+            )}
             <ActionMenu
                 title="Comment"
                 entries={entries}

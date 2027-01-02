@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kam/ui"
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { feedFilters, type FeedFilter } from "../../feedFilters"
 import { usePanel } from "./context"
@@ -64,9 +64,16 @@ function useFeedEnds(feed: RefObject<HTMLDivElement | null>) {
 
 /**
  * The main column under the panel's header: the title and the tabs row in one block that stays, then the feed's
- * scroll, with the description as its first card and the newest entry at the end.
+ * scroll, with the description as its first card and the newest entry at the end. On a phone the side column
+ * comes `after` the end, in the same scroll.
  */
-export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
+export function Feed({
+    feed,
+    after,
+}: {
+    feed: RefObject<HTMLDivElement | null>
+    after?: ReactNode
+}) {
     const { filter, setFilter, history } = usePanel()
     const counts = useCounts()
     const { mark, card, end, scrolled, past, more } = useFeedEnds(feed)
@@ -110,6 +117,7 @@ export function Feed({ feed }: { feed: RefObject<HTMLDivElement | null> }) {
                     </ol>
                 </TabsContent>
                 <div ref={end} aria-hidden className="h-px" />
+                {after}
             </div>
             <div aria-hidden className="relative h-0 flex-none">
                 <div className={feedFoot(more)} />

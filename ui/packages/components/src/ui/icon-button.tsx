@@ -6,7 +6,7 @@ import { cn } from "../lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 
 const iconButtonVariants = cva(
-    "inline-grid shrink-0 place-items-center rounded-md border border-transparent focus-ring transition-[background-color,color] duration-120 ease-out disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "inline-grid shrink-0 place-items-center rounded-md border border-transparent focus-ring transition-[background-color,color] duration-120 ease-out disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-ctl-lg pointer-coarse:min-w-ctl-lg [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
             variant: {

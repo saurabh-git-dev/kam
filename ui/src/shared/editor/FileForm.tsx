@@ -6,6 +6,7 @@ import type { Attachment } from "../files/Attachments"
 import type { Written } from "../lib/outbox"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./LazyTextEditor"
+import { CancelButton, FilePicker, FormRow, SendButton } from "./FormButtons"
 import { PickedFile, PickedFiles } from "./PickedFile"
 import { uploadFile } from "./uploadFile"
 import { mayHandOver, saveWithFiles } from "./unavailableFiles"
@@ -136,6 +137,15 @@ export function FileForm({
     // The editor puts files in the text itself. Elsewhere in the form they are attached below it.
     const accepts = (data: DataTransfer) =>
         canAttach && !post.isPending && data.types.includes("Files")
+    const empty = post.isPending || (required && !files.length && !kept.length && !text.trim())
+    const stop = () => (keep(), cancel!())
+    const status =
+        save && post.isPending && sent < files.length
+            ? "Uploading " + (sent + 1) + " of " + files.length + "…"
+            : restored && "Your text from before, not sent yet"
+    const picker = (button: boolean) => (
+        <FilePicker input={input} label={label} busy={post.isPending} button={button} add={add} />
+    )
     return (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- files pasted or dropped anywhere on the form
         <form
@@ -194,6 +204,19 @@ export function FileForm({
                     upload={canAttach ? images.upload : undefined}
                     files={available}
                     markdown={markdown}
+                    attach={canAttach && !markdown ? () => input.current?.click() : undefined}
+                    corner={
+                        markdown ? undefined : (
+                            <>
+                                {cancel && <CancelButton busy={post.isPending} cancel={stop} />}
+                                <SendButton
+                                    label={typeof submit === "string" ? submit : label}
+                                    busy={post.isPending}
+                                    disabled={empty}
+                                />
+                            </>
+                        )
+                    }
                 />
             </div>
             {kept.length + files.length > 0 && (
@@ -228,70 +251,44 @@ export function FileForm({
             {notice && <small role="status">{notice}</small>}
             {note}
             {post.error && <p role="alert">{post.error.message}</p>}
-            <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2">
-                    {canAttach && (
-                        <>
+            {markdown ? (
+                <FormRow
+                    picker={canAttach && picker(true)}
+                    status={
+                        <small className="text-ink-faint" role="status">
+                            {status || <span className="max-md:hidden">Ctrl + Enter</span>}
+                        </small>
+                    }
+                    cancel={
+                        cancel && (
                             <Button
                                 type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                title="Attach files below the text"
-                                aria-label={"Attach files to " + label.toLowerCase()}
+                                variant="outline"
+                                size="sm"
                                 disabled={post.isPending}
-                                onClick={() => input.current?.click()}
+                                onClick={stop}
                             >
-                                <Paperclip size={15} />
+                                Cancel
                             </Button>
-                            <input
-                                ref={input}
-                                type="file"
-                                hidden
-                                multiple
-                                aria-label={"Files for " + label.toLowerCase()}
-                                onChange={(event) => {
-                                    add(event.target.files ?? [])
-                                    event.target.value = ""
-                                }}
-                            />
-                        </>
-                    )}
-                    <small className="text-ink-faint" role="status">
-                        {save && post.isPending && sent < files.length ? (
-                            "Uploading " + (sent + 1) + " of " + files.length + "…"
-                        ) : restored ? (
-                            "Your text from before, not sent yet"
-                        ) : (
-                            <span className="max-md:hidden">Ctrl + Enter</span>
-                        )}
-                    </small>
-                </span>
-                <span className="flex gap-2">
-                    {cancel && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={post.isPending}
-                            onClick={() => (keep(), cancel())}
-                        >
-                            Cancel
+                        )
+                    }
+                    submit={
+                        <Button type="submit" disabled={empty} size="sm" aria-busy={post.isPending}>
+                            {post.isPending && <Spinner className="size-3.5" />}
+                            {submit}
                         </Button>
+                    }
+                />
+            ) : (
+                <>
+                    {canAttach && picker(false)}
+                    {status && (
+                        <small className="mt-1 block text-ink-faint" role="status">
+                            {status}
+                        </small>
                     )}
-                    <Button
-                        type="submit"
-                        disabled={
-                            post.isPending ||
-                            (required && !files.length && !kept.length && !text.trim())
-                        }
-                        size="sm"
-                        aria-busy={post.isPending}
-                    >
-                        {post.isPending && <Spinner className="size-3.5" />}
-                        {submit}
-                    </Button>
-                </span>
-            </div>
+                </>
+            )}
         </form>
     )
 }

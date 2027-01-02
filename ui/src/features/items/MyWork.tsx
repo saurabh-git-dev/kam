@@ -48,29 +48,43 @@ const kindIcons: Record<string, [icon: string, tone: string]> = {
     cancelled: ["cancel", "text-bad"],
 }
 
+/**
+ * A row on one line: priority, key, status, title, then the state, the due day and the project. On a phone the title
+ * comes first, on up to two lines, with the key, the status and the due day under it.
+ */
 function AssignedRow({ item }: { item: Assigned }) {
     const key = item.projectKey + "-" + item.number
     const [icon, tone] = kindIcons[item.stateGroup] ?? kindIcons.unstarted
     return (
         <li className="border-b border-line last:border-b-0">
             <AppLink
-                className="flex h-row items-center gap-2.5 px-4 text-sm hover:bg-hover"
+                className="flex h-row items-center gap-2.5 px-4 text-sm hover:bg-hover max-md:h-auto max-md:items-start max-md:py-2"
                 href={"/projects/" + item.projectKey + "?item=" + key}
             >
-                <Priority value={item.priority} compact />
-                <span className="w-16 shrink-0 text-xs text-ink-faint">{key}</span>
-                <span title={item.state} className="flex shrink-0">
-                    <WorkflowIcon icon={icon} size={14} className={tone} />
+                <span className="flex h-5 shrink-0 items-center">
+                    <Priority value={item.priority} compact />
                 </span>
-                <span className="min-w-0 flex-1 truncate font-medium">{item.title}</span>
-                <span className="flex shrink-0 items-center gap-2 text-xs text-ink-faint">
-                    <span className="max-sm:hidden">{item.state}</span>
-                    {item.dueDate && (
-                        <DueDate dueDate={item.dueDate} stateGroup={item.stateGroup} />
-                    )}
-                    <Chip variant="meta" className="max-w-40 max-md:hidden">
-                        <span className="truncate">{item.projectName}</span>
-                    </Chip>
+                <span className="contents max-md:flex max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-0.5">
+                    <span className="min-w-0 flex-1 truncate font-medium max-md:line-clamp-2 max-md:whitespace-normal md:order-3">
+                        {item.title}
+                    </span>
+                    <span className="contents max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2">
+                        <span className="w-16 shrink-0 text-xs text-ink-faint max-md:w-auto md:order-1">
+                            {key}
+                        </span>
+                        <span title={item.state} className="flex shrink-0 md:order-2">
+                            <WorkflowIcon icon={icon} size={14} className={tone} />
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 text-xs text-ink-faint md:order-4">
+                            <span className="max-sm:hidden">{item.state}</span>
+                            {item.dueDate && (
+                                <DueDate dueDate={item.dueDate} stateGroup={item.stateGroup} />
+                            )}
+                            <Chip variant="meta" className="max-w-40 max-md:hidden">
+                                <span className="truncate">{item.projectName}</span>
+                            </Chip>
+                        </span>
+                    </span>
                 </span>
             </AppLink>
         </li>

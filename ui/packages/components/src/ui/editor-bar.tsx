@@ -23,13 +23,13 @@ type EditorBarProps = {
     /** The tools that are on where the cursor is, such as bold inside bold text. */
     pressed?: string[]
     onRun: (id: string) => void
-    /** Quiet text at the right end, such as a hint that / lists everything. */
+    /** Quiet text at the right end, such as a hint that / lists everything. Hidden on a phone, where the tools need the row. */
     end?: React.ReactNode
     label?: string
 }
 
 const toolLook =
-    "inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-ink-faint outline-none transition-colors duration-120 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-primary aria-expanded:bg-hover aria-expanded:text-ink aria-pressed:bg-hover aria-pressed:text-ink [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+    "inline-flex h-7 min-w-7 shrink-0 pointer-coarse:h-ctl-lg items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-ink-faint outline-none transition-colors duration-120 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-primary aria-expanded:bg-hover aria-expanded:text-ink aria-pressed:bg-hover aria-pressed:text-ink [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 // Pressing a tool must not take focus or the selection from the text it formats.
 const keepSelection = (event: React.MouseEvent) => event.preventDefault()
@@ -156,7 +156,7 @@ function EditorBar({
                 </Tip>
             )}
             {end && (
-                <span className="ml-auto inline-flex items-center gap-1 px-1 text-xs text-ink-faint">
+                <span className="ml-auto inline-flex items-center gap-1 px-1 text-xs text-ink-faint max-md:hidden">
                     {end}
                 </span>
             )}

@@ -11,6 +11,7 @@ import {
     InlineLabels,
     InlinePriority,
     InlineStatus,
+    More,
 } from "./InlinePickers"
 import { useBoard } from "../../hooks/useBoard"
 import { ChangeDot } from "./ChangeDot"
@@ -24,15 +25,24 @@ import {
     useColumnOlder,
 } from "./CardParts"
 
+// A row keeps to one line, with this many labels and a count of the rest.
+const labelsInRow = 2
+
+/** What stays in view when the table scrolls sideways: the key and the title, on the page's colour. */
+const pinned = "sticky z-1 bg-bg group-hover/card:bg-hover group-data-selected/card:bg-primary-soft"
+/** The title's edge casts a soft line over the cells that pass under it, once the table has scrolled sideways. */
+export const pinnedEdge =
+    "after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-2 after:bg-linear-to-r after:from-line after:to-transparent after:opacity-0 after:transition-opacity after:duration-150 in-data-scrolled:after:opacity-100"
+
 function Value({ property, item }: { property: Property; item: Item }) {
-    const { states, modules, cycles, canEdit } = useBoard().data
+    const { states, modules, cycles, labels, canEdit } = useBoard().data
     if (canEdit) {
         const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
         if (property === "state") return <InlineStatus item={item} />
         if (property === "priority") return <InlinePriority item={item} named />
         if (property === "assignee") return <InlineAssignees item={item} />
         if (property === "dates") return <InlineDates item={item} stateGroup={stateGroup} />
-        if (property === "labels") return <InlineLabels item={item} />
+        if (property === "labels") return <InlineLabels item={item} most={labelsInRow} />
     }
     if (property === "state") return states.find((state) => state.id === item.stateId)?.name
     if (property === "priority")
@@ -57,8 +67,14 @@ function Value({ property, item }: { property: Property; item: Item }) {
         )
     if (property === "labels")
         return (
-            <span className="flex flex-wrap gap-1">
-                <LabelChips item={item} />
+            <span className="flex items-center gap-1">
+                <LabelChips item={item} most={labelsInRow} />
+                <More
+                    count={
+                        labels.filter((label) => item.labelIds.includes(label.id)).length -
+                        labelsInRow
+                    }
+                />
             </span>
         )
     if (property === "module") return modules.find((one) => one.id === item.moduleId)?.name
@@ -93,7 +109,7 @@ function ItemRow({
                 (moved.isHeld(item.id) ? " opacity-80" : "")
             }
         >
-            <td className="pr-3 whitespace-nowrap text-ink-faint">
+            <td className={"left-0 pr-3 whitespace-nowrap text-ink-faint " + pinned}>
                 {live.highlights.has(item.id) && <UpdateMark column={column} item={item} />}
                 <span className="inline-flex items-center gap-1.5 text-sm">
                     <SelectBox item={item} />
@@ -101,7 +117,14 @@ function ItemRow({
                     <ChangeDot item={item} />
                 </span>
             </td>
-            <td className="max-w-90 truncate pr-3 font-medium max-xl:min-w-56">
+            <td
+                className={
+                    "left-(--key) max-w-90 truncate pr-3 font-medium max-xl:min-w-56 max-md:max-w-40 max-md:min-w-40 " +
+                    pinned +
+                    " " +
+                    pinnedEdge
+                }
+            >
                 <ItemTitle column={column} item={item} />
                 {item.archivedAt && (
                     <span className="text-sm font-normal text-ink-faint">{" Archived"}</span>
@@ -155,15 +178,17 @@ export function ColumnRows({
                         colSpan={span}
                         scope="rowgroup"
                         className={
-                            "h-row border-b border-line bg-sub px-3 font-semibold" +
+                            "sticky top-row z-2 h-row border-b border-line bg-sub px-3 font-semibold" +
                             (moves.over === column.id ? " text-primary-text" : "")
                         }
                     >
-                        {column.name}{" "}
-                        <span className="font-medium text-ink-faint tabular-nums">
-                            {column.items.length + columnOlder(column)}
-                        </span>{" "}
-                        <ColumnDot column={column} />
+                        <span className="sticky left-3">
+                            {column.name}{" "}
+                            <span className="font-medium text-ink-faint tabular-nums">
+                                {column.items.length + columnOlder(column)}
+                            </span>{" "}
+                            <ColumnDot column={column} />
+                        </span>
                     </th>
                 </tr>
             )}

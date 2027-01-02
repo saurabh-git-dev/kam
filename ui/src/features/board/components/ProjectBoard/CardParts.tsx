@@ -38,10 +38,12 @@ export function LabelPill({
     )
 }
 
-export function LabelChips({ item }: { item: Item }) {
+/** The labels of an item, or the first `most` of them. */
+export function LabelChips({ item, most }: { item: Item; most?: number }) {
     const { labels } = useBoard().data
     return labels
         .filter((label) => item.labelIds.includes(label.id))
+        .slice(0, most)
         .map((label) => <LabelPill key={label.id} label={label} />)
 }
 

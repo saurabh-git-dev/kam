@@ -1,4 +1,5 @@
-import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
+import { cn } from "@kam/ui"
+import { ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
 import { useEffect, useMemo } from "react"
 import { FileForm } from "../../../../shared/editor/FileForm"
@@ -177,12 +178,19 @@ function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
     )
 }
 
+/** On a phone, the composer's placeholder is short. */
+const shortPlaceholder =
+    "max-md:[&_.tiptap:is(:empty,:has(>p:only-child>br:only-child))]:before:[content:'Write_a_comment…']!"
+
 export function Composer({ added }: { added: () => void }) {
     const { url, detail, drafts, people, filter, setFilter, history, outbox } = usePanel()
     const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
     return (
         <FileForm
-            className="max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:focus-within]:overflow-visible [&>div+div]:mt-2"
+            className={cn(
+                "flex-none border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&>div+div]:mt-2",
+                shortPlaceholder,
+            )}
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}
@@ -192,12 +200,7 @@ export function Composer({ added }: { added: () => void }) {
             rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
             required
             people={people}
-            submit={
-                <>
-                    <ArrowUp size={14} />
-                    Comment
-                </>
-            }
+            submit="Comment"
             handOver={async (written) => {
                 await outbox.write(written, newestComment(history))
                 // The next composer opens empty.

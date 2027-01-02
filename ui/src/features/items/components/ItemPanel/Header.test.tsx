@@ -10,7 +10,16 @@ vi.mock("../../../pilot/Summaries", () => ({ ItemSummary: () => null }))
 const copy = vi.hoisted(() => vi.fn())
 vi.mock("../../../../shared/lib/copy", () => ({ copy }))
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+})
+
+// The panel's phone width. The menu stays a dropdown, whose rows jsdom can show.
+const onPhone = () =>
+    vi.stubGlobal("matchMedia", (query: string) =>
+        Object.assign(new EventTarget(), { matches: query.includes("767") }),
+    )
 
 describe("The header and title of an open item", () => {
     it("renames the item with the title and dates it has", async () => {
@@ -84,6 +93,23 @@ describe("The header and title of an open item", () => {
         copy.mockRejectedValueOnce(new Error("blocked"))
         await userEvent.click(link)
         expect(await screen.findByRole("textbox", { name: "Item link" })).toBeTruthy()
+    })
+
+    it("puts watching and the link in More on a phone", async () => {
+        onPhone()
+        const watch = vi.spyOn(itemsApi, "watchItem").mockResolvedValue(undefined as never)
+        renderPanel(<Header />)
+        expect(screen.queryByRole("button", { name: "Watch" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Copy item link" })).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "More" }))
+        await userEvent.click(await screen.findByRole("menuitem", { name: "Watch", hidden: true }))
+        await waitFor(() =>
+            expect(watch).toHaveBeenCalledWith({
+                key: "ATL",
+                item: "i1",
+                body: { watching: true },
+            }),
+        )
     })
 
     it("has no display options", () => {

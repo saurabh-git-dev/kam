@@ -15,6 +15,7 @@ import { useItemPanelReads } from "../../hooks/useItemPanelReads"
 import { useRelationEditor } from "../../hooks/useItemPanelLinks"
 import { useItemPanelScroll } from "../../hooks/useItemPanelScroll"
 import { useItemPanelWrite } from "../../hooks/useItemPanelWrite"
+import { useNarrowPanel } from "../../hooks/useNarrowPanel"
 import { Byline, mergedBody } from "./Byline"
 import { Composer } from "./Comments"
 import { ItemPanelContext, type Entry, type ItemPanelProps, type ItemPanelValue } from "./context"
@@ -22,6 +23,7 @@ import { Feed } from "./Feed"
 import { Header } from "./Header"
 import { ItemLoading } from "./Loading"
 import { Notices } from "./Notices"
+import { PhoneSide } from "./PhoneSide"
 import { ReadOnlyNote } from "./ReadOnlyNote"
 import { Side } from "./Side"
 
@@ -33,6 +35,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
     const { unread = [], unreadPending = false, quiet, markRead, readError } = props
     const { filter, setFilter } = useItemPanelLayout()
+    const phone = useNarrowPanel()
     const feed = useRef<HTMLDivElement>(null)
     const dialog = useRef<HTMLDivElement>(null)
     const client = useQueryClient()
@@ -127,7 +130,7 @@ export function ItemPanel(props: ItemPanelProps) {
                             <ReadOnlyNote readOnly={readOnlyRole} />
                             <div className={body}>
                                 <div className={mainColumn}>
-                                    <Feed feed={feed} />
+                                    <Feed feed={feed} after={phone && <PhoneSide />} />
                                     <Notices
                                         notices={reads.notices}
                                         arrived={scroll.arrived}
@@ -143,9 +146,15 @@ export function ItemPanel(props: ItemPanelProps) {
                                         />
                                     )}
                                 </div>
-                                <aside className={sideColumn} aria-label="Details" data-item-side>
-                                    <Side />
-                                </aside>
+                                {!phone && (
+                                    <aside
+                                        className={sideColumn}
+                                        aria-label="Details"
+                                        data-item-side
+                                    >
+                                        <Side />
+                                    </aside>
+                                )}
                             </div>
                         </>
                     )}

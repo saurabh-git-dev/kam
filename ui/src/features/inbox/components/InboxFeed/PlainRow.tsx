@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import type { InboxEntry } from "@kam/api"
-import { Button } from "@kam/ui"
+import { Button, cn } from "@kam/ui"
 import { Bell, Check, CircleDot } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { DateText } from "../../../../shared/components/DateText"
@@ -39,11 +39,14 @@ export function SeenButton({
 }
 
 /** The room of the second row action that only reminders have, so every row's time ends at one edge. */
-export function SpareAction() {
-    return <span aria-hidden className="size-ctl-sm shrink-0" />
+export function SpareAction({ className }: { className?: string }) {
+    return <span aria-hidden className={cn("size-ctl-sm shrink-0", className)} />
 }
 
-/** The frame every kind of row shares: one line high where it can be, with the unread dot at its start. */
+/**
+ * The frame every kind of row shares: one line high where it can be, with the unread dot at its start. On a phone the
+ * time goes under the title, which may take two lines.
+ */
 export const entryLook =
     "group/entry flex items-center gap-2.5 border-b border-line pr-2 pl-3 hover:bg-hover sm:pl-4"
 
@@ -85,14 +88,17 @@ export function PlainRow({ group, inbox }: RowProps) {
                     <Bell aria-hidden />
                 </EntryMark>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{entry.title}</span>
+                    <span className="block truncate text-sm font-semibold max-md:line-clamp-2 max-md:whitespace-normal">
+                        {entry.title}
+                    </span>
                     {entry.text && (
                         <span className="block truncate text-xs text-ink-faint">{entry.text}</span>
                     )}
+                    <EntryTime at={entry.at} className="block md:hidden" />
                 </span>
             </AppLink>
-            <EntryTime at={entry.at} />
-            <SpareAction />
+            <EntryTime at={entry.at} className="max-md:hidden" />
+            <SpareAction className="max-md:hidden" />
             <SeenButton group={group} inbox={inbox} name={entry.title} />
         </div>
     )
