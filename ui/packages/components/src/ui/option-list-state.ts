@@ -21,7 +21,7 @@ export type ListOption = {
 }
 
 export type ListRow =
-    | { kind: "head"; group: string; count: number; folded: boolean }
+    | { kind: "head"; group: string; count: number; foldable: boolean; folded: boolean }
     | { kind: "option"; option: ListOption }
 
 const matches = (option: ListOption, query: string) =>
@@ -29,10 +29,12 @@ const matches = (option: ListOption, query: string) =>
 
 /**
  * The rows a list shows: the options that match the search, kept in their groups with a heading row above each when
- * there is more than one group. A folded group shows only its heading; a search opens every group.
+ * there is more than one group. Groups of a list longer than 7 fold: a folded group shows only its heading and how many
+ * it holds; a search opens every group.
  */
 export function listRows(options: ListOption[], query: string, folded: ReadonlySet<string>) {
     const q = query.trim().toLowerCase()
+    const foldable = options.length > 7
     const shown = q ? options.filter((option) => matches(option, q)) : options
     const groups: string[] = []
     for (const option of shown) {
@@ -43,8 +45,8 @@ export function listRows(options: ListOption[], query: string, folded: ReadonlyS
     const rows: ListRow[] = []
     for (const group of groups) {
         const members = shown.filter((option) => (option.group ?? "") === group)
-        const shut = !q && folded.has(group)
-        if (group) rows.push({ kind: "head", group, count: members.length, folded: shut })
+        const shut = foldable && !q && folded.has(group)
+        if (group) rows.push({ kind: "head", group, count: members.length, foldable, folded: shut })
         if (!shut) for (const option of members) rows.push({ kind: "option", option })
     }
     return rows
