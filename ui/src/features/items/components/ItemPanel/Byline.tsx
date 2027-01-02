@@ -3,6 +3,7 @@ import { Name } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
 import { DateText } from "../../../../shared/components/DateText"
 import { safeLink } from "../../../../shared/lib/safeLink"
+import { plainText } from "../../../../shared/lib/plainText"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { mergeComment } from "../../mergedEntries"
@@ -75,13 +76,6 @@ export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
         </p>
     )
 }
-
-export const plainText = (text: string) =>
-    text
-        .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
-        .replace(/[*`#>~]+/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
 
 /** Whom a reply answers. In a thread that is clear for the first comment, so only answers to other replies say it. */
 export function Answers({ one, all }: { one: Entry; all: Entry[] }) {
