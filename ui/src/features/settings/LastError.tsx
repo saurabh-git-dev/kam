@@ -7,6 +7,7 @@ import {
 } from "../../shared/api/hooks/settings"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { useSettingsChange } from "./hooks/useSettingsChange"
+import { Failure } from "./components/Kit/Failure"
 import { Aside } from "./components/Kit/Lists"
 
 // The server gives only the errors of integrations that you may manage.
@@ -36,10 +37,7 @@ export function LastError({ of }: { of: string }) {
                     Clear
                 </Button>
             </div>
-            <p className="text-ink-faint">
-                {last.doing} · {fullText(last.at)}
-            </p>
-            <p className="wrap-break-word">{last.message}</p>
+            <Failure doing={last.doing} at={last.at} error={last.message} />
             <ErrorText error={clear.error} />
         </section>
     )

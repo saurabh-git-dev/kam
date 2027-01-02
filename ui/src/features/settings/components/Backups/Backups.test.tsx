@@ -137,6 +137,8 @@ describe("Backups", () => {
         expect(screen.getByText(/Backup files are not encrypted/)).toBeTruthy()
         expect(status.getByText("Failing")).toBeTruthy()
         expect(screen.getByText(/is not in the backups/)).toBeTruthy()
+        expect(status.getByText(/Failed while backing up the database/)).toBeTruthy()
+        await userEvent.click(status.getByRole("button", { name: "Details" }))
         expect(status.getByText(/Access denied/)).toBeTruthy()
         expect(status.getByText(/This server keeps no files/)).toBeTruthy()
         expect(screen.getByRole("button", { name: "Schedule" }).getAttribute("aria-expanded")).toBe(

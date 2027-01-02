@@ -33,6 +33,8 @@ describe("Background work", () => {
         const now = within(screen.getByLabelText("Now"))
         expect(now.getByText("Failing").nextSibling?.textContent).toBe("1")
         expect(screen.getByText("Failing, 3 in a row")).toBeTruthy()
+        expect(screen.getByText("Inbox: turns changes into notifications")).toBeTruthy()
+        expect(screen.getAllByRole("button", { name: "Details" })).toHaveLength(1)
         await userEvent.click(screen.getByRole("button", { name: "Clear error" }))
         await waitFor(() => expect(clear).toHaveBeenCalledWith({ body: { name: "email" } }))
     })
@@ -58,6 +60,8 @@ describe("Last error and paused sign-in", () => {
                 ],
             ],
         })
+        expect(screen.getByText("Failed while sending", { exact: false })).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Details" }))
         expect(screen.getByText("No route")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Clear" }))
         await waitFor(() => expect(clear).toHaveBeenCalledWith({ body: { integration: "email" } }))
