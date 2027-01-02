@@ -3,7 +3,7 @@ import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primit
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "../lib/utils"
 
-// One size for the same thing everywhere (R18): 22 tall, 13 text, 14 icon. Labels are the only pills (R19).
+// One size for the same thing everywhere (R18): 22 tall, 13 text, 14 icon. Labels and reactions are the only pills (R19).
 const chipVariants = cva(
     "inline-flex h-5.5 max-w-full shrink-0 items-center gap-1 rounded-md border text-sm leading-none font-medium whitespace-nowrap text-ink focus-ring transition-[background-color,border-color] duration-120 ease-out motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 [button]:hover:bg-hover",
     {

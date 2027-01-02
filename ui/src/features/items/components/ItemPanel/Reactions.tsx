@@ -4,6 +4,9 @@ import { reactedBy, useReactions } from "../../hooks/useReactions"
 import { usePanel, type Entry } from "./context"
 import { ReactionPicker } from "./ReactionPicker"
 
+/** A reaction is a pill, as a label is: its emoji and count, tinted when one of them is mine. */
+const pill = "h-ctl-sm rounded-full px-2"
+
 function useCommentReactions(h: Entry) {
     const { url, history } = usePanel()
     return useReactions(url, history.reactions.get(h.id) ?? [], h.id)
@@ -25,6 +28,7 @@ export function Reactions({ entry: h }: { entry: Entry }) {
                         render={
                             <Chip
                                 variant={g.mine ? "on" : "default"}
+                                className={pill + (g.mine ? " border-primary/50" : "")}
                                 render={
                                     <button
                                         type="button"
