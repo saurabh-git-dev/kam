@@ -2,7 +2,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kam/ui"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { feedFilters, type FeedFilter } from "../../feedFilters"
-import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { usePanel } from "./context"
 import { DescriptionButton } from "./DescriptionButton"
 import { DescriptionPost } from "./DescriptionPost"
@@ -16,26 +15,12 @@ const about: Record<FeedFilter, string> = {
     Events: "Every entry of the history, one line each, oldest first: also description and comment edits, reactions, watching, reminders, snoozes, and code and chat-service events.",
 }
 
-/** What the loaded feed holds, counting each change and each comment: known once no older page is left. */
-function loadedCount({ feed, reading }: ItemPanelHistory) {
-    if (reading.pending || reading.more) return undefined
-    return feed.reduce((sum, row) => {
-        if (row.kind === "thread")
-            return sum + (row.thread.first ? 1 : 0) + row.thread.replies.length
-        if (row.kind === "change") return sum + row.entries.length
-        return sum + 1
-    }, 0)
-}
-
-/** How many entries each filter holds, where kam knows it. Activity is known once its feed is read to the start. */
+/** How many entries each filter holds, from the item's answer, so the tabs have them as the panel opens. */
 function useCounts(): Partial<Record<FeedFilter, number>> {
-    const { detail, filter, history } = usePanel()
-    // Kept while another filter shows, so the count stays on its tab.
-    const [activity, setActivity] = useState<number>()
-    const loaded = filter === "Activity" ? loadedCount(history) : undefined
-    if (loaded !== undefined && loaded !== activity) setActivity(loaded)
+    const { detail } = usePanel()
     if (!detail) return {}
-    return { Activity: activity, Events: detail.counts.activities }
+    const { comments, changes, activities } = detail.counts
+    return { Activity: comments + changes, Events: activities }
 }
 
 /**
