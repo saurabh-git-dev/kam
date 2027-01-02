@@ -21,10 +21,9 @@ const change = (id: number, part: Partial<LiveChange> = {}): LiveChange => ({
 })
 
 function show(notices: LiveChange[], firstUnread = 0, arrived?: Arrived) {
-    const calls = { dismiss: vi.fn(), read: vi.fn(), setTab: vi.fn(), showArrived: vi.fn() }
+    const calls = { dismiss: vi.fn(), read: vi.fn(), setFilter: vi.fn(), showArrived: vi.fn() }
     renderPanel(
         <Notices
-            split={false}
             notices={notices}
             firstUnread={firstUnread}
             dismiss={calls.dismiss}
@@ -32,7 +31,7 @@ function show(notices: LiveChange[], firstUnread = 0, arrived?: Arrived) {
             arrived={arrived}
             showArrived={calls.showArrived}
         />,
-        { setTab: calls.setTab },
+        { setFilter: calls.setFilter },
     )
     return calls
 }
@@ -49,18 +48,18 @@ describe("The notice over the bottom of an open item", () => {
         expect(screen.getByRole("button").textContent).toBe("Status changed to Done by Kai")
     })
 
-    it("leads a change without a field of its own to the Activities tab, and reads it", async () => {
+    it("leads a change without a field of its own to the feed's changes, and reads it", async () => {
         const calls = show([change(1), change(2, { field: "title" })])
         await userEvent.click(screen.getByRole("button", { name: "2 updates" }))
         expect(calls.read).toHaveBeenCalled()
         expect(calls.dismiss).toHaveBeenCalled()
-        expect(calls.setTab).toHaveBeenCalledWith("Activities")
+        expect(calls.setFilter).toHaveBeenCalledWith("Activity")
     })
 
     it("leads to the first unread comment when there is one", async () => {
         const calls = show([change(5, { field: "comment" }), change(6)], 5)
         await userEvent.click(screen.getByRole("button", { name: "2 updates" }))
-        expect(calls.setTab).toHaveBeenCalledWith("Comments")
+        expect(calls.setFilter).not.toHaveBeenCalled()
         expect(location.hash).toBe("#comment-5")
         location.hash = ""
     })

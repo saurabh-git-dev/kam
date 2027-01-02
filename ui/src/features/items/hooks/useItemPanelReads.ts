@@ -4,7 +4,7 @@ import { viewItemOptions } from "../../../shared/api/hooks/items"
 import { projectKeys } from "../../../shared/api/hooks/projects"
 import { useAction } from "../../../shared/api/useAction"
 import { changeKey, type LiveChange } from "../../board/liveChanges"
-import type { ItemTab } from "../components/ItemPanel/context"
+import { showsComments, type FeedFilter } from "../feedFilters"
 import { changeReadFor, readByNow, readOnScreen } from "../engagement"
 import { useEngagement } from "../useEngagement"
 
@@ -17,14 +17,14 @@ const commentOf = (change: LiveChange) =>
 
 /**
  * What the person has seen of an open item. Opening it reads its changes, but not its comments: each is read once it
- * was on screen in the Comments tab for a second. A change that comes while the item is open is read after two. All of
+ * was on screen in the feed for a second. A change that comes while the item is open is read after two. All of
  * it only while the person uses the page. What is still unread is told in a notice, unless `quiet`.
  */
 export function useItemPanelReads({
     opened,
     at,
     workspace,
-    current,
+    filter,
     unread,
     quiet,
     markRead,
@@ -33,7 +33,7 @@ export function useItemPanelReads({
     opened: boolean
     at: { key: string; item: string }
     workspace: string
-    current: ItemTab
+    filter: FeedFilter
     unread: LiveChange[]
     quiet?: boolean
     markRead?: (changes: LiveChange[]) => void
@@ -76,7 +76,7 @@ export function useItemPanelReads({
         return () => window.clearTimeout(timer)
     }, [engaged, opened, othersKey])
 
-    const reading = engaged && opened && current === "Comments" && comments.length > 0
+    const reading = engaged && opened && showsComments(filter) && comments.length > 0
     useEffect(() => {
         if (!reading) return
         const shown = new Map<number, number>()

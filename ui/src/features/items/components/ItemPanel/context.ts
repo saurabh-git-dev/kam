@@ -10,6 +10,7 @@ import type { ExternalItem, Item } from "../../boardDisplay"
 import type { RestrictedRef } from "../../CardDetails"
 import type { Field } from "../../Fields"
 import type { Cycle } from "../../PlanningPreview"
+import type { FeedFilter } from "../../feedFilters"
 
 export type { Detail }
 
@@ -43,14 +44,6 @@ export type Write = {
     wide?: boolean
     conflict?: string
 }
-
-export type ItemTab =
-    | "Overview"
-    | "Comments"
-    | "Activities"
-    | "Relations"
-    | "Development"
-    | "Discussions"
 
 export type Person = {
     id: string
@@ -100,9 +93,9 @@ export type ItemPanelValue = ItemPanelProps & {
     /** A change is under way, or the person may not change anything. */
     busy: boolean
     refresh: () => Promise<void>
-    /** The tab that is shown. In the split view the overview is always there, beside Comments or another tab. */
-    current: ItemTab
-    setTab: (tab: ItemTab) => void
+    /** What the feed shows. */
+    filter: FeedFilter
+    setFilter: (filter: FeedFilter) => void
     relationEditor: RelationEditor
     /** Where comments that were typed but not sent are kept: this plus "new", "reply:<id>" or "edit:<id>". */
     drafts: string

@@ -16,7 +16,7 @@ import { Reactions } from "./Reactions"
 import { usePanel, type Entry } from "./context"
 
 export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
-    const { url, detail, states, labels, workspace, current, history, commenting } = usePanel()
+    const { url, detail, states, labels, workspace, history, commenting } = usePanel()
     const { unreadComments, newFrom } = usePanel()
     const unread = unreadComments.includes(h.id)
     const editing = commenting.editing === h.id
@@ -34,13 +34,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                 <div className="flex items-start gap-1">
                     <div className="min-w-0 flex-1">
                         <Byline entry={h} />
-                        {h.replyTo && (
-                            <Answers
-                                one={h}
-                                all={history.comments}
-                                always={current === "Activities"}
-                            />
-                        )}
+                        {h.replyTo && <Answers one={h} all={history.comments} />}
                     </div>
                     <div className="flex max-w-1/2 flex-wrap items-center text-muted-foreground [&_button:not([role=dialog]_*)]:size-5.5 max-[721px]:[&_button:not([role=dialog]_*)]:h-9 max-[721px]:[&_button:not([role=dialog]_*)]:w-8">
                         {" "}

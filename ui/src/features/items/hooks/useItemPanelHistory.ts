@@ -1,10 +1,11 @@
 import type { ItemActivitiesAnswer, ItemCommentsAnswer } from "@kam/api"
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { useState } from "react"
 import { itemActivitiesOptions, itemCommentsOptions } from "../../../shared/api/hooks/items"
 import { privateAnswer } from "../../pilot/PilotReply"
 import { activityRow, commentParts, type DeletedLine } from "../historyAnswers"
-import type { Entry, ItemTab } from "../components/ItemPanel/context"
+import type { Entry } from "../components/ItemPanel/context"
+import { showsComments, type FeedFilter } from "../feedFilters"
+import { feedRows, startedAt } from "../feedRows"
 import { useDevelopment } from "../DevelopmentLinks"
 import { foldMerges, mergeComments } from "../mergedEntries"
 
@@ -39,19 +40,18 @@ function joined<T extends object>(pages: T[] | undefined, join: (all: T, page: T
     return pages?.length ? pages.slice(1).reduce(join, pages[0]) : undefined
 }
 
-export function useItemPanelHistory(url: string, current: ItemTab) {
+export function useItemPanelHistory(url: string, filter: FeedFilter) {
     const development = useDevelopment(url)
     const known =
         !development.isError && development.data?.ready ? (development.data.activity ?? []) : []
     const comments = useInfiniteQuery({
         ...itemCommentsOptions(url),
-        enabled: current === "Comments",
+        enabled: showsComments(filter),
     })
-    // Reactions to comments are in the log, shown only when asked.
-    const [reactionsShown, showReactions] = useState(false)
+    // Reactions to comments are in the log, shown only under All.
     const activity = useInfiniteQuery({
-        ...itemActivitiesOptions(url, reactionsShown),
-        enabled: current === "Activities",
+        ...itemActivitiesOptions(url, filter === "All"),
+        enabled: filter !== "Comments",
     })
     const loaded: Loaded = {
         comments: joined(comments.data?.pages, (all, page) => ({
@@ -64,56 +64,60 @@ export function useItemPanelHistory(url: string, current: ItemTab) {
             next: page.next,
         })),
     }
-    const read = current === "Activities" ? activity : comments
+    const reads = [
+        ...(showsComments(filter) ? [comments] : []),
+        ...(filter !== "Comments" ? [activity] : []),
+    ]
     return {
-        ...historyOf(loaded, current, known),
-        reactionsShown,
-        showReactions,
+        ...historyOf(loaded, filter, known),
         reading: {
-            pending: read.isPending && read.fetchStatus !== "idle",
-            error: read.error,
-            more: read.hasNextPage,
-            loadingMore: read.isFetchingNextPage,
+            pending: reads.some((read) => read.isPending && read.fetchStatus !== "idle"),
+            error: reads.find((read) => read.error)?.error ?? null,
+            more: reads.some((read) => read.hasNextPage),
+            loadingMore: reads.some((read) => read.isFetchingNextPage),
             /** Older pages, or the read ones again. Asking for one of them stops the other. */
-            fetching: read.isFetching,
-            loadMore: () => void read.fetchNextPage(),
+            fetching: reads.some((read) => read.isFetching),
+            loadMore: () => {
+                for (const read of reads) if (read.hasNextPage) void read.fetchNextPage()
+            },
         },
     }
 }
 
-/** The history of an item as the tab shows it, with the code host events the person may see (`known`). */
-export function historyOf<E extends Event>(loaded: Loaded, current: ItemTab, known: E[]) {
+/** The history of an item as the feed shows it, with the code host events the person may see (`known`). */
+export function historyOf<E extends Event>(loaded: Loaded, filter: FeedFilter, known: E[]) {
     // A link to code that the Development panel lets this person open shows as its event, with its title.
     const opened = new Set(known.map((one) => one.id))
     const said = commentParts(loaded.comments?.comments ?? [])
     const comments = said.rows
-    const log = (loaded.activities?.activities ?? [])
-        .map(activityRow)
-        .filter((h) => h.field !== "code" || !opened.has(h.id))
-    const history = current === "Activities" ? log : comments
-    // While older pages are not read, older events wait with them.
-    const oldest = loaded.activities?.next ? log.at(-1)?.at : undefined
-    const events =
-        current === "Activities"
-            ? known.filter((one) => !oldest || Date.parse(one.at) >= Date.parse(oldest))
-            : []
+    const read = showsComments(filter)
+    const log = filter === "Comments" ? [] : (loaded.activities?.activities ?? []).map(activityRow)
+    const changes = log.filter((h) => h.field !== "code" || !opened.has(h.id))
+    const threads = read ? threadsOf(comments, said.deleted) : []
+    // While older pages are not read, what is older than them waits with them.
+    const since = [
+        loaded.comments?.next ? threads[0] && startedAt(threads[0]) : undefined,
+        loaded.activities?.next ? log.at(-1)?.at : undefined,
+    ]
+        .filter((at) => at !== undefined)
+        .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0]
+    const events = filter === "Comments" ? [] : known
     // One merge is one entry: the status change shows the pull request, which has no entry of its own then.
-    const merges = foldMerges(history, events)
-    const timeline: (Entry | E)[] = events.length
-        ? [...history, ...events.filter((one) => !merges.folded.has(one.id))].toSorted(
-              (a, b) => Date.parse(b.at) - Date.parse(a.at),
-          )
-        : history
+    const merges = foldMerges(changes, events)
     const pilot = said.pilot
-    const threads = threadsOf(comments, said.deleted)
     return {
         comments,
         threads,
+        feed: feedRows(filter, {
+            threads,
+            log: changes,
+            events: events.filter((one) => !merges.folded.has(one.id)),
+            since,
+        }),
         inOrder: threads.flatMap((each) => [
             ...(each.first ? [each.first] : []),
             ...each.replies.filter(isEntry),
         ]),
-        timeline,
         merges,
         // The bot's merge comment shows its pull request in every view, from the viewer's own development entries.
         mergeRefs: mergeComments(comments, known),

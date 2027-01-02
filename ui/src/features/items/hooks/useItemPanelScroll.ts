@@ -1,21 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { useHash } from "../../../shared/components/CopyLink"
-import type { ItemTab } from "../components/ItemPanel/context"
+import { showsComments, type FeedFilter } from "../feedFilters"
 import { commentLine, startOf, type Target } from "../commentPlace"
 import { useHeldPlace } from "./useHeldPlace"
 import type { ItemPanelHistory } from "./useItemPanelHistory"
 
 type Comments = {
     feed: RefObject<HTMLDivElement | null>
-    current: ItemTab
-    setTab: (tab: ItemTab) => void
+    filter: FeedFilter
+    setFilter: (filter: FeedFilter) => void
     /** The comments read, deleted ones too. */
     comments: number[]
     /** Those of them that someone else wrote. */
     others: number[]
     reading: ItemPanelHistory["reading"]
     ready: boolean
-    split: boolean
     added: number
     firstUnread: number
     /** What is unread is still being asked for. */
@@ -23,15 +22,16 @@ type Comments = {
 }
 
 /**
- * Where the comments are scrolled to, one target at a time: the comment a link points to, else the first unread one,
- * else the newest. A comment the person sends takes them to the newest, and one that arrives is followed at the end.
+ * Where the feed is scrolled to, one target at a time: the comment a link points to, else the first unread one, else
+ * the newest entry at the end. A comment the person sends takes them to the end, and one that arrives is followed
+ * there. Another filter opens at the end again.
  */
 export function useItemPanelScroll(props: Comments) {
-    const { feed, current, setTab, comments, others, reading } = props
-    const { split, added, firstUnread, unreadPending } = props
+    const { feed, filter, setFilter, comments, others, reading } = props
+    const { added, firstUnread, unreadPending } = props
     const linked = /^comment-\d+$/.exec(useHash())?.[0]
-    const loaded = props.ready && !reading.pending && current === "Comments"
-    const view = loaded ? "comments" + (split ? " split" : "") : ""
+    const loaded = props.ready && !reading.pending
+    const view = loaded ? filter : ""
     const { targetRef, placeRef, arrived, settle, keepPlace } = useHeldPlace(feed, loaded)
     const newest = Math.max(0, ...comments)
     const oldest = Math.min(newest, ...comments)
@@ -78,8 +78,8 @@ export function useItemPanelScroll(props: Comments) {
     }
 
     useLayoutEffect(() => {
-        if (linked) setTab("Comments")
-        else seen.current.linked = ""
+        if (linked && !showsComments(filter)) setFilter("Comments")
+        else if (!linked) seen.current.linked = ""
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [linked])
 

@@ -9,7 +9,8 @@ import { memoryOutbox, type OutboxStore } from "../../../../shared/lib/outbox"
 import { Refused, unreachable } from "../../../../shared/lib/request"
 import { CommentOutbox } from "../../commentOutbox"
 import { useCommentOutbox } from "../../hooks/useCommentOutbox"
-import { Comments, Composer } from "./Comments"
+import { Composer } from "./Comments"
+import { FeedList } from "./FeedList"
 import { ItemPanelContext, usePanel, type Entry } from "./context"
 import { detailOf, renderPanel } from "./testing"
 
@@ -59,9 +60,9 @@ function Tab() {
     return (
         <>
             <ol>
-                <Comments />
+                <FeedList />
             </ol>
-            <Composer key={added} hidden={false} added={() => setAdded(added + 1)} />
+            <Composer key={added} added={() => setAdded(added + 1)} />
         </>
     )
 }

@@ -166,7 +166,7 @@ export const panelDefaults = (): Value => ({
     detail: detailOf(),
     busy: false,
     refresh: vi.fn(async () => {}),
-    setTab: vi.fn(),
+    setFilter: vi.fn(),
     relationEditor: {
         editing: null,
         setEditing: vi.fn(),
@@ -176,7 +176,7 @@ export const panelDefaults = (): Value => ({
         setOtherId: vi.fn(),
         manage: vi.fn(),
     },
-    current: "Comments",
+    filter: "Comments",
     drafts: "ada@example.com:/api/projects/ATL/items/i1/comments:",
     commenting: {
         editing: null,
@@ -209,7 +209,7 @@ function Panel({ value, children }: { value: Value; children: ReactNode }) {
             await (value.run ?? ((each: Write) => each.run().then(() => {})))(one)
         },
     })
-    const history = value.history ?? historyFor(value.detail as Fixture | undefined, value.current)
+    const history = value.history ?? historyFor(value.detail as Fixture | undefined, value.filter)
     return <ItemPanelContext value={{ ...value, write, history }}>{children}</ItemPanelContext>
 }
 
@@ -244,7 +244,7 @@ function activityOf(row: Entry): Activity {
     }
 }
 
-export function historyFor(fixture: Fixture = {}, current: Value["current"]) {
+export function historyFor(fixture: Fixture = {}, filter: Value["filter"]) {
     const all = fixture.history ?? []
     const revised = Array.isArray(fixture.revised) ? fixture.revised : []
     const read = historyOf(
@@ -252,7 +252,7 @@ export function historyFor(fixture: Fixture = {}, current: Value["current"]) {
             comments: { comments: commentsOf(fixture, revised), next: null },
             activities: { activities: all.toReversed().map(activityOf), next: null },
         },
-        current,
+        filter,
         [],
     )
     const reading = {
@@ -263,5 +263,5 @@ export function historyFor(fixture: Fixture = {}, current: Value["current"]) {
         fetching: false,
         loadMore: () => {},
     }
-    return { ...read, reactionsShown: false, showReactions: () => {}, reading } as ItemPanelHistory
+    return { ...read, reading } as ItemPanelHistory
 }

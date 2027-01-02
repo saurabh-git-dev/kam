@@ -1,22 +1,16 @@
 import { Button, cn } from "@kam/ui"
-import { Archive, ArchiveRestore, Columns2, Eye, EyeOff, PanelRight } from "@kam/ui/icons"
+import { Archive, ArchiveRestore, Eye, EyeOff } from "@kam/ui/icons"
 import { SnoozeControl } from "@kam/ui/workflow"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ItemSummary } from "../../../pilot/Summaries"
 import { usePanel } from "./context"
 
-export type Layout = {
-    split: boolean
-    canSplit: boolean
-    toggleSplit: () => void
-}
-
 const snooze = cn(
     "[&_button]:inline-flex [&_button]:items-center [&_button]:gap-1 [&_button]:text-xs max-[620px]:[&_button]:min-h-10 max-[620px]:[&_button]:min-w-10 max-[620px]:[&_button]:justify-center max-[620px]:[&_button]:gap-0 max-[620px]:[&_button]:p-1 max-[620px]:[&_button]:text-[0px] max-[359px]:[&_button]:w-8.5 max-[359px]:[&_button]:min-w-0",
 )
 
-export function HeaderActions({ layout }: { layout: Layout }) {
+export function HeaderActions() {
     const { detail, at, id, projectKey, canEdit, write, states, ...work } = usePanel()
     const item = detail
     const stateGroup = states.find((state) => state.id === item?.stateId)?.stateGroup
@@ -108,17 +102,6 @@ export function HeaderActions({ layout }: { layout: Layout }) {
                         </Button>
                     )}
                 </>
-            )}
-            {layout.canSplit && (
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    title={layout.split ? "Sidebar" : "Split view"}
-                    aria-label={layout.split ? "Sidebar" : "Split view"}
-                    onClick={layout.toggleSplit}
-                >
-                    {layout.split ? <PanelRight size={15} /> : <Columns2 size={15} />}
-                </Button>
             )}
         </>
     )

@@ -1,12 +1,10 @@
-import { act, fireEvent, screen, within } from "@testing-library/react"
+import { act, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { itemsApi } from "../../../../shared/api/hooks/items"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { threadsOf } from "../../hooks/useItemPanelHistory"
-import { Comments } from "./Comments"
+import { FeedList } from "./FeedList"
 import type { Entry } from "./context"
-import { Activities } from "./Feed"
 import { detailOf, historyFor, panelDefaults, renderPanel } from "./testing"
 
 let at = Date.parse("2026-12-10T09:00:00Z")
@@ -53,7 +51,7 @@ describe("Threads of comments", () => {
     })
 })
 
-describe("The Comments tab", () => {
+describe("The comments in the feed", () => {
     const long = [comment(1), ...replies(2, 6, 1)]
 
     it("folds a long thread to its last replies, and opens it on request", async () => {
@@ -61,7 +59,7 @@ describe("The Comments tab", () => {
         const { commenting } = panelDefaults()
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             {
                 canComment: false,
@@ -80,7 +78,7 @@ describe("The Comments tab", () => {
         const { commenting } = panelDefaults()
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             {
                 canComment: false,
@@ -95,7 +93,7 @@ describe("The Comments tab", () => {
     it("does not fold the reply a link points to", () => {
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             { canComment: false, detail: detailOf({ history: long }), linked: "comment-2" },
         )
@@ -106,7 +104,7 @@ describe("The Comments tab", () => {
     it("keeps the replies of a deleted comment together", () => {
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             { canComment: false, detail: detailOf({ history: replies(4, 2, 2) }) },
         )
@@ -119,7 +117,7 @@ describe("The Comments tab", () => {
         const on = (days: number) => ({ at: new Date(Date.now() - days * day).toISOString() })
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             {
                 canComment: false,
@@ -151,7 +149,7 @@ describe("The Comments tab", () => {
         const { commenting } = panelDefaults()
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             {
                 detail: detailOf({ history: [comment(1), comment(2, { mine: true })] }),
@@ -169,43 +167,6 @@ describe("The Comments tab", () => {
         await userEvent.click(own.getByRole("button", { name: /^More for the comment/ }))
         expect(screen.getByRole("menuitem", { name: /Edit/, hidden: true })).toBeTruthy()
         expect(screen.getByRole("menuitem", { name: /Delete/, hidden: true })).toBeTruthy()
-    })
-})
-
-describe("The Activities tab", () => {
-    it("shows each comment as one line, newest first, whose word opens it", async () => {
-        const read = vi.spyOn(itemsApi, "textVersions").mockResolvedValue({
-            versions: [
-                {
-                    version: 1,
-                    body: "Said once",
-                    editedAt: "2026-12-01T10:00:00Z",
-                    editedBy: "p1",
-                    editor: "Ada",
-                },
-            ],
-        })
-        renderPanel(
-            <ol>
-                <Activities />
-            </ol>,
-            {
-                canComment: false,
-                current: "Activities",
-                detail: detailOf({ history: [comment(1), comment(2, { replyTo: 1 })] }),
-            },
-        )
-        const lines = screen.getAllByRole("listitem").map((one) => one.textContent)
-        expect(lines[0]).toContain("replied to a comment")
-        expect(lines[1]).toContain("commented on the item")
-        expect(lines.join(" ")).not.toContain("Answers Ada")
-        fireEvent.click(screen.getByRole("button", { name: "commented" }))
-        expect(await screen.findByText("Comment by Ada")).toBeTruthy()
-        expect(screen.getByText("Said once")).toBeTruthy()
-        expect(read).toHaveBeenCalledWith(
-            expect.objectContaining({ comment: 1 }),
-            expect.anything(),
-        )
     })
 })
 
@@ -229,7 +190,7 @@ describe("A long list of comments", () => {
     const show = (linked?: string) =>
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             { canComment: false, detail: detailOf({ history: many }), linked },
         )
@@ -243,13 +204,13 @@ describe("A long list of comments", () => {
         expect(drawn()).toHaveLength(60)
         act(() => near?.())
         expect(drawn()).toHaveLength(70)
-        expect(screen.queryByRole("button", { name: /earlier comments/ })).toBeNull()
+        expect(screen.queryByRole("button", { name: /earlier entries/ })).toBeNull()
     })
 
     it("offers the earlier comments with a button that does not count them", async () => {
         show()
-        const button = screen.getByRole("button", { name: /earlier comments/ })
-        expect(button.textContent).toBe("Show earlier comments")
+        const button = screen.getByRole("button", { name: /earlier entries/ })
+        expect(button.textContent).toBe("Show earlier entries")
         await userEvent.click(button)
         expect(drawn()).toHaveLength(70)
     })
@@ -262,7 +223,7 @@ describe("A long list of comments", () => {
             const reading = { ...history.reading, loadMore, more: true, ...change }
             return renderPanel(
                 <ol>
-                    <Comments />
+                    <FeedList />
                 </ol>,
                 { history: { ...history, reading } },
             ).unmount
@@ -286,7 +247,7 @@ describe("A long list of comments", () => {
     it("has a line over the first new comment", () => {
         renderPanel(
             <ol>
-                <Comments />
+                <FeedList />
             </ol>,
             { newFrom: 2, detail: detailOf({ history: [comment(1), comment(2), comment(3)] }) },
         )

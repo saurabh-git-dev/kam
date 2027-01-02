@@ -1,25 +1,20 @@
 import { cn } from "@kam/ui"
 
-export const sheet = (split: boolean) =>
-    "gap-0 overflow-hidden bg-background text-[13px] shadow-[-8px_0_32px_#0002] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none " +
-    (split
-        ? "data-[side=right]:w-[min(96vw,1040px)]"
-        : "data-[side=right]:w-[min(100vw,560px)] min-[1280px]:data-[side=right]:w-170 min-[1600px]:data-[side=right]:w-190")
+export const sheet =
+    "gap-0 overflow-hidden bg-background text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
-export const body = (split: boolean) =>
-    "relative grid min-h-0 flex-1 border-t border-line " +
-    (split
-        ? "grid-cols-[1.1fr_1fr] grid-rows-[minmax(0,1fr)]"
-        : "grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]")
+/** Two columns, each with its own scroll. On a narrow screen the side comes first, with a scroll of its own too. */
+export const body =
+    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-[minmax(0,1fr)] max-lg:grid-rows-[auto_minmax(0,1fr)]"
 
-const scroll = cn("min-h-0 overflow-y-auto px-5 py-3.5 wrap-anywhere max-[721px]:p-3.5")
+/** The title, the feed's scroll, the notices and the composer. */
+export const mainColumn =
+    "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0"
 
-export const overview = (split: boolean) =>
-    scroll + (split ? " row-1 border-r border-line" : " row-2")
+export const sideColumn =
+    "min-h-0 min-w-0 overflow-y-auto wrap-anywhere max-lg:row-1 max-lg:max-h-[40dvh] max-lg:border-b max-lg:border-line"
 
-export const rail = (split: boolean) => (split ? "flex min-h-0 min-w-0 flex-col" : "contents")
-
-export const feedLook = scroll + " row-2 flex-1"
+export const feedLook = "min-h-0 flex-1 overflow-y-auto px-5 py-3.5 wrap-anywhere max-md:p-3.5"
 
 export const entryLook = cn(
     "mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--background)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-muted-foreground",

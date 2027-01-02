@@ -1,23 +1,20 @@
 import { Sheet, SheetContent, SheetTitle } from "@kam/ui"
-import { body, overview, rail, sheet } from "./styles"
+import { body, mainColumn, sheet, sideColumn } from "./styles"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
 import { detailOf } from "../../itemAnswer"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { CommentDialog } from "../../CommentDialog"
-import { Discussions } from "./Discussions"
-import { DevelopmentLinks } from "../../DevelopmentLinks"
 import { useCommentOutbox } from "../../hooks/useCommentOutbox"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
 import { useItemPanelHistory } from "../../hooks/useItemPanelHistory"
-import { tabName } from "../../itemTabs"
+import { filterName } from "../../feedFilters"
 import { useItemPanelLayout, useItemPanelShortcuts } from "../../hooks/useItemPanelLayout"
 import { useItemPanelReads } from "../../hooks/useItemPanelReads"
 import { useRelationEditor } from "../../hooks/useItemPanelLinks"
 import { useItemPanelScroll } from "../../hooks/useItemPanelScroll"
 import { useItemPanelWrite } from "../../hooks/useItemPanelWrite"
-// The styles of the development links and the key button, which show in the panel and leave with it.
 import { Byline, mergedBody } from "./Byline"
 import { Composer } from "./Comments"
 import { ItemPanelContext, type Entry, type ItemPanelProps, type ItemPanelValue } from "./context"
@@ -25,11 +22,9 @@ import { Feed } from "./Feed"
 import { Header } from "./Header"
 import { ItemLoading } from "./Loading"
 import { Notices } from "./Notices"
-import { Overview } from "./Overview"
 import { ReadOnlyNote } from "./ReadOnlyNote"
-import { Relations } from "./Relations"
-import { SplitHandle, useSplit } from "./SplitHandle"
-import { ItemTabPanel, TabList, tabId } from "./Tabs"
+import { Side } from "./Side"
+import { Title } from "./Title"
 
 export type { ItemPanelProps } from "./context"
 
@@ -38,9 +33,7 @@ const byline = (one: Entry) => <Byline entry={one} />
 export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
     const { unread = [], unreadPending = false, quiet, markRead, readError } = props
-    const layout = useItemPanelLayout()
-    const { split, current, setTab } = layout
-    const columns = useSplit()
+    const { filter, setFilter } = useItemPanelLayout()
     const feed = useRef<HTMLDivElement>(null)
     const dialog = useRef<HTMLDivElement>(null)
     const client = useQueryClient()
@@ -54,17 +47,17 @@ export function ItemPanel(props: ItemPanelProps) {
     const itemLink = new URL(location.pathname, location.origin)
     const linkItem = items.find((row) => row.id === id)
     itemLink.searchParams.set("item", linkItem ? projectKey + "-" + linkItem.number : id)
-    itemLink.searchParams.set("tab", tabName(current))
+    itemLink.searchParams.set("tab", filterName(filter))
     const at = { key: projectKey, item: id }
     const detail = useQuery(itemDetailsOptions(url))
-    const history = useItemPanelHistory(url, current)
+    const history = useItemPanelHistory(url, filter)
     const shown = detail.data && detailOf(detail.data, history.files)
     const item = shown
     const reads = useItemPanelReads({
         opened: detail.isSuccess,
         at,
         workspace,
-        current,
+        filter,
         unread,
         quiet,
         markRead,
@@ -72,17 +65,16 @@ export function ItemPanel(props: ItemPanelProps) {
     })
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const outbox = useCommentOutbox(url, onSave)
-    const focusProperty = useItemPanelShortcuts({ dialog, canEdit, split, setTab })
-    const relationEditor = useRelationEditor(shown?.relations ?? [], setTab)
+    const focusProperty = useItemPanelShortcuts({ dialog, canEdit })
+    const relationEditor = useRelationEditor(shown?.relations ?? [])
     const scroll = useItemPanelScroll({
         feed,
-        current,
-        setTab,
+        filter,
+        setFilter,
         comments: history.commentIds,
         others: history.comments.filter((one) => one.actorId !== myId).map((one) => one.id),
         reading: history.reading,
         ready: !!item,
-        split,
         added: commentsAdded,
         firstUnread: reads.firstUnread,
         unreadPending,
@@ -97,8 +89,8 @@ export function ItemPanel(props: ItemPanelProps) {
         write,
         busy: write.isPending || !canEdit,
         refresh,
-        current,
-        setTab,
+        filter,
+        setFilter,
         relationEditor,
         drafts,
         history,
@@ -123,11 +115,11 @@ export function ItemPanel(props: ItemPanelProps) {
                     onKeyDown={focusProperty}
                     showCloseButton={false}
                     data-item-sheet
-                    className={sheet(split)}
+                    className={sheet}
                 >
                     <SheetTitle className="sr-only">{item?.title ?? "Work item"}</SheetTitle>
-                    <Header layout={layout} />
-                    {detail.isPending && <ItemLoading split={split} />}
+                    <Header />
+                    {detail.isPending && <ItemLoading />}
                     <ErrorText error={detail.error} />
                     <ErrorText error={write.error} />
                     <ErrorText error={reads.error ?? readError} />
@@ -135,50 +127,11 @@ export function ItemPanel(props: ItemPanelProps) {
                     {item && (
                         <>
                             <ReadOnlyNote readOnly={readOnlyRole} />
-                            <div
-                                className={body(split)}
-                                style={split ? columns.columns : undefined}
-                            >
-                                {split && <SplitHandle share={columns.share} save={columns.save} />}
-                                <div
-                                    className={overview(split)}
-                                    role={split ? "region" : "tabpanel"}
-                                    aria-label="Overview"
-                                    id={"panel-" + tabId("Overview")}
-                                    hidden={!split && current !== "Overview"}
-                                >
-                                    <Overview />
-                                </div>
-                                <div className={rail(split)}>
-                                    <TabList split={split} />
-                                    <ItemTabPanel
-                                        name="Relations"
-                                        selected={current === "Relations"}
-                                    >
-                                        <Relations selected={current === "Relations"} />
-                                    </ItemTabPanel>
-                                    <ItemTabPanel
-                                        name="Development"
-                                        selected={current === "Development"}
-                                    >
-                                        <DevelopmentLinks
-                                            onChange={onSave}
-                                            itemURL={url}
-                                            itemKey={projectKey + "-" + item.number}
-                                            canEdit={canEdit}
-                                        />
-                                    </ItemTabPanel>
-                                    <ItemTabPanel
-                                        name="Discussions"
-                                        selected={current === "Discussions"}
-                                    >
-                                        <Discussions />
-                                    </ItemTabPanel>
-                                    {(current === "Comments" || current === "Activities") && (
-                                        <Feed key={current} feed={feed} />
-                                    )}
+                            <div className={body}>
+                                <div className={mainColumn}>
+                                    <Title />
+                                    <Feed feed={feed} />
                                     <Notices
-                                        split={split}
                                         notices={reads.notices}
                                         arrived={scroll.arrived}
                                         showArrived={scroll.showArrived}
@@ -189,11 +142,13 @@ export function ItemPanel(props: ItemPanelProps) {
                                     {props.canComment && (
                                         <Composer
                                             key={commentsAdded}
-                                            hidden={current !== "Comments"}
                                             added={() => setCommentsAdded((count) => count + 1)}
                                         />
                                     )}
                                 </div>
+                                <aside className={sideColumn} aria-label="Details" data-item-side>
+                                    <Side />
+                                </aside>
                             </div>
                         </>
                     )}
