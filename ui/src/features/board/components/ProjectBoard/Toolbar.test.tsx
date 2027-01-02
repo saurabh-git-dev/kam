@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event"
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { FilterChips } from "./FilterChips"
 import { Toolbar } from "./Toolbar"
@@ -42,11 +42,22 @@ describe("Toolbar", () => {
         expect(screen.getByRole("button", { name: "Assignee", hidden: true })).toBeTruthy()
     })
 
-    it("offers the column editor while items are grouped by status", () => {
+    it("offers the column editor only in edit mode, and hides the search there", () => {
         renderBoard(<Toolbar />)
-        expect(screen.getByRole("button", { name: "Columns" })).toBeTruthy()
-        renderBoard(<Toolbar />, fakeBoard({}, { group: "priority" }))
-        expect(screen.getAllByRole("button", { name: "Columns" })).toHaveLength(1)
+        expect(screen.queryByRole("button", { name: "Columns" })).toBeNull()
+        expect(screen.getByRole("searchbox", { name: "Search items" })).toBeTruthy()
+        const base = fakeBoard()
+        const active = {
+            id: "all",
+            name: "All work",
+            canEdit: true,
+        } as (typeof base.views)["active"]
+        const edited = within(
+            renderBoard(<Toolbar />, { ...base, views: { ...base.views, active, editing: true } })
+                .container,
+        )
+        expect(edited.getByRole("button", { name: "Columns" })).toBeTruthy()
+        expect(edited.queryByRole("searchbox", { name: "Search items" })).toBeNull()
     })
 })
 
