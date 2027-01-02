@@ -44,7 +44,7 @@ func (posting) Register(*provider.Plug) error {
 }
 
 func TestDiscussionPosts(t *testing.T) {
-	c := newDiscussionTest(t, "DISCUSSION_POSTS")
+	c := newDiscussionTest(t)
 	ctx := t.Context()
 	postingOnce.Do(func() {
 		if err := provider.Register([]provider.Provider{posting{}}); err != nil {

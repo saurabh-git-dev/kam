@@ -17,7 +17,7 @@ fi
 port=$(docker port "$name" 5432/tcp | head -1 | sed 's/.*://')
 for _ in $(seq 30); do docker exec "$name" psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
 export GIN_MODE=release
-export KAM_E2E_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres"
+export KAM_TEST_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres"
 packages=("$@")
 # test/database has the tests that scripts/test-db.sh runs.
 [ ${#packages[@]} -eq 0 ] && packages=($(go list -tags e2e ./test/... | grep -v '/test/database$'))

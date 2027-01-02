@@ -3,7 +3,6 @@ package database
 import (
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -11,23 +10,11 @@ import (
 	"kam/internal/core/app"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestCopyProject(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_PROJECT_COPY_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_PROJECT_COPY_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {

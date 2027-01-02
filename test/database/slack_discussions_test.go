@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,29 +26,13 @@ import (
 	"kam/test/fakes"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Slack's events of a synced channel become stored messages and members, and nothing else is stored. Someone who
 // manages discussions adds a channel that kam's app is in, and its members read it.
 func TestSlackDiscussions(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_SLACK_DISCUSSIONS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_SLACK_DISCUSSIONS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	var initialized bool
-	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
-		t.Fatalf("need an empty test database: %v", err)
-	}
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()

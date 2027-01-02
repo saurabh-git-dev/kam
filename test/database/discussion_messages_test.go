@@ -17,7 +17,7 @@ func owned(person uuid.UUID) pgtype.UUID { return pgtype.UUID{Bytes: person, Val
 
 // Only a member of a channel reads it, by the provider's list or added in kam, and nothing else opens it.
 func TestDiscussionReaders(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_READERS")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	must := func(err error) {
@@ -192,7 +192,7 @@ func TestDiscussionReaders(t *testing.T) {
 
 // Messages are stored scrubbed, edited in place and deleted, and an entry about a work item keeps its item.
 func TestDiscussionMessages(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_MESSAGES")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	must := func(err error) {

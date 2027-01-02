@@ -120,8 +120,8 @@ type syncTest struct {
 	channel uuid.UUID
 }
 
-func newSyncTest(t *testing.T, database string) syncTest {
-	c := syncTest{discussionTest: newDiscussionTest(t, database), manager: uuid.New()}
+func newSyncTest(t *testing.T) syncTest {
+	c := syncTest{discussionTest: newDiscussionTest(t), manager: uuid.New()}
 	syncFake.once.Do(func() {
 		if err := provider.Register([]provider.Provider{syncing{}}); err != nil {
 			t.Fatal(err)

@@ -3,21 +3,18 @@ package migration
 import (
 	"bytes"
 	"context"
-	"os"
 	"strings"
 	"testing"
+
+	"kam/test/testdb"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestDetach(t *testing.T) {
-	url := os.Getenv("KAM_TEST_DETACH_DATABASE_URL")
-	if url == "" {
-		t.Skip("KAM_TEST_DETACH_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, url)
+	db, err := pgxpool.New(ctx, testdb.Empty(t))
 	if err != nil {
 		t.Fatal(err)
 	}

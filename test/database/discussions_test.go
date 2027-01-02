@@ -2,7 +2,6 @@ package database
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	projectsq "kam/internal/core/projects/queries"
@@ -31,24 +30,9 @@ type discussionTest struct {
 	as func(person uuid.UUID) host.ActingDiscussionsInTx
 }
 
-func newDiscussionTest(t *testing.T, database string) discussionTest {
-	dsn := os.Getenv("KAM_TEST_" + database + "_DATABASE_URL")
-	if dsn == "" {
-		t.Skipf("set KAM_TEST_%s_DATABASE_URL to an empty test database", database)
-	}
+func newDiscussionTest(t *testing.T) discussionTest {
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	var initialized bool
-	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
-		t.Fatalf("need an empty test database: %v", err)
-	}
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	c := discussionTest{t: t, db: db, s: &app.App{DB: db}, item: uuid.New(), owner: uuid.New(), viewer: uuid.New(), stranger: uuid.New(),
 		place: host.DiscussionPlace{Channel: "C1", Thread: "100.1"}}
 	c.exec("WITH x(id,email,name) AS (VALUES ($1::uuid,'owner@example.test','Casey'),($2,'viewer@example.test','Jordan'),($3,'stranger@example.test','Robin')), p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x", c.owner, c.viewer, c.stranger)
@@ -107,7 +91,7 @@ func (c discussionTest) link() int64 {
 }
 
 func TestDiscussions(t *testing.T) {
-	c := newDiscussionTest(t, "DISCUSSION")
+	c := newDiscussionTest(t)
 	ctx := t.Context()
 	links := c.links
 

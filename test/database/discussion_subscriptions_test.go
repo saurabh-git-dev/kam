@@ -92,7 +92,7 @@ func (cards) Register(*provider.Plug) error {
 }
 
 func TestItemSubscriptions(t *testing.T) {
-	c := newDiscussionTest(t, "SUBSCRIPTIONS")
+	c := newDiscussionTest(t)
 	ctx := t.Context()
 	cardsOnce.Do(func() {
 		if err := provider.Register([]provider.Provider{cards{}}); err != nil {

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"kam/internal/contracts/points/notification"
 	"kam/internal/integrations/all"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,19 +24,8 @@ import (
 
 // Rules decide which places tell someone of a change and how soon; what they saw in kam is never sent.
 func TestNotificationRules(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_RULES_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_RULES_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	q := newTestQueries(db)
 	exec := func(sql string, args ...any) {
 		t.Helper()

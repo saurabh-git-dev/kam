@@ -13,7 +13,7 @@ import (
 // The import brings in earlier messages a page a round, waits when the provider asks, and stops at its limits. The
 // upkeep removes what is older than a channel keeps, and takes what the provider says of each channel.
 func TestDiscussionJobs(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_JOBS")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	must := func(err error) {

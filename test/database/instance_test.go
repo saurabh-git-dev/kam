@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,7 +23,6 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"kam/internal/contracts/points/auth"
 	"kam/internal/core"
 	"kam/internal/core/accounts"
@@ -184,22 +182,11 @@ func field(t *testing.T, body, name string) string {
 }
 
 func TestInstance(t *testing.T) {
-	databaseURL := os.Getenv("KAM_TEST_INSTANCE_DATABASE_URL")
-	if databaseURL == "" {
-		t.Skip("KAM_TEST_INSTANCE_DATABASE_URL is not set")
-	}
 	for _, name := range []string{"KAM_OIDC_ISSUER", "KAM_LOCAL_LOGIN"} {
 		t.Setenv(name, "")
 	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	sealed := newSecretKey(t, fakeSecretKey)
 	s := app.App{DB: db, Origin: "https://kam.example.test", IntegrationCipher: sealed}
 	defer allOpen(t, &s)

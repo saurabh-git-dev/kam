@@ -1,7 +1,6 @@
 package database
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -13,23 +12,11 @@ import (
 	"kam/internal/core/inbox"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestInboxPipeline(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	q := newTestQueries(db)
 	exec := func(sql string, args ...any) {
 		t.Helper()

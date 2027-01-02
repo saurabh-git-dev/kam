@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 
@@ -14,29 +13,13 @@ import (
 	"kam/internal/core/reminders"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // A unit of work of the host services commits what its function did when it answers nil, and rolls it back on an
 // error, a panic or a failed commit. A part of it fails alone, and is undone when the unit fails.
 func TestHostWork(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_HOST_WORK_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_HOST_WORK_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	var initialized bool
-	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
-		t.Fatalf("need an empty test database: %v", err)
-	}
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	owner := uuid.New()
 	if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'owner@example.test','Casey') RETURNING id)
  INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM p`, owner); err != nil {

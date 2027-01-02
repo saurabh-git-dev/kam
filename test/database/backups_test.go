@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -29,7 +28,6 @@ import (
 	"kam/internal/platform/product"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type bucketServer struct {
@@ -102,19 +100,8 @@ func (b *bucketServer) store(t *testing.T) *objectstore.S3 {
 
 // TestBackups makes a backup, changes the data, and restores it on a "new server" with another key and address.
 func TestBackups(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_BACKUPS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_BACKUPS_DATABASE_URL to an empty test database")
-	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {
@@ -428,11 +415,12 @@ func TestBackups(t *testing.T) {
 	}
 
 	// Only the newest backups stay. Names are by the second.
-	time.Sleep(1100 * time.Millisecond)
+	nextSecond := func() { time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(1010 * time.Millisecond))) }
+	nextSecond()
 	if _, err := restorer.BackUp(ctx); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(1100 * time.Millisecond)
+	nextSecond()
 	last, err := restorer.BackUp(ctx)
 	if err != nil {
 		t.Fatal(err)

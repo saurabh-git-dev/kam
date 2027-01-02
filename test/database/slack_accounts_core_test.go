@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -25,29 +24,13 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Core keeps whom Slack can message as Slack's account links change: each way a link is made, changed or removed tells
 // it, and what waits for a person in Slack goes with their account.
 func TestSlackAccountsInCore(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_SLACK_ACCOUNTS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_SLACK_ACCOUNTS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	var initialized bool
-	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
-		t.Fatalf("need an empty test database: %v", err)
-	}
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()

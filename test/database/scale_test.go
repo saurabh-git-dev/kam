@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -22,19 +21,8 @@ import (
 // The limits are several times what the queries take, so a slow machine passes and a query that reads
 // everything again fails.
 func TestScale(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_SCALE_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_SCALE_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	q := newTestQueries(db)
 	s := seedScale(ctx, t, db, q)
 

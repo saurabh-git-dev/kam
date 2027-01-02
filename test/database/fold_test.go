@@ -3,7 +3,6 @@ package database
 import (
 	"fmt"
 	"maps"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +13,7 @@ import (
 	"kam/internal/core/notifications"
 	"kam/internal/database/migration"
 	"kam/internal/integrations/all"
+	"kam/test/testdb"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -54,26 +54,13 @@ var foldStayEmpty = map[string]string{}
 // pg_dump does not show: the values of sequences, columns dropped earlier that Postgres still keeps hidden, the
 // order of rows on disk, settings of the database or its roles, and the versions of extensions.
 func TestFold(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_FOLD_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_FOLD_DATABASE_URL to an empty test database")
-	}
+	ctx := t.Context()
+	fresh, old := openDatabase(t, testdb.Empty(t)), openDatabase(t, testdb.Empty(t))
 	container := os.Getenv("KAM_TEST_PG_CONTAINER")
 	if container == "" {
 		t.Fatal("set KAM_TEST_PG_CONTAINER to the Docker container of the test Postgres: the schemas are compared by its pg_dump")
 	}
-	ctx := t.Context()
-	admin, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(admin.Close)
-	address, err := url.Parse(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := foldServer{container: container, admin: admin, address: address}
-	fresh, old := s.create(t, "fold_fresh"), s.create(t, "fold_old")
+	s := foldServer{container: container}
 	if err := migration.RunFold(ctx, fresh); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +69,7 @@ func TestFold(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s.load(t, "fold_old", prepare)
+		s.load(t, old, prepare)
 	}
 	startUp(t, fresh)
 	startUp(t, old)
@@ -123,8 +110,8 @@ func TestFold(t *testing.T) {
 		return differ("Old", rows, "Fresh", freshRows)
 	}, old)
 
-	freshSchema := s.schema(t, "fold_fresh")
-	if d := differ("Old", s.schema(t, "fold_old"), "Fresh", freshSchema); len(d) > 0 {
+	freshSchema := s.schema(t, fresh)
+	if d := differ("Old", s.schema(t, old), "Fresh", freshSchema); len(d) > 0 {
 		t.Fatalf("Old's schema differs from Fresh:\n%s", strings.Join(d, "\n"))
 	}
 
@@ -190,7 +177,7 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 		return differ("before", before, "after", changed)
 	}, old)
 
-	rebased := s.schema(t, "fold_old")
+	rebased := s.schema(t, old)
 	if d := differ("Rebased", rebased, "Fresh", freshSchema); len(d) > 0 {
 		t.Fatalf("the rebased schema differs from Fresh:\n%s", strings.Join(d, "\n"))
 	}
@@ -228,8 +215,8 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 	if !slices.Equal(history, want) || !slices.Equal(history[:len(fold)], fold) {
 		t.Fatalf("history after migration up:\n%s\nnot:\n%s", strings.Join(history, "\n"), strings.Join(want, "\n"))
 	}
-	freshSchema = s.schema(t, "fold_fresh")
-	if d := differ("Rebased", s.schema(t, "fold_old"), "Fresh", freshSchema); len(d) > 0 {
+	freshSchema = s.schema(t, fresh)
+	if d := differ("Rebased", s.schema(t, old), "Fresh", freshSchema); len(d) > 0 {
 		t.Fatalf("after migration up the rebased schema differs from Fresh:\n%s", strings.Join(d, "\n"))
 	}
 	if err := migration.Run(ctx, old, false); err != nil {
@@ -245,7 +232,7 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 		if _, err := old.Exec(ctx, breakSQL); err != nil {
 			t.Fatal(err)
 		}
-		d := differ("Rebased", s.schema(t, "fold_old"), "Fresh", freshSchema)
+		d := differ("Rebased", s.schema(t, old), "Fresh", freshSchema)
 		if _, err := old.Exec(ctx, mendSQL); err != nil {
 			t.Fatal(err)
 		}
@@ -260,7 +247,7 @@ CREATE OR REPLACE FUNCTION touch_item() RETURNS trigger LANGUAGE plpgsql AS $$ B
 		t.Fatal(err)
 	}
 	broken("a changed function", "fold changed", strings.Replace(body, "BEGIN", "BEGIN PERFORM 'fold changed';", 1), body)
-	if d := differ("Rebased", s.schema(t, "fold_old"), "Fresh", freshSchema); len(d) > 0 {
+	if d := differ("Rebased", s.schema(t, old), "Fresh", freshSchema); len(d) > 0 {
 		t.Fatalf("mending the schema left:\n%s", strings.Join(d, "\n"))
 	}
 }
@@ -284,7 +271,7 @@ func startUp(t *testing.T, db *pgxpool.Pool) {
 func buildOld(t *testing.T, s foldServer, old *pgxpool.Pool) bool {
 	t.Helper()
 	if sql, err := os.ReadFile(beforeFold); err == nil {
-		s.load(t, "fold_old", sql)
+		s.load(t, old, sql)
 		return true
 	} else if !os.IsNotExist(err) {
 		t.Fatal(err)
@@ -296,7 +283,7 @@ func buildOld(t *testing.T, s foldServer, old *pgxpool.Pool) bool {
 		if err := os.MkdirAll(filepath.Dir(beforeFold), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(beforeFold, s.dump(t, "fold_old", true), 0o644); err != nil {
+		if err := os.WriteFile(beforeFold, s.dump(t, old, true), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		t.Logf("wrote %s", beforeFold)

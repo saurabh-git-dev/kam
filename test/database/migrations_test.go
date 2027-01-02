@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"kam/internal/database/migration"
+	"kam/test/testdb"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,16 +19,8 @@ import (
 // database: every column, default, constraint, index, function, trigger, view and grant, and the same first rows. A
 // backup's list of migrations rebuilds it too, with its rows loaded before the rest run.
 func TestMigrations(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_MIGRATIONS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_MIGRATIONS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
+	db := openDatabase(t, testdb.Empty(t))
 	if err := migration.Run(ctx, db, false); err != nil {
 		t.Fatal(err)
 	}

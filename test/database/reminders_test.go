@@ -1,31 +1,18 @@
 package database
 
 import (
-	"os"
 	"testing"
 
 	"kam/internal/core/notifications"
 	projectsq "kam/internal/core/projects/queries"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // TestDueReminders checks that the people assigned, and only they, hear once that work is due soon or overdue.
 func TestDueReminders(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	q := newTestQueries(db)
 	exec := func(sql string, args ...any) {
 		t.Helper()

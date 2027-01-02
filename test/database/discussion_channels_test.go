@@ -17,7 +17,7 @@ import (
 // Someone who manages discussions adds a channel the provider reaches, changes what it stores, archives it and
 // brings it back.
 func TestDiscussionChannels(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_CHANNELS")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	must := func(err error) {

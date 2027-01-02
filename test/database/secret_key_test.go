@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -11,8 +10,6 @@ import (
 	"kam/internal/core/app"
 	"kam/internal/core/services"
 	"kam/internal/integrations/all"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // allOpen fails when a saved secret is looked at with another scope than it was sealed with. It would be reported as lost.
@@ -28,19 +25,8 @@ func allOpen(t *testing.T, s *app.App) {
 }
 
 func TestSecretKey(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_SECRET_KEY_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_SECRET_KEY_DATABASE_URL to an empty test database")
-	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	if err := all.Register(); err != nil {
 		t.Fatal(err)
 	}

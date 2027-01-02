@@ -3,7 +3,6 @@ package migration
 import (
 	"bytes"
 	"context"
-	"os"
 	"slices"
 	"testing"
 
@@ -11,6 +10,7 @@ import (
 	"kam/internal/core/notifications"
 	notificationsq "kam/internal/core/notifications/queries"
 	"kam/internal/integrations/all"
+	"kam/test/testdb"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,12 +18,8 @@ import (
 // An integration taken out of the build, dropped and added again: its tables come back, empty, and its notification
 // channel is the same row shown again, with everyone's and each person's settings as they were.
 func TestIntegrationBackAgain(t *testing.T) {
-	url := os.Getenv("KAM_TEST_INTEGRATION_BACK_DATABASE_URL")
-	if url == "" {
-		t.Skip("KAM_TEST_INTEGRATION_BACK_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, url)
+	db, err := pgxpool.New(ctx, testdb.Empty(t))
 	if err != nil {
 		t.Fatal(err)
 	}

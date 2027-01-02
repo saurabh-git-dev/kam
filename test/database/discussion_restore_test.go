@@ -19,7 +19,7 @@ import (
 // Linking an item to a channel never changes what the channel keeps, and brings an archived one back with its sync
 // off, by someone who may edit the item and does not manage discussions.
 func TestDiscussionRestore(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_RESTORE")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	must := func(err error) {

@@ -2,7 +2,6 @@ package database
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	itemsq "kam/internal/core/items/queries"
@@ -13,23 +12,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestCommentReactions(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_REACTIONS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_REACTIONS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {

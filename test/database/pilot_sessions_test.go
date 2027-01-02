@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -24,7 +23,6 @@ import (
 	"kam/test/fakes"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type block struct{ kind, a, b string }
@@ -68,19 +66,8 @@ func scripted(stop string, blocks ...block) string {
 }
 
 func TestPilotSessions(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_PILOT_SESSIONS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_PILOT_SESSIONS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -538,7 +525,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	}
 	stop, cancel := context.WithCancel(ctx)
 	req := request("member", "POST", chat+"/messages", `{"text":"Tell a story"}`)
-	req, err = http.NewRequestWithContext(stop, "POST", live.URL+req.URL.Path, strings.NewReader(`{"text":"Tell a story"}`))
+	req, err := http.NewRequestWithContext(stop, "POST", live.URL+req.URL.Path, strings.NewReader(`{"text":"Tell a story"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

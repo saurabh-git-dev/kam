@@ -2,7 +2,6 @@ package database
 
 import (
 	"context"
-	"os"
 	"slices"
 	"testing"
 	"time"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // hidingKind is the reminder kind with some of its entries hidden, as if the person could no longer see them.
@@ -37,19 +35,8 @@ func (k hidingKind) Show(ctx context.Context, db inbox.DB, person uuid.UUID, ids
 // One inbox lists item changes and reminder runs together, newest first, each kind showing only what the person may
 // see, in pages that neither repeat nor skip an entry.
 func TestInboxKinds(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_KINDS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_KINDS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	q := newTestQueries(db)
 	exec := func(sql string, args ...any) {
 		t.Helper()

@@ -30,6 +30,7 @@ addresses are in its own folder under `internal/integrations`.
 | `internal/database` | The runner in `migration`; `go generate ./internal/database/migrations` combines core's migrations and each integration's into the gitignored `migrations` folder, with `sqlc.yaml`, and runs sqlc. It does nothing when nothing changed, and replaces files one by one, so a build can run beside it. `docs/schema` describes the tables |
 | `internal/core/app`, `internal/platform/support` | What everything shares, and small helpers |
 | `test/database`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
+| `test/testdb` | Gives a test a database of its own: empty, or a copy of a template that the migrations ran on once |
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
 | `scripts/test-db.sh` | Runs all Go tests with an empty Postgres in Docker |
 | `scripts/check-commits.sh` | Checks that commit messages follow [the commit skill](../.claude/skills/commit/SKILL.md) |

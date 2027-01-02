@@ -2,7 +2,6 @@ package database
 
 import (
 	"errors"
-	"os"
 	"testing"
 	"time"
 
@@ -12,29 +11,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // One undo in core reverts a person's own changes of an item, each kind of field and several of one command together,
 // refuses what is not theirs, gone, changed since or not undone, and takes away what waited to be told of them.
 func TestItemUndo(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_ITEM_UNDO_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_ITEM_UNDO_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	var initialized bool
-	if err := db.QueryRow(ctx, "SELECT to_regclass('people') IS NOT NULL").Scan(&initialized); err != nil || initialized {
-		t.Fatalf("need an empty test database: %v", err)
-	}
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {

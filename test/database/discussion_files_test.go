@@ -38,7 +38,7 @@ func withFiles(message host.DiscussionMessage, files ...host.DiscussionFile) hos
 // The files of messages are fetched in the background and stored once, only members open them, and a stored file goes
 // with the last message that has it.
 func TestDiscussionFiles(t *testing.T) {
-	c := newSyncTest(t, "DISCUSSION_FILES")
+	c := newSyncTest(t)
 	ctx := t.Context()
 	s := c.service
 	storage, stored := newTestStorage(t)

@@ -10,7 +10,7 @@ trap cleanup EXIT
 port=$(docker port "$name" 5432/tcp | head -1 | sed 's/.*://')
 for _ in $(seq 30); do docker exec "$name" psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
 [ -n "$E2E_UI_SKIP_BUILD" ] || pnpm --dir ui build
-export GIN_MODE=release KAM_E2E_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres" E2E_UI_INFO="$info"
+export GIN_MODE=release KAM_TEST_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres" E2E_UI_INFO="$info"
 go test -tags e2e -count=1 -timeout 0 -run TestServe ./test/harness/serve > "$info.log" 2>&1 &
 for _ in $(seq 120); do [ -f "$info" ] && break; sleep 1; done
 [ -f "$info" ] || { cat "$info.log"; echo "kam did not start"; exit 1; }

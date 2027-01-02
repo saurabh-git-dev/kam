@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"kam/internal/integrations/all"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -27,19 +26,8 @@ import (
 // TestPersonalReminders checks that a note reminder runs once for each time it is due, moves on to its next time, and
 // stays its owner's alone.
 func TestPersonalReminders(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	owner, other := uuid.New(), uuid.New()
 	if _, err := db.Exec(ctx, `WITH x(id,email,name) AS (VALUES ($1::uuid,'pr-owner@example.test','Pia'),($2,'pr-other@example.test','Ole')),
  p AS (INSERT INTO people(id,email,name) SELECT id,email,name FROM x) INSERT INTO person_roles(person_id,role) SELECT id,'member' FROM x`, owner, other); err != nil {
@@ -153,19 +141,8 @@ func TestPersonalReminders(t *testing.T) {
 // TestFinishedRemindersAreRemoved checks that a reminder whose last run was sent is removed, and can be restored: a
 // once reminder after its run, and one whose end date has passed. One with runs left stays.
 func TestFinishedRemindersAreRemoved(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	owner := uuid.New()
 	if _, err := db.Exec(ctx, `WITH p AS (INSERT INTO people(id,email,name) VALUES ($1,'fr-owner@example.test','Fia'))
  INSERT INTO person_roles(person_id,role) VALUES ($1,'member')`, owner); err != nil {
@@ -212,19 +189,8 @@ func TestFinishedRemindersAreRemoved(t *testing.T) {
 // TestReminderDeliveries checks where a run goes: the person's default reminder channels unless the reminder names
 // its own, whatever their quiet hours, and again while a channel asks to wait.
 func TestReminderDeliveries(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	channels.Register()
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -592,19 +558,8 @@ func waitingFor(t *testing.T, db *pgxpool.Pool, reminder uuid.UUID) (string, boo
 // TestReminderItemAndPlaces checks that a reminder keeps the work item it is about, named only while its owner may
 // read it, and that a place a channel posts it in sends each run to that channel too.
 func TestReminderItemAndPlaces(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_INBOX_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_INBOX_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	channels.Register()
 	all.MustRegister()
 	exec := func(sql string, args ...any) {

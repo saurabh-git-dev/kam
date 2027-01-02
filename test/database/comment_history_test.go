@@ -2,7 +2,6 @@ package database
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 
@@ -11,25 +10,13 @@ import (
 	projectsq "kam/internal/core/projects/queries"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // A comment's rows in the item's log are only ever added to: an edit tells only whom it newly mentions, a deletion and
 // a restore tell nobody, and the inbox hides what is about a deleted comment until it comes back.
 func TestCommentHistory(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_COMMENTS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_COMMENTS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := db.Exec(ctx, sql, args...); err != nil {

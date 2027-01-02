@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
@@ -23,7 +22,6 @@ import (
 	"kam/internal/platform/support"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func startTestSession(ctx context.Context, q testQueries, token string, person uuid.UUID) error {
@@ -35,19 +33,8 @@ func startTestSession(ctx context.Context, q testQueries, token string, person u
 }
 
 func TestOAuth(t *testing.T) {
-	databaseURL := os.Getenv("KAM_TEST_INSTANCE_DATABASE_URL")
-	if databaseURL == "" {
-		t.Skip("KAM_TEST_INSTANCE_DATABASE_URL is not set")
-	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	sealed := newSecretKey(t, fakeSecretKey)
 	const origin, instance = "https://kam.example.test", "/api/settings"
 	s := app.App{DB: db, Origin: origin, IntegrationCipher: sealed}

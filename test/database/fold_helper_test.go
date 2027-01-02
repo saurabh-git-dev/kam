@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"os/exec"
 	"regexp"
 	"slices"
@@ -24,32 +23,12 @@ type querier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// foldServer is the test's Postgres: its databases are made through admin, and pg_dump and psql run in its container.
+// foldServer is the test's Postgres, where pg_dump and psql run in its container.
 type foldServer struct {
 	container string
-	admin     *pgxpool.Pool
-	address   *url.URL
 }
 
-// create makes an empty database of that name, dropping one left by an earlier run.
-func (s foldServer) create(t *testing.T, name string) *pgxpool.Pool {
-	t.Helper()
-	ctx := t.Context()
-	if _, err := s.admin.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
-		t.Fatal(err)
-	}
-	address := *s.address
-	address.Path = "/" + name
-	db, err := pgxpool.New(ctx, address.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	return db
-}
+func databaseName(db *pgxpool.Pool) string { return db.Config().ConnConfig.Database }
 
 func (s foldServer) run(t *testing.T, input []byte, args ...string) []byte {
 	t.Helper()
@@ -64,8 +43,8 @@ func (s foldServer) run(t *testing.T, input []byte, args ...string) []byte {
 }
 
 // dump is the whole database as pg_dump writes it: its schema, and its rows too when rows is set.
-func (s foldServer) dump(t *testing.T, name string, rows bool) []byte {
-	args := []string{"pg_dump", "-U", "postgres", "-d", name}
+func (s foldServer) dump(t *testing.T, db *pgxpool.Pool, rows bool) []byte {
+	args := []string{"pg_dump", "-U", "postgres", "-d", databaseName(db)}
 	if !rows {
 		args = append(args, "--schema-only")
 	}
@@ -73,16 +52,16 @@ func (s foldServer) dump(t *testing.T, name string, rows bool) []byte {
 }
 
 // load runs SQL, such as a dump, into the database through psql, stopping at the first error.
-func (s foldServer) load(t *testing.T, name string, sql []byte) {
-	s.run(t, sql, "psql", "-U", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-d", name)
+func (s foldServer) load(t *testing.T, db *pgxpool.Pool, sql []byte) {
+	s.run(t, sql, "psql", "-U", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-d", databaseName(db))
 }
 
 // schema is the lines of pg_dump's schema, without what says when and by which version it was made and the random key
 // of \restrict.
-func (s foldServer) schema(t *testing.T, name string) []string {
+func (s foldServer) schema(t *testing.T, db *pgxpool.Pool) []string {
 	t.Helper()
 	var lines []string
-	for line := range strings.SplitSeq(strings.ReplaceAll(string(s.dump(t, name, false)), "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(string(s.dump(t, db, false)), "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(line, `\restrict`) || strings.HasPrefix(line, `\unrestrict`) ||
 			strings.HasPrefix(line, "-- Dumped from") || strings.HasPrefix(line, "-- Dumped by") {
 			continue
@@ -90,7 +69,7 @@ func (s foldServer) schema(t *testing.T, name string) []string {
 		lines = append(lines, line)
 	}
 	if len(lines) < 100 {
-		t.Fatalf("pg_dump of %s gave too little: %q", name, lines)
+		t.Fatalf("pg_dump of %s gave too little: %q", databaseName(db), lines)
 	}
 	return lines
 }

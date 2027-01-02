@@ -11,7 +11,7 @@ import (
 // subscription to its thread, and the posts that wait; its way down puts them back, and refuses while messages are
 // stored.
 func TestDiscussionsMove(t *testing.T) {
-	c := newDiscussionTest(t, "DISCUSSION_MOVE")
+	c := newDiscussionTest(t)
 	ctx := t.Context()
 	state, assignee := c.change("state", ""), c.change("assignee", "")
 	var comment int64

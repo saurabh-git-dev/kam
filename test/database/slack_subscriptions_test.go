@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -26,25 +25,13 @@ import (
 	"kam/test/fakes"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // TestSlackSubscriptions subscribes a work item to Slack channels, with the command in a channel and from the web
 // app, and follows its card and the replies under it.
 func TestSlackSubscriptions(t *testing.T) {
-	dsn := os.Getenv("KAM_TEST_SLACK_SUBSCRIPTIONS_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set KAM_TEST_SLACK_SUBSCRIPTIONS_DATABASE_URL to an empty test database")
-	}
 	ctx := t.Context()
-	db, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := upToDate(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := newDatabase(t)
 	cipher := newSecretKey(t, fakeSecretKey)
 	exec := func(sql string, args ...any) {
 		t.Helper()
