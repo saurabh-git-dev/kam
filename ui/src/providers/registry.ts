@@ -11,6 +11,7 @@ export type CodeHost = {
     name: string
     Mark: Mark
     family: string
+    example: string
     mergeRequests?: boolean
     /** Where a mention of an item links it, when not also in commit messages. */
     mentions?: string

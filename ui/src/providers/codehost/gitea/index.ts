@@ -6,6 +6,7 @@ export default {
     name: "Gitea",
     Mark: GiteaMark,
     family: "gitea",
+    example: "https://git.example.com/owner/repo/pulls/1",
     leads: {
         rank: 3,
         name: "Gitea",

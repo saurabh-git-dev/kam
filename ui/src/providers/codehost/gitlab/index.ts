@@ -6,6 +6,7 @@ export default {
     name: "GitLab",
     Mark: GitLabMark,
     family: "gitlab",
+    example: "https://gitlab.com/group/project/-/merge_requests/1",
     mergeRequests: true,
     leads: {
         rank: 2,

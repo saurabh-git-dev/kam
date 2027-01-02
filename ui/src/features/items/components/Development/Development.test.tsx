@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -68,11 +68,10 @@ describe("The development links of an item", () => {
                 name: "Link issue, pull request, branch or commit",
             }),
         )
-        await userEvent.type(
-            screen.getByLabelText(/Issue, pull request, branch or commit URL/),
-            pull.url,
-        )
-        await userEvent.click(screen.getByRole("button", { name: "Save" }))
+        // jsdom counts the open dialog as hidden, so its field is filled and sent directly.
+        const field = screen.getByLabelText("GitHub URL")
+        fireEvent.change(field, { target: { value: pull.url } })
+        fireEvent.submit(field.closest("form")!)
         await waitFor(() =>
             expect(link).toHaveBeenCalledWith({ key: "ATL", item: "i1", body: { url: pull.url } }),
         )
@@ -91,17 +90,17 @@ describe("The development links of an item", () => {
             .mockRejectedValueOnce(new Refused(422, "Refused"))
         show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={vi.fn()} />)
         await userEvent.click(await screen.findByRole("button", { name: /^Link issue/ }))
-        await userEvent.type(screen.getByLabelText(/branch or commit URL/), pull.url)
-        await userEvent.click(screen.getByRole("button", { name: "Save" }))
+        const field = screen.getByLabelText("GitHub URL")
+        fireEvent.change(field, { target: { value: pull.url } })
+        fireEvent.submit(field.closest("form")!)
         expect(await screen.findByText(detail)).toBeTruthy()
-        await userEvent.click(screen.getByRole("button", { name: "Save" }))
+        fireEvent.submit(field.closest("form")!)
         expect(
             await screen.findByText("There is nothing at this URL that your account can open."),
         ).toBeTruthy()
-        // Esc closes the form, and the button offers Link again.
-        await userEvent.type(screen.getByLabelText(/branch or commit URL/), "{Escape}")
-        expect(screen.queryByLabelText(/branch or commit URL/)).toBeNull()
-        expect(screen.getByRole("button", { name: /^Link issue/ }).textContent).toBe("Link")
+        // Esc closes the dialog.
+        fireEvent.keyDown(field, { key: "Escape" })
+        await waitFor(() => expect(screen.queryByLabelText("GitHub URL")).toBeNull())
         expect(link).toHaveBeenCalledTimes(2)
     })
 

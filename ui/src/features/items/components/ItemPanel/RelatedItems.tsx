@@ -5,7 +5,7 @@ import { itemsApi } from "../../../../shared/api/hooks/items"
 import { useItemPanelLinks, useRelationSearch } from "../../hooks/useItemPanelLinks"
 import { usePanel } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"
-import { RelationForm } from "./RelationForm"
+import { RelationDialog } from "./RelationDialog"
 import { relationConflict, relationLabel, type Relation } from "./relationKinds"
 
 const heading = "px-2 pt-1.5 pb-0.5 text-sm font-medium text-ink-faint"
@@ -47,17 +47,14 @@ export function RelatedItems() {
             )}
             {canEdit && search.choices.length > 0 && (
                 <div className="mt-1">
-                    {relationEditor.editing === null ? (
-                        <Button
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => relationEditor.manage("relation-kind", "new")}
-                        >
-                            <Plus size={14} /> Add relation
-                        </Button>
-                    ) : (
-                        <RelationForm key={relationEditor.editing} search={search} />
-                    )}
+                    <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => relationEditor.manage("relation-kind", "new")}
+                    >
+                        <Plus size={14} /> Add relation
+                    </Button>
+                    <RelationDialog search={search} />
                 </div>
             )}
         </div>

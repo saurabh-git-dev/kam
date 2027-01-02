@@ -1,13 +1,14 @@
 import type { CodeHostView } from "@kam/api"
-import { Button, Input, Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
+import { Button, cn } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
-import { useState, type FormEvent } from "react"
+import { useState } from "react"
 import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
 import { itemAt } from "../../../../shared/api/hooks/items"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { codeHost } from "../../../../providers/registry"
 import { HiddenLinks, linkList } from "./HiddenLinks"
+import { LinkCode } from "./LinkCode"
 import { LinkRow } from "./LinkRow"
 import { HostMark } from "./Marks"
 import { developmentKey } from "./useDevelopment"
@@ -42,14 +43,11 @@ export function HostLinks({
         [developmentKey(itemURL)],
         onChange,
     )
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const url = String(new FormData(event.currentTarget).get("url"))
+    const linkURL = (url: string) =>
         write.mutate(
             () => codehostsApi.linkItemDevelopment({ ...itemAt(itemURL), body: { url } }),
             { onSuccess: () => setAdding(false) },
         )
-    }
     const { status, unverified, name, links, hidden } = host
     const kind = codeHost(host.kind)
     const request = kind?.mergeRequests ? "merge request" : "pull request"
@@ -58,7 +56,6 @@ export function HostLinks({
     const hiddenList = (
         <HiddenLinks hidden={hidden} kind={host.kind} name={name} accountPath={accountPath} />
     )
-    const linkWords = "Issue, " + request + ", branch or commit URL"
     return (
         <section aria-label={"Development on " + name} className={hostSection}>
             <header className="flex items-center gap-2.5">
@@ -67,43 +64,17 @@ export function HostLinks({
                 {status === "ready" && (
                     <>
                         <span className="text-xs text-ink-faint">{links.length}</span>
-                        {canEdit && adding && (
+                        {canEdit && (
                             <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 className="ml-auto"
-                                aria-expanded
-                                onClick={() => setAdding(false)}
+                                aria-label={"Link issue, " + request + ", branch or commit"}
+                                onClick={() => setAdding(true)}
                             >
-                                Cancel
+                                <Plus size={14} />
+                                Link
                             </Button>
-                        )}
-                        {canEdit && !adding && (
-                            <Tooltip delay={400}>
-                                <TooltipTrigger
-                                    render={
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            className="ml-auto"
-                                            aria-label={
-                                                "Link issue, " + request + ", branch or commit"
-                                            }
-                                            aria-expanded={false}
-                                            onClick={() => setAdding(true)}
-                                        />
-                                    }
-                                >
-                                    <Plus size={14} />
-                                    Link
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-64">
-                                    Or mention {itemKey} in a {request} or issue{" "}
-                                    {kind?.mentions ??
-                                        "title, description, branch name or commit message"}{" "}
-                                    to link it here.
-                                </TooltipContent>
-                            </Tooltip>
                         )}
                     </>
                 )}
@@ -128,35 +99,18 @@ export function HostLinks({
                             may be missing.
                         </p>
                     )}
-                    {canEdit && adding && (
-                        <form className="flex items-center gap-2" onSubmit={submit}>
-                            <Input
-                                autoFocus
-                                name="url"
-                                type="url"
-                                required
-                                maxLength={2048}
-                                aria-label={linkWords}
-                                placeholder={"Paste a " + name + " URL"}
-                                className="h-ctl-sm flex-1"
-                                onKeyDown={(event) => {
-                                    if (event.key !== "Escape") return
-                                    // Esc closes the form, not the item around it.
-                                    event.stopPropagation()
-                                    setAdding(false)
-                                }}
-                            />
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                type="submit"
-                                disabled={write.isPending}
-                            >
-                                {write.isPending ? "Saving…" : "Save"}
-                            </Button>
-                        </form>
+                    {canEdit && (
+                        <LinkCode
+                            open={adding}
+                            close={() => setAdding(false)}
+                            host={host}
+                            itemKey={itemKey}
+                            busy={write.isPending}
+                            error={write.error}
+                            link={linkURL}
+                        />
                     )}
-                    <ErrorText error={write.error} />
+                    {!adding && <ErrorText error={write.error} />}
                     {links.length > 0 && (
                         <ul className={linkList}>
                             {links.map((link) => (
