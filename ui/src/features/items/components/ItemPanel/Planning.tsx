@@ -50,7 +50,7 @@ export function Planning() {
                             title={title}
                             busy={busy}
                             disabled={!canEdit}
-                            search={"Find " + kind}
+                            search
                             options={[
                                 { id: "", text: "Unassigned", selected: !currentId },
                                 ...list.map((v) => ({

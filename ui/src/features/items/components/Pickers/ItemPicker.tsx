@@ -1,32 +1,19 @@
-import {
-    cn,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from "@kam/ui"
-import { Check, ChevronDown, Search } from "@kam/ui/icons"
+import { Picker, Tooltip, TooltipContent, TooltipTrigger, type ListOption } from "@kam/ui"
+import { ChevronDown } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react"
-import { Faces, Name } from "../../../../shared/components/People"
-import {
-    caption,
-    field,
-    fieldMenu,
-    menu,
-    multiLook,
-    option,
-    pickLook,
-    search as searchBox,
-} from "./styles"
+import type { ComponentProps, ReactNode } from "react"
+import { Faces } from "../../../../shared/components/People"
+import { useMe } from "../../../../shared/lib/me"
+import { field, multiLook, pickLook } from "./styles"
 
-/** group: the heading an option is listed under; options of one group follow each other. */
+/** group: the heading an option is listed under; options of one group follow each other. keywords: more words the
+ * search matches besides text. */
 export type Option = {
     id: string
     text: string
-    display?: ReactNode
+    icon?: ReactNode
+    hint?: ReactNode
+    keywords?: string
     selected: boolean
     group?: string
 }
@@ -39,17 +26,13 @@ export function personOption(person: Assignee, selected: boolean): Option {
         id: person.id,
         text: person.name,
         selected,
-        display: (
-            <>
+        // The name is the option's own text; the face would say it twice.
+        icon: (
+            <span aria-hidden className="contents">
                 <Faces people={[person]} />
-                <Name {...person} />
-                {person.readOnly && (
-                    <span className="shrink-0 text-xs text-muted">
-                        {person.readOnly} · read only
-                    </span>
-                )}
-            </>
+            </span>
         ),
+        hint: person.readOnly && person.readOnly + " · read only",
     }
 }
 
@@ -61,36 +44,35 @@ export function labelOption(
         id: label.id,
         text: label.name,
         selected,
-        display: (
-            <>
-                <WorkflowIcon icon={label.icon} color={label.color} />
-                {label.name}
-            </>
-        ),
+        icon: <WorkflowIcon icon={label.icon} color={label.color} />,
     }
 }
 
-function searchKeys(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return
-    if (event.key !== "Enter" && event.key !== "ArrowDown") return
-    event.preventDefault()
-    const first = event.currentTarget
-        .closest("[data-menu]")
-        ?.querySelector<HTMLButtonElement>("[data-option]")
-    if (event.key === "Enter") first?.click()
-    else first?.focus()
+/** The people in the order a picker lists them: the signed-in person first. */
+export function useMeFirst<T extends { id: string }>(people: T[]) {
+    const me = useMe().data?.id
+    return people.toSorted((a, b) => Number(b.id === me) - Number(a.id === me))
 }
 
-function optionKeys(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
-    event.preventDefault()
-    const current = event.currentTarget
-    const next =
-        event.key === "ArrowDown"
-            ? current.nextElementSibling
-            : (current.previousElementSibling ??
-              current.closest("[data-menu]")?.querySelector("input"))
-    if (next instanceof HTMLElement) next.focus()
+/** The trigger, with the full list of names in a tooltip when they don't fit on it. */
+function HintButton({ hint, ...props }: ComponentProps<"button"> & { hint?: string[] }) {
+    const button = <button type="button" {...props} />
+    if (!hint?.length) return button
+    return (
+        <Tooltip delay={180} disabled={props["aria-expanded"] === true}>
+            <TooltipTrigger render={<span className="inline-flex" />}>{button}</TooltipTrigger>
+            <TooltipContent
+                className="z-75 w-max max-w-[min(90vw,var(--available-width,90vw))] shadow-[0_3px_12px_#0002]"
+                sideOffset={8}
+            >
+                <span className="grid max-h-[min(45dvh,calc(var(--available-height,50dvh)-14px))] max-w-full gap-0.75 overflow-auto whitespace-nowrap">
+                    {hint.map((person, i) => (
+                        <span key={i}>{person}</span>
+                    ))}
+                </span>
+            </TooltipContent>
+        </Tooltip>
+    )
 }
 
 export function ItemPicker({
@@ -110,7 +92,6 @@ export function ItemPicker({
     onSearch,
     look,
     chevron = true,
-    narrow = false,
 }: {
     title: string
     name: string
@@ -124,121 +105,55 @@ export function ItemPicker({
     busy: boolean
     disabled: boolean
     multiple?: boolean
-    search?: string
+    /** Always show the search field; by default it shows above 7 options. */
+    search?: boolean
+    /** Runs as the search text changes, and with "" when the list closes. */
     onSearch?: (text: string) => void
     look?: string
     chevron?: boolean
-    narrow?: boolean
 }) {
-    const [open, setOpen] = useState(false)
-    const [query, setText] = useState("")
-    const setQuery = (text: string) => {
-        setText(text)
-        onSearch?.(text)
-    }
-    const filtered = options.filter((o) =>
-        o.text.toLowerCase().includes(query.trim().toLowerCase()),
-    )
     // data-look is what the open item styles its pickers by.
     const own = !look && !fieldId
-    const triggerLook = fieldId ? field : (look ?? (multiple ? multiLook : pickLook))
-    const trigger = (
-        <PopoverTrigger
-            type="button"
-            id={fieldId}
-            name={name}
-            aria-label={title}
-            aria-keyshortcuts={shortcut}
-            disabled={disabled}
-            className={triggerLook}
-            data-look={own ? (multiple ? "multi" : "pick") : undefined}
-        >
-            {children}
-            {chevron && !multiple && !disabled && <ChevronDown size={12} />}
-        </PopoverTrigger>
-    )
+    const listed: ListOption[] = options.map((one) => ({
+        value: one.id,
+        label: one.text,
+        icon: one.icon,
+        hint: one.hint,
+        keywords: one.keywords,
+        group: one.group,
+    }))
     return (
-        <Popover
-            open={open}
-            onOpenChange={(v) => {
-                setOpen(v)
-                setQuery("")
-            }}
-        >
+        <>
             {fieldId && <label htmlFor={fieldId}>{title}</label>}
-            {hint?.length ? (
-                <Tooltip delay={180} disabled={open}>
-                    <TooltipTrigger render={<span className="inline-flex" />}>
-                        {trigger}
-                    </TooltipTrigger>
-                    <TooltipContent
-                        className="z-75 w-max max-w-[min(90vw,var(--available-width,90vw))] shadow-[0_3px_12px_#0002]"
-                        sideOffset={8}
-                    >
-                        <span className="grid max-h-[min(45dvh,calc(var(--available-height,50dvh)-14px))] max-w-full gap-0.75 overflow-auto whitespace-nowrap">
-                            {hint.map((person, i) => (
-                                <span key={i}>{person}</span>
-                            ))}
-                        </span>
-                    </TooltipContent>
-                </Tooltip>
-            ) : (
-                trigger
-            )}
-            <PopoverContent
+            <Picker
+                label={title}
+                options={listed}
+                value={options.filter((one) => one.selected).map((one) => one.id)}
+                multiple={multiple}
+                search={search}
+                onSearch={onSearch}
+                onOpenChange={(open) => !open && onSearch?.("")}
                 container={container}
-                aria-label={title}
-                align="start"
-                data-menu
-                className={cn(
-                    fieldId ? fieldMenu : menu,
-                    narrow && "w-[min(180px,calc(100vw-24px))]",
-                )}
-            >
-                {search ? (
-                    <label className={searchBox}>
-                        <Search size={14} />
-                        <input
-                            autoFocus
-                            onKeyDown={searchKeys}
-                            type="search"
-                            aria-label={search}
-                            placeholder={search}
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                        />
-                    </label>
-                ) : (
-                    <div className={caption}>{title}</div>
-                )}
-                <div className="min-h-0 overflow-auto">
-                    {filtered.map((o, i) => (
-                        <Fragment key={o.id}>
-                            {o.group && o.group !== filtered[i - 1]?.group && (
-                                <div className={caption}>{o.group}</div>
-                            )}
-                            <button
-                                type="button"
-                                data-option
-                                onKeyDown={optionKeys}
-                                className={option}
-                                aria-label={o.text}
-                                aria-pressed={o.selected}
-                                aria-disabled={busy}
-                                onClick={() => {
-                                    if (busy) return
-                                    if (multiple || !o.selected) onChoose(o.id)
-                                    if (!multiple) setOpen(false)
-                                }}
-                            >
-                                {o.display ?? o.text}
-                                {o.selected && <Check className="ml-auto text-accent" size={14} />}
-                            </button>
-                        </Fragment>
-                    ))}
-                    {!filtered.length && <p className={caption}>No matches</p>}
-                </div>
-            </PopoverContent>
-        </Popover>
+                disabled={disabled}
+                wide={!!fieldId}
+                onChange={(id) => {
+                    if (!busy) onChoose(id)
+                }}
+                trigger={
+                    <HintButton
+                        hint={hint}
+                        id={fieldId}
+                        name={name}
+                        aria-label={title}
+                        aria-keyshortcuts={shortcut}
+                        className={fieldId ? field : (look ?? (multiple ? multiLook : pickLook))}
+                        data-look={own ? (multiple ? "multi" : "pick") : undefined}
+                    >
+                        {children}
+                        {chevron && !multiple && !disabled && <ChevronDown size={12} />}
+                    </HintButton>
+                }
+            />
+        </>
     )
 }

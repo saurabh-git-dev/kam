@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ history: { push }
 const hidden = { hidden: true }
 const button = (name: string | RegExp) => screen.getByRole("button", { ...hidden, name })
 const find = (name: string | RegExp) => screen.findByRole("button", { ...hidden, name })
+const pick = (name: string | RegExp) => screen.findByRole("option", { ...hidden, name })
 
 const target: MoveOptionsAnswer = {
     projects: [{ key: "PCK", name: "Pilot check" }],
@@ -70,7 +71,7 @@ function show() {
 async function choosePCK() {
     await waitFor(() => expect(button("Project").hasAttribute("disabled")).toBe(false))
     await userEvent.click(button("Project"))
-    await userEvent.click(await find("Pilot check PCK"))
+    await userEvent.click(await pick(/^Pilot check/))
 }
 
 afterEach(() => {
@@ -106,11 +107,11 @@ describe("Moving an item to another project", () => {
         expect(screen.getByText(/stop following it: Bo/)).toBeTruthy()
 
         await userEvent.click(button("Labels"))
-        await userEvent.click(await find("UI"))
+        await userEvent.click(await pick("UI"))
         await userEvent.click(button("Assignees"))
-        await userEvent.click(await find(/^Ada/))
+        await userEvent.click(await pick(/^Ada/))
         await userEvent.click(button("Cycle"))
-        await userEvent.click(await find("Sprint 4"))
+        await userEvent.click(await pick("Sprint 4"))
         await userEvent.click(
             screen.getByRole("switch", { ...hidden, name: /Leave its 2 sub-items/ }),
         )

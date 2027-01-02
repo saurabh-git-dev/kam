@@ -8,9 +8,9 @@ import { dayText } from "../../../../shared/lib/dates"
 import { sendMove } from "../../BlockedQuestion"
 import { FieldRows } from "../../Fields"
 import { useItemPanelEdit } from "../../hooks/useItemPanelEdit"
-import { ItemPicker, StatusPicker, labelOption, personOption } from "../../ItemPickers"
+import { ItemPicker, StatusPicker, labelOption, personOption, useMeFirst } from "../../ItemPickers"
 import { Chip } from "../../Chip"
-import { Priority } from "../../Priority"
+import { Priority, priorityOption } from "../../Priority"
 import { usePanel } from "./context"
 import { Planning } from "./Planning"
 
@@ -24,6 +24,7 @@ const row = cn(
 export function Properties() {
     const { detail, people, labels, states, canEdit, busy, write, at } = usePanel()
     const { bulk } = useItemPanelEdit()
+    const pickable = useMeFirst(people)
     const item = detail
     if (!item) return null
     const assigned = people.filter((p) => item.assigneeIds.includes(p.id))
@@ -60,17 +61,13 @@ export function Properties() {
             </span>
             <ItemPicker
                 name="priority"
-                narrow
                 shortcut="P"
                 title="Priority"
                 disabled={!canEdit}
                 busy={busy}
-                options={["urgent", "high", "medium", "low", "none"].map((v) => ({
-                    id: v,
-                    text: v === "none" ? "No priority" : v[0].toUpperCase() + v.slice(1),
-                    selected: item.priority === v,
-                    display: <Priority value={v} />,
-                }))}
+                options={["urgent", "high", "medium", "low", "none"].map((v) =>
+                    priorityOption(v, item.priority === v),
+                )}
                 onChoose={(priority) => bulk({ priority })}
             >
                 <Priority value={item.priority} />
@@ -86,10 +83,10 @@ export function Properties() {
                     shortcut="A"
                     title="Edit assignees"
                     multiple
-                    search="Find people"
+                    search
                     busy={busy}
                     disabled={!canEdit}
-                    options={people
+                    options={pickable
                         .filter((p) => p.assignable || item.assigneeIds.includes(p.id))
                         .map((p) => personOption(p, item.assigneeIds.includes(p.id)))}
                     onChoose={(personId) =>
@@ -142,7 +139,7 @@ export function Properties() {
                 shortcut="L"
                 name="label"
                 multiple
-                search="Find labels"
+                search
                 busy={busy}
                 disabled={!canEdit}
                 options={labels.map((l) => labelOption(l, chosen.includes(l.id)))}

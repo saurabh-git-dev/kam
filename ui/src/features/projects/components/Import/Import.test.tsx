@@ -93,7 +93,8 @@ function show(runs: object[], pilot = false) {
 
 const pick = async (picker: string, option: string) => {
     fireEvent.click(await screen.findByRole("button", { name: picker, hidden: true }))
-    fireEvent.click(await screen.findByRole("button", { name: option, hidden: true }))
+    const name = (text: string) => text.startsWith(option)
+    fireEvent.click(await screen.findByRole("option", { name, hidden: true }))
 }
 
 afterEach(() => vi.restoreAllMocks())

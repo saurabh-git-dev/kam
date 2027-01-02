@@ -18,7 +18,7 @@ describe("A filter of the Filter menu", () => {
                 title="Label"
                 multiple
                 chosen={[]}
-                search="Find labels"
+                search
                 choices={listChoices(
                     "All labels",
                     "",
@@ -28,11 +28,11 @@ describe("A filter of the Filter menu", () => {
             />,
         )
         await userEvent.click(screen.getByRole("button", { name: "Label" }))
-        fireEvent.change(screen.getByRole("searchbox", { name: "Find labels", hidden: true }), {
+        fireEvent.change(screen.getByRole("combobox", { name: "Label", hidden: true }), {
             target: { value: "bu" },
         })
-        expect(screen.queryByRole("button", { name: "Docs", hidden: true })).toBeNull()
-        const bug = screen.getByRole("button", { name: "Bug", hidden: true })
+        expect(screen.queryByRole("option", { name: "Docs", hidden: true })).toBeNull()
+        const bug = screen.getByRole("option", { name: "Bug", hidden: true })
         expect(bug.querySelector("svg")).toBeTruthy()
         fireEvent.click(bug)
         expect(change).toHaveBeenCalledWith(["bug"])
@@ -57,7 +57,7 @@ describe("A filter of the Filter menu", () => {
                     name="assignee"
                     title="Assignee"
                     chosen={[]}
-                    search="Find people"
+                    search
                     choices={listChoices("All assignees", "Unassigned", [
                         { id: "p1", text: "Ann" },
                     ])}
@@ -67,7 +67,7 @@ describe("A filter of the Filter menu", () => {
         )
         expect(screen.getByRole("button", { name: "Label" }).textContent).toBe("Docs")
         await userEvent.click(screen.getByRole("button", { name: "Assignee" }))
-        fireEvent.click(screen.getByRole("button", { name: "Unassigned", hidden: true }))
+        fireEvent.click(screen.getByRole("option", { name: "Unassigned", hidden: true }))
         expect(change).toHaveBeenCalledWith(["none"])
     })
 
@@ -88,11 +88,11 @@ describe("A filter of the Filter menu", () => {
             />,
         )
         await userEvent.click(screen.getByRole("button", { name: "Label" }))
-        fireEvent.click(screen.getByRole("button", { name: "Docs", hidden: true }))
+        fireEvent.click(screen.getByRole("option", { name: "Docs", hidden: true }))
         expect(change).toHaveBeenLastCalledWith(["bug", "docs"])
-        fireEvent.click(screen.getByRole("button", { name: "Bug", hidden: true }))
+        fireEvent.click(screen.getByRole("option", { name: "Bug", hidden: true }))
         expect(change).toHaveBeenLastCalledWith([])
-        fireEvent.click(screen.getByRole("button", { name: "No label", hidden: true }))
+        fireEvent.click(screen.getByRole("option", { name: "No label", hidden: true }))
         expect(change).toHaveBeenLastCalledWith(["bug", "none"])
     })
 })

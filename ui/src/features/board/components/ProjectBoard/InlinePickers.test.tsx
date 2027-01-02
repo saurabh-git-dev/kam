@@ -30,7 +30,7 @@ describe("the pickers on a card", () => {
     it("changes the priority in place, from the crossed-out mark", async () => {
         renderBoard(<InlinePriority item={item} />, board())
         await userEvent.click(screen.getByRole("button", { name: "Priority: No priority" }))
-        await userEvent.click(screen.getByRole("button", { name: "High", hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: "High", hidden: true }))
         expect(api.bulkEditProperties).toHaveBeenCalledWith({
             key: "ATL",
             body: { itemIds: ["i1"], priority: "high" },
@@ -40,10 +40,10 @@ describe("the pickers on a card", () => {
     it("adds a label from the tag icon, found by its search and shown with its icon", async () => {
         renderBoard(<InlineLabels item={item} />, board())
         await userEvent.click(screen.getByRole("button", { name: "Labels" }))
-        fireEvent.change(screen.getByRole("searchbox", { name: "Find labels", hidden: true }), {
+        fireEvent.change(screen.getByRole("combobox", { name: "Labels", hidden: true }), {
             target: { value: "bu" },
         })
-        const bug = screen.getByRole("button", { name: "Bug", hidden: true })
+        const bug = screen.getByRole("option", { name: "Bug", hidden: true })
         expect(bug.querySelector("svg")).toBeTruthy()
         expect(bug.querySelector(".rounded-full")).toBeNull()
         await userEvent.click(bug)
@@ -79,11 +79,11 @@ describe("the pickers on a card", () => {
             fakeBoard({ data: fakeData({ items: [one], people } as never), write })
         const first = renderBoard(<InlineAssignees item={item} />, data(item))
         await userEvent.click(screen.getByRole("button", { name: "Assign" }))
-        expect(screen.queryByRole("button", { name: /^Gone Person/, hidden: true })).toBeNull()
+        expect(screen.queryByRole("option", { name: /^Gone Person/, hidden: true })).toBeNull()
         first.unmount()
         renderBoard(<InlineAssignees item={has} />, data(has))
         await userEvent.click(screen.getByRole("button", { name: "Assignees: Gone Person" }))
-        expect(screen.getByRole("button", { name: /^Gone Person/, hidden: true })).toBeTruthy()
+        expect(screen.getByRole("option", { name: /^Gone Person/, hidden: true })).toBeTruthy()
     })
 
     it("reads its dates as start → due, start → or → due", () => {

@@ -43,7 +43,8 @@ function options(places: Place[], chosen?: Place) {
                     ? "Archived here: comes back with its messages"
                     : "Channels"
                 : undefined,
-            display: <PlaceName place={one} />,
+            icon: <ConversationMark source={one.source} size={14} />,
+            hint: one.private && <Lock size={12} className="text-muted" aria-label="Private" />,
         }))
 }
 
@@ -84,7 +85,7 @@ function Form({ close }: { close: () => void }) {
                                 title="Channel"
                                 name="channel"
                                 fieldId="discussion-channel"
-                                search="Find channels"
+                                search
                                 options={options(found, chosen)}
                                 onChoose={setPlace}
                                 busy={add.isPending}

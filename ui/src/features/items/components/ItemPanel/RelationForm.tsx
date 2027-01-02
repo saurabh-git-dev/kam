@@ -1,7 +1,9 @@
 import { Button } from "@kam/ui"
 import type { SaveRelationInput } from "@kam/api"
 import { Layers } from "@kam/ui/icons"
+import { WorkflowIcon } from "@kam/ui/workflow"
 import { itemsApi } from "../../../../shared/api/hooks/items"
+import { referenceState } from "../../boardDisplay"
 import { useItemPanelLinks, type RelationSearch } from "../../hooks/useItemPanelLinks"
 import { ItemPicker } from "../../ItemPickers"
 import { RelationIcon } from "../../RelationIcon"
@@ -10,7 +12,7 @@ import { TargetDisplay } from "./LinkedItem"
 import { relationConflict, relationNames, type RelationKind } from "./relationKinds"
 
 export function RelationForm({ search }: { search: RelationSearch }) {
-    const { projectKey, write, at, relationEditor } = usePanel()
+    const { projectKey, states, write, at, relationEditor } = usePanel()
     const { relations } = useItemPanelLinks()
     const { kind, setKind, otherId, setOtherId } = relationEditor
     const editing = relations.find((relation) => relation.id === relationEditor.editing)
@@ -48,12 +50,7 @@ export function RelationForm({ search }: { search: RelationSearch }) {
                     id: value,
                     text: label,
                     selected: value === kind,
-                    display: (
-                        <>
-                            <RelationIcon label={label} size={15} />
-                            {label}
-                        </>
-                    ),
+                    icon: <RelationIcon label={label} size={15} />,
                 }))}
                 onChoose={(value) => setKind(value as RelationKind)}
             >
@@ -64,15 +61,23 @@ export function RelationForm({ search }: { search: RelationSearch }) {
                 fieldId="relation-target"
                 name="relation-target"
                 title="Related item"
-                search="Search by key or title"
+                search
                 onSearch={search.setSearch}
                 busy={write.isPending}
                 disabled={write.isPending}
                 options={search.choices.map((row) => ({
                     id: row.id,
-                    text: (row.projectKey ?? projectKey) + "-" + row.number + " " + row.title,
+                    text: row.title,
+                    keywords: (row.projectKey ?? projectKey) + "-" + row.number,
                     selected: row.id === otherId,
-                    display: <TargetDisplay row={row} />,
+                    icon: (
+                        <>
+                            <WorkflowIcon {...referenceState(row, states)} />
+                            <span className="text-xs text-muted">
+                                {(row.projectKey ?? projectKey) + "-" + row.number}
+                            </span>
+                        </>
+                    ),
                 }))}
                 onChoose={setOtherId}
             >

@@ -51,7 +51,7 @@ export function Columns({ table, review }: { table: Table; review: ImportReview 
                         <ItemPicker
                             name="column"
                             title={"Column for " + one.name}
-                            search="Find a column"
+                            search
                             disabled={review.confirm.isPending}
                             busy={false}
                             options={[
@@ -60,12 +60,10 @@ export function Columns({ table, review }: { table: Table; review: ImportReview 
                                     id: known.name,
                                     text: known.name,
                                     selected: known.name === column,
-                                    display: (
-                                        <span className="grid min-w-0">
-                                            {known.name}
-                                            <span className="truncate text-xs text-muted">
-                                                {known.samples.join(", ")}
-                                            </span>
+                                    keywords: known.samples.join(" "),
+                                    hint: (
+                                        <span className="block max-w-32 truncate">
+                                            {known.samples.join(", ")}
                                         </span>
                                     ),
                                 })),

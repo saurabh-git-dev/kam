@@ -28,7 +28,7 @@ describe("The properties of an open item", () => {
         const bulk = vi.spyOn(itemsApi, "bulkEditProperties").mockResolvedValue(undefined as never)
         renderPanel(<Properties />)
         await userEvent.click(screen.getByRole("button", { name: "Priority" }))
-        await userEvent.click(screen.getByRole("button", { name: "Urgent", hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: "Urgent", hidden: true }))
         await waitFor(() =>
             expect(bulk).toHaveBeenCalledWith({
                 key: "ATL",
@@ -75,7 +75,7 @@ describe("The properties of an open item", () => {
         const pick = screen.getByRole("button", { name: "Module" })
         expect(pick.textContent).toBe("Module")
         await userEvent.click(pick)
-        await userEvent.click(screen.getByRole("button", { name: "Sign-in", hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: "Sign-in", hidden: true }))
         await waitFor(() =>
             expect(plan).toHaveBeenCalledWith({
                 key: "ATL",

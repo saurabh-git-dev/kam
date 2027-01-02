@@ -47,13 +47,8 @@ function choices(places: SubscriptionPlaces, chosen: string): Choice[] {
         ...one,
         text: name,
         selected: one.id === chosen,
-        display: (
-            <>
-                <ConversationMark source={source} />
-                {name}
-                {locked && <Lock size={12} className="text-muted" aria-label="Private" />}
-            </>
-        ),
+        icon: <ConversationMark source={source} />,
+        hint: locked && <Lock size={12} className="text-muted" aria-label="Private" />,
     }))
 }
 
@@ -109,14 +104,22 @@ function PlaceForm({
                     title="Place"
                     name="place"
                     fieldId="subscription-place"
-                    search="Find a channel"
+                    search
                     options={options}
                     onChoose={setChosen}
                     busy={add.isPending}
                     disabled={add.isPending}
                 >
                     <span className={place ? "truncate" : "text-muted"}>
-                        {place?.display ?? "Choose a channel"}
+                        {place ? (
+                            <>
+                                {place.icon}
+                                {place.text}
+                                {place.hint}
+                            </>
+                        ) : (
+                            "Choose a channel"
+                        )}
                     </span>
                 </ItemPicker>
                 <small className="text-xs text-muted">

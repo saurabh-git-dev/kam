@@ -128,8 +128,8 @@ describe("Managing a channel", () => {
         ).toBe(true)
         await userEvent.click(await screen.findByRole("button", { hidden: true, name: "Channel" }))
         // Each channel has the mark of its chat service, a private one its lock, and one archived here its own group.
-        const launch = await screen.findByRole("button", { hidden: true, name: "launch" })
-        const old = screen.getByRole("button", { hidden: true, name: "old" })
+        const launch = await screen.findByRole("option", { hidden: true, name: /launch/ })
+        const old = screen.getByRole("option", { hidden: true, name: /old/ })
         expect(within(launch).getByLabelText("Slack", { selector: "span" })).toBeTruthy()
         expect(within(launch).getByLabelText("Private")).toBeTruthy()
         expect(within(old).queryByLabelText("Private")).toBeNull()

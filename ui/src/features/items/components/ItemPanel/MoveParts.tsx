@@ -3,7 +3,7 @@ import { Switch } from "@kam/ui"
 import { Box, CircleDot, FolderKanban, Plus, RefreshCw, Tag, UserRound } from "@kam/ui/icons"
 import { Faces } from "../../../../shared/components/People"
 import type { MoveItem } from "../../hooks/useMoveItem"
-import { ItemPicker, StatusPicker, labelOption, personOption } from "../../ItemPickers"
+import { ItemPicker, StatusPicker, labelOption, personOption, useMeFirst } from "../../ItemPickers"
 import { Chip } from "../../Chip"
 
 const toggle = (list: string[], id: string) =>
@@ -20,19 +20,15 @@ export function ProjectChoice({ move }: { move: MoveItem }) {
             <ItemPicker
                 name="project"
                 title="Project"
-                search="Find projects"
+                search
                 busy={move.loading}
                 disabled={move.projects.length === 0}
                 options={move.projects.map((project) => ({
                     id: project.key,
-                    text: project.name + " " + project.key,
+                    text: project.name,
+                    keywords: project.key,
+                    hint: project.key,
                     selected: project.key === move.target,
-                    display: (
-                        <>
-                            {project.name}
-                            <span className="text-xs text-muted">{project.key}</span>
-                        </>
-                    ),
                 }))}
                 onChoose={move.choose}
             >
@@ -44,10 +40,13 @@ export function ProjectChoice({ move }: { move: MoveItem }) {
 
 export function TargetChoices({ move }: { move: MoveItem }) {
     const { shown, picks, change } = move
+    const people = useMeFirst(shown?.people ?? []).map((person) => ({
+        ...person,
+        email: person.detail ?? "",
+    }))
     if (!shown) return null
     const states = shown.states.map((state) => ({ ...state, stateGroup: state.detail }))
     const labels = shown.labels.filter((label) => picks.labelIds.includes(label.id))
-    const people = shown.people.map((person) => ({ ...person, email: person.detail ?? "" }))
     const assigned = people.filter((person) => picks.assigneeIds.includes(person.id))
     return (
         <>
@@ -70,7 +69,7 @@ export function TargetChoices({ move }: { move: MoveItem }) {
                 name="label"
                 title="Labels"
                 multiple
-                search="Find labels"
+                search
                 busy={false}
                 disabled={shown.labels.length === 0}
                 options={shown.labels.map((label) =>
@@ -92,7 +91,7 @@ export function TargetChoices({ move }: { move: MoveItem }) {
                 name="assignee"
                 title="Assignees"
                 multiple
-                search="Find people"
+                search
                 busy={false}
                 disabled={false}
                 options={people.map((person) =>
@@ -141,7 +140,7 @@ function Plan({
             <ItemPicker
                 name={kind}
                 title={title}
-                search={"Find " + kind}
+                search
                 busy={false}
                 disabled={false}
                 options={[

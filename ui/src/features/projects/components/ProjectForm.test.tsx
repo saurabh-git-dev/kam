@@ -49,7 +49,8 @@ const ticked = (name: string) => screen.getByLabelText<HTMLInputElement>(name).c
 
 async function chooseSource(option: string) {
     await userEvent.click(picker()!)
-    await userEvent.click(await screen.findByRole("button", { name: option, hidden: true }))
+    const name = (text: string) => text.startsWith(option)
+    await userEvent.click(await screen.findByRole("option", { name, hidden: true }))
 }
 
 async function save() {
@@ -87,10 +88,10 @@ describe("The New project form", () => {
         )
         await userEvent.click(picker()!)
         expect(
-            await screen.findByRole("button", { name: "Old work OLD archived", hidden: true }),
+            await screen.findByRole("option", { name: /^Old workOLD · Archived/, hidden: true }),
         ).toBeTruthy()
-        expect(screen.queryByRole("button", { name: "Operations OPS", hidden: true })).toBeNull()
-        await userEvent.click(screen.getByRole("button", { name: "Atlas ATL", hidden: true }))
+        expect(screen.queryByRole("option", { name: /^Operations/, hidden: true })).toBeNull()
+        await userEvent.click(screen.getByRole("option", { name: /^Atlas/, hidden: true }))
 
         await userEvent.click(screen.getByRole("button", { name: "What to copy" }))
         expect(ticked("Members")).toBe(false)
@@ -109,7 +110,7 @@ describe("The New project form", () => {
 
     it("leaves Pilot access out where the person can't manage it", async () => {
         const { create } = show([project("ATL", "Atlas")])
-        await chooseSource("Atlas ATL")
+        await chooseSource("Atlas")
         await userEvent.click(screen.getByRole("button", { name: "What to copy" }))
         expect(screen.queryByLabelText("Pilot access")).toBeNull()
         await userEvent.click(screen.getByLabelText("Members"))
@@ -126,7 +127,7 @@ describe("The New project form", () => {
 
     it("copies nothing when every part is unticked", async () => {
         const { create } = show([project("ATL", "Atlas")])
-        await chooseSource("Atlas ATL")
+        await chooseSource("Atlas")
         await userEvent.click(screen.getByRole("button", { name: "What to copy" }))
         for (const box of screen.getAllByRole<HTMLInputElement>("checkbox"))
             if (box.checked) await userEvent.click(box)
@@ -137,7 +138,7 @@ describe("The New project form", () => {
     it("shows why kam refused and keeps what was chosen", async () => {
         const { create, onDone } = show([project("ATL", "Atlas")])
         create.mockRejectedValue(new Refused(403, "You can't manage the members of that project."))
-        await chooseSource("Atlas ATL")
+        await chooseSource("Atlas")
         await save()
         expect((await screen.findByRole("alert")).textContent).toBe(
             "You can't manage the members of that project.",
