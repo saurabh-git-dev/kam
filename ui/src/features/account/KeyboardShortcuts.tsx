@@ -1,5 +1,6 @@
 import { Button } from "@kam/ui"
 import { useState } from "react"
+import { ErrorText } from "../../shared/components/ErrorText"
 import { KeyCaps } from "../../shared/components/KeyCaps"
 import { chordOf, normalKeys } from "../../shared/keyboard/keys"
 import {
@@ -11,7 +12,6 @@ import {
 } from "../../shared/keyboard/keyMap"
 import { shortcutGroups, shortcuts, type Shortcut } from "../../shared/keyboard/shortcuts"
 import { Aside, List, Row, RowText } from "../settings/components/Kit/Lists"
-import { ErrorText } from "../../shared/components/ErrorText"
 import { usePreferences } from "../../shared/api/hooks/preferences"
 
 /** Changes the keys here at once, and on the person's account so every device gets them. */

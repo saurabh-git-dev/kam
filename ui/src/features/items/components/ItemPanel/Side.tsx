@@ -10,6 +10,7 @@ import { usePanel } from "./context"
 import { Discussions } from "./Discussions"
 import { MoveDialog } from "./MoveDialog"
 import { Properties } from "./Properties"
+import { useFeature } from "../../../../shared/lib/features"
 import { Relations } from "./Relations"
 
 function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -31,6 +32,7 @@ export function Side() {
     const { detail, url, canEdit, onSave, projectKey, states } = usePanel()
     const chat = useQuery({ ...listItemDiscussionsOptions(url), retry: false }).data
     const [moving, setMoving] = useState(false)
+    const codeLinks = useFeature("codeLinks", projectKey)
     if (!detail) return null
     const stateGroup = states.find((state) => state.id === detail.stateId)?.stateGroup
     return (
@@ -41,14 +43,16 @@ export function Side() {
             <Part id="panel-Relations" title="Sub-items and relations">
                 <Relations />
             </Part>
-            <Part id="panel-Code" title="Code">
-                <DevelopmentLinks
-                    onChange={onSave}
-                    itemURL={url}
-                    itemKey={projectKey + "-" + detail.number}
-                    canEdit={canEdit}
-                />
-            </Part>
+            {codeLinks && (
+                <Part id="panel-Code" title="Code">
+                    <DevelopmentLinks
+                        onChange={onSave}
+                        itemURL={url}
+                        itemKey={projectKey + "-" + detail.number}
+                        canEdit={canEdit}
+                    />
+                </Part>
+            )}
             {!!chat?.connected.length && (
                 <Part id="panel-Discussions" title="Chat threads">
                     <Discussions />

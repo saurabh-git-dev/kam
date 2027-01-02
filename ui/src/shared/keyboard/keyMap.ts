@@ -82,3 +82,12 @@ export function useShortcutKeys(id: string) {
     useKeyOverrides()
     return keysOf(id)
 }
+
+/** The server keeps a list of keys for each command; the web app uses the first. */
+export const keysFromServer = (keys: Record<string, string[]> | undefined) =>
+    Object.fromEntries(
+        Object.entries(keys ?? {}).flatMap(([id, list]) => (list[0] ? [[id, list[0]]] : [])),
+    )
+
+export const keysToServer = (keys: Record<string, string>) =>
+    Object.fromEntries(Object.entries(keys).map(([id, one]) => [id, [one]]))

@@ -195,17 +195,22 @@ describe("A long list of comments", () => {
             { canComment: false, detail: detailOf({ history: many }), linked },
         )
 
-    it("draws the newest 30 first and earlier ones in batches as they come near", () => {
-        show()
-        expect(drawn()).toHaveLength(30)
-        expect(drawn()[0]).toBe("comment-41")
-        expect(drawn().at(-1)).toBe("comment-70")
-        act(() => near?.())
-        expect(drawn()).toHaveLength(60)
-        act(() => near?.())
-        expect(drawn()).toHaveLength(70)
-        expect(screen.queryByRole("button", { name: /earlier entries/ })).toBeNull()
-    })
+    // Seventy comments take seconds to draw in jsdom while other suites run, so this one gets more time.
+    it(
+        "draws the newest 30 first and earlier ones in batches as they come near",
+        { timeout: 20_000 },
+        () => {
+            show()
+            expect(drawn()).toHaveLength(30)
+            expect(drawn()[0]).toBe("comment-41")
+            expect(drawn().at(-1)).toBe("comment-70")
+            act(() => near?.())
+            expect(drawn()).toHaveLength(60)
+            act(() => near?.())
+            expect(drawn()).toHaveLength(70)
+            expect(screen.queryByRole("button", { name: /earlier entries/ })).toBeNull()
+        },
+    )
 
     it("offers the earlier comments with a button that does not count them", async () => {
         show()

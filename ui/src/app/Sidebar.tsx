@@ -21,6 +21,7 @@ import { KeyCaps } from "../shared/components/KeyCaps"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { keysText } from "../shared/keyboard/keys"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
+import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
 import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
@@ -53,6 +54,7 @@ export type SidebarProps = {
 export function Sidebar(props: SidebarProps) {
     const { name, heading, workspace, unread } = props
     const me = useMe().data
+    const wikiOn = useFeature("wiki")
     const searchKeys = useShortcutKeys("command-menu")
     const sidebarKeys = useShortcutKeys("toggle-sidebar")
     const sheetKeys = useShortcutKeys("shortcuts")
@@ -91,7 +93,11 @@ export function Sidebar(props: SidebarProps) {
             </Button>
             <nav aria-label="Workspace">
                 {links
-                    .filter(([, path]) => path !== "reminders" || can(me, "reminders.read"))
+                    .filter(
+                        ([, path]) =>
+                            (path !== "reminders" || can(me, "reminders.read")) &&
+                            (path !== "wiki" || wikiOn),
+                    )
                     .map(([title, path, Icon]) => (
                         <AppLink
                             className={navLink}

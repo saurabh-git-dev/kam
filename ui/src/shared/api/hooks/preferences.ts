@@ -8,7 +8,7 @@ import { useAction } from "../useAction"
 export const peopleApi = /* @__PURE__ */ new PeopleApi(configuration)
 
 export const preferencesKeys = {
-    mine: ["preferences"] as const,
+    mine: ["me", "preferences"] as const,
 }
 
 export const preferencesOptions = () =>
@@ -24,10 +24,18 @@ export const changePreferencesOptions = () =>
         mutationFn: (body: ChangePreferencesInput) => peopleApi.changePreferences({ body }),
     })
 
+/** The answer itself, for what reads the preferences without changing them, such as the page's start-up. */
+export const usePreferencesQuery = (enabled = true) =>
+    useQuery({ ...preferencesOptions(), enabled })
+
+/** Merges the sections given into the person's own preferences. */
+export const useSavePreferences = () =>
+    useAction(changePreferencesOptions(), [preferencesKeys.mine])
+
 /** The person's preferences, and one change to them that reads them again when it worked. */
 export function usePreferences() {
-    const query = useQuery(preferencesOptions())
-    const change = useAction(changePreferencesOptions(), [preferencesKeys.mine])
+    const query = usePreferencesQuery()
+    const change = useSavePreferences()
     return {
         /** What counts: the person's own choices over the workspace's defaults. */
         preferences: query.data?.preferences,

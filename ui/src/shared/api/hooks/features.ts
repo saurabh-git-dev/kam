@@ -1,10 +1,12 @@
-// The parts of kam the workspace has on, its brand colour, and what new people and new projects start with.
+// The parts of kam the workspace has on, its brand colour, and what new people and new projects start with. Every
+// page reads the features; the settings client loads only when something is asked for, so the first screen stays small.
 import type { SaveDefaultsInput, SaveFeaturesInput } from "@kam/api"
-import { mutationOptions, queryOptions } from "@tanstack/react-query"
-import { settingsApi } from "./settings"
+import { mutationOptions, queryOptions, useQuery } from "@tanstack/react-query"
+
+const settings = async () => (await import("./settings")).settingsApi
 
 export const featureKeys = {
-    features: ["features"] as const,
+    features: ["settings", "/features"] as const,
     defaults: ["settings", "/defaults"] as const,
     presets: ["settings", "/project-presets"] as const,
 }
@@ -13,35 +15,37 @@ export const featureKeys = {
 export const featuresOptions = () =>
     queryOptions({
         queryKey: featureKeys.features,
-        queryFn: ({ signal }) => settingsApi.showFeatures({ signal }),
-        staleTime: 5 * 60_000,
+        queryFn: async ({ signal }) => (await settings()).showFeatures({ signal }),
+        staleTime: 60_000,
     })
+
+export const useFeatures = (enabled = true) => useQuery({ ...featuresOptions(), enabled })
 
 export const saveFeaturesOptions = () =>
     mutationOptions({
-        mutationFn: (body: SaveFeaturesInput) => settingsApi.saveFeatures({ body }),
+        mutationFn: async (body: SaveFeaturesInput) => (await settings()).saveFeatures({ body }),
     })
 
 /** Sets the brand colour as #rrggbb; "" takes it back to kam's own. */
 export const setBrandColorOptions = () =>
     mutationOptions({
-        mutationFn: (color: string) => settingsApi.setBrandColor({ body: { color } }),
+        mutationFn: async (color: string) => (await settings()).setBrandColor({ body: { color } }),
     })
 
 export const defaultsOptions = () =>
     queryOptions({
         queryKey: featureKeys.defaults,
-        queryFn: ({ signal }) => settingsApi.showDefaults({ signal }),
+        queryFn: async ({ signal }) => (await settings()).showDefaults({ signal }),
     })
 
 /** The presets a new project can start from, for everyone who may make a project. */
 export const projectPresetsOptions = () =>
     queryOptions({
         queryKey: featureKeys.presets,
-        queryFn: ({ signal }) => settingsApi.showProjectPresets({ signal }),
+        queryFn: async ({ signal }) => (await settings()).showProjectPresets({ signal }),
     })
 
 export const saveDefaultsOptions = () =>
     mutationOptions({
-        mutationFn: (body: SaveDefaultsInput) => settingsApi.saveDefaults({ body }),
+        mutationFn: async (body: SaveDefaultsInput) => (await settings()).saveDefaults({ body }),
     })
