@@ -15,13 +15,16 @@ const about: Record<FeedFilter, string> = {
     Events: "Every entry of the history, one line each, oldest first: also description and comment edits, reactions, watching, reminders, snoozes, and code and chat-service events.",
 }
 
+// A count the answer lacks, such as from an older server, shows no number rather than NaN.
+function known(n: number) {
+    return Number.isFinite(n) ? n : undefined
+}
+
 /** How many entries each filter holds, from the item's answer, so the tabs have them as the panel opens. */
 function useCounts(): Partial<Record<FeedFilter, number>> {
     const { detail } = usePanel()
     if (!detail) return {}
     const { comments, changes, activities } = detail.counts
-    // A count the answer lacks, such as from an older server, shows no number rather than NaN.
-    const known = (n: number) => (Number.isFinite(n) ? n : undefined)
     return { Activity: known(comments + changes), Events: known(activities) }
 }
 
