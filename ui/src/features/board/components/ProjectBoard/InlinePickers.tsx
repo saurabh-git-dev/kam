@@ -134,27 +134,36 @@ export function InlineLabels({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const chosen = data.labels.filter((label) => item.labelIds.includes(label.id))
+    const picker = (look: string) => (
+        <ItemPicker
+            name="label"
+            title="Labels"
+            hint={["Labels"]}
+            look={inlineLook + quietLook + look}
+            multiple
+            search
+            disabled={!data.canEdit}
+            busy={write.isPending}
+            options={data.labels.map((label) =>
+                labelOption(label, item.labelIds.includes(label.id)),
+            )}
+            onChoose={change.label}
+        >
+            <Tag size={14} aria-hidden />
+        </ItemPicker>
+    )
+    const last = chosen.at(-1)
+    if (!last) return picker("")
+    // Over the space after the last pill, so the hidden tag takes no width and nothing moves when it shows.
     return (
         <>
-            {chosen.map((label) => (
+            {chosen.slice(0, -1).map((label) => (
                 <LabelPill key={label.id} label={label} />
             ))}
-            <ItemPicker
-                name="label"
-                title="Labels"
-                hint={["Labels"]}
-                look={inlineLook + quietLook}
-                multiple
-                search
-                disabled={!data.canEdit}
-                busy={write.isPending}
-                options={data.labels.map((label) =>
-                    labelOption(label, item.labelIds.includes(label.id)),
-                )}
-                onChoose={change.label}
-            >
-                <Tag size={14} aria-hidden />
-            </ItemPicker>
+            <span className="relative inline-flex max-w-full min-w-0">
+                <LabelPill label={last} />
+                {picker(" absolute top-0 left-full z-1 ml-0.5 bg-panel")}
+            </span>
         </>
     )
 }
