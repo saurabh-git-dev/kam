@@ -139,4 +139,5 @@ export {
     Keyboard,
     Command,
     FileQuestion,
+    FolderCog,
 } from "lucide-react"

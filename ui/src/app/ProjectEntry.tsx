@@ -2,7 +2,7 @@ import { useState } from "react"
 import { AppLink } from "../shared/components/AppLink"
 import { ProjectTile } from "../shared/components/ProjectTile"
 import { useFeatureCheck } from "../shared/lib/features"
-import { Box, ChevronRight, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
+import { Box, ChevronRight, FolderCog, RefreshCw, Layers } from "@kam/ui/icons"
 import type { Area } from "../features/projects/projectArea"
 import { cn } from "@kam/ui"
 
@@ -19,7 +19,7 @@ export const sections = [
     ["items", "Items", Layers],
     ["cycles", "Cycles", RefreshCw],
     ["modules", "Modules", Box],
-    ["settings", "Settings", Settings2],
+    ["settings", "Settings", FolderCog],
 ] as const
 
 /** The project's sections, without the ones it has switched off. */
@@ -86,7 +86,8 @@ export function ProjectEntry({
                 </button>
             </div>
             {open && (
-                <div className="ml-4 border-l border-line pl-2">
+                // The tree line ends at the middle of the last page, as a tree does.
+                <div className="relative ml-4 pl-2 before:absolute before:top-0 before:bottom-3.5 before:left-0 before:w-px before:bg-line">
                     {shown.slice(1).map(([value, title, Icon]) => (
                         <AppLink
                             key={value}
