@@ -36,7 +36,7 @@ test("an admin imports a file after checking what was found", async ({ as }) => 
         page.getByRole("heading", { name: "Found 1 item in Trello Website" }),
     ).toBeVisible()
     await page.getByRole("button", { name: "Status for Doing" }).click()
-    await page.getByRole("button", { name: "Completed", exact: true }).click()
+    await page.getByRole("option", { name: "Completed", exact: true }).click()
     await expect(page.getByRole("region", { name: "First items" })).toContainText("Completed")
     await page.getByRole("button", { name: "Import 1 item" }).click()
     await expect(page.getByText("1 item added, 0 updated")).toBeVisible()

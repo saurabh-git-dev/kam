@@ -17,7 +17,7 @@ async function open(
     const thread = await longThread(admin.request, page.request, options)
     await givePictures(page)
     await before?.(page)
-    return { page, thread, list: page.getByRole("tabpanel", { name: "Comments" }) }
+    return { page, thread, list: page.locator("[data-item-feed]") }
 }
 
 async function openFromBoard(page: Page, { key, title }: Thread) {
@@ -30,7 +30,7 @@ async function openFromBoard(page: Page, { key, title }: Thread) {
 const placeOf = (page: Page, id: number) =>
     page.evaluate((one) => {
         const line = document.getElementById("comment-" + one)
-        const list = document.querySelector("[role=tabpanel]:has([id^=comment-])")!
+        const list = document.querySelector("[data-item-feed]")!
         const view = list.getBoundingClientRect()
         const at = line?.getBoundingClientRect()
         return {
@@ -72,7 +72,7 @@ async function startsInView(page: Page, id: number) {
 }
 
 async function wheel(page: Page, by: number) {
-    const box = (await page.getByRole("tabpanel", { name: "Comments" }).boundingBox())!
+    const box = (await page.locator("[data-item-feed]").boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, by)
     await page.waitForTimeout(600)
