@@ -39,7 +39,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
                     </span>
-                    <span className="flex flex-none items-center opacity-60 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
+                    <span className="flex flex-none items-center">
                         <CommentActions entry={h} />
                     </span>
                 </div>
