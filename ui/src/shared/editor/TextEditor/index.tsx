@@ -132,7 +132,9 @@ export function TextEditor({
     })
     const { draw, editPicture } = files$
     useEffect(() => {
-        if (editor) Object.assign(drawingStore(editor), { draw, editImage: editPicture })
+        // A Suspense reveal runs this again with an editor already taken down, whose storage is gone.
+        const store = editor && !editor.isDestroyed && drawingStore(editor)
+        if (store) Object.assign(store, { draw, editImage: editPicture })
     }, [editor, draw, editPicture])
     if (!editor) return null
 

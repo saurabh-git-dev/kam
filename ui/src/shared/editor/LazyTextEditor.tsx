@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ComponentProps, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useState, type ComponentProps, type CSSProperties } from "react"
 import type { TextEditor as Loaded } from "./TextEditor"
 import { box, inlineBox, topBar } from "./TextEditor/chrome"
 
@@ -9,12 +9,25 @@ const Editor = lazy(() => load().then((module) => ({ default: module.TextEditor 
 
 /**
  * The text editor, loaded once writing starts. An empty box waits, looking the same, until it is pointed at, touched or
- * focused; a box with text, or one that takes the focus, loads at once.
+ * focused, or until the page is idle; a box with text, or one that takes the focus, loads at once. Reading the item
+ * never waits for the editor.
  */
 export function TextEditor(props: Props) {
     const waits = !props.defaultValue && !props.autoFocus && !props.live && !props.at
     const [started, setStarted] = useState(!waits)
     const [focus, setFocus] = useState(false)
+    useEffect(() => {
+        if (started) return
+        let on = true
+        const begin = () => void load().then(() => on && setStarted(true))
+        const idle = window.requestIdleCallback?.(begin, { timeout: 3000 })
+        const later = idle === undefined ? window.setTimeout(begin, 1500) : undefined
+        return () => {
+            on = false
+            if (idle !== undefined) window.cancelIdleCallback(idle)
+            window.clearTimeout(later)
+        }
+    }, [started])
     const waiting = <Waiting {...props} start={() => (setFocus(true), setStarted(true))} />
     if (!started) return waiting
     return (
