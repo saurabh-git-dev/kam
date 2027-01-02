@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@kam/ui"
+import { Button } from "@kam/ui"
 import { Suspense } from "react"
 import {
     BellRing,
@@ -16,6 +16,7 @@ import {
 } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
+import { FrameButton } from "../shared/components/FrameButton"
 import { openCommandMenu } from "../shared/components/CommandMenu"
 import { KeyCaps } from "../shared/components/KeyCaps"
 import { PoweredBy } from "../shared/components/PoweredBy"
@@ -67,14 +68,14 @@ export function Sidebar(props: SidebarProps) {
                 >
                     {name}
                 </span>
-                <IconButton
+                <FrameButton
                     className="ml-auto"
                     label="Hide the sidebar"
-                    shortcut={<KeyCaps keys={sidebarKeys} />}
+                    keys={sidebarKeys}
                     onClick={props.hide}
                 >
                     <PanelLeft />
-                </IconButton>
+                </FrameButton>
             </div>
             <Button
                 variant="secondary"
@@ -153,23 +154,19 @@ export function Sidebar(props: SidebarProps) {
                         </Suspense>
                         <span className="truncate">{props.person}</span>
                     </AppLink>
-                    <IconButton
-                        label="Shortcuts"
-                        shortcut={<KeyCaps keys={sheetKeys} />}
-                        onClick={openShortcutSheet}
-                    >
+                    <FrameButton label="Shortcuts" keys={sheetKeys} onClick={openShortcutSheet}>
                         <Keyboard />
-                    </IconButton>
-                    <IconButton
+                    </FrameButton>
+                    <FrameButton
                         label="Settings"
                         aria-current={heading === "Settings" ? "page" : undefined}
                         render={<AppLink href="/settings/profile" />}
                     >
                         <Settings2 />
-                    </IconButton>
-                    <IconButton label="Sign out" onClick={props.logout}>
+                    </FrameButton>
+                    <FrameButton label="Sign out" onClick={props.logout}>
                         <LogOut />
-                    </IconButton>
+                    </FrameButton>
                 </div>
                 <div className="flex items-center gap-1 pt-1 pl-2">
                     <PoweredBy />
