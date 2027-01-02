@@ -7,8 +7,6 @@ import { Picker } from "./picker"
 
 // jsdom has no Popover API, so an open popup counts as hidden to Testing Library.
 const hidden = { hidden: true }
-// Nor has it scrollIntoView, which keeps the active row in view.
-Element.prototype.scrollIntoView = () => {}
 
 const options = [
     { value: "backlog", label: "Backlog", group: "Not started" },

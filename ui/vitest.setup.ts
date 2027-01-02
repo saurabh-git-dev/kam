@@ -10,6 +10,9 @@ Object.defineProperties(globalThis, {
     TextDecoderStream: { value: TextDecoderStream, configurable: true, writable: true },
 })
 
+// jsdom lays nothing out, so it has no scrollIntoView, which the Picker and the Menu call for their active row.
+if (typeof Element !== "undefined") Element.prototype.scrollIntoView = () => {}
+
 afterEach(() => cleanup())
 
 // The server's mark that a session may be there. Without it the app would not ask who is signed in.

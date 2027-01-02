@@ -118,9 +118,9 @@ describe("Items of another project", () => {
             />,
         )
         await userEvent.click(screen.getByRole("button", { name: "Change parent" }))
-        expect(screen.getByRole("button", { name: /Near/, hidden: true })).toBeTruthy()
-        expect(screen.queryByRole("button", { name: /Far/, hidden: true })).toBeNull()
-        await userEvent.click(screen.getByRole("button", { name: "Unlink parent", hidden: true }))
+        expect(screen.getByRole("option", { name: /Near/, hidden: true })).toBeTruthy()
+        expect(screen.queryByRole("option", { name: /Far/, hidden: true })).toBeNull()
+        await userEvent.click(screen.getByRole("option", { name: "Unlink parent", hidden: true }))
         expect(save.mock.calls[0][0]).toBe("")
     })
 })

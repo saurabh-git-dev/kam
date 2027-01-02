@@ -1,16 +1,8 @@
-import {
-    Button,
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from "@kam/ui"
-import { ChevronDown, Search } from "@kam/ui/icons"
+import { Button, Picker, type ListOption } from "@kam/ui"
+import { ChevronDown } from "@kam/ui/icons"
 import { useState, type ReactNode } from "react"
 import { RelationIcon } from "../../RelationIcon"
-import { found, inProject, rowKey, type Row } from "./rows"
-import { caption, list, option, search } from "./styles"
+import { inProject, rowKey, type Row } from "./rows"
 
 /** The items that may become the parent: not the item, nor anything under it, nor one that is in another project or can't change. */
 function candidates(
@@ -56,18 +48,17 @@ export function ParentPicker({
     parentLink: ReactNode
     save: (id: string, done: () => void, fail: (message: string) => void) => void
 }) {
-    const [open, setOpen] = useState(false)
-    const [query, setQuery] = useState("")
     const [error, setError] = useState("")
     const parentId = items.find((row) => row.id === id)?.parentId
     const parent = items.find((row) => row.id === parentId)
-    const matches = open
-        ? candidates(items, projectKey, id, parentId).filter((row) => found(row, projectKey, query))
-        : []
-    function choose(next: string) {
-        if (!busy) save(next, () => setOpen(false), setError)
-    }
     const title = parent ? "Change parent" : "Link parent"
+    const options: ListOption[] = candidates(items, projectKey, id, parentId).map((row) => ({
+        value: row.id,
+        label: row.title,
+        keywords: rowKey(row, projectKey),
+        icon: <span className="shrink-0 text-xs text-ink-faint">{rowKey(row, projectKey)}</span>,
+    }))
+    if (parentId) options.unshift({ value: "", label: "Unlink parent" })
     return (
         <>
             <h4 className="flex items-center gap-2 text-sm font-medium">
@@ -78,67 +69,27 @@ export function ParentPicker({
                 {parentLink}
                 {!canEdit && !parentLink && <span className="text-muted">None</span>}
                 {canEdit && (
-                    <Dialog
-                        open={open}
-                        onOpenChange={(v) => {
-                            setOpen(v)
-                            setQuery("")
-                            setError("")
+                    <Picker
+                        label={title}
+                        options={options}
+                        search
+                        wide
+                        disabled={busy}
+                        emptyText="No matching items"
+                        onOpenChange={() => setError("")}
+                        onChange={(next) => {
+                            if (!busy) save(next, () => {}, setError)
                         }}
-                    >
-                        <DialogTrigger
-                            className="inline-flex min-h-6.5 max-w-full shrink-0 items-center gap-1.25 rounded-md px-1.25 py-0.75 text-[13px] text-muted hover:bg-soft hover:text-foreground aria-expanded:bg-soft aria-expanded:text-foreground"
-                            aria-label={title}
-                        >
-                            {parent ? "Change" : "Link parent"}
-                            <ChevronDown size={13} />
-                        </DialogTrigger>
-                        <DialogContent className="z-80 gap-2 sm:max-w-md" overlayClassName="z-70">
-                            <DialogTitle>{title}</DialogTitle>
-                            <DialogDescription className="sr-only">
-                                Choose a parent for this work item.
-                            </DialogDescription>
-                            <label className={search}>
-                                <Search size={15} />
-                                <input
-                                    autoFocus
-                                    aria-label="Find parent"
-                                    type="search"
-                                    placeholder="Search by title or ID"
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                />
-                            </label>
-                            <div className={list}>
-                                {matches.map((row) => (
-                                    <button
-                                        className={option}
-                                        key={row.id}
-                                        disabled={busy}
-                                        onClick={() => choose(row.id)}
-                                    >
-                                        <span className="shrink-0 text-xs text-muted">
-                                            {rowKey(row, projectKey)}
-                                        </span>
-                                        <span className="truncate">{row.title}</span>
-                                    </button>
-                                ))}
-                                {!matches.length && <p className={caption}>No matching items</p>}
-                            </div>
-                            {parentId && (
-                                <Button
-                                    variant="outline"
-                                    disabled={busy}
-                                    onClick={() => choose("")}
-                                >
-                                    Unlink parent
-                                </Button>
-                            )}
-                            {error && <p role="alert">{error}</p>}
-                        </DialogContent>
-                    </Dialog>
+                        trigger={
+                            <Button variant="ghost" size="xs" aria-label={title}>
+                                {parent ? "Change" : "Link parent"}
+                                <ChevronDown size={13} />
+                            </Button>
+                        }
+                    />
                 )}
             </div>
+            {error && <p role="alert">{error}</p>}
         </>
     )
 }
