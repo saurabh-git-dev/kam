@@ -31,7 +31,13 @@ export function Side() {
         },
         ...(codeLinks ? [{ name: "code", title: "Code", count: code }] : []),
         ...(chat?.connected.length
-            ? [{ name: "slack", title: "Slack threads", count: detail?.counts.discussions ?? 0 }]
+            ? [
+                  {
+                      name: "slack",
+                      title: "Channel and Threads",
+                      count: detail?.counts.discussions ?? 0,
+                  },
+              ]
             : []),
         { name: "files", title: "Files and links", count: files },
         { name: "watchers", title: "Watchers", count: detail?.watchers.length ?? 0 },
@@ -79,7 +85,7 @@ export function Side() {
                 </SideSection>
             )}
             {!!chat?.connected.length && (
-                <SideSection id="panel-Discussions" title="Slack threads" {...part("slack")}>
+                <SideSection id="panel-Discussions" title="Channel and Threads" {...part("slack")}>
                     <div className="px-2">
                         <Discussions />
                     </div>
