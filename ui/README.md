@@ -29,6 +29,7 @@ Tailwind. The generated `packages/api` is never formatted or linted.
 | `src/shared/api` | The setup of the generated `@kam/api` client and the TanStack Query hooks per area (`hooks/`) |
 | `src/shared/keyboard` | The registry of shortcuts (`shortcuts.ts`), the keys a person chose (`keyMap.ts`) and the one listener (`useShortcuts`) |
 | `src/shared/lib` | Helpers without a screen: refusals, dates, rights, drafts |
+| `src/shared/lively` | kam's lively mark in the app: the one coordinator of its reactions (one at a time, a cooldown, the person's switch) and the parts features place it with |
 | `src/providers/<point>/<vendor>` | What differs between the vendors of a point (`codehost`, `auth`): name, mark, words, setup. `providers/registry.ts` collects them; pages ask it instead of naming a vendor |
 | `packages/components` | Building blocks without any kam data, such as buttons and dialogs (`@kam/ui`) |
 

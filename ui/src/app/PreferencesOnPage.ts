@@ -13,6 +13,7 @@ import {
     setKeyOverrides,
 } from "../shared/keyboard/keyMap"
 import { applyLook } from "../shared/lib/appearance"
+import { setLively } from "../shared/lively/coordinator"
 import { applyBrand } from "../shared/lib/brand"
 import { setDateSettings, type DateFormat } from "../shared/lib/dates"
 import { chooseTheme, themeChoice } from "../shared/lib/theme"
@@ -25,6 +26,7 @@ function apply({ preferences }: PreferencesAnswer) {
     const appearance = preferences.appearance ?? {}
     chooseTheme(appearance.theme ?? "system")
     applyLook(appearance)
+    setLively({ on: appearance.livelyMark !== false, calm: !!appearance.reduceMotion })
     const formats = preferences.formats ?? {}
     setDateSettings({
         dateFormat:
