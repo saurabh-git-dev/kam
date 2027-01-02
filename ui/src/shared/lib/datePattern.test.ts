@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { patternText, tipLines } from "./datePattern"
-import { exactFormat, setDateSettings, setDateZone } from "./dates"
+import { defaultTip, patternText, tipAdditions, tipLines, unknownZones } from "./datePattern"
+import { setDateSettings, setDateZone } from "./dates"
 
-// Monday 4 January 2027, 08:30:05 UTC: 09:30:05 in Berlin.
+// Monday 4 January 2027, 08:30:05 UTC: 09:30:05 in Berlin, 14:00:05 in Kolkata.
 const at = Date.UTC(2027, 0, 4, 8, 30, 5)
+const added = Object.fromEntries(tipAdditions)
 
 describe("a date pattern", () => {
     afterEach(() => {
@@ -25,17 +26,33 @@ describe("a date pattern", () => {
         expect(patternText(at, "[Day] D [at] HH:mm")).toBe("Day 4 at 08:30")
     })
 
-    it("writes the exact formats' patterns as they are written", () => {
-        setDateZone("Europe/Berlin")
-        expect(patternText(at, "ddd, DD MMM YYYY HH:mm:ss ZZ")).toBe(exactFormat(at, "rfc2822"))
-        expect(patternText(at, "YYYY-MM-DD[T]HH:mm:ssZ")).toBe(exactFormat(at, "iso8601"))
+    it("writes kam's own tooltip for whoever hasn't written one", () => {
+        setDateZone("Asia/Kolkata")
+        expect(tipLines(at)).toEqual(["Mon 4 Jan 2027, 14:00:05"])
+        expect(tipLines(at, "  \n ")).toEqual(tipLines(at, defaultTip))
     })
 
-    it("puts the person's own pattern first in the tooltip, and only the lines they kept", () => {
-        setDateZone("UTC")
-        setDateSettings({ tipPattern: "YYYY-MM-DD HH:mm", exactFormats: ["utc"] })
-        expect(tipLines(at)).toEqual(["2027-01-04 08:30", "UTC: 2027-01-04 08:30:05 UTC"])
-        setDateSettings({ exactFormats: [] })
-        expect(tipLines(at)).toHaveLength(1)
+    it("writes one line per line of the pattern, each in the zone it names, and skips empty lines", () => {
+        setDateZone("Asia/Kolkata")
+        setDateSettings({ tipPattern: "HH:mm z\n\n{UTC} HH:mm [UTC]\n{Europe/London} HH:mm z" })
+        expect(tipLines(at)).toEqual(["14:00 Asia/Kolkata", "08:30 UTC", "08:30 Europe/London"])
+    })
+
+    it("writes a line with a zone it doesn't know in the person's own, and names the zone", () => {
+        setDateZone("Asia/Kolkata")
+        expect(tipLines(at, "{Mars/Olympus} HH:mm z")).toEqual(["14:00 Asia/Kolkata"])
+        expect(unknownZones("{Mars/Olympus} HH:mm\n{UTC} HH:mm\nHH:mm")).toEqual(["Mars/Olympus"])
+    })
+
+    it("adds the formats that were switches as lines that write the same", () => {
+        setDateZone("Asia/Kolkata")
+        expect(tipLines(at, added["ISO 8601"])).toEqual(["2027-01-04T14:00:05+05:30"])
+        expect(tipLines(at, added["RFC 3339"])).toEqual(["2027-01-04T08:30:05Z"])
+        expect(tipLines(at, added["RFC 2822"])).toEqual(["Mon, 04 Jan 2027 14:00:05 +0530"])
+        expect(tipLines(at, added.UTC)).toEqual(["2027-01-04 08:30:05 UTC"])
+    })
+
+    it("has no lines for a moment that isn't one", () => {
+        expect(tipLines("not a date")).toEqual([])
     })
 })

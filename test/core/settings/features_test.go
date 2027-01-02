@@ -73,25 +73,26 @@ func TestFeaturesAndDefaults(t *testing.T) {
 		people.Member.Do(t, "PATCH", "/api/v1/me/preferences", map[string]any{"appearance": map[string]string{"theme": "neon"}}).Want(422)
 	})
 
-	t.Run("the last tooltip line and the last pin can be turned off", func(t *testing.T) {
+	t.Run("the last field and the last pin can be turned off, and a tooltip has lines", func(t *testing.T) {
 		var answer struct {
 			Preferences struct {
 				Formats struct {
-					Tip  string   `json:"tip"`
-					Tips []string `json:"tips"`
+					Tip string `json:"tip"`
 				} `json:"formats"`
 				Layout struct {
+					Fields  []string `json:"fields"`
 					Sidebar struct {
 						Pinned []string `json:"pinned"`
 					} `json:"sidebar"`
 				} `json:"layout"`
 			} `json:"preferences"`
 		}
-		chosen := map[string]any{"formats": map[string]any{"tips": []string{"utc"}, "tip": "YYYY-MM-DD HH:mm"}, "layout": map[string]any{"sidebar": map[string]any{"pinned": []string{"p1"}}}}
+		tip := "ddd D MMM YYYY, HH:mm:ss\n{UTC} YYYY-MM-DD HH:mm:ss [UTC]"
+		chosen := map[string]any{"formats": map[string]any{"tip": tip}, "layout": map[string]any{"fields": []string{"labels"}, "sidebar": map[string]any{"pinned": []string{"p1"}}}}
 		people.Member.Do(t, "PATCH", "/api/v1/me/preferences", chosen).Want(200)
-		people.Member.Do(t, "PATCH", "/api/v1/me/preferences", map[string]any{"formats": map[string]any{"tips": []string{}}, "layout": map[string]any{"sidebar": map[string]any{"pinned": []string{}}}}).Want(200)
+		people.Member.Do(t, "PATCH", "/api/v1/me/preferences", map[string]any{"layout": map[string]any{"fields": []string{}, "sidebar": map[string]any{"pinned": []string{}}}}).Want(200)
 		people.Member.Get(t, "/api/v1/me/preferences").Want(200).JSON(&answer)
-		if p := answer.Preferences; len(p.Formats.Tips) != 0 || len(p.Layout.Sidebar.Pinned) != 0 || p.Formats.Tip != "YYYY-MM-DD HH:mm" {
+		if p := answer.Preferences; len(p.Layout.Fields) != 0 || len(p.Layout.Sidebar.Pinned) != 0 || p.Formats.Tip != tip {
 			t.Errorf("after turning them off the member has %+v", p)
 		}
 	})

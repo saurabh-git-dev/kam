@@ -2,6 +2,7 @@ package people
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -49,21 +50,44 @@ func TestReadPreferencesLeavesOutUnknownKeys(t *testing.T) {
 }
 
 func TestEmptyListTurnsTheLastOneOff(t *testing.T) {
-	current := Preferences{Formats: &Formats{Tips: []string{"utc"}}, Layout: &Layout{Sidebar: &Sidebar{Pinned: []string{"p1"}}}}
+	current := Preferences{Layout: &Layout{Fields: []string{"labels"}, Sidebar: &Sidebar{Pinned: []string{"p1"}}}}
 	var change Preferences
-	if err := json.Unmarshal([]byte(`{"formats":{"tips":[]},"layout":{"sidebar":{"pinned":[]}}}`), &change); err != nil {
+	if err := json.Unmarshal([]byte(`{"layout":{"fields":[],"sidebar":{"pinned":[]}}}`), &change); err != nil {
 		t.Fatal(err)
 	}
 	merged, err := MergePreferences(current, change, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if merged.Formats.Tips == nil || len(merged.Formats.Tips) != 0 || len(merged.Layout.Sidebar.Pinned) != 0 {
-		t.Errorf("merged = %+v %+v, want both lists kept empty", *merged.Formats, *merged.Layout.Sidebar)
+	if merged.Layout.Fields == nil || len(merged.Layout.Fields) != 0 || len(merged.Layout.Sidebar.Pinned) != 0 {
+		t.Errorf("merged = %+v %+v, want both lists kept empty", *merged.Layout, *merged.Layout.Sidebar)
 	}
 	document, _ := json.Marshal(merged)
 	stored, _ := ReadPreferences(document)
-	if got := Effective(current, stored); len(got.Formats.Tips) != 0 {
-		t.Errorf("effective tips = %v, want the empty own list over the defaults", got.Formats.Tips)
+	if got := Effective(current, stored); len(got.Layout.Sidebar.Pinned) != 0 {
+		t.Errorf("effective pins = %v, want the empty own list over the defaults", got.Layout.Sidebar.Pinned)
+	}
+}
+
+func TestTipsOfBeforeBecomeLinesOfThePattern(t *testing.T) {
+	got, err := ReadPreferences([]byte(`{"formats":{"date":"iso","tips":["utc","rfc2822","gone"]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := DefaultTip + "\n{UTC} YYYY-MM-DD HH:mm:ss [UTC]\nddd, DD MMM YYYY HH:mm:ss ZZ"
+	if got.Formats.Tip != want || got.Formats.Date != "iso" {
+		t.Errorf("formats = %+v, want the switches as lines after the default", *got.Formats)
+	}
+	document, _ := json.Marshal(got)
+	if strings.Contains(string(document), "tips") {
+		t.Errorf("stored again as %s, with the switches", document)
+	}
+	again, _ := ReadPreferences(document)
+	if again.Formats.Tip != want {
+		t.Errorf("read again: %q", again.Formats.Tip)
+	}
+	own, _ := ReadPreferences([]byte(`{"formats":{"tip":"HH:mm","tips":["iso8601"]}}`))
+	if own.Formats.Tip != "HH:mm\nYYYY-MM-DD[T]HH:mm:ssZ" {
+		t.Errorf("a pattern of one's own with a switch became %q", own.Formats.Tip)
 	}
 }

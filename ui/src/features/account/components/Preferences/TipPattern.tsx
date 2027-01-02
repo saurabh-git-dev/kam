@@ -1,13 +1,20 @@
-import { IconButton, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
-import { CircleHelp } from "@kam/ui/icons"
+import { Button, IconButton, Popover, PopoverContent, PopoverTrigger, Textarea } from "@kam/ui"
+import { CircleHelp, Plus } from "@kam/ui/icons"
 import { useState } from "react"
-import { patternText, patternTokens, tipLines } from "../../../../shared/lib/datePattern"
+import {
+    defaultTip,
+    patternText,
+    patternTokens,
+    tipAdditions,
+    tipLines,
+    unknownZones,
+} from "../../../../shared/lib/datePattern"
 import type { PreferencesForm } from "./form"
 import { Source } from "./Source"
 
-const examples = ["YYYY-MM-DD HH:mm:ss Z", "ddd D MMM YYYY, h:mm a z", "DD.MM.YYYY HH:mm"]
+const examples = ["YYYY-MM-DD HH:mm:ss Z", "ddd D MMM, HH:mm\n{UTC} HH:mm [UTC]"]
 
-/** What each token writes, and a few patterns to start from. */
+/** What each token writes, how a line takes another zone, and a few patterns, all for the same moment. */
 function PatternHelp({ at }: { at: number }) {
     return (
         <Popover>
@@ -16,23 +23,31 @@ function PatternHelp({ at }: { at: number }) {
             </PopoverTrigger>
             <PopoverContent align="end" className="w-96">
                 <p>
-                    Each token writes one part of the moment, in your time zone. Text in [brackets]
-                    is written as it is.
+                    Each line is one line of the tooltip. Each token writes one part of the moment,
+                    and text in [brackets] is written as it is.
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono text-xs">
-                    {patternTokens.map(([token, example]) => (
+                    {patternTokens.map(([token]) => (
                         <div key={token} className="flex gap-4">
                             <dt className="w-9 text-ink">{token}</dt>
-                            <dd className="text-ink-faint">{example}</dd>
+                            <dd className="truncate text-ink-faint">{patternText(at, token)}</dd>
                         </div>
                     ))}
                 </dl>
+                <p>
+                    A line is in your time zone. To write it in another, start it with the zone in
+                    braces, such as <code>{"{UTC}"}</code> or <code>{"{Europe/London}"}</code>.
+                </p>
                 <p className="text-xs text-ink-faint">For example:</p>
-                <ul className="grid gap-0.5 text-xs">
+                <ul className="grid gap-2 text-xs">
                     {examples.map((pattern) => (
-                        <li key={pattern}>
-                            <code>{pattern}</code>
-                            <span className="text-ink-faint"> · {patternText(at, pattern)}</span>
+                        <li key={pattern} className="grid gap-0.5">
+                            <code className="whitespace-pre">{pattern}</code>
+                            {tipLines(at, pattern).map((line) => (
+                                <span key={line} className="text-ink-faint">
+                                    {line}
+                                </span>
+                            ))}
                         </li>
                     ))}
                 </ul>
@@ -41,47 +56,86 @@ function PatternHelp({ at }: { at: number }) {
     )
 }
 
-/** The first line of a moment's tooltip: kam's full form, or the person's own pattern, with a live preview. */
+/** Each line the same, without the spaces at its end, and without empty lines at either end. */
+const tidy = (pattern: string) =>
+    pattern
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .join("\n")
+        .trim()
+
+/** The tooltip on a moment: a pattern of one line per tooltip line, with a live preview of every line. */
 export function TipPattern({ form, at }: { form: PreferencesForm; at: number }) {
     const saved = form.value.formats?.tip ?? ""
-    // What is typed, until it is saved on leaving the field or with Enter.
+    // What is typed, until it is saved on leaving the field.
     const [typed, setTyped] = useState<string | null>(null)
-    const pattern = typed ?? saved
-    const save = () => {
-        const next = typed?.trim()
-        // An empty value is left out of a change, so the person's own pattern is taken back instead.
-        if (next === "" && saved && form.reset) form.reset("formats.tip")
-        else if (next !== undefined && next !== saved) form.set({ formats: { tip: next } })
+    const pattern = typed ?? (saved || defaultTip)
+    const unknown = unknownZones(pattern)
+    const save = (next: string) => {
+        const tip = tidy(next) === defaultTip ? "" : tidy(next)
         setTyped(null)
+        if (tip === saved) return
+        // An empty value is left out of a change, so going back to kam's own takes the person's pattern back.
+        if (!tip && form.reset) form.reset("formats.tip")
+        else form.set({ formats: { tip } })
     }
     return (
-        <div className="grid gap-2 border-b px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <div className="grid gap-3 px-4 py-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
                 <label htmlFor="tip-pattern" className="min-w-0">
-                    First line
+                    Pattern
                     <small className="mt-px block text-xs text-ink-faint">
-                        Leave it empty for the full date and time with your time zone.
+                        One line of the tooltip per line. Empty lines are skipped.
                     </small>
                 </label>
                 <div className="flex items-center gap-2">
                     <Source form={form} path="formats.tip" />
-                    <Input
-                        id="tip-pattern"
-                        className="w-64 font-mono"
-                        maxLength={60}
-                        placeholder="YYYY-MM-DD HH:mm:ss Z"
-                        value={pattern}
-                        disabled={form.disabled}
-                        onChange={(event) => setTyped(event.target.value)}
-                        onBlur={save}
-                        onKeyDown={(event) => event.key === "Enter" && save()}
-                    />
                     <PatternHelp at={at} />
                 </div>
             </div>
-            <p className="text-xs text-ink-faint" aria-live="polite">
-                Shows as <span className="text-ink">{tipLines(at, pattern.trim())[0]}</span>
-            </p>
+            <Textarea
+                id="tip-pattern"
+                className="font-mono"
+                rows={3}
+                maxLength={600}
+                spellCheck={false}
+                value={pattern}
+                disabled={form.disabled}
+                aria-invalid={unknown.length > 0}
+                aria-describedby="tip-preview"
+                onChange={(event) => setTyped(event.target.value)}
+                onBlur={() => typed !== null && save(typed)}
+            />
+            {unknown.length > 0 && (
+                <p className="text-xs text-bad" role="alert">
+                    {unknown.length === 1
+                        ? "This time zone isn't known: "
+                        : "These time zones aren't known: "}
+                    {unknown.join(", ")}. Its lines are written in your own time zone.
+                </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+                {tipAdditions.map(([name, line]) => (
+                    <Button
+                        key={name}
+                        variant="outline"
+                        size="sm"
+                        disabled={form.disabled}
+                        onClick={() => save(tidy(pattern) + "\n" + line)}
+                    >
+                        <Plus />
+                        {name}
+                    </Button>
+                ))}
+            </div>
+            <div id="tip-preview" className="grid gap-1 text-xs text-ink-faint" aria-live="polite">
+                Shows as
+                <div className="grid w-fit gap-0.5 rounded-md bg-sub px-2.5 py-1.5 text-ink">
+                    {tipLines(at, pattern).map((line, i) => (
+                        <span key={i}>{line}</span>
+                    ))}
+                </div>
+            </div>
         </div>
     )
 }

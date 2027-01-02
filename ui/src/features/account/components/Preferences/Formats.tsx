@@ -1,7 +1,6 @@
-import type { FormatsTimeEnum, FormatsTipsEnum, FormatsWeekStartEnum } from "@kam/api"
-import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
+import type { FormatsTimeEnum, FormatsWeekStartEnum } from "@kam/api"
+import { ChoiceRow, Rows } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
-import { exactFormat } from "../../../../shared/lib/dates"
 import { Source } from "./Source"
 import { TipPattern } from "./TipPattern"
 
@@ -20,12 +19,6 @@ export const weekStarts = [
     ["sunday", "Sunday"],
     ["saturday", "Saturday"],
 ] as const satisfies readonly (readonly [FormatsWeekStartEnum, string])[]
-const tips = [
-    ["iso8601", "ISO 8601"],
-    ["rfc3339", "RFC 3339"],
-    ["rfc2822", "RFC 2822"],
-    ["utc", "UTC"],
-] as const satisfies readonly (readonly [FormatsTipsEnum, string])[]
 /** The moment the examples show, written in the person's own time zone. */
 const sample = Date.UTC(2027, 0, 4, 8, 30)
 
@@ -33,7 +26,6 @@ const sample = Date.UTC(2027, 0, 4, 8, 30)
 export function FormatsFields(form: PreferencesForm) {
     const formats = form.value.formats ?? {}
     const set = (patch: typeof formats) => form.set({ formats: patch })
-    const lines: string[] = formats.tips ?? []
     return (
         <div className="grid gap-4">
             <Rows>
@@ -66,27 +58,10 @@ export function FormatsFields(form: PreferencesForm) {
             <div>
                 <h3 className="mb-1 font-semibold">Date tooltips</h3>
                 <p className="mb-3 text-ink-faint">
-                    Point at any date to see the exact moment. Set how it is written, and which
-                    other formats show below it.
+                    Point at any date to see the exact moment, written as you set it here.
                 </p>
                 <Rows>
                     <TipPattern form={form} at={sample} />
-                    {tips.map(([id, name]) => (
-                        <SwitchRow
-                            key={id}
-                            name={name}
-                            about={exactFormat(sample, id)}
-                            checked={lines.includes(id)}
-                            disabled={form.disabled}
-                            onChange={(on) =>
-                                set({
-                                    tips: (on
-                                        ? [...lines, id]
-                                        : lines.filter((one) => one !== id)) as FormatsTipsEnum[],
-                                })
-                            }
-                        />
-                    ))}
                 </Rows>
             </div>
         </div>

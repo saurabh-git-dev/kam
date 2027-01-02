@@ -2,6 +2,7 @@ package people
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"strings"
 )
@@ -52,16 +53,26 @@ type Keyboard struct {
 }
 
 type Formats struct {
-	Date      string   `json:"date,omitempty" check:"max=40"`
-	Time      string   `json:"time,omitempty" enum:"12h,24h"`
-	WeekStart string   `json:"weekStart,omitempty" enum:"monday,sunday,saturday"`
-	Tip       string   `json:"tip,omitempty" check:"max=60" doc:"How the first line of the tooltip on a moment is written, as a pattern such as YYYY-MM-DD HH:mm:ss Z. Empty writes it in full."`
-	Tips      []string `json:"tips,omitzero" check:"max=4" enum:"iso8601,rfc3339,rfc2822,utc" doc:"The extra lines of the tooltip on a date."`
+	Date      string `json:"date,omitempty" check:"max=40"`
+	Time      string `json:"time,omitempty" enum:"12h,24h"`
+	WeekStart string `json:"weekStart,omitempty" enum:"monday,sunday,saturday"`
+	Tip       string `json:"tip,omitempty" check:"max=600" doc:"The tooltip on a moment, one line of it per line: a pattern such as ddd D MMM YYYY, HH:mm:ss, after a zone in braces, such as {UTC}, to write that line in it. Empty is ddd D MMM YYYY, HH:mm:ss."`
 }
 
 type PilotChoice struct {
 	Model  string `json:"model,omitempty" check:"max=120"`
 	Effort string `json:"effort,omitempty" check:"max=40"`
+}
+
+// DefaultTip is the tooltip on a moment for whoever hasn't written their own.
+const DefaultTip = "ddd D MMM YYYY, HH:mm:ss"
+
+// tipLines are the lines that the extra formats of a date's tooltip, once switches of their own, are written as now.
+var tipLines = map[string]string{
+	"iso8601": "YYYY-MM-DD[T]HH:mm:ssZ",
+	"rfc3339": "{UTC} YYYY-MM-DD[T]HH:mm:ss[Z]",
+	"rfc2822": "ddd, DD MMM YYYY HH:mm:ss ZZ",
+	"utc":     "{UTC} YYYY-MM-DD HH:mm:ss [UTC]",
 }
 
 // ReadPreferences reads a stored document. It leaves out keys it doesn't know, such as those a later version dropped.
@@ -70,7 +81,31 @@ func ReadPreferences(document []byte) (Preferences, error) {
 	if len(bytes.TrimSpace(document)) == 0 {
 		return p, nil
 	}
-	return p, json.Unmarshal(document, &p)
+	if err := json.Unmarshal(document, &p); err != nil {
+		return p, err
+	}
+	addTipsOfBefore(document, &p)
+	return p, nil
+}
+
+// addTipsOfBefore turns the switches a document of before kept for a tooltip's extra lines into lines of its
+// pattern, so the tooltip shows what it showed. The next save keeps the pattern and leaves the switches out.
+func addTipsOfBefore(document []byte, p *Preferences) {
+	var before struct {
+		Formats struct {
+			Tips []string `json:"tips"`
+		} `json:"formats"`
+	}
+	if json.Unmarshal(document, &before) != nil || len(before.Formats.Tips) == 0 {
+		return
+	}
+	lines := []string{cmp.Or(p.Formats.Tip, DefaultTip)}
+	for _, tip := range before.Formats.Tips {
+		if line, ok := tipLines[tip]; ok {
+			lines = append(lines, line)
+		}
+	}
+	p.Formats.Tip = strings.Join(lines, "\n")
 }
 
 // MergePreferences lays change over current: objects merge key by key, and anything else in change replaces what

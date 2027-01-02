@@ -135,6 +135,7 @@ export const DatesPage = () => (
                 { label: "Date", value: labelOf(dates, f.date ?? "weekday") },
                 { label: "Time", value: labelOf(times, f.time ?? "24h") },
                 { label: "Week starts on", value: labelOf(weekStarts, f.weekStart ?? "monday") },
+                { label: "Tooltip", value: f.tip ? "Your own pattern" : productName + "'s own" },
             ]
         }}
     >

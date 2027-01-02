@@ -9,7 +9,6 @@ import {
     dayOnly,
     dayText,
     exactDayLines,
-    exactLines,
     fullText,
     setDateLocale,
     setDateSettings,
@@ -102,24 +101,9 @@ test("each person picks the format of days, times and recent moments", () => {
     setDateSettings({})
 })
 
-test("the tooltip is exact to the second in the person zone, with the extra formats", () => {
-    setDateZone("Asia/Kolkata")
-    const at = "2025-12-14T20:16:55.250Z"
-    assert.deepEqual(exactLines(at, ["iso8601", "rfc3339", "rfc2822", "utc"]), [
-        "Monday, 15 December 2025, 01:46:55 Asia/Kolkata",
-        "ISO 8601: 2025-12-15T01:46:55+05:30",
-        "RFC 3339: 2025-12-14T20:16:55.250Z",
-        "RFC 2822: Mon, 15 Dec 2025 01:46:55 +0530",
-        "UTC: 2025-12-14 20:16:55 UTC",
-    ])
-    setDateZone("America/New_York")
-    assert.equal(exactLines(at, ["rfc2822"])[1], "RFC 2822: Sun, 14 Dec 2025 15:16:55 -0500")
-    assert.deepEqual(exactLines("not a date"), [])
-    assert.deepEqual(exactDayLines("2020-01-04", ["iso8601"]), [
-        "Saturday, 4 January 2020",
-        "ISO 8601: 2020-01-04",
-    ])
-    setDateZone("UTC")
+test("the tooltip of a day is the full day", () => {
+    assert.deepEqual(exactDayLines("2020-01-04"), ["Saturday, 4 January 2020"])
+    assert.deepEqual(exactDayLines("someday"), ["someday"])
 })
 
 test("a time of day, and the times in a server's words, follow the person's clock", () => {
