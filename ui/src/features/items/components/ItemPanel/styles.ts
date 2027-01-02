@@ -27,14 +27,15 @@ export const entryLook = cn(
 
 /**
  * A change, or what happened to the code or a comment: one line of text beside a small face. The face sits in a box
- * as wide as a comment card's and as far in, so the names of both start at one edge.
+ * as wide as a comment card's and as far in, so the names of both start at one edge, and as tall as the first line,
+ * so a line that wraps keeps its face beside its start.
  */
 export const lineLook = cn(
-    "mb-1 flex items-center gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
+    "mb-1 flex items-start gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
 )
 
 /** The box of a line's face or kind icon: a comment card's face wide, with the smaller face in its middle. */
-export const lineFace = "flex w-5.5 flex-none justify-center"
+export const lineFace = "flex h-6 w-5.5 flex-none items-center justify-center"
 
 /** The card of a comment: a header row, a line, the text and the reactions. */
 export const postLook = "min-w-0 flex-1 rounded-lg border border-line bg-panel"
