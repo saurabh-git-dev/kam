@@ -1,6 +1,7 @@
+import type { ReactNode } from "react"
 import type { InboxEntry } from "@kam/api"
 import { Button } from "@kam/ui"
-import { Bell, Check } from "@kam/ui/icons"
+import { Bell, Check, CircleDot } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { DateText } from "../../../../shared/components/DateText"
 import type { Inbox } from "../../hooks/useInbox"
@@ -12,7 +13,7 @@ export function SeenButton({
     group,
     inbox,
     name,
-    className,
+    className = "",
 }: RowProps & { name: string; className?: string }) {
     const seen = group.every((entry) => entry.seen)
     const label = seen ? "Mark as unread" : "Mark as read"
@@ -20,7 +21,11 @@ export function SeenButton({
         <Button
             variant="ghost"
             size="icon-sm"
-            className={className}
+            // The dot at the row's start says whether it is read; the button shows where the pointer or focus is.
+            className={
+                "text-ink-faint opacity-0 group-hover/entry:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 " +
+                className
+            }
             disabled={inbox.update.isPending}
             onClick={() =>
                 inbox.update.mutate({ ids: group.map((entry) => entry.id), seen: !seen })
@@ -28,12 +33,30 @@ export function SeenButton({
             aria-label={label + " · " + name}
             title={label}
         >
-            {seen ? (
-                <Check size={15} className="text-ink-faint" />
-            ) : (
-                <span className="size-2 rounded-full bg-primary" />
-            )}
+            {seen ? <CircleDot size={14} /> : <Check size={15} />}
         </Button>
+    )
+}
+
+/** The frame every kind of row shares: one line high where it can be, with the unread dot at its start. */
+export const entryLook =
+    "group/entry flex items-center gap-2.5 border-b border-line pr-2 pl-3 hover:bg-hover sm:pl-4"
+
+export function UnreadDot({ seen }: { seen: boolean }) {
+    return (
+        <span
+            aria-hidden
+            className={"size-2 shrink-0 rounded-full " + (seen ? "" : "bg-primary")}
+        />
+    )
+}
+
+/** The round mark of an entry without a person, the size of a face. */
+export function EntryMark({ children }: { children: ReactNode }) {
+    return (
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-hover text-primary-text [&_svg]:size-3">
+            {children}
+        </span>
     )
 }
 
@@ -47,33 +70,24 @@ export function EntryTime({ at, className = "" }: { at: string; className?: stri
 export function PlainRow({ group, inbox }: RowProps) {
     const entry = group[0]
     return (
-        <>
-            <div
-                className={
-                    "flex items-center gap-2 px-2 py-1 hover:bg-hover sm:px-4 " +
-                    (group.every((one) => one.seen) ? "" : "bg-primary/4.5")
-                }
+        <div className={entryLook}>
+            <UnreadDot seen={group.every((one) => one.seen)} />
+            <AppLink
+                href={entry.link || "/inbox"}
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-1.5"
             >
-                <AppLink
-                    href={entry.link || "/inbox"}
-                    className="flex min-w-0 flex-1 items-start gap-3 py-3"
-                >
-                    <span className="mt-0.5 shrink-0 rounded-full bg-hover p-1.5 text-primary-text">
-                        <Bell size={15} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1 pl-1">
-                        <span className="block truncate text-sm font-semibold">{entry.title}</span>
-                        {entry.text && (
-                            <span className="mt-1 line-clamp-2 text-[13px] text-ink-faint">
-                                {entry.text}
-                            </span>
-                        )}
-                    </span>
-                </AppLink>
-                <EntryTime at={entry.at} />
-                <SeenButton group={group} inbox={inbox} name={entry.title} />
-            </div>
-            <div className="border-b border-line" />
-        </>
+                <EntryMark>
+                    <Bell aria-hidden />
+                </EntryMark>
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{entry.title}</span>
+                    {entry.text && (
+                        <span className="block truncate text-xs text-ink-faint">{entry.text}</span>
+                    )}
+                </span>
+            </AppLink>
+            <EntryTime at={entry.at} />
+            <SeenButton group={group} inbox={inbox} name={entry.title} />
+        </div>
     )
 }
