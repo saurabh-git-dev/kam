@@ -42,7 +42,11 @@ export function Plans({
                     <p className="text-xs text-ink-faint">{about}</p>
                 </div>
                 {canEdit && (
-                    <Button size="sm" onClick={() => state.open({ form: "edit" })}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => state.open({ form: "edit" })}
+                    >
                         <Plus /> New {kind}
                     </Button>
                 )}

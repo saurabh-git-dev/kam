@@ -20,7 +20,7 @@ export function LoadingPlans({ kind }: { kind: Kind }) {
                             </h2>
                             <p className="text-xs text-ink-faint">{about}</p>
                         </div>
-                        <Button size="sm" disabled>
+                        <Button size="sm" variant="outline" disabled>
                             <Plus /> New {kind}
                         </Button>
                     </header>
