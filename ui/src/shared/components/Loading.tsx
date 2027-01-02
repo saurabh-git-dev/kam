@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Skeleton, Spinner } from "@kam/ui"
+import { LoadingLine } from "../lively/LoadingLine"
 
 // Where the shape of what comes is not known. Pages that know it use the placeholders in LoadingPages.
 export function LoadingRows({ label, className = "" }: { label: string; className?: string }) {
@@ -19,10 +20,19 @@ export function LoadingApp() {
     )
 }
 
-export function LoadingItems({ layout }: { layout: "board" | "list" | "table" }) {
+export function LoadingItems({
+    layout,
+    page = false,
+}: {
+    layout: "board" | "list" | "table"
+    /** The project page's first load, rather than its items loading again in place. */
+    page?: boolean
+}) {
+    const line = <LoadingLine label="Loading work items" size={page ? 28 : 22} page={page} />
     if (layout !== "board")
         return (
             <div role="status" aria-label="Loading work items">
+                {line}
                 {[62, 48, 70, 40, 56, 66, 44, 58, 50].map((width) => (
                     <div
                         key={width}
@@ -38,28 +48,31 @@ export function LoadingItems({ layout }: { layout: "board" | "list" | "table" })
             </div>
         )
     return (
-        <div className="flex min-h-full gap-3 pb-6" role="status" aria-label="Loading work items">
-            {[3, 4, 2, 3].map((cards, lane) => (
-                <div className="min-w-51.5 flex-1 max-[721px]:min-w-[75vw]" key={lane}>
-                    <div className="flex h-11 items-center gap-2 px-1">
-                        <Skeleton className="size-3.5 rounded-full bg-ink/10" />
-                        <Skeleton className="h-4 w-24 bg-ink/10" />
-                        <Skeleton className="h-3 w-4 bg-ink/10" />
+        <div role="status" aria-label="Loading work items">
+            {line}
+            <div className="flex min-h-full gap-3 pb-6">
+                {[3, 4, 2, 3].map((cards, lane) => (
+                    <div className="min-w-51.5 flex-1 max-[721px]:min-w-[75vw]" key={lane}>
+                        <div className="flex h-11 items-center gap-2 px-1">
+                            <Skeleton className="size-3.5 rounded-full bg-ink/10" />
+                            <Skeleton className="h-4 w-24 bg-ink/10" />
+                            <Skeleton className="h-3 w-4 bg-ink/10" />
+                        </div>
+                        <div className="grid gap-2">
+                            {Array.from({ length: cards }, (_, i) => (
+                                <div
+                                    key={i}
+                                    className="grid gap-2.5 rounded-[9px] border border-line bg-panel p-3 shadow-[0_1px_2px_#00000007]"
+                                >
+                                    <Skeleton className="h-3 w-16" />
+                                    <Skeleton className="h-4 w-11/12" />
+                                    <Skeleton className="h-4 w-1/2" />
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                    <div className="grid gap-2">
-                        {Array.from({ length: cards }, (_, i) => (
-                            <div
-                                key={i}
-                                className="grid gap-2.5 rounded-[9px] border border-line bg-panel p-3 shadow-[0_1px_2px_#00000007]"
-                            >
-                                <Skeleton className="h-3 w-16" />
-                                <Skeleton className="h-4 w-11/12" />
-                                <Skeleton className="h-4 w-1/2" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ))}
+                ))}
+            </div>
         </div>
     )
 }
