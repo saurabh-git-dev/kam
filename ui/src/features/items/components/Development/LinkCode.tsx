@@ -12,6 +12,7 @@ import type { FormEvent } from "react"
 import { codeHost } from "../../../../providers/registry"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Popup } from "../../../settings/SettingsParts"
+import { addDialogSize } from "../ItemPanel/styles"
 
 type Props = {
     open: boolean
@@ -26,7 +27,7 @@ type Props = {
 /** Links an issue, a pull request, a branch or a commit to the item by its URL. */
 export function LinkCode({ open, close, ...props }: Props) {
     return (
-        <Popup value={open || null} wide onClose={close}>
+        <Popup value={open || null} size={() => addDialogSize} onClose={close}>
             {() => <LinkForm close={close} {...props} />}
         </Popup>
     )

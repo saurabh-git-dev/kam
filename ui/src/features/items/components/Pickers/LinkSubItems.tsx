@@ -15,6 +15,7 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import { useId, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { State } from "../../boardDisplay"
+import { addDialogSize } from "../ItemPanel/styles"
 import { candidates, rowKey, type Row } from "./rows"
 
 type Props<R extends Row> = {
@@ -38,7 +39,7 @@ export function LinkSubItems<R extends Row>(props: Props<R>) {
                 <Link2 size={14} />
                 Link existing
             </Button>
-            <DialogContent size="md" className="z-100" overlayClassName="z-90">
+            <DialogContent size={addDialogSize} className="z-100" overlayClassName="z-90">
                 {open && <Choose {...props} close={() => setOpen(false)} />}
             </DialogContent>
         </Dialog>

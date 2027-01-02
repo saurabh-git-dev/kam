@@ -12,6 +12,7 @@ import {
 } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { useId, useState } from "react"
+import { addDialogSize } from "../ItemPanel/styles"
 import { rowKey, type Row } from "./rows"
 
 type SubItemAction = { title: string }
@@ -57,7 +58,7 @@ export function SubItemActions({
                     <Plus size={14} />
                     Add sub-item
                 </DialogTrigger>
-                <DialogContent size="sm" className="z-100" overlayClassName="z-90">
+                <DialogContent size={addDialogSize} className="z-100" overlayClassName="z-90">
                     <DialogHeader>
                         <DialogTitle>Create sub-item</DialogTitle>
                         <DialogDescription>{"Add a sub-item to " + here + "."}</DialogDescription>

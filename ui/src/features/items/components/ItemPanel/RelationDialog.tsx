@@ -6,6 +6,7 @@ import { Popup } from "../../../settings/SettingsParts"
 import { useItemPanelLinks, type RelationSearch } from "../../hooks/useItemPanelLinks"
 import { usePanel } from "./context"
 import { relationConflict } from "./relationKinds"
+import { addDialogSize } from "./styles"
 import { RelationKinds, RelationTarget } from "./RelationTarget"
 
 /** Adds a relation, or changes the kind of one, in a dialog over the panel. */
@@ -13,7 +14,7 @@ export function RelationDialog({ search }: { search: RelationSearch }) {
     const { relationEditor } = usePanel()
     const close = () => relationEditor.setEditing(null)
     return (
-        <Popup value={relationEditor.editing} wide onClose={close}>
+        <Popup value={relationEditor.editing} size={() => addDialogSize} onClose={close}>
             {() => <RelationForm search={search} close={close} />}
         </Popup>
     )
