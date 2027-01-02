@@ -14,10 +14,14 @@ export function RelationKinds({
     kind: RelationKind
     choose: (kind: RelationKind) => void
 }) {
+    const title = useId()
     return (
-        <fieldset className="grid gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium">Relationship</legend>
+        <div className="grid gap-1.5">
+            <span id={title} className="text-sm font-medium">
+                Relationship
+            </span>
             <RadioGroup
+                aria-labelledby={title}
                 value={kind}
                 onValueChange={(value) => choose(value as RelationKind)}
                 className="grid-cols-3 gap-1.5 max-sm:grid-cols-2"
@@ -33,7 +37,7 @@ export function RelationKinds({
                     </Label>
                 ))}
             </RadioGroup>
-        </fieldset>
+        </div>
     )
 }
 
