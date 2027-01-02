@@ -1,7 +1,7 @@
 import { Button } from "@kam/ui"
 import { Suspense } from "react"
 import { useLocation, useRouter } from "@tanstack/react-router"
-import { BellRing, Inbox, ListChecks } from "@kam/ui/icons"
+import { BellRing, FolderKanban, Inbox, ListChecks, Search as SearchIcon } from "@kam/ui/icons"
 import { LoadingProject } from "../features/projects/LoadingProject"
 import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
@@ -44,6 +44,9 @@ import {
     SettingsFrame,
 } from "./pages"
 import { productName } from "../shared/lib/product"
+
+// The icon before the title of a page laid out here; the list of projects has the folder.
+const pageIcons = { Inbox, Reminders: BellRing, "My work": ListChecks, Search: SearchIcon }
 
 export function Workspace({
     wiki = false,
@@ -173,6 +176,7 @@ export function Workspace({
                               modules: "Modules",
                           }[area]
                         : "Projects"
+    const HeadingIcon = pageIcons[heading as keyof typeof pageIcons] ?? FolderKanban
     return (
         <WorkspaceShell
             person={me.name}
@@ -253,13 +257,7 @@ export function Workspace({
                 <div className="slim-scrollbar min-h-0 flex-1 overflow-auto">
                     <section className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">
                         <h2 className="mb-6 flex items-center gap-3 text-xl font-semibold tracking-tight">
-                            {inbox ? (
-                                <Inbox />
-                            ) : reminders ? (
-                                <BellRing />
-                            ) : mine ? (
-                                <ListChecks />
-                            ) : null}
+                            <HeadingIcon />
                             {heading}
                             {inbox && (
                                 <AppLink
