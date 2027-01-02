@@ -1,5 +1,5 @@
 import { cn } from "@kam/ui"
-import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
+import { ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
 import { useEffect, useMemo } from "react"
 import { FileForm } from "../../../../shared/editor/FileForm"
@@ -178,19 +178,9 @@ function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
     )
 }
 
-/**
- * On a phone, an empty composer without the focus or files is one line: the text box alone, which grows on a tap. Its
- * placeholder is short there.
- */
-const compact = [
-    "max-md:[&_.tiptap:is(:empty,:has(>p:only-child>br:only-child))]:before:[content:'Write_a_comment…']!",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:py-2",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.kam-editor>div:not(:has(.tiptap))]:hidden",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&>div:last-child]:hidden",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:min-h-0!",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap>p]:hidden",
-    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:h-auto! max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:w-full max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:truncate",
-]
+/** On a phone, the composer's placeholder is short. */
+const shortPlaceholder =
+    "max-md:[&_.tiptap:is(:empty,:has(>p:only-child>br:only-child))]:before:[content:'Write_a_comment…']!"
 
 export function Composer({ added }: { added: () => void }) {
     const { url, detail, drafts, people, filter, setFilter, history, outbox } = usePanel()
@@ -198,8 +188,8 @@ export function Composer({ added }: { added: () => void }) {
     return (
         <FileForm
             className={cn(
-                "max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:focus-within]:overflow-visible [&>div+div]:mt-2",
-                ...compact,
+                "flex-none border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&>div+div]:mt-2",
+                shortPlaceholder,
             )}
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
@@ -210,12 +200,7 @@ export function Composer({ added }: { added: () => void }) {
             rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
             required
             people={people}
-            submit={
-                <>
-                    <ArrowUp size={14} />
-                    Comment
-                </>
-            }
+            submit="Comment"
             handOver={async (written) => {
                 await outbox.write(written, newestComment(history))
                 // The next composer opens empty.

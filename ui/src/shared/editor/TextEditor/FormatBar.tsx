@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react"
 import { EditorBar, Kbd, type EditorTool } from "@kam/ui"
-import { Plus } from "@kam/ui/icons"
+import { Paperclip, Plus } from "@kam/ui/icons"
 import { CopyText } from "../../components/CopyLink"
 import { keysOf } from "../../keyboard/keyMap"
 import { keysText } from "../../keyboard/keys"
@@ -45,6 +45,7 @@ export function FormatBar({
     value,
     mentions,
     upload,
+    attach,
     insert,
     toggleBlocks,
 }: {
@@ -53,6 +54,8 @@ export function FormatBar({
     value: string
     mentions: boolean
     upload: boolean
+    /** Attaches files below the text: a tool beside the image, always shown. */
+    attach?: () => void
     insert: (block: Block) => void
     toggleBlocks: () => void
 }) {
@@ -75,14 +78,24 @@ export function FormatBar({
         }),
         { id: "blocks", group: "Insert", label: "Every block", icon: <Plus />, shortcut: "/" },
     ]
+    if (attach) {
+        const paperclip = {
+            id: "attach",
+            group: "Insert",
+            label: "Attach files",
+            icon: <Paperclip />,
+        }
+        tools.splice(tools.findIndex((tool) => tool.id === "upload") + 1 || -1, 0, paperclip)
+    }
     return (
         <EditorBar
             label={label + " formatting"}
             tools={tools}
-            shown={shown}
+            shown={attach ? [...shown, "attach"] : shown}
             layout={layout}
             pressed={usable.filter(([, , block]) => pressed(editor, block)).map(([, id]) => id)}
             onRun={(id) => {
+                if (id === "attach") return attach?.()
                 const tool = usable.find((one) => one[1] === id)
                 if (tool) insert(tool[2])
                 else {

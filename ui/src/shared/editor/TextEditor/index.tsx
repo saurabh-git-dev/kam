@@ -19,6 +19,8 @@ import { useTextEditorFocus } from "./useTextEditorFocus"
 import { useTextEditorForm } from "./useTextEditorForm"
 import { useTextEditorMenus } from "./useTextEditorMenus"
 import { box, inlineBox } from "./chrome"
+import { CommentBar, CommentText, commentBox, useCommentBoxOpen } from "./CommentBox"
+import { cn } from "@kam/ui"
 
 export { needsMarkdown }
 
@@ -41,6 +43,8 @@ export function TextEditor({
     at,
     onChange,
     limit = 10_000,
+    corner,
+    attach,
 }: {
     label: string
     name: string
@@ -67,6 +71,10 @@ export function TextEditor({
     /** `busy` is true while a file in the text is still being uploaded. */
     onChange?: (text: string, busy: boolean) => void
     limit?: number
+    /** Makes it a comment box (CommentBox), with these buttons, such as Send, in its bottom corner. */
+    corner?: ReactNode
+    /** Attaches files below the text, from the tools. */
+    attach?: () => void
 }) {
     const root = useRef<HTMLDivElement>(null)
     const picker = useRef<HTMLInputElement>(null)
@@ -76,6 +84,8 @@ export function TextEditor({
     const [assisting, setAssisting] = useState(false)
     const [, refresh] = useState(0)
     const size = useEditorSize(root)
+    const boxed = corner !== undefined
+    const bar = useCommentBoxOpen(root)
     const files$ = useTextEditorFiles(upload, setNotice)
     const menus = useTextEditorMenus({
         root,
@@ -154,8 +164,11 @@ export function TextEditor({
     return (
         <>
             <div
-                className={inline ? inlineBox : box}
+                className={inline ? inlineBox : cn(box, boxed && commentBox)}
                 ref={root}
+                data-open={(boxed && bar.open) || undefined}
+                onFocus={boxed ? bar.onFocus : undefined}
+                onBlur={boxed ? bar.onBlur : undefined}
                 onKeyDownCapture={(e) => menus.shortcut(editor, e)}
                 data-sized={size.height ? "" : undefined}
                 style={
@@ -175,15 +188,18 @@ export function TextEditor({
                     />
                 )}
                 {!source && !inline && toolbar && (
-                    <FormatBar
-                        editor={editor}
-                        label={label}
-                        value={value}
-                        mentions={!!people}
-                        upload={!!upload}
-                        insert={(block) => menus.insert(editor, block)}
-                        toggleBlocks={menus.toggleMenu}
-                    />
+                    <CommentBar boxed={boxed} open={bar.open}>
+                        <FormatBar
+                            editor={editor}
+                            label={label}
+                            value={value}
+                            mentions={!!people}
+                            upload={!!upload}
+                            attach={attach}
+                            insert={(block) => menus.insert(editor, block)}
+                            toggleBlocks={menus.toggleMenu}
+                        />
+                    </CommentBar>
                 )}
                 {!inline && linkForm}
                 {!source && !inline && editor.isActive("table") && <TableTools editor={editor} />}
@@ -213,7 +229,13 @@ export function TextEditor({
                     />
                 )}
                 <div hidden={source} onPointerDown={inline ? startSelecting : undefined}>
-                    <EditorContent editor={editor} />
+                    {boxed ? (
+                        <CommentText corner={corner}>
+                            <EditorContent editor={editor} />
+                        </CommentText>
+                    ) : (
+                        <EditorContent editor={editor} />
+                    )}
                 </div>
                 {source &&
                     (preview ? (
@@ -235,7 +257,7 @@ export function TextEditor({
                         />
                     ))}
                 {content.asking && <MarkdownAsk format={content.format} keep={content.keepText} />}
-                {!inline && <SizeGrip size={size} label={label} />}
+                {!inline && !boxed && <SizeGrip size={size} label={label} />}
                 {(notice || value.length > limit * 0.95) && (
                     <small role="status" className="block px-2">
                         {notice || value.length + " / " + limit}
