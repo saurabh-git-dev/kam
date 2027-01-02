@@ -60,7 +60,7 @@
     }
 
     /* A dialog without a body scrolls as a whole, its header and footer sticky: still one scroll container. */
-    [data-slot="dialog-content"]:not(:has(> [data-slot="dialog-body"])),
+    [data-slot="dialog-content"]:not(:has([data-slot="dialog-body"])),
     [data-slot="alert-dialog-content"] {
         overflow-y: auto;
         overscroll-behavior: contain;

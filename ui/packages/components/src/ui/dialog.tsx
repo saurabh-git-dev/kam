@@ -79,7 +79,7 @@ const kinds: Record<
     form: { size: "md" },
     steps: { size: "md", fixedHeight: true, pinned: true },
     sections: { size: "lg", pinned: true },
-    list: { size: "md", pinned: true },
+    list: { size: "md", fixedHeight: "35rem", pinned: true },
     command: { size: "md", pinned: true },
     editor: { size: "xl", fixedHeight: "44rem", pinned: true },
 }
