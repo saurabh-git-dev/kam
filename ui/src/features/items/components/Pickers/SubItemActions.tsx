@@ -85,6 +85,13 @@ export function SubItemActions({
                             {error && <p role="alert">{error}</p>}
                         </DialogBody>
                         <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setCreating(false)}
+                            >
+                                Cancel
+                            </Button>
                             <Button type="submit" disabled={busy || !title.trim()}>
                                 Create sub-item
                             </Button>
