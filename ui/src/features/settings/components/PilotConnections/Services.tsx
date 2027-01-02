@@ -97,7 +97,7 @@ export function Services() {
                     </ul>
                 )}
             </Listed>
-            <Popup value={adding ? list.data : null} onClose={() => setAdding(false)}>
+            <Popup value={adding ? list.data : null} wide onClose={() => setAdding(false)}>
                 {({ callback }) => (
                     <AddService
                         callback={callback}

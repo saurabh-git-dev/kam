@@ -13,6 +13,7 @@ import {
     Kbd,
     KbdGroup,
     LabelChip,
+    RadioCard,
     RadioGroup,
     RadioGroupItem,
     Segmented,
@@ -154,6 +155,16 @@ export const Choices: StoryObj = {
                     custom
                     onChange={() => {}}
                 />
+            </Line>
+            <Line name="radio cards">
+                <RadioGroup defaultValue="page" aria-label="Sign-in" className="grid-cols-2">
+                    <RadioCard
+                        value="page"
+                        label="Sign-in page"
+                        hint="Each person signs in there."
+                    />
+                    <RadioCard value="key" label="Shared key" hint="One key for everyone." />
+                </RadioGroup>
             </Line>
             <Line name="checkbox field">
                 <CheckboxField
