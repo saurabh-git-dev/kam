@@ -1,8 +1,11 @@
 import {
     Button,
     Dialog,
+    DialogBody,
     DialogContent,
     DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
     Input,
@@ -84,36 +87,38 @@ export function SubItemActions({
                     <Plus size={14} />
                     Create new
                 </DialogTrigger>
-                <DialogContent className="z-100 gap-3 sm:max-w-md" overlayClassName="z-90">
-                    <DialogTitle>Create sub-item</DialogTitle>
-                    <DialogDescription>{"Add a sub-item to " + here + "."}</DialogDescription>
+                <DialogContent size="sm" className="z-100" overlayClassName="z-90">
+                    <DialogHeader>
+                        <DialogTitle>Create sub-item</DialogTitle>
+                        <DialogDescription>{"Add a sub-item to " + here + "."}</DialogDescription>
+                    </DialogHeader>
                     <form
-                        className="grid gap-3"
+                        className="contents"
                         onSubmit={(e) => {
                             e.preventDefault()
                             if (title.trim()) submit({ title: title.trim() })
                         }}
                     >
-                        <div>
-                            <label htmlFor={titleId}>Sub-item title</label>
-                            <Input
-                                id={titleId}
-                                autoFocus
-                                required
-                                maxLength={250}
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                            />
-                        </div>
-                        <Button
-                            type="submit"
-                            className="justify-self-end"
-                            disabled={busy || !title.trim()}
-                        >
-                            Create sub-item
-                        </Button>
+                        <DialogBody>
+                            <div>
+                                <label htmlFor={titleId}>Sub-item title</label>
+                                <Input
+                                    id={titleId}
+                                    autoFocus
+                                    required
+                                    maxLength={250}
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                />
+                            </div>
+                            {error && <p role="alert">{error}</p>}
+                        </DialogBody>
+                        <DialogFooter>
+                            <Button type="submit" disabled={busy || !title.trim()}>
+                                Create sub-item
+                            </Button>
+                        </DialogFooter>
                     </form>
-                    {error && <p role="alert">{error}</p>}
                 </DialogContent>
             </Dialog>
             <Picker
@@ -139,20 +144,25 @@ export function SubItemActions({
                 }
             />
             <Dialog open={!!move} onOpenChange={(open) => !open && setMove(null)}>
-                <DialogContent className="z-100 gap-3 sm:max-w-md" overlayClassName="z-90">
-                    <DialogTitle>Move sub-item?</DialogTitle>
-                    <DialogDescription>
-                        {move &&
-                            "Move " +
-                                key(move) +
-                                " from " +
-                                (previous ? key(previous) : "its current parent") +
-                                " to " +
-                                here +
-                                "?"}
-                    </DialogDescription>
-                    <p className="wrap-break-word">{move?.title}</p>
-                    <div className="flex justify-end gap-2">
+                <DialogContent size="sm" className="z-100" overlayClassName="z-90">
+                    <DialogHeader>
+                        <DialogTitle>Move sub-item?</DialogTitle>
+                        <DialogDescription>
+                            {move &&
+                                "Move " +
+                                    key(move) +
+                                    " from " +
+                                    (previous ? key(previous) : "its current parent") +
+                                    " to " +
+                                    here +
+                                    "?"}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogBody>
+                        <p className="wrap-break-word">{move?.title}</p>
+                        {error && <p role="alert">{error}</p>}
+                    </DialogBody>
+                    <DialogFooter>
                         <Button variant="outline" onClick={() => setMove(null)}>
                             Back
                         </Button>
@@ -162,8 +172,7 @@ export function SubItemActions({
                         >
                             Move sub-item
                         </Button>
-                    </div>
-                    {error && <p role="alert">{error}</p>}
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
             {error && !creating && !move && <p role="alert">{error}</p>}

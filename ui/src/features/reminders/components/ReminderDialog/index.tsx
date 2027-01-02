@@ -1,4 +1,12 @@
-import { Button, Dialog, DialogContent, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import {
     addReminderOptions,
     changeReminderOptions,
@@ -44,33 +52,37 @@ export function ReminderDialog({
     const last = step === steps.length - 1
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto sm:max-w-lg">
-                <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
-                <ol aria-label="Steps" className="flex gap-1.5 text-xs">
-                    {steps.map((name, i) => (
-                        <li key={name}>
-                            <button
-                                type="button"
-                                aria-current={step === i ? "step" : undefined}
-                                disabled={ready.slice(0, i).some((ok) => !ok)}
-                                onClick={() => setStep(i)}
-                                className="rounded-md px-2 py-1 font-medium text-muted disabled:opacity-50 aria-[current=step]:bg-soft aria-[current=step]:text-foreground"
-                            >
-                                {i + 1}. {name}
-                            </button>
-                        </li>
-                    ))}
-                </ol>
-                {step === 0 && <What form={form} editing={!!editing} />}
-                {step === 1 && <When form={form} />}
-                {step === 2 && (
-                    <>
-                        <Where form={form} workspace={workspace} />
-                        <More form={form} workspace={workspace} />
-                    </>
-                )}
-                <ErrorText error={add.error ?? edit.error} />
-                <div className="flex justify-end gap-2">
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
+                    <ol aria-label="Steps" className="flex gap-1.5 text-xs">
+                        {steps.map((name, i) => (
+                            <li key={name}>
+                                <button
+                                    type="button"
+                                    aria-current={step === i ? "step" : undefined}
+                                    disabled={ready.slice(0, i).some((ok) => !ok)}
+                                    onClick={() => setStep(i)}
+                                    className="rounded-md px-2 py-1 font-medium text-muted disabled:opacity-50 aria-[current=step]:bg-soft aria-[current=step]:text-foreground"
+                                >
+                                    {i + 1}. {name}
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </DialogHeader>
+                <DialogBody>
+                    {step === 0 && <What form={form} editing={!!editing} />}
+                    {step === 1 && <When form={form} />}
+                    {step === 2 && (
+                        <>
+                            <Where form={form} workspace={workspace} />
+                            <More form={form} workspace={workspace} />
+                        </>
+                    )}
+                    <ErrorText error={add.error ?? edit.error} />
+                </DialogBody>
+                <DialogFooter>
                     {step > 0 && (
                         <Button variant="outline" onClick={() => setStep(step - 1)}>
                             Back
@@ -85,7 +97,7 @@ export function ReminderDialog({
                             Next
                         </Button>
                     )}
-                </div>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

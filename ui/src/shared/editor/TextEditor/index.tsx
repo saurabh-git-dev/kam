@@ -33,6 +33,7 @@ export function TextEditor({
     upload,
     files = [],
     inline = false,
+    toolbar = true,
     live,
     comment,
     assist,
@@ -53,6 +54,8 @@ export function TextEditor({
     upload?: (file: File, replaces?: string) => Promise<string>
     files?: { id: string; fileName: string }[]
     inline?: boolean
+    /** The formatting bar above a boxed editor. Without it, / lists everything. */
+    toolbar?: boolean
     /** The text belongs to several people who write in it at the same time. `defaultValue` is not used then. */
     live?: LiveDraft
     /** Starts a comment on selected text. Only for text that has comments beside it. */
@@ -169,15 +172,14 @@ export function TextEditor({
                         setPreview={setPreview}
                     />
                 )}
-                {!source && !inline && (
+                {!source && !inline && toolbar && (
                     <FormatBar
                         editor={editor}
                         label={label}
                         value={value}
-                        formats={formats}
                         mentions={!!people}
-                        pickFile={upload && (() => picker.current?.click())}
-                        blocksOpen={menus.menu !== undefined}
+                        upload={!!upload}
+                        insert={(block) => menus.insert(editor, block)}
                         toggleBlocks={menus.toggleMenu}
                     />
                 )}

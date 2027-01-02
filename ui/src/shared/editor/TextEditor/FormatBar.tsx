@@ -1,120 +1,109 @@
-import type { ReactNode } from "react"
 import type { Editor } from "@tiptap/react"
-import { AtSign, Hash, Image, Plus, Redo2, Undo2 } from "@kam/ui/icons"
+import { EditorBar, Kbd, type EditorTool } from "@kam/ui"
+import { Plus } from "@kam/ui/icons"
 import { CopyText } from "../../components/CopyLink"
-import { iconButton, toolbar } from "./chrome"
+import { keysOf } from "../../keyboard/keyMap"
+import { keysText } from "../../keyboard/keys"
+import { blockByType, blocks, type Block, type BlockType } from "./blockList"
+import { useEditorBarChoice } from "./editorBarChoice"
+import { iconButton } from "./chrome"
 
-/** Writes @ or # at the cursor, with a space before it when it follows a word. */
-function startWith(editor: Editor, sign: string) {
-    const { $from } = editor.state.selection
-    const before = $from.parent.textBetween(0, $from.parentOffset, undefined, " ")
-    editor
-        .chain()
-        .focus()
-        .insertContent(/\S$/.test(before) ? " " + sign : sign)
-        .run()
+const markShortcuts: Partial<Record<BlockType, string>> = {
+    bold: "editor-bold",
+    italic: "editor-italic",
+    code: "editor-code",
+}
+const heading = blocks[1]
+const barTools: [string, string, Block][] = [
+    ["Text", "bold", blockByType("bold")],
+    ["Text", "italic", blockByType("italic")],
+    ["Text", "strike", blockByType("strike")],
+    ["Text", "code", blockByType("code")],
+    ["Blocks", "heading", heading],
+    ["Blocks", "blockquote", blockByType("blockquote")],
+    ["Blocks", "codeBlock", blockByType("codeBlock")],
+    ["Blocks", "horizontalRule", blockByType("horizontalRule")],
+    ["Lists", "bulletList", blockByType("bulletList")],
+    ["Lists", "orderedList", blockByType("orderedList")],
+    ["Lists", "taskList", blockByType("taskList")],
+    ["Insert", "link", blockByType("link")],
+    ["Insert", "mention", blockByType("mention")],
+    ["Insert", "reference", blockByType("reference")],
+    ["Insert", "upload", blockByType("upload")],
+    ["Insert", "table", blockByType("table")],
+]
+
+function pressed(editor: Editor, block: Block) {
+    if (block === heading) return editor.isActive("heading", { level: 2 })
+    return editor.isActive(block[2])
 }
 
+/** The comment editor's toolbar, as the person chose it: a button each, a menu per group, or none (only /). */
 export function FormatBar({
     editor,
     label,
     value,
-    formats,
     mentions,
-    pickFile,
-    blocksOpen,
+    upload,
+    insert,
     toggleBlocks,
 }: {
     editor: Editor
     label: string
     value: string
-    formats: ReactNode
     mentions: boolean
-    /** Opens the file picker. Missing where text has no place to keep files. */
-    pickFile?: () => void
-    blocksOpen: boolean
+    upload: boolean
+    insert: (block: Block) => void
     toggleBlocks: () => void
 }) {
+    const { layout, shown } = useEditorBarChoice()
+    if (layout === "off") return null
+    const usable = barTools.filter(
+        ([, id]) => (id !== "mention" || mentions) && (id !== "upload" || upload),
+    )
+    const tools: EditorTool[] = [
+        ...usable.map(([group, id, block]) => {
+            const [title, Icon, type] = block
+            const shortcut = markShortcuts[type]
+            return {
+                id,
+                group,
+                label: block === heading ? "Heading" : title,
+                icon: <Icon />,
+                shortcut: shortcut && keysText(keysOf(shortcut)),
+            }
+        }),
+        { id: "blocks", group: "Insert", label: "Every block", icon: <Plus />, shortcut: "/" },
+    ]
     return (
-        <div
-            className={toolbar}
-            role="toolbar"
-            tabIndex={-1}
-            aria-label={label + " formatting"}
-            onMouseDown={(e) => e.preventDefault()}
-        >
-            {formats}
-            <button
-                type="button"
-                className={iconButton}
-                title="Refer to a work item (#)"
-                aria-label="Refer to a work item"
-                onClick={() => startWith(editor, "#")}
-            >
-                <Hash />
-            </button>
-            {mentions && (
-                <button
-                    type="button"
-                    className={iconButton}
-                    title="Mention someone (@)"
-                    aria-label="Mention someone"
-                    onClick={() => startWith(editor, "@")}
-                >
-                    <AtSign />
-                </button>
-            )}
-            {pickFile && (
-                <button
-                    type="button"
-                    className={iconButton}
-                    title="Put an image or file in the text. You can also paste or drop it."
-                    aria-label="Insert image or file"
-                    onClick={pickFile}
-                >
-                    <Image />
-                </button>
-            )}
-            <button
-                type="button"
-                className={iconButton}
-                title="Insert block (/)"
-                aria-label="Insert block"
-                aria-expanded={blocksOpen}
-                onClick={() => {
+        <EditorBar
+            label={label + " formatting"}
+            tools={tools}
+            shown={shown}
+            layout={layout}
+            pressed={usable.filter(([, , block]) => pressed(editor, block)).map(([, id]) => id)}
+            onRun={(id) => {
+                const tool = usable.find((one) => one[1] === id)
+                if (tool) insert(tool[2])
+                else {
                     editor.commands.focus()
                     toggleBlocks()
-                }}
-            >
-                <Plus />
-            </button>
-            <button
-                type="button"
-                className={iconButton}
-                title="Undo"
-                aria-label="Undo"
-                onClick={() => editor.chain().focus().undo().run()}
-            >
-                <Undo2 />
-            </button>
-            <button
-                type="button"
-                className={iconButton}
-                title="Redo"
-                aria-label="Redo"
-                onClick={() => editor.chain().focus().redo().run()}
-            >
-                <Redo2 />
-            </button>
-            <CopyText
-                className={iconButton}
-                label={"Copy the " + label.toLowerCase() + " as Markdown"}
-                title="Copy as Markdown"
-                text={() => value}
-                done="Markdown copied"
-                size={16}
-                disabled={!value.trim()}
-            />
-        </div>
+                }
+            }}
+            end={
+                <>
+                    <Kbd>/</Kbd> for everything
+                    <CopyText
+                        className={iconButton}
+                        label={"Copy the " + label.toLowerCase() + " as Markdown"}
+                        title="Copy as Markdown"
+                        text={() => value}
+                        done="Markdown copied"
+                        size={16}
+                        disabled={!value.trim()}
+                    />
+                </>
+            }
+        />
     )
 }

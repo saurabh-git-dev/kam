@@ -1,4 +1,11 @@
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { useKeyOverrides, keysOf } from "../keyboard/keyMap"
 import { shortcutGroups, shortcuts } from "../keyboard/shortcuts"
 import { KeyCaps } from "./KeyCaps"
@@ -8,10 +15,14 @@ export function ShortcutSheet({ onDismiss }: { onDismiss: () => void }) {
     useKeyOverrides()
     return (
         <Dialog open onOpenChange={(open) => !open && onDismiss()}>
-            <DialogContent className="max-h-dialog-max overflow-y-auto sm:max-w-150">
-                <DialogTitle>Keyboard shortcuts</DialogTitle>
-                <DialogDescription>Change them in your settings, under Keyboard.</DialogDescription>
-                <div className="grid gap-5 sm:grid-cols-2">
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>Keyboard shortcuts</DialogTitle>
+                    <DialogDescription>
+                        Change them in your settings, under Keyboard.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogBody className="grid gap-5 sm:grid-cols-2">
                     {shortcutGroups().map((group) => (
                         <section key={group} className="grid content-start gap-2">
                             <h3 className="text-sm font-semibold">{group}</h3>
@@ -34,7 +45,7 @@ export function ShortcutSheet({ onDismiss }: { onDismiss: () => void }) {
                             </dl>
                         </section>
                     ))}
-                </div>
+                </DialogBody>
             </DialogContent>
         </Dialog>
     )

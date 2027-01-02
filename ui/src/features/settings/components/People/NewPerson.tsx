@@ -1,5 +1,12 @@
 import { useState } from "react"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { PersonForm, PersonMade, type MadePerson } from "./PersonForm"
 
 export function NewPerson({ onClose }: { onClose: () => void }) {
@@ -7,34 +14,38 @@ export function NewPerson({ onClose }: { onClose: () => void }) {
     if (made)
         return (
             <>
-                <DialogTitle>Account added</DialogTitle>
-                <PersonMade person={made} />
-                <footer>
+                <DialogHeader>
+                    <DialogTitle>Account added</DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                    <PersonMade person={made} />
+                </DialogBody>
+                <DialogFooter>
                     <Button onClick={onClose}>Done</Button>
-                </footer>
+                </DialogFooter>
             </>
         )
     return (
         <PersonForm
             title={
-                <>
+                <DialogHeader>
                     <DialogTitle>Add a person</DialogTitle>
                     <DialogDescription>
                         They choose their own password through a link.
                     </DialogDescription>
-                </>
+                </DialogHeader>
             }
             onMade={setMade}
         >
             {(busy) => (
-                <footer>
+                <DialogFooter>
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={busy}>
                         Add person
                     </Button>
-                </footer>
+                </DialogFooter>
             )}
         </PersonForm>
     )

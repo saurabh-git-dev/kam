@@ -1,6 +1,13 @@
 import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { anonymizePersonOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { can, useMe } from "../../../../shared/lib/me"
@@ -79,35 +86,39 @@ export function DeletedPerson({ person, onClose }: { person: Person; onClose: ()
     const change = useSettingsChange(anonymizePersonOptions(), onClose)
     return (
         <>
-            <DialogTitle>{person.name}</DialogTitle>
-            <DialogDescription>
-                This account was deleted. Its{" "}
-                {person.username ? "name and username stay" : "name stays"} on the work.
-            </DialogDescription>
-            {asking && (
-                <Ask
-                    title="Remove the name as well?"
-                    action="Remove the name"
-                    busy={change.isPending}
-                    onCancel={() => setAsking(false)}
-                    onSubmit={() => change.mutate(person.id)}
-                >
-                    <p>
-                        Everything they wrote then shows “Former user”, and the username is gone.
-                        Mentions of them change too. Names that people typed by hand stay. This
-                        can’t be undone.
-                    </p>
-                </Ask>
-            )}
-            <ErrorText error={change.error} />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>{person.name}</DialogTitle>
+                <DialogDescription>
+                    This account was deleted. Its{" "}
+                    {person.username ? "name and username stay" : "name stays"} on the work.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+                {asking && (
+                    <Ask
+                        title="Remove the name as well?"
+                        action="Remove the name"
+                        busy={change.isPending}
+                        onCancel={() => setAsking(false)}
+                        onSubmit={() => change.mutate(person.id)}
+                    >
+                        <p>
+                            Everything they wrote then shows “Former user”, and the username is
+                            gone. Mentions of them change too. Names that people typed by hand stay.
+                            This can’t be undone.
+                        </p>
+                    </Ask>
+                )}
+                <ErrorText error={change.error} />
+            </DialogBody>
+            <DialogFooter>
                 {!asking && can(me.data, "people.delete") && (
                     <Button variant="outline" onClick={() => setAsking(true)}>
                         Remove the name…
                     </Button>
                 )}
                 <Button onClick={onClose}>Done</Button>
-            </footer>
+            </DialogFooter>
         </>
     )
 }

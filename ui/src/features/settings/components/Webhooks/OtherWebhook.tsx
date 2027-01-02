@@ -1,5 +1,12 @@
 import type { Webhook } from "@kam/api"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { removeWebhookOptions, stopWebhookOptions } from "../../../../shared/api/hooks/webhooks"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -34,17 +41,20 @@ export function RemoveWebhook({ one, onGone }: { one: Webhook; onGone: () => voi
 export function OtherWebhook({ one, onGone }: { one: Webhook; onGone: () => void }) {
     const save = useSave(stopWebhookOptions())
     return (
-        <div className="grid gap-5">
-            <div>
+        <>
+            <DialogHeader>
                 <DialogTitle>{one.name}</DialogTitle>
                 <DialogDescription>{one.url}</DialogDescription>
-            </div>
-            <p>
-                {one.owner} added this. It sends what they can open, so only they can change it.
-                {!one.ownerActive && " Their account is not active, so it sends nothing."}
-            </p>
-            {one.stopped && <p role="alert">{stopped[one.stopped]}</p>}
-            <div className="flex gap-2">
+            </DialogHeader>
+            <DialogBody className="gap-5">
+                <p>
+                    {one.owner} added this. It sends what they can open, so only they can change it.
+                    {!one.ownerActive && " Their account is not active, so it sends nothing."}
+                </p>
+                {one.stopped && <p role="alert">{stopped[one.stopped]}</p>}
+                <ErrorText error={save.error} />
+            </DialogBody>
+            <DialogFooter>
                 {one.enabled && (
                     <Button
                         type="button"
@@ -56,8 +66,7 @@ export function OtherWebhook({ one, onGone }: { one: Webhook; onGone: () => void
                     </Button>
                 )}
                 <RemoveWebhook one={one} onGone={onGone} />
-            </div>
-            <ErrorText error={save.error} />
-        </div>
+            </DialogFooter>
+        </>
     )
 }

@@ -4,8 +4,10 @@ import type { Editor } from "@tiptap/react"
 import { Slice } from "@tiptap/pm/model"
 import { beforeAll, describe, expect, it } from "vitest"
 import { TextEditor } from "."
+import { setEditorBarChoice } from "./editorBarChoice"
 
 const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect
+const blockMenu = () => document.querySelector('[role="listbox"][aria-label="Insert block"]')
 const saved = () => (document.querySelector('input[name="text"]') as HTMLInputElement).value
 
 beforeAll(() => {
@@ -13,6 +15,8 @@ beforeAll(() => {
     Range.prototype.getBoundingClientRect = none
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList
     document.elementFromPoint = () => null
+    // jsdom has no top layer, where the lists at the cursor open.
+    HTMLElement.prototype.showPopover = () => {}
 })
 
 function open(props: Partial<Parameters<typeof TextEditor>[0]> = {}) {
@@ -58,12 +62,12 @@ describe("TextEditor", () => {
     it("lists the blocks after a slash and inserts the one chosen with Enter", () => {
         const { editor } = open()
         act(() => void editor.chain().focus().insertContent("/tab").run())
-        const list = screen.getByRole("group", { name: "Insert block" })
+        const list = blockMenu()!
         expect([...list.querySelectorAll("button")].map((one) => one.textContent)).toEqual([
             "Table",
         ])
         fireEvent.keyDown(editor.view.dom, { key: "Enter" })
-        expect(screen.queryByRole("group", { name: "Insert block" })).toBeNull()
+        expect(blockMenu()).toBeNull()
         expect(editor.view.dom.querySelectorAll("table th")).toHaveLength(2)
         expect(editor.getText()).not.toContain("/tab")
     })
@@ -71,13 +75,31 @@ describe("TextEditor", () => {
     it("offers only the blocks it can make", () => {
         const { editor } = open()
         act(() => void editor.chain().focus().insertContent("/").run())
-        const names = [
-            ...screen.getByRole("group", { name: "Insert block" }).querySelectorAll("button"),
-        ].map((one) => one.textContent)
-        expect(names).toContain("Heading 1")
+        const names = [...blockMenu()!.querySelectorAll("button")].map((one) => one.textContent)
+        expect(names[0]).toBe("Heading 1")
+        expect(names).toContain("Bold")
+        expect(names).not.toContain("Mention someone")
         expect(names).not.toContain("Image or file")
         expect(names).not.toContain("File already here")
         expect(names).not.toContain("Ask Pilot")
+    })
+
+    it("turns on a mark with its shortcut", () => {
+        const { editor } = open({ defaultValue: "hello" })
+        act(() => void editor.commands.selectAll())
+        fireEvent.keyDown(editor.view.dom, { key: "e", ctrlKey: true })
+        expect(saved()).toBe("`hello`")
+    })
+
+    it("shows the tools the person chose, and none when they turned the bar off", () => {
+        act(() => setEditorBarChoice({ layout: "buttons", shown: ["bold"] }))
+        open()
+        expect(screen.getByRole("button", { name: "Bold" })).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Italic" })).toBeNull()
+        expect(screen.getByRole("button", { name: "More formatting" })).toBeTruthy()
+        act(() => setEditorBarChoice({ layout: "off", shown: [] }))
+        expect(screen.queryByRole("toolbar")).toBeNull()
+        localStorage.clear()
     })
 
     it("writes a link over the selected text with Ctrl K", () => {

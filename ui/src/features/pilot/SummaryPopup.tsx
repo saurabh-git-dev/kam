@@ -3,7 +3,10 @@ import { useRouter } from "@tanstack/react-router"
 import {
     Button,
     Dialog,
+    DialogBody,
     DialogContent,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
     DropdownMenu,
     DropdownMenuContent,
@@ -99,21 +102,18 @@ export function SummaryPopup({
     const router = useRouter()
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent
-                className="z-100 flex max-h-[85dvh] flex-col gap-0 p-0 sm:max-w-3xl"
-                overlayClassName="z-90"
-            >
-                <header className="flex min-h-13 items-center gap-2 border-b py-2 pr-12 pl-5">
+            <DialogContent size="lg" className="z-100" overlayClassName="z-90">
+                <DialogHeader className="flex-row items-center gap-2">
                     <Sparkles size={16} className="shrink-0 text-accent" aria-hidden />
-                    <DialogTitle className="shrink-0 text-sm font-semibold">{title}</DialogTitle>
+                    <DialogTitle className="shrink-0">{title}</DialogTitle>
                     <span className="min-w-0 grow truncate text-muted">{subject}</span>
                     {written && !busy && (
                         <TipButton label="Write again" onClick={again}>
                             <RefreshCw />
                         </TipButton>
                     )}
-                </header>
-                <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto p-5">
+                </DialogHeader>
+                <DialogBody className="gap-5 overflow-x-hidden">
                     {before}
                     <div aria-live="polite" className="grid min-w-0 gap-5">
                         {busy && (
@@ -139,9 +139,9 @@ export function SummaryPopup({
                         )}
                         {written && <div className={busy ? "opacity-60" : ""}>{children}</div>}
                     </div>
-                </div>
+                </DialogBody>
                 {written && !busy && (
-                    <footer className="flex items-center gap-3 border-t px-5 py-2.5 text-xs text-muted">
+                    <DialogFooter className="flex-row items-center gap-3 text-xs text-muted">
                         <span className="grow">
                             Written by Pilot, {fullText(written)}. Check important details.
                         </span>
@@ -158,7 +158,7 @@ export function SummaryPopup({
                                 Continue in chat
                             </Button>
                         )}
-                    </footer>
+                    </DialogFooter>
                 )}
             </DialogContent>
         </Dialog>

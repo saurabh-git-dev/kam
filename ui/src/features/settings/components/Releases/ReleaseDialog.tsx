@@ -1,5 +1,14 @@
 import type { ReleasesAnswer } from "@kam/api"
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { ExternalLink } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { refetchReleasesOptions, releasesOptions } from "../../../../shared/api/hooks/settings"
@@ -16,15 +25,19 @@ export function ReleaseDialog({ onClose }: { onClose: () => void }) {
     const check = useAction(refetchReleasesOptions(), [releasesOptions().queryKey])
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto sm:max-w-md">
-                <DialogTitle>Version</DialogTitle>
-                {releases.data ? (
-                    <State state={releases.data} />
-                ) : (
-                    <LoadingRows label="Reading the version" />
-                )}
-                <ErrorText error={releases.error ?? check.error} />
-                <div className="flex justify-end gap-2">
+            <DialogContent size="sm">
+                <DialogHeader>
+                    <DialogTitle>Version</DialogTitle>
+                </DialogHeader>
+                <DialogBody className="gap-3">
+                    {releases.data ? (
+                        <State state={releases.data} />
+                    ) : (
+                        <LoadingRows label="Reading the version" />
+                    )}
+                    <ErrorText error={releases.error ?? check.error} />
+                </DialogBody>
+                <DialogFooter>
                     <Button variant="outline" onClick={onClose}>
                         Close
                     </Button>
@@ -33,7 +46,7 @@ export function ReleaseDialog({ onClose }: { onClose: () => void }) {
                             {check.isPending ? "Checking…" : "Check now"}
                         </Button>
                     )}
-                </div>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

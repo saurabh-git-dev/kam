@@ -1,7 +1,7 @@
 import type { RequestsByPersonRow, PilotUsageRequest } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogDescription, DialogHeader, DialogTitle } from "@kam/ui"
 import { pilotUsageByPersonOptions } from "../../../../shared/api/hooks/pilot"
 import { Popup } from "../../SettingsParts"
 import { Groups } from "./Tables"
@@ -42,19 +42,22 @@ function AllPeople({ people }: { people: Person[] }) {
     )
     return (
         <>
-            <DialogTitle>Use by person</DialogTitle>
-            <DialogDescription>
-                {people.length} people used Pilot in this time. Those who used the most tokens come
-                first.
-            </DialogDescription>
-            <input
-                type="search"
-                aria-label="Find a person"
-                placeholder="Find a person"
-                value={words}
-                onChange={(event) => setWords(event.target.value)}
-            />
-            <div className="max-h-[min(60dvh,34rem)] overflow-y-auto">
+            {/* The search stays above the list that scrolls. */}
+            <DialogHeader className="pb-1">
+                <DialogTitle>Use by person</DialogTitle>
+                <DialogDescription>
+                    {people.length} people used Pilot in this time. Those who used the most tokens
+                    come first.
+                </DialogDescription>
+                <input
+                    type="search"
+                    aria-label="Find a person"
+                    placeholder="Find a person"
+                    value={words}
+                    onChange={(event) => setWords(event.target.value)}
+                />
+            </DialogHeader>
+            <DialogBody>
                 {shown.length ? (
                     <Groups
                         title="Person"
@@ -63,7 +66,7 @@ function AllPeople({ people }: { people: Person[] }) {
                 ) : (
                     <p className="text-muted">Nobody with this name.</p>
                 )}
-            </div>
+            </DialogBody>
         </>
     )
 }

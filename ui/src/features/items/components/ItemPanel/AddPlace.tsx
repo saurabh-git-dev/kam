@@ -1,5 +1,13 @@
 import type { SubscriptionPlaces } from "@kam/api"
-import { Alert, AlertDescription, Button, DialogFooter, DialogTitle } from "@kam/ui"
+import {
+    Alert,
+    AlertDescription,
+    Button,
+    DialogBody,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -98,54 +106,57 @@ function PlaceForm({
     }
     const where = place ? place.text : "the channel"
     return (
-        <form aria-label="Add a place" onSubmit={submit}>
-            <div className="grid gap-1.5 text-sm">
-                <ItemPicker
-                    title="Place"
-                    name="place"
-                    fieldId="subscription-place"
-                    search
-                    options={options}
-                    onChoose={setChosen}
-                    busy={add.isPending}
+        <form aria-label="Add a place" onSubmit={submit} className="contents">
+            <DialogBody className="gap-3">
+                <div className="grid gap-1.5 text-sm">
+                    <ItemPicker
+                        title="Place"
+                        name="place"
+                        fieldId="subscription-place"
+                        search
+                        options={options}
+                        onChoose={setChosen}
+                        busy={add.isPending}
+                        disabled={add.isPending}
+                    >
+                        <span className={place ? "truncate" : "text-muted"}>
+                            {place ? (
+                                <>
+                                    {place.icon}
+                                    {place.text}
+                                    {place.hint}
+                                </>
+                            ) : (
+                                "Choose a channel"
+                            )}
+                        </span>
+                    </ItemPicker>
+                    <small className="text-xs text-muted">
+                        A channel is listed once {productName}'s app is invited to it. A private one
+                        also needs your own account linked and in it.
+                    </small>
+                </div>
+                <SwitchRow
+                    name="Comments too"
+                    about={
+                        place?.thread
+                            ? "New comments are posted as replies in the thread."
+                            : "New comments are posted as replies under the item's card."
+                    }
+                    checked={comments}
                     disabled={add.isPending}
-                >
-                    <span className={place ? "truncate" : "text-muted"}>
-                        {place ? (
-                            <>
-                                {place.icon}
-                                {place.text}
-                                {place.hint}
-                            </>
-                        ) : (
-                            "Choose a channel"
-                        )}
-                    </span>
-                </ItemPicker>
-                <small className="text-xs text-muted">
-                    A channel is listed once {productName}'s app is invited to it. A private one
-                    also needs your own account linked and in it.
-                </small>
-            </div>
-            <SwitchRow
-                name="Comments too"
-                about={
-                    place?.thread
-                        ? "New comments are posted as replies in the thread."
-                        : "New comments are posted as replies under the item's card."
-                }
-                checked={comments}
-                disabled={add.isPending}
-                onChange={setComments}
-            />
-            <Alert>
-                <AlertDescription>
-                    Everyone in {where} will see {itemKey}'s key, title, status and assignee, also
-                    people who may not open this project. Its comments too, while that is on.
-                </AlertDescription>
-            </Alert>
-            <small>Updates are posted for as long as you may edit this item.</small>
-            <ErrorText error={add.error} />
+                    onChange={setComments}
+                />
+                <Alert>
+                    <AlertDescription>
+                        Everyone in {where} will see {itemKey}'s key, title, status and assignee,
+                        also people who may not open this project. Its comments too, while that is
+                        on.
+                    </AlertDescription>
+                </Alert>
+                <small>Updates are posted for as long as you may edit this item.</small>
+                <ErrorText error={add.error} />
+            </DialogBody>
             <DialogFooter>
                 <Button variant="outline" type="button" onClick={onClose}>
                     Cancel
@@ -181,7 +192,9 @@ export function AddPlace({
         <Popup value={open || null} onClose={onClose}>
             {() => (
                 <>
-                    <DialogTitle>Add a place for {itemKey}</DialogTitle>
+                    <DialogHeader>
+                        <DialogTitle>Add a place for {itemKey}</DialogTitle>
+                    </DialogHeader>
                     <Listed list={places}>
                         {(found) => (
                             <PlaceForm

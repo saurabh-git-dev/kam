@@ -13,8 +13,17 @@ import { placeFile } from "../../files/TextFiles"
 import { canDraw } from "../blocks/Drawing"
 import { blockChoices, slash, type Block } from "./blockList"
 import { insertBlock } from "./insertBlock"
+import { keysOf } from "../../keyboard/keyMap"
+import { chordOf } from "../../keyboard/keys"
 
 type StoredFile = { id: string; fileName: string }
+
+// The marks with a shortcut in the registry, where a person can change its keys.
+const marked = [
+    ["editor-bold", "bold"],
+    ["editor-italic", "italic"],
+    ["editor-code", "code"],
+] as const
 
 /**
  * The lists that follow the cursor (blocks after /, people after @, work items after #, files already here) and the
@@ -54,6 +63,7 @@ export function useTextEditorMenus({
         draw: canDraw,
         files: files.length > 0,
         pilot,
+        mentions: !!people,
     })
     useEffect(() => {
         // The list of blocks is longer than the space it has.
@@ -71,6 +81,7 @@ export function useTextEditorMenus({
         if (block[2] === "pilot") open.pilot()
         if (block[2] === "drawing") open.drawing()
         if (block[2] === "upload") open.upload()
+        if (block[2] === "link") setLink(editor.getAttributes("link").href ?? "")
         if (block[2] === "existing") {
             setActive(0)
             setChoosing(true)
@@ -128,6 +139,13 @@ export function useTextEditorMenus({
             setChoosing(false)
             setLink(undefined)
             editor.commands.focus()
+            return
+        }
+        const mark = !source && marked.find(([id]) => keysOf(id) === chordOf(e))
+        if (mark) {
+            e.preventDefault()
+            e.stopPropagation()
+            editor.chain().focus().toggleMark(mark[1]).run()
             return
         }
         if (e.ctrlKey || e.metaKey) {

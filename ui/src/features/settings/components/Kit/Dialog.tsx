@@ -1,9 +1,10 @@
 import { Fragment, useState, type ReactNode } from "react"
 import { Dialog, DialogContent, cn } from "@kam/ui"
 
-// Forms, fieldsets and footers inside are laid out here, so the parts only write what they hold.
+// Fieldsets and lists inside are laid out here, so the parts only write what they hold. A part is a DialogHeader, a
+// DialogBody and a DialogFooter; a form around them takes no room of its own (`contents`), so only the body scrolls.
 const look = cn(
-    "max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto **:data-[slot=switch-row]:p-0 sm:max-w-md sm:data-wide:max-w-155 [&_[data-slot=list]_[data-slot=switch-row]]:px-3.5 [&_[data-slot=list]_[data-slot=switch-row]]:py-2.5 [&_code]:wrap-anywhere [&_fieldset]:grid [&_fieldset]:min-w-0 [&_fieldset]:gap-3 [&_fieldset]:border-t [&_fieldset]:pt-3.5 [&_footer]:flex [&_footer]:flex-wrap [&_footer]:justify-end [&_footer]:gap-2 [&_form]:grid [&_form]:min-w-0 [&_form]:gap-3 [&_legend]:float-left [&_legend]:font-semibold [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground **:[[role=alert]]:p-0",
+    "**:data-[slot=switch-row]:p-0 [&_[data-slot=list]_[data-slot=switch-row]]:px-3.5 [&_[data-slot=list]_[data-slot=switch-row]]:py-2.5 [&_code]:wrap-anywhere [&_fieldset]:grid [&_fieldset]:min-w-0 [&_fieldset]:gap-3 [&_fieldset]:border-t [&_fieldset]:pt-3.5 [&_legend]:float-left [&_legend]:font-semibold [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground **:[[role=alert]]:p-0",
 )
 
 /** A dialog that keeps what it showed while it closes, so it does not go empty first. */
@@ -28,15 +29,14 @@ export function Popup<T>({
         })
     return (
         <Dialog open={!!value} onOpenChange={(next) => !next && onClose()}>
-            <DialogContent className={look} data-wide={wide || undefined}>
+            <DialogContent className={look} size={wide ? "md" : "sm"}>
                 {shown.value && <Fragment key={shown.times}>{children(shown.value)}</Fragment>}
             </DialogContent>
         </Dialog>
     )
 }
 
+/** Fields that belong together, inside a dialog's body. */
 export const Fields = ({ children }: { children: ReactNode }) => (
-    <div className="-mx-4 grid max-h-[min(60dvh,34rem)] gap-3 overflow-y-auto px-4 py-1">
-        {children}
-    </div>
+    <div className="grid gap-3">{children}</div>
 )

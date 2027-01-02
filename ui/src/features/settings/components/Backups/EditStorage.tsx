@@ -1,7 +1,7 @@
 import type { Settings, StorageInput } from "@kam/api"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Button, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { saveBackupsOptions, testBackupStorageOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useSettingsChange } from "../../hooks/useSettingsChange"
@@ -42,35 +42,40 @@ export function EditStorage({ saved, onClose }: { saved: Settings; onClose: () =
                 event.preventDefault()
                 tried.mutate()
             }}
+            className="contents"
         >
-            <DialogTitle>Backup storage</DialogTitle>
-            <Fields>
-                <StorageFields value={database} onChange={changed(setDatabase)} />
-                <label className="flex items-center gap-2 text-sm font-normal [&>input]:m-0 [&>input]:w-auto">
-                    <input
-                        type="checkbox"
-                        checked={same}
-                        onChange={(event) => changed(setSame)(event.target.checked)}
-                    />
-                    File backups go here too, in the folder files/
-                </label>
-                {!same && (
-                    <fieldset>
-                        <legend className="mb-1">Storage for file backups</legend>
-                        <StorageFields value={files} onChange={changed(setFiles)} />
-                    </fieldset>
-                )}
-                <Permissions />
-            </Fields>
-            <ErrorText error={tried.error ?? save.error} className="wrap-break-word" />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>Backup storage</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+                <Fields>
+                    <StorageFields value={database} onChange={changed(setDatabase)} />
+                    <label className="flex items-center gap-2 text-sm font-normal [&>input]:m-0 [&>input]:w-auto">
+                        <input
+                            type="checkbox"
+                            checked={same}
+                            onChange={(event) => changed(setSame)(event.target.checked)}
+                        />
+                        File backups go here too, in the folder files/
+                    </label>
+                    {!same && (
+                        <fieldset>
+                            <legend className="mb-1">Storage for file backups</legend>
+                            <StorageFields value={files} onChange={changed(setFiles)} />
+                        </fieldset>
+                    )}
+                    <Permissions />
+                </Fields>
+                <ErrorText error={tried.error ?? save.error} className="wrap-break-word" />
+            </DialogBody>
+            <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={tried.isPending || save.isPending}>
                     {label(tried.isPending, save.isPending)}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

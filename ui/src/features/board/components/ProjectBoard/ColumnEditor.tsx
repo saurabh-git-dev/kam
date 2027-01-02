@@ -1,4 +1,13 @@
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { Columns3, Plus } from "@kam/ui/icons"
 import { useState } from "react"
 import type { Display, State, ViewColumn } from "../../../items/boardDisplay"
@@ -73,53 +82,57 @@ function ColumnEditor({ close }: { close: () => void }) {
         })
     return (
         <>
-            <DialogTitle>Columns</DialogTitle>
-            <DialogDescription>
-                Each column holds one or more statuses. Open a column to rename it, change its
-                statuses, or pick what a card dropped into it becomes.
-            </DialogDescription>
-            <ol className="-mx-1 mt-2 grid max-h-[62vh] scrollbar-thin gap-2 overflow-y-auto overscroll-contain px-1 py-0.5">
-                {columns.map((column, i) => (
-                    <ColumnRow
-                        key={column.id}
-                        column={column}
-                        states={data.states}
-                        owner={(state) => columns.find((one) => one.states.includes(state))}
-                        change={(change) => set(i, change)}
-                        take={(state) => take(i, state)}
-                        move={(by) => move(i, by)}
-                        remove={() => setColumns((all) => all.filter((_, at) => at !== i))}
-                        first={i === 0}
-                        last={i === columns.length - 1}
-                        open={opened === column.id}
-                        toggle={() => setOpened(opened === column.id ? undefined : column.id)}
-                    />
-                ))}
-            </ol>
-            {notShown.length > 0 && (
-                <section
-                    aria-label="Not shown"
-                    className="mt-1 grid gap-1.5 rounded-lg bg-soft/60 p-2.5"
-                >
-                    <p className="text-xs text-muted">
-                        In no column, so their items don't show. Add one back as its own column:
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                        {notShown.map((state) => (
-                            <button
-                                key={state.id}
-                                type="button"
-                                aria-label={"Add a column for " + state.name}
-                                className="rounded-md hover:ring-1 hover:ring-(--link)"
-                                onClick={() => setColumns((all) => [...all, ownColumn(state)])}
-                            >
-                                <StateChip state={state} />
-                            </button>
-                        ))}
-                    </div>
-                </section>
-            )}
-            <footer className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <DialogHeader>
+                <DialogTitle>Columns</DialogTitle>
+                <DialogDescription>
+                    Each column holds one or more statuses. Open a column to rename it, change its
+                    statuses, or pick what a card dropped into it becomes.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="gap-1 overscroll-contain">
+                <ol className="grid gap-2 px-1 py-0.5">
+                    {columns.map((column, i) => (
+                        <ColumnRow
+                            key={column.id}
+                            column={column}
+                            states={data.states}
+                            owner={(state) => columns.find((one) => one.states.includes(state))}
+                            change={(change) => set(i, change)}
+                            take={(state) => take(i, state)}
+                            move={(by) => move(i, by)}
+                            remove={() => setColumns((all) => all.filter((_, at) => at !== i))}
+                            first={i === 0}
+                            last={i === columns.length - 1}
+                            open={opened === column.id}
+                            toggle={() => setOpened(opened === column.id ? undefined : column.id)}
+                        />
+                    ))}
+                </ol>
+                {notShown.length > 0 && (
+                    <section
+                        aria-label="Not shown"
+                        className="grid gap-1.5 rounded-lg bg-soft/60 p-2.5"
+                    >
+                        <p className="text-xs text-muted">
+                            In no column, so their items don't show. Add one back as its own column:
+                        </p>
+                        <div className="flex flex-wrap gap-1">
+                            {notShown.map((state) => (
+                                <button
+                                    key={state.id}
+                                    type="button"
+                                    aria-label={"Add a column for " + state.name}
+                                    className="rounded-md hover:ring-1 hover:ring-(--link)"
+                                    onClick={() => setColumns((all) => [...all, ownColumn(state)])}
+                                >
+                                    <StateChip state={state} />
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+            </DialogBody>
+            <DialogFooter className="flex-row flex-wrap items-center">
                 <Button
                     variant="ghost"
                     size="sm"
@@ -151,7 +164,7 @@ function ColumnEditor({ close }: { close: () => void }) {
                 >
                     Apply
                 </Button>
-            </footer>
+            </DialogFooter>
         </>
     )
 }
@@ -168,7 +181,7 @@ export function ColumnsButton() {
                 <span className="hidden sm:inline">Columns</span>
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-3xl">
+                <DialogContent size="lg">
                     {open && <ColumnEditor close={() => setOpen(false)} />}
                 </DialogContent>
             </Dialog>
@@ -182,7 +195,7 @@ export function useColumnEditor() {
         open: () => setOpen(true),
         dialog: (
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-3xl">
+                <DialogContent size="lg">
                     {open && <ColumnEditor close={() => setOpen(false)} />}
                 </DialogContent>
             </Dialog>

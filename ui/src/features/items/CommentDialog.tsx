@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Button, Dialog, DialogContent, DialogTitle } from "@kam/ui"
+import { Button, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@kam/ui"
 import { ChevronLeft, ChevronRight } from "@kam/ui/icons"
 import { CommentFiles, type Attachment } from "../../shared/files/Attachments"
 import { Faces } from "../../shared/components/People"
@@ -34,10 +34,11 @@ export function CommentDialog<T extends Comment>({
         <Dialog open onOpenChange={(next) => !next && show(null)}>
             {/* Its top stays in place, so the arrows do not move away under the mouse. */}
             <DialogContent
-                className="z-55 flex h-dvh max-w-none flex-col gap-0 rounded-none p-0 sm:top-[6dvh] sm:h-auto sm:max-h-[88dvh] sm:max-w-4xl sm:translate-y-0 sm:rounded-xl"
+                size="lg"
+                className="z-55 h-dvh max-w-none gap-0 rounded-none sm:top-[6dvh] sm:h-auto sm:translate-y-0 sm:rounded-xl"
                 overlayClassName="z-52"
             >
-                <header className="flex items-center gap-3 border-b border-line py-3 pr-12 pl-4 sm:pl-6">
+                <DialogHeader className="flex-row items-center gap-3 border-b border-line pr-12 pb-3">
                     <Faces people={[{ id: one.actorId, name: one.name }]} />
                     <DialogTitle className="sr-only">Comment by {one.name}</DialogTitle>
                     <div className="min-w-0 flex-1 leading-snug">{about(one)}</div>
@@ -68,15 +69,15 @@ export function CommentDialog<T extends Comment>({
                             </Button>
                         </div>
                     )}
-                </header>
+                </DialogHeader>
                 {/* A new one starts at its top. A link inside kam leads away from here, so it also closes this. */}
                 {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a link followed inside closes the dialog; Enter on a link clicks it too */}
-                <div
+                <DialogBody
                     key={one.id}
                     role="region"
                     aria-label="Comment"
                     tabIndex={0}
-                    className="min-h-0 flex-1 overflow-y-auto p-4 outline-none sm:px-6 sm:py-5"
+                    className="block pt-4 outline-none"
                     onClick={(e) => {
                         const link = (e.target as Element).closest("a")
                         if (
@@ -94,7 +95,7 @@ export function CommentDialog<T extends Comment>({
                         files={files.filter((file) => file.commentId === one.id)}
                         base={base}
                     />
-                </div>
+                </DialogBody>
             </DialogContent>
         </Dialog>
     )

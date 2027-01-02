@@ -1,6 +1,13 @@
 import { useState } from "react"
 import type { UseMutationResult } from "@tanstack/react-query"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import {
     newMachineKeyOptions,
     removeMachineKeyOptions,
@@ -52,39 +59,49 @@ export function EditMachine({ machine, onClose }: { machine: Machine; onClose: (
     }
     return (
         <>
-            <form
-                onSubmit={(event) => {
-                    const { name, expiresOn } = fieldsOf(event)
-                    run(save, { id: machine.id, name, expiresOn, permissions }, "Saved.")
-                }}
-            >
+            <DialogHeader>
                 <DialogTitle>{machine.name}</DialogTitle>
                 <DialogDescription>{keyState(machine)}</DialogDescription>
-                <Fields>
-                    <label>
-                        Name
-                        <input name="name" maxLength={120} defaultValue={machine.name} required />
-                    </label>
-                    <KeyExpires value={lastDay(machine)} />
-                </Fields>
-                <MachinePermissions value={permissions} onChange={setPermissions} />
-                <Button
-                    type="submit"
-                    variant="outline"
-                    className="justify-self-start"
-                    disabled={change.isPending}
+            </DialogHeader>
+            <DialogBody>
+                <form
+                    className="grid gap-3"
+                    onSubmit={(event) => {
+                        const { name, expiresOn } = fieldsOf(event)
+                        run(save, { id: machine.id, name, expiresOn, permissions }, "Saved.")
+                    }}
                 >
-                    Save
-                </Button>
-            </form>
-            {key && <ShownKey value={key} />}
-            <ErrorText error={change.error} />
-            {said && !change.error && (
-                <p role="status" className="text-sm text-muted">
-                    {said}
-                </p>
-            )}
-            <footer>
+                    <Fields>
+                        <label>
+                            Name
+                            <input
+                                name="name"
+                                maxLength={120}
+                                defaultValue={machine.name}
+                                required
+                            />
+                        </label>
+                        <KeyExpires value={lastDay(machine)} />
+                    </Fields>
+                    <MachinePermissions value={permissions} onChange={setPermissions} />
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        className="justify-self-start"
+                        disabled={change.isPending}
+                    >
+                        Save
+                    </Button>
+                </form>
+                {key && <ShownKey value={key} />}
+                <ErrorText error={change.error} />
+                {said && !change.error && (
+                    <p role="status" className="text-sm text-muted">
+                        {said}
+                    </p>
+                )}
+            </DialogBody>
+            <DialogFooter>
                 <Button
                     type="button"
                     variant="outline"
@@ -135,7 +152,7 @@ export function EditMachine({ machine, onClose }: { machine: Machine; onClose: (
                     Remove
                 </Button>
                 <Button onClick={onClose}>Done</Button>
-            </footer>
+            </DialogFooter>
         </>
     )
 }

@@ -1,8 +1,8 @@
-import { Button, Input } from "@kam/ui"
+import { Button, Input, DialogBody, DialogFooter } from "@kam/ui"
 import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import type { Item } from "../../../items/boardDisplay"
-import { footer, form, label } from "./styles"
+import { form, label } from "./styles"
 import { count, maxItems, type Kind, type Plan, type Save } from "./words"
 
 export function AddItems({
@@ -51,72 +51,75 @@ export function AddItems({
                 )
             }}
         >
-            {cycles.length > 1 && (
-                <div className={label}>
-                    From
-                    <PickField
-                        label="From"
-                        value={source}
-                        options={[
-                            { value: "", label: "Items without a cycle" },
-                            ...cycles
-                                .filter((cycle) => cycle.id !== plan.id)
-                                .map((cycle) => ({ value: cycle.id, label: cycle.name })),
-                        ]}
-                        onChange={(next) => {
-                            setSource(next)
-                            setChosen([])
-                        }}
-                    />
-                </div>
-            )}
-            <Input
-                type="search"
-                aria-label="Search open items"
-                placeholder="Search open items"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-            />
-            <ul
-                className="max-h-[min(320px,45dvh)] overflow-auto rounded-lg border border-line"
-                aria-label="Open items"
-            >
-                {found.map((item) => (
-                    <li key={item.id}>
-                        <label className="flex cursor-pointer items-baseline gap-2.25 px-3 py-2 text-[13px] hover:bg-soft">
-                            <input
-                                type="checkbox"
-                                className="w-auto"
-                                checked={chosen.includes(item.id)}
-                                disabled={
-                                    busy || (chosen.length >= maxItems && !chosen.includes(item.id))
-                                }
-                                onChange={(event) =>
-                                    setChosen(
-                                        event.target.checked
-                                            ? [...chosen, item.id]
-                                            : chosen.filter((id) => id !== item.id),
-                                    )
-                                }
-                            />
-                            <small className="flex-none text-xs text-muted">
-                                {projectKey}-{item.number}
-                            </small>
-                            <span>{item.title}</span>
-                        </label>
-                    </li>
-                ))}
-                {!found.length && (
-                    <li className="p-3 text-muted">
-                        {available.length ? "No items match." : "No open items to add."}
-                    </li>
+            <DialogBody>
+                {cycles.length > 1 && (
+                    <div className={label}>
+                        From
+                        <PickField
+                            label="From"
+                            value={source}
+                            options={[
+                                { value: "", label: "Items without a cycle" },
+                                ...cycles
+                                    .filter((cycle) => cycle.id !== plan.id)
+                                    .map((cycle) => ({ value: cycle.id, label: cycle.name })),
+                            ]}
+                            onChange={(next) => {
+                                setSource(next)
+                                setChosen([])
+                            }}
+                        />
+                    </div>
                 )}
-            </ul>
-            <footer className={footer}>
+                <Input
+                    type="search"
+                    aria-label="Search open items"
+                    placeholder="Search open items"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                />
+                <ul
+                    className="max-h-[min(320px,45dvh)] overflow-auto rounded-lg border border-line"
+                    aria-label="Open items"
+                >
+                    {found.map((item) => (
+                        <li key={item.id}>
+                            <label className="flex cursor-pointer items-baseline gap-2.25 px-3 py-2 text-[13px] hover:bg-soft">
+                                <input
+                                    type="checkbox"
+                                    className="w-auto"
+                                    checked={chosen.includes(item.id)}
+                                    disabled={
+                                        busy ||
+                                        (chosen.length >= maxItems && !chosen.includes(item.id))
+                                    }
+                                    onChange={(event) =>
+                                        setChosen(
+                                            event.target.checked
+                                                ? [...chosen, item.id]
+                                                : chosen.filter((id) => id !== item.id),
+                                        )
+                                    }
+                                />
+                                <small className="flex-none text-xs text-muted">
+                                    {projectKey}-{item.number}
+                                </small>
+                                <span>{item.title}</span>
+                            </label>
+                        </li>
+                    ))}
+                    {!found.length && (
+                        <li className="p-3 text-muted">
+                            {available.length ? "No items match." : "No open items to add."}
+                        </li>
+                    )}
+                </ul>
+            </DialogBody>
+            <DialogFooter>
                 <Button type="submit" disabled={busy || !chosen.length}>
                     {chosen.length ? "Add " + count(chosen.length, "item") : "Add items"}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

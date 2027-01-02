@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState, type ReactNode } from "react"
-import { cn } from "@kam/ui"
+import { DialogBody, cn } from "@kam/ui"
 import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import { addPersonOptions } from "../../../../shared/api/hooks/settings"
 import { productName } from "../../../../shared/lib/product"
@@ -20,12 +20,16 @@ function about(loading: boolean, canEmail: boolean, invite: boolean) {
     return invite ? "They get a link to choose a password." : "You get a link to give them."
 }
 
+const Body = ({ dialog, children }: { dialog: boolean; children: ReactNode }) =>
+    dialog ? <DialogBody>{children}</DialogBody> : children
+
 export function PersonForm({
     title,
     short,
     children,
     onMade,
 }: {
+    /** The dialog's header. With it, the fields are the dialog's body and `children` its footer. */
     title?: ReactNode
     short?: boolean
     children: (busy: boolean) => ReactNode
@@ -49,33 +53,38 @@ export function PersonForm({
                     },
                 )
             }}
+            className={title ? "contents" : undefined}
         >
             {title}
-            <AccountFields short={short} />
-            <div className={roleRow}>
-                <span>Role</span>
-                <RoleSelect
-                    root
-                    label="Role"
-                    value={role}
-                    none="No access yet"
-                    onChange={setRole}
-                />
-            </div>
-            <label className="flex items-start gap-2.5">
-                <input
-                    type="checkbox"
-                    className="mt-0.5"
-                    checked={invite}
-                    disabled={!canEmail}
-                    onChange={(event) => setWanted(event.target.checked)}
-                />
-                <span>
-                    Send invitation email to the user
-                    <small className="block">{about(options.isPending, canEmail, invite)}</small>
-                </span>
-            </label>
-            <ErrorText error={add.error} />
+            <Body dialog={!!title}>
+                <AccountFields short={short} />
+                <div className={roleRow}>
+                    <span>Role</span>
+                    <RoleSelect
+                        root
+                        label="Role"
+                        value={role}
+                        none="No access yet"
+                        onChange={setRole}
+                    />
+                </div>
+                <label className="flex items-start gap-2.5">
+                    <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={invite}
+                        disabled={!canEmail}
+                        onChange={(event) => setWanted(event.target.checked)}
+                    />
+                    <span>
+                        Send invitation email to the user
+                        <small className="block">
+                            {about(options.isPending, canEmail, invite)}
+                        </small>
+                    </span>
+                </label>
+                <ErrorText error={add.error} />
+            </Body>
             {children(add.isPending)}
         </form>
     )

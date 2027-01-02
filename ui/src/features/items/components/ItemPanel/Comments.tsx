@@ -182,7 +182,7 @@ export function Composer({ added }: { added: () => void }) {
     const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
     return (
         <FileForm
-            className="max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.format-bar_button]:p-1 [&_.kam-editor_.format-bar]:gap-px [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:is(:focus-within,:has(.block-options))]:overflow-visible [&>div+div]:mt-2"
+            className="max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:focus-within]:overflow-visible [&>div+div]:mt-2"
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}

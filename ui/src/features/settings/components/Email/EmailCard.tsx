@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { EmailSettings } from "@kam/api"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import { Button, DialogDescription, DialogHeader, DialogTitle } from "@kam/ui"
 import { removeEmailOptions } from "../../../../shared/api/hooks/email"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { confirm } from "../../../../shared/lib/confirm"
@@ -80,11 +80,18 @@ export function EmailCard({ kind, saved }: { kind: EmailKind; saved: EmailSettin
             <Popup value={editing || null} onClose={() => setEditing(false)}>
                 {() => (
                     <>
-                        <DialogTitle>{titles[kind]}</DialogTitle>
-                        <DialogDescription>
-                            Leave a password or key empty to keep the saved one.
-                        </DialogDescription>
-                        <EmailForm kind={kind} saved={saved} onDone={() => setEditing(false)} />
+                        <DialogHeader>
+                            <DialogTitle>{titles[kind]}</DialogTitle>
+                            <DialogDescription>
+                                Leave a password or key empty to keep the saved one.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <EmailForm
+                            dialog
+                            kind={kind}
+                            saved={saved}
+                            onDone={() => setEditing(false)}
+                        />
                     </>
                 )}
             </Popup>

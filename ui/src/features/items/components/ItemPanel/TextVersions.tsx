@@ -1,4 +1,12 @@
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { textVersionsOptions } from "../../../../shared/api/hooks/items"
@@ -67,10 +75,12 @@ export function VersionsDialog({
 }) {
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
-                <DialogTitle>{title}</DialogTitle>
-                {about && <DialogDescription>{about}</DialogDescription>}
-                {children}
+            <DialogContent size="lg">
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    {about && <DialogDescription>{about}</DialogDescription>}
+                </DialogHeader>
+                <DialogBody>{children}</DialogBody>
             </DialogContent>
         </Dialog>
     )

@@ -1,11 +1,19 @@
-import { Button, Dialog, DialogContent, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { Item } from "../../../items/boardDisplay"
 import type { PlansState } from "../../hooks/usePlans"
 import { AddItems } from "./AddItems"
 import { MoveItems } from "./MoveItems"
 import { PlanForm } from "./PlanForm"
-import { footer, form } from "./styles"
+import { form } from "./styles"
 import { count, dialogTitle, type Kind, type Plan } from "./words"
 
 export function PlanDialog({
@@ -27,8 +35,11 @@ export function PlanDialog({
     const busy = write.isPending
     return (
         <Dialog open onOpenChange={(next) => !next && close()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto **:data-[slot=native-select-wrapper]:w-full sm:max-w-md">
-                <DialogTitle>{dialogTitle(dialog, kind)}</DialogTitle>
+            <DialogContent size="sm" className="**:data-[slot=native-select-wrapper]:w-full">
+                <DialogHeader>
+                    <DialogTitle>{dialogTitle(dialog, kind)}</DialogTitle>
+                </DialogHeader>
+                <ErrorText error={write.error} />
                 {dialog.form === "edit" && (
                     <PlanForm
                         kind={kind}
@@ -46,24 +57,26 @@ export function PlanDialog({
                             save({ remove: row.plan.id })
                         }}
                     >
-                        <p>
-                            {row.planned.length
-                                ? "Its " +
-                                  count(row.planned.length, "item") +
-                                  " will stay, without a " +
-                                  kind +
-                                  "."
-                                : "It has no work items."}{" "}
-                            This can’t be undone.
-                        </p>
-                        <footer className={footer}>
+                        <DialogBody>
+                            <p>
+                                {row.planned.length
+                                    ? "Its " +
+                                      count(row.planned.length, "item") +
+                                      " will stay, without a " +
+                                      kind +
+                                      "."
+                                    : "It has no work items."}{" "}
+                                This can’t be undone.
+                            </p>
+                        </DialogBody>
+                        <DialogFooter>
                             <Button type="button" variant="outline" autoFocus onClick={close}>
                                 Cancel
                             </Button>
                             <Button type="submit" variant="destructive" disabled={busy}>
                                 Delete {kind}
                             </Button>
-                        </footer>
+                        </DialogFooter>
                     </form>
                 )}
                 {dialog.form === "add" && (
@@ -89,7 +102,6 @@ export function PlanDialog({
                         close={close}
                     />
                 )}
-                <ErrorText error={write.error} />
             </DialogContent>
         </Dialog>
     )

@@ -1,4 +1,14 @@
-import { Button, cn, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    cn,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { useRouter } from "@tanstack/react-router"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useMoveItem } from "../../hooks/useMoveItem"
@@ -24,60 +34,66 @@ export function MoveDialog({
     const subItems = shown?.subItems ?? 0
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto sm:max-w-md">
-                <DialogTitle>Move {itemKey} to another project</DialogTitle>
-                <DialogDescription>
-                    It gets a new key there. Comments, history and files go with it, and {itemKey}{" "}
-                    still leads to it.
-                </DialogDescription>
+            <DialogContent size="sm" className="gap-3">
+                <DialogHeader>
+                    <DialogTitle>Move {itemKey} to another project</DialogTitle>
+                    <DialogDescription>
+                        It gets a new key there. Comments, history and files go with it, and{" "}
+                        {itemKey} still leads to it.
+                    </DialogDescription>
+                </DialogHeader>
                 <form
-                    className="grid min-w-0 gap-3"
+                    className="contents"
                     onSubmit={(event) => {
                         event.preventDefault()
                         move.submit()
                     }}
                 >
-                    <div className={cn(propertyGrid, propertyParts, "text-xs")}>
-                        <ProjectChoice move={move} />
-                        <TargetChoices move={move} />
-                    </div>
-                    {!move.loading && move.projects.length === 0 && (
-                        <p className="text-sm text-muted">
-                            There is no other project where you can change work.
-                        </p>
-                    )}
-                    {subItems > 0 && (
-                        <Option
-                            name={
-                                "Leave " +
-                                (subItems === 1 ? "its sub-item" : "its " + subItems + " sub-items")
-                            }
-                            about="They stay here, without this parent. Otherwise they move along."
-                            checked={picks.leaveSubItems}
-                            onChange={(leaveSubItems) => change({ leaveSubItems })}
-                        />
-                    )}
-                    {shown && shown.relations > 0 && (
-                        <Option
-                            name="Skip relations"
-                            about={
-                                "Drops its " +
-                                (shown.relations === 1 ? "link" : shown.relations + " links") +
-                                " to other work. Otherwise they stay."
-                            }
-                            checked={picks.skipRelations}
-                            onChange={(skipRelations) => change({ skipRelations })}
-                        />
-                    )}
-                    {shown && (
-                        <Left
-                            dropped={shown.dropped}
-                            unwatched={shown.unwatched}
-                            project={target}
-                        />
-                    )}
-                    <ErrorText error={move.error} className="text-sm text-destructive" />
-                    <footer className="flex justify-end gap-2">
+                    <DialogBody className="min-w-0 gap-3">
+                        <div className={cn(propertyGrid, propertyParts, "text-xs")}>
+                            <ProjectChoice move={move} />
+                            <TargetChoices move={move} />
+                        </div>
+                        {!move.loading && move.projects.length === 0 && (
+                            <p className="text-sm text-muted">
+                                There is no other project where you can change work.
+                            </p>
+                        )}
+                        {subItems > 0 && (
+                            <Option
+                                name={
+                                    "Leave " +
+                                    (subItems === 1
+                                        ? "its sub-item"
+                                        : "its " + subItems + " sub-items")
+                                }
+                                about="They stay here, without this parent. Otherwise they move along."
+                                checked={picks.leaveSubItems}
+                                onChange={(leaveSubItems) => change({ leaveSubItems })}
+                            />
+                        )}
+                        {shown && shown.relations > 0 && (
+                            <Option
+                                name="Skip relations"
+                                about={
+                                    "Drops its " +
+                                    (shown.relations === 1 ? "link" : shown.relations + " links") +
+                                    " to other work. Otherwise they stay."
+                                }
+                                checked={picks.skipRelations}
+                                onChange={(skipRelations) => change({ skipRelations })}
+                            />
+                        )}
+                        {shown && (
+                            <Left
+                                dropped={shown.dropped}
+                                unwatched={shown.unwatched}
+                                project={target}
+                            />
+                        )}
+                        <ErrorText error={move.error} className="text-sm text-destructive" />
+                    </DialogBody>
+                    <DialogFooter>
                         <Button type="button" variant="ghost" onClick={close}>
                             Cancel
                         </Button>
@@ -87,7 +103,7 @@ export function MoveDialog({
                         >
                             {move.move.isPending ? "Moving…" : "Move"}
                         </Button>
-                    </footer>
+                    </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>

@@ -2,7 +2,15 @@ import type { ChangeConnectedAppInput, ConnectedApp } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useAction } from "../../shared/api/useAction"
-import { Badge, Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Badge,
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { ErrorText } from "../../shared/components/ErrorText"
 import { LoadingRows } from "../../shared/components/Loading"
 import {
@@ -69,17 +77,27 @@ function EditConnection({ app, onClose }: { app: ConnectedApp; onClose: () => vo
     const busy = save.isPending || disconnect.isPending
     return (
         <>
-            <DialogTitle>{app.name}</DialogTitle>
-            <DialogDescription>
-                {app.from && app.from + " · "}Connected {day(app.createdAt)}
-            </DialogDescription>
-            {app.stopped && <p role="status">{app.stopped}</p>}
-            <RightsPicker wide value={rights} can={app.can} disabled={busy} onChange={setRights} />
-            {app.mcp && (
-                <small>A tool that is open now may need a new session to see a change.</small>
-            )}
-            <ErrorText error={save.error ?? disconnect.error} />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>{app.name}</DialogTitle>
+                <DialogDescription>
+                    {app.from && app.from + " · "}Connected {day(app.createdAt)}
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                {app.stopped && <p role="status">{app.stopped}</p>}
+                <RightsPicker
+                    wide
+                    value={rights}
+                    can={app.can}
+                    disabled={busy}
+                    onChange={setRights}
+                />
+                {app.mcp && (
+                    <small>A tool that is open now may need a new session to see a change.</small>
+                )}
+                <ErrorText error={save.error ?? disconnect.error} />
+            </DialogBody>
+            <DialogFooter>
                 <Button
                     variant="outline"
                     className="mr-auto"
@@ -112,7 +130,7 @@ function EditConnection({ app, onClose }: { app: ConnectedApp; onClose: () => vo
                 >
                     Save
                 </Button>
-            </footer>
+            </DialogFooter>
         </>
     )
 }

@@ -322,7 +322,7 @@ a.text-file:hover {
 }
 
 .kam-prose .callout {
-    --tone: #4493f8;
+    --tone: var(--k-primary);
     margin: 0.8em 0;
     padding: 0.5em 1em;
     border-left: 3px solid var(--tone);
@@ -330,16 +330,16 @@ a.text-file:hover {
     background: color-mix(in srgb, var(--tone) 9%, transparent);
 }
 .kam-prose .callout[data-kind="tip"] {
-    --tone: #2da44e;
+    --tone: var(--k-ok);
 }
 .kam-prose .callout[data-kind="important"] {
     --tone: #a371f7;
 }
 .kam-prose .callout[data-kind="warning"] {
-    --tone: #bf8700;
+    --tone: var(--k-warn);
 }
 .kam-prose .callout[data-kind="caution"] {
-    --tone: #e5534b;
+    --tone: var(--k-bad);
 }
 aside.callout::before {
     content: attr(data-name);

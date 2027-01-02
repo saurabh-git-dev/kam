@@ -1,5 +1,14 @@
 import type { TwoStepAnswer } from "@kam/api"
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { settingsSteps } from "../../../../shared/api/hooks/auth"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { TwoStepSettingsState, Todo } from "../../hooks/useTwoStepSettings"
@@ -18,33 +27,45 @@ export function TwoStepDialog({
     const { todo, codes, close } = state
     return (
         <Dialog open={todo !== null} onOpenChange={(open) => !open && close()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md **:[[role=alert]]:p-0">
+            <DialogContent size="sm" className="**:[[role=alert]]:p-0">
                 {codes && (
                     <>
-                        <DialogTitle>Save your recovery codes</DialogTitle>
-                        <DialogDescription>{aboutRecovery}</DialogDescription>
-                        <RecoveryCodes codes={codes} onDone={close} />
+                        <DialogHeader>
+                            <DialogTitle>Save your recovery codes</DialogTitle>
+                            <DialogDescription>{aboutRecovery}</DialogDescription>
+                        </DialogHeader>
+                        <DialogBody>
+                            <RecoveryCodes codes={codes} onDone={close} />
+                        </DialogBody>
                     </>
                 )}
-                {!codes && !data.proved && <ProofStep onDone={state.proved} />}
+                {!codes && !data.proved && (
+                    <DialogBody>
+                        <ProofStep onDone={state.proved} />
+                    </DialogBody>
+                )}
                 {!codes && data.proved && todo && "add" in todo && (
                     <>
-                        <DialogTitle>{titles[todo.add]}</DialogTitle>
-                        <DialogDescription>
-                            {todo.add === "app"
-                                ? "Use any authenticator app. Then enter the code it shows."
-                                : ways[todo.add].about}
-                        </DialogDescription>
-                        <Add
-                            kind={todo.add}
-                            address={data.address}
-                            paths={settingsSteps}
-                            onDone={async (made) => {
-                                await state.refresh()
-                                if (made.length) state.setCodes(made)
-                                else close()
-                            }}
-                        />
+                        <DialogHeader>
+                            <DialogTitle>{titles[todo.add]}</DialogTitle>
+                            <DialogDescription>
+                                {todo.add === "app"
+                                    ? "Use any authenticator app. Then enter the code it shows."
+                                    : ways[todo.add].about}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogBody>
+                            <Add
+                                kind={todo.add}
+                                address={data.address}
+                                paths={settingsSteps}
+                                onDone={async (made) => {
+                                    await state.refresh()
+                                    if (made.length) state.setCodes(made)
+                                    else close()
+                                }}
+                            />
+                        </DialogBody>
                     </>
                 )}
                 {!codes && data.proved && todo && !("add" in todo) && (
@@ -78,10 +99,12 @@ function Change({
     }
     return (
         <>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{about}</DialogDescription>
+            <DialogHeader>
+                <DialogTitle>{title}</DialogTitle>
+                <DialogDescription>{about}</DialogDescription>
+            </DialogHeader>
             <ErrorText error={remove.error ?? recovery.error} />
-            <div className="flex justify-end gap-2">
+            <DialogFooter>
                 <Button variant="outline" onClick={close}>
                     Cancel
                 </Button>
@@ -96,7 +119,7 @@ function Change({
                 >
                     {"remove" in todo ? "Remove" : "Make new codes"}
                 </Button>
-            </div>
+            </DialogFooter>
         </>
     )
 }

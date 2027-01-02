@@ -1,6 +1,13 @@
 import { useState } from "react"
 import type { SaveRoleInputKindEnum } from "@kam/api"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { removeRoleOptions, saveRoleOptions } from "../../../../shared/api/hooks/settings"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -27,6 +34,7 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
     const locked = role.fixed || strong
     return (
         <form
+            className="contents"
             onSubmit={(event) => {
                 const { name, about } = fieldsOf(event)
                 change.run(save, {
@@ -38,37 +46,41 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
                 })
             }}
         >
-            <DialogTitle>
-                {role.name || (role.kind === "instance" ? "Add a role" : "Add a project role")}
-            </DialogTitle>
-            <DialogDescription>{describe(role, strong)}</DialogDescription>
-            {!locked && (
-                <div className={columns}>
-                    <label>
-                        Name
-                        <input
-                            name="name"
-                            maxLength={60}
-                            defaultValue={role.name}
-                            required
-                            autoFocus={!role.id}
-                        />
-                    </label>
-                    <label>
-                        Note <span className="font-normal text-muted">(optional)</span>
-                        <input name="about" maxLength={200} defaultValue={role.about} />
-                    </label>
-                </div>
-            )}
-            <PermissionGrid
-                value={permissions}
-                onChange={setPermissions}
-                locked={locked}
-                project={role.kind !== "instance"}
-                everyProject="Without these, people open only the projects they were added to."
-            />
-            <ErrorText error={change.error} />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>
+                    {role.name || (role.kind === "instance" ? "Add a role" : "Add a project role")}
+                </DialogTitle>
+                <DialogDescription>{describe(role, strong)}</DialogDescription>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                {!locked && (
+                    <div className={columns}>
+                        <label>
+                            Name
+                            <input
+                                name="name"
+                                maxLength={60}
+                                defaultValue={role.name}
+                                required
+                                autoFocus={!role.id}
+                            />
+                        </label>
+                        <label>
+                            Note <span className="font-normal text-muted">(optional)</span>
+                            <input name="about" maxLength={200} defaultValue={role.about} />
+                        </label>
+                    </div>
+                )}
+                <PermissionGrid
+                    value={permissions}
+                    onChange={setPermissions}
+                    locked={locked}
+                    project={role.kind !== "instance"}
+                    everyProject="Without these, people open only the projects they were added to."
+                />
+                <ErrorText error={change.error} />
+            </DialogBody>
+            <DialogFooter>
                 {role.id && !locked && (
                     <Button
                         type="button"
@@ -97,7 +109,7 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
                         {role.id ? "Save" : "Add role"}
                     </Button>
                 )}
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

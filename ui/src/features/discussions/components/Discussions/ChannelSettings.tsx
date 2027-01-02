@@ -1,5 +1,13 @@
 import type { ChannelDetails } from "@kam/api"
-import { Alert, AlertDescription, Button, DialogTitle } from "@kam/ui"
+import {
+    Alert,
+    AlertDescription,
+    Button,
+    DialogBody,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { useState, type FormEvent } from "react"
 import { discussionKeys, setDiscussionSyncOptions } from "../../../../shared/api/hooks/discussions"
 import { useAction } from "../../../../shared/api/useAction"
@@ -28,29 +36,33 @@ function Form({ channel, close }: { channel: ChannelDetails; close: () => void }
         save.mutate(syncInput(choice))
     }
     return (
-        <form aria-label="Channel settings" onSubmit={submit}>
-            <DialogTitle>{channel.archived ? "Turn sync on" : "Channel settings"}</DialogTitle>
-            <SyncFields
-                choice={choice}
-                stored={channel.messages > 0}
-                disabled={save.isPending}
-                onChange={setChoice}
-            />
-            {channel.sync !== "off" && choice.sync === "off" && channel.syncedThreads > 0 && (
-                <Alert>
-                    <AlertDescription>{threadsLeft(channel.syncedThreads)}</AlertDescription>
-                </Alert>
-            )}
-            {/* A refusal, such as the app not being in the channel, shows here and the dialog stays open. */}
-            <ErrorText error={save.error} className="text-sm text-destructive" />
-            <footer>
+        <form aria-label="Channel settings" onSubmit={submit} className="contents">
+            <DialogHeader>
+                <DialogTitle>{channel.archived ? "Turn sync on" : "Channel settings"}</DialogTitle>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                <SyncFields
+                    choice={choice}
+                    stored={channel.messages > 0}
+                    disabled={save.isPending}
+                    onChange={setChoice}
+                />
+                {channel.sync !== "off" && choice.sync === "off" && channel.syncedThreads > 0 && (
+                    <Alert>
+                        <AlertDescription>{threadsLeft(channel.syncedThreads)}</AlertDescription>
+                    </Alert>
+                )}
+                {/* A refusal, such as the app not being in the channel, shows here and the dialog stays open. */}
+                <ErrorText error={save.error} className="text-sm text-destructive" />
+            </DialogBody>
+            <DialogFooter>
                 <Button variant="outline" type="button" onClick={close}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={save.isPending}>
                     {channel.archived ? "Turn sync on" : "Save"}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

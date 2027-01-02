@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from "react"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { ChevronRight } from "@kam/ui/icons"
 import { CopyField, List, Popup, RowButton, RowText } from "../settings/SettingsParts"
 import { productName } from "../../shared/lib/product"
@@ -91,15 +98,19 @@ export function ConnectGuide({ problem }: { problem: string }) {
             <Popup wide value={open} onClose={() => setOpen(null)}>
                 {(guide) => (
                     <>
-                        <DialogTitle>
-                            Connect {guide.name === "Other tools" ? "another tool" : guide.name}
-                        </DialogTitle>
-                        <DialogDescription className="sr-only">{guide.about}</DialogDescription>
-                        <CopyField label="MCP address" value={address} />
-                        {guide.steps(address)}
-                        <footer>
+                        <DialogHeader>
+                            <DialogTitle>
+                                Connect {guide.name === "Other tools" ? "another tool" : guide.name}
+                            </DialogTitle>
+                            <DialogDescription className="sr-only">{guide.about}</DialogDescription>
+                        </DialogHeader>
+                        <DialogBody className="gap-3">
+                            <CopyField label="MCP address" value={address} />
+                            {guide.steps(address)}
+                        </DialogBody>
+                        <DialogFooter>
                             <Button onClick={() => setOpen(null)}>Done</Button>
-                        </footer>
+                        </DialogFooter>
                     </>
                 )}
             </Popup>

@@ -1,5 +1,12 @@
 import { useState } from "react"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { saveMachineOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
@@ -15,11 +22,15 @@ export function NewMachine({ onClose }: { onClose: () => void }) {
     if (key)
         return (
             <>
-                <DialogTitle>Machine account added</DialogTitle>
-                <ShownKey value={key} />
-                <footer>
+                <DialogHeader>
+                    <DialogTitle>Machine account added</DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                    <ShownKey value={key} />
+                </DialogBody>
+                <DialogFooter>
                     <Button onClick={onClose}>Done</Button>
-                </footer>
+                </DialogFooter>
             </>
         )
     return (
@@ -28,35 +39,40 @@ export function NewMachine({ onClose }: { onClose: () => void }) {
                 const { name, expiresOn } = fieldsOf(event)
                 add.mutate({ name, expiresOn, permissions })
             }}
+            className="contents"
         >
-            <DialogTitle>Add a machine account</DialogTitle>
-            <DialogDescription>
-                It uses the {productName} API with one key, never the web app. It can do what you
-                tick here, and nothing that you can’t do yourself.
-            </DialogDescription>
-            <Fields>
-                <label>
-                    Name
-                    <input
-                        name="name"
-                        maxLength={120}
-                        placeholder="Deploy bot"
-                        required
-                        autoFocus
-                    />
-                </label>
-                <KeyExpires />
-            </Fields>
-            <MachinePermissions value={permissions} onChange={setPermissions} />
-            <ErrorText error={add.error} />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>Add a machine account</DialogTitle>
+                <DialogDescription>
+                    It uses the {productName} API with one key, never the web app. It can do what
+                    you tick here, and nothing that you can’t do yourself.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+                <Fields>
+                    <label>
+                        Name
+                        <input
+                            name="name"
+                            maxLength={120}
+                            placeholder="Deploy bot"
+                            required
+                            autoFocus
+                        />
+                    </label>
+                    <KeyExpires />
+                </Fields>
+                <MachinePermissions value={permissions} onChange={setPermissions} />
+                <ErrorText error={add.error} />
+            </DialogBody>
+            <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={add.isPending}>
                     Add machine account
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

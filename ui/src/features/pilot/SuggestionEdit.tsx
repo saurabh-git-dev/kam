@@ -1,6 +1,17 @@
 import { useId, useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Button, Dialog, DialogContent, DialogTitle, Field, FieldLabel, Input } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Field,
+    FieldLabel,
+    Input,
+} from "@kam/ui"
 import { editActionOptions, pilotKeys } from "../../shared/api/hooks/pilot"
 import { projectPeopleOptions } from "../../shared/api/hooks/projects"
 import { useAction } from "../../shared/api/useAction"
@@ -76,17 +87,18 @@ export function SuggestionEdit({
         <Dialog open onOpenChange={(next) => !next && leave()}>
             {/* Its top stays in place, so the grip under the comment follows the pointer. */}
             <DialogContent
-                className="top-[7dvh] z-100 flex max-h-[86dvh] translate-y-0 flex-col gap-0 p-0 sm:max-w-3xl"
+                size="lg"
+                className="top-[7dvh] z-100 translate-y-0"
                 overlayClassName="z-90"
             >
-                <header className="border-b py-4 pr-12 pl-5">
-                    <DialogTitle className="truncate text-sm font-semibold">
+                <DialogHeader>
+                    <DialogTitle className="truncate">
                         Edit suggestion{suggestion.item && " for " + suggestion.item}
                     </DialogTitle>
-                </header>
+                </DialogHeader>
                 {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Ctrl+Enter in any field saves, and Escape in the editor closes */}
                 <form
-                    className="flex min-h-0 flex-col"
+                    className="contents"
                     onSubmit={submit}
                     onKeyDownCapture={(event) => {
                         // Before the editor, which would put a line break in place of the selected text. Not in the
@@ -103,10 +115,7 @@ export function SuggestionEdit({
                             leave()
                     }}
                 >
-                    <div
-                        inert={saving}
-                        className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-x-hidden overflow-y-auto p-5 inert:opacity-60"
-                    >
+                    <DialogBody inert={saving} className="gap-5 overflow-x-hidden inert:opacity-60">
                         {before.title !== undefined && (
                             <Field>
                                 <FieldLabel htmlFor={id}>Title</FieldLabel>
@@ -146,8 +155,8 @@ export function SuggestionEdit({
                             />
                         )}
                         <ErrorText error={people.error} />
-                    </div>
-                    <footer className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
+                    </DialogBody>
+                    <DialogFooter>
                         <ErrorText error={check.error ?? edit.error} />
                         <Button type="button" variant="outline" disabled={saving} onClick={leave}>
                             Cancel
@@ -155,7 +164,7 @@ export function SuggestionEdit({
                         <Button type="submit" disabled={!changed || saving}>
                             {saving ? "Saving…" : "Save"}
                         </Button>
-                    </footer>
+                    </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
@@ -191,7 +200,7 @@ function LongField({
                 className={
                     inline
                         ? "rounded-lg border border-input py-2 pr-3 pl-7 wrap-anywhere"
-                        : "[&_.format-bar]:gap-px [&_.format-bar_button]:p-1"
+                        : undefined
                 }
             >
                 <TextEditor

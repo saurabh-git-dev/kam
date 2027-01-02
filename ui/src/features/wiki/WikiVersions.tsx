@@ -2,7 +2,15 @@ import type { WikiVersionRow } from "@kam/api"
 import { fullText } from "../../shared/lib/dates"
 import { useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { LoadingRows } from "../../shared/components/Loading"
 import { Markdown } from "../../shared/editor/Markdown"
 import type { WikiPage } from "./types"
@@ -73,12 +81,14 @@ export function WikiVersions({
     ] as const
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent className="flex h-[85dvh] flex-col gap-3 p-5 sm:max-w-5xl">
-                <DialogTitle>Versions of “{page.title}”</DialogTitle>
-                <DialogDescription className="sr-only">
-                    Choose a version to see what changed in it, or to restore it.
-                </DialogDescription>
-                <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
+            <DialogContent size="lg" className="h-[85dvh]">
+                <DialogHeader>
+                    <DialogTitle>Versions of “{page.title}”</DialogTitle>
+                    <DialogDescription className="sr-only">
+                        Choose a version to see what changed in it, or to restore it.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogBody className="md:flex-row">
                     <nav
                         aria-label="Versions"
                         className="max-h-40 shrink-0 overflow-auto md:max-h-none md:w-60"
@@ -166,7 +176,7 @@ export function WikiVersions({
                             />
                         </div>
                     </div>
-                </div>
+                </DialogBody>
             </DialogContent>
         </Dialog>
     )

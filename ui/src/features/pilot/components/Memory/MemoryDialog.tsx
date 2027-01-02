@@ -1,4 +1,13 @@
-import { Button, Dialog, DialogContent, DialogTitle, Textarea } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Textarea,
+} from "@kam/ui"
 import { useState } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { Memories } from "./useMemories"
@@ -13,35 +22,39 @@ export function MemoryDialog({ page }: { page: Memories }) {
     const tidy = text.trim()
     return (
         <Dialog open onOpenChange={(open) => !open && page.close()}>
-            <DialogContent className="gap-4 sm:max-w-lg">
-                <DialogTitle>{start.editing ? "Edit memory" : "Add memory"}</DialogTitle>
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>{start.editing ? "Edit memory" : "Add memory"}</DialogTitle>
+                </DialogHeader>
                 <form
-                    className="grid gap-3"
+                    className="contents"
                     onSubmit={(event) => {
                         event.preventDefault()
                         page.save(tidy)
                     }}
                 >
-                    <Textarea
-                        aria-label="What Pilot remembers"
-                        autoFocus
-                        value={text}
-                        maxLength={limit}
-                        placeholder="Release notes are written in British English."
-                        onChange={(event) => setText(event.target.value)}
-                    />
-                    <span className="text-xs text-muted">
-                        {text.length} of {limit} characters
-                    </span>
-                    <ErrorText error={page.saveError} />
-                    <div className="flex justify-end gap-2">
+                    <DialogBody className="gap-3">
+                        <Textarea
+                            aria-label="What Pilot remembers"
+                            autoFocus
+                            value={text}
+                            maxLength={limit}
+                            placeholder="Release notes are written in British English."
+                            onChange={(event) => setText(event.target.value)}
+                        />
+                        <span className="text-xs text-muted">
+                            {text.length} of {limit} characters
+                        </span>
+                        <ErrorText error={page.saveError} />
+                    </DialogBody>
+                    <DialogFooter>
                         <Button type="button" variant="ghost" onClick={page.close}>
                             Cancel
                         </Button>
                         <Button type="submit" disabled={!tidy || page.saving}>
                             Save
                         </Button>
-                    </div>
+                    </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
