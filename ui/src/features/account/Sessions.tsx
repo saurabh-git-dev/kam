@@ -68,7 +68,7 @@ export function Sessions() {
             <p className="text-sm text-ink-faint">
                 To manage apps that can use {productName} as you, go to{" "}
                 <a className="underline" href="/settings/connections?tab=apps">
-                    Linked apps
+                    Connections → Apps and AI tools
                 </a>
                 .
             </p>

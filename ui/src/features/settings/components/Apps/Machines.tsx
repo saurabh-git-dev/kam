@@ -87,7 +87,7 @@ export function Machines() {
                         ],
                         [
                             "Not for",
-                            "Tools that should act as a person (Linked apps), or someone to talk to (Bots).",
+                            "Tools that should act as a person (Apps and AI tools in their settings), or someone to talk to (Bots).",
                         ],
                     ]}
                 />
