@@ -1,10 +1,10 @@
-import { Button } from "@kam/ui"
+import { Button, IconButton } from "@kam/ui"
 import {
     Archive,
     ArchiveRestore,
     ArrowRight,
-    Eye,
-    EyeOff,
+    Bell,
+    BellOff,
     Link2,
     MoreHorizontal,
 } from "@kam/ui/icons"
@@ -37,7 +37,7 @@ export function HeaderActions({ phone, copyLink }: { phone: boolean; copyLink: (
         ? [
               {
                   label: item.watching ? "Stop watching" : "Watch",
-                  icon: item.watching ? EyeOff : Eye,
+                  icon: item.watching ? BellOff : Bell,
                   run: watch,
               },
               { label: "Copy item link", icon: Link2, run: copyLink },
@@ -96,17 +96,15 @@ export function HeaderActions({ phone, copyLink }: { phone: boolean; copyLink: (
                 }}
             />
             {!phone && (
-                <Button
-                    variant="ghost"
-                    size="sm"
+                <IconButton
+                    label={item.watching ? "Stop watching" : "Watch"}
                     aria-pressed={item.watching}
-                    title={item.watching ? "Stop watching" : "Watch"}
+                    className="aria-pressed:bg-transparent aria-pressed:text-primary aria-pressed:hover:bg-hover"
                     disabled={write.isPending}
                     onClick={watch}
                 >
-                    {item.watching ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-                    {item.watching ? "Watching" : "Watch"}
-                </Button>
+                    <Bell aria-hidden fill={item.watching ? "currentColor" : "none"} />
+                </IconButton>
             )}
             {more.length > 0 && (
                 <ActionMenu

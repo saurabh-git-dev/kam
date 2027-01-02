@@ -78,6 +78,18 @@ function OptionRow({
 }
 
 /**
+ * Scrolls only the list, never the page, which must not move while the popup is still being placed. `middle` puts the
+ * row in the middle, as on opening; otherwise the list moves only as far as it must.
+ */
+function scrollTo(box: HTMLElement, row: HTMLElement, middle: boolean) {
+    const at = row.getBoundingClientRect()
+    const view = box.getBoundingClientRect()
+    if (middle) box.scrollTop += at.top - view.top - (view.height - at.height) / 2
+    else if (at.top < view.top) box.scrollTop -= view.top - at.top
+    else if (at.bottom > view.bottom) box.scrollTop += at.bottom - view.bottom
+}
+
+/**
  * The body of a Picker or a Menu: an optional search field, then the rows. Focus stays in the search field (or in the
  * list when there is none) and the active row is named by aria-activedescendant, so typing always filters.
  */
@@ -104,8 +116,23 @@ export function OptionList({
     const listRef = React.useRef<HTMLDivElement>(null)
     const activeId = list.active >= 0 ? `${prefix}-${list.active}` : undefined
 
+    const opened = React.useRef(false)
     React.useEffect(() => {
-        if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" })
+        const row = activeId && document.getElementById(activeId)
+        const box = listRef.current
+        if (!row || !box) return
+        if (opened.current) return scrollTo(box, row, false)
+        opened.current = true
+        scrollTo(box, row, true)
+        if (typeof ResizeObserver === "undefined") return
+        // The popup takes its height once it is placed; until the active row moves, it stays in the middle.
+        const sizes = new ResizeObserver(() => scrollTo(box, row, true))
+        sizes.observe(box)
+        const settled = setTimeout(() => sizes.disconnect(), 500)
+        return () => {
+            clearTimeout(settled)
+            sizes.disconnect()
+        }
     }, [activeId])
 
     const keyProps = {

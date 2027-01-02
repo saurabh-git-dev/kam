@@ -65,6 +65,7 @@ export function useOptionList({
     onPick,
     onOpenSub,
     onBack,
+    startAt,
 }: {
     options: ListOption[]
     /** What a search looks through, when it is more than the rows shown: a Menu searches its submenus too. */
@@ -72,10 +73,12 @@ export function useOptionList({
     onPick: (option: ListOption) => void
     onOpenSub?: (option: ListOption) => void
     onBack?: () => void
+    /** The value of the option that is active when the list opens. */
+    startAt?: string
 }) {
     const [query, setQuery] = React.useState("")
     const [folded, setFolded] = React.useState<ReadonlySet<string>>(new Set())
-    const [activeValue, setActiveValue] = React.useState<string>()
+    const [activeValue, setActiveValue] = React.useState(startAt)
     const rows = React.useMemo(
         () => listRows(query.trim() ? searchOptions : options, query, folded),
         [options, searchOptions, query, folded],

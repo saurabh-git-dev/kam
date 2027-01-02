@@ -15,10 +15,13 @@ const inAddress: Record<string, FeedFilter> = {
 
 export type FeedFilterName = Lowercase<FeedFilter>
 
-export const filterName = (filter: FeedFilter) => filter.toLowerCase() as FeedFilterName
+/** The tabs of the item's main column: its description, then the two filters of the feed. */
+export const panelTabs = ["Description", ...feedFilters] as const
+export type PanelTab = (typeof panelTabs)[number]
 
-export function filterInAddress(): FeedFilter {
-    return inAddress[new URLSearchParams(location.search).get("tab") ?? ""] ?? "Activity"
+export function tabInAddress(): PanelTab {
+    const named = new URLSearchParams(location.search).get("tab") ?? ""
+    return named === "description" ? "Description" : (inAddress[named] ?? "Activity")
 }
 
 /** The comments show as cards, with their replies, under Activity; Events has a line for each. */

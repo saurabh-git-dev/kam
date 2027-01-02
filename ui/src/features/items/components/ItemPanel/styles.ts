@@ -20,22 +20,39 @@ export const sideColumn =
 export const feedLook =
     "slim-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-3 wrap-anywhere max-md:px-3"
 
+/** A comment card after an event: 8px off it, where two cards stand 12px apart. */
+export const afterEvent = "[[data-event]+&]:mt-1.5"
+
 /** A comment, or what stands in for one: a card with its face in the header. */
 export const entryLook = cn(
     "mb-3 flex items-start gap-2 [--face:--spacing(5.5)] [&_time]:text-ink-faint",
+    afterEvent,
 )
 
 /**
- * A change, or what happened to the code or a comment: one line of text beside a small face. The face sits in a box
- * as wide as a comment card's and as far in, so the names of both start at one edge, and as tall as the first line,
- * so a line that wraps keeps its face beside its start.
+ * The feed's timeline: a faint line down the left gutter, from the first entry to the last, clear of the comment cards
+ * beside it; events hang on it by a dot. In Activity (`data-faded`) the events step back behind the comments.
+ * The line takes no part in scroll anchoring: as tall as the feed, it would be the anchor, and older comments read in
+ * above would push the reader's place away.
  */
-export const lineLook = cn(
-    "mb-1 flex items-start gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
+export const timeline = cn(
+    "relative pl-5.5 [--ink-fade:color-mix(in_oklab,var(--k-ink-faint)_55%,var(--k-panel))] max-md:pl-4",
+    "before:pointer-events-none before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-line/60 before:[overflow-anchor:none] max-md:before:left-2",
 )
 
-/** The box of a line's face or kind icon: a comment card's face wide, with the smaller face in its middle. */
-export const lineFace = "flex h-6 w-5.5 flex-none items-center justify-center"
+/**
+ * A change, or what happened to the code or a comment: one line of text, 24px high, with its dot on the timeline
+ * beside its first line. A run of them reads as one block; a comment card stands 8px off it. Faded, its colours are
+ * softened, except a change of status (`loud`); hovered, focused or tapped, it has them all back.
+ */
+export const lineLook = cn(
+    "relative mb-0.5 ml-2 flex min-h-6 items-start rounded-md pr-1 pl-2 text-xs/6 text-ink-faint outline-none [li:not([data-event])+&]:-mt-1",
+    "before:absolute before:top-1.75 before:-left-5.5 before:size-2.5 before:rounded-full before:bg-line-strong before:ring-2 before:ring-panel max-md:before:-left-5",
+    "[&_strong]:font-semibold [&_strong]:text-ink-soft",
+    "in-data-faded:not-data-loud:text-(--ink-fade) in-data-faded:not-data-loud:before:bg-line in-data-faded:not-data-loud:[&_.text-ink-soft]:text-ink-faint in-data-faded:not-data-loud:[&_strong]:font-medium in-data-faded:not-data-loud:[&_strong]:text-ink-faint in-data-faded:not-data-loud:[&>div]:opacity-70 in-data-faded:not-data-loud:[&>div]:saturate-20",
+    "focus-within:bg-hover focus-within:text-ink-faint focus-within:before:bg-primary focus-within:[&_.text-ink-soft]:text-ink-soft focus-within:[&_strong]:font-semibold focus-within:[&_strong]:text-ink focus-within:[&>div]:opacity-100 focus-within:[&>div]:saturate-100",
+    "hover:bg-hover hover:text-ink-faint hover:before:bg-primary hover:[&_.text-ink-soft]:text-ink-soft hover:[&_strong]:font-semibold hover:[&_strong]:text-ink hover:[&>div]:opacity-100 hover:[&>div]:saturate-100",
+)
 
 /** The card of a comment: a header row, a line, the text and the reactions. */
 export const postLook = "min-w-0 flex-1 rounded-lg border border-line bg-panel"

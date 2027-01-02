@@ -3,6 +3,7 @@ import {
     ArchiveRestore,
     Bell,
     BookOpen,
+    CalendarDays,
     ChartColumn,
     CopyPlus,
     History,
@@ -35,6 +36,7 @@ import {
 
 const icons: Record<SettingsSection | PersonalSection, typeof Bell> = {
     profile: UserRound,
+    dates: CalendarDays,
     appearance: Monitor,
     layout: LayoutGrid,
     writing: Pencil,

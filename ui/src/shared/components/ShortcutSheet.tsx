@@ -15,7 +15,7 @@ export function ShortcutSheet({ onDismiss }: { onDismiss: () => void }) {
     useKeyOverrides()
     return (
         <Dialog open onOpenChange={(open) => !open && onDismiss()}>
-            <DialogContent size="md">
+            <DialogContent size="md" data-keys-shown>
                 <DialogHeader>
                     <DialogTitle>Keyboard shortcuts</DialogTitle>
                     <DialogDescription>

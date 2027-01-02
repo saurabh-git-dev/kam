@@ -32,7 +32,7 @@ function apply({ preferences }: PreferencesAnswer) {
                 ? (formats.date as DateFormat)
                 : undefined,
         timeFormat: formats.time,
-        exactFormats: formats.tips,
+        tipPattern: formats.tip,
     })
     setKeyOverrides(keysFromServer(preferences.keyboard?.keys))
     const pilot = preferences.pilot

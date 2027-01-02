@@ -18,7 +18,7 @@ func TestPlanShowsStepsToTick(t *testing.T) {
 		{ID: third, Line: "New item in Test work · Dark mode", State: "open"}, {ID: uuid.New(), Line: "TST-1 · Login page", Details: "Comment: “Done”", State: "waiting"}}
 	blocks := planMessage("https://kam.test", session, pilot.Decided{Plan: plan}, uuid.Nil, true, time.Now())
 	raw, _ := json.Marshal(blocks)
-	for _, want := range []string{"2 changes to confirm", "Fix the login", "Priority: None → High Looks like TST-3.", "Apply", "Dismiss", "/pilot?chat=" + session.String(),
+	for _, want := range []string{"2 changes to confirm", "Fix the login", "Priority: None → High Looks like TST-3.", "Apply", "Dismiss", "/pilot/chats/" + session.String(),
 		`"type":"checkboxes"`, `"initial_options"`, `"value":"` + third.String() + `"`, "Comment: “Done”"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("the plan misses %q: %s", want, raw)

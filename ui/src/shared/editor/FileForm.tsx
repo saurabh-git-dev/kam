@@ -7,8 +7,8 @@ import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./LazyTextEditor"
 import { CancelButton, FilePicker, FormRow, SendButton } from "./FormButtons"
 import { FormFiles } from "./PickedFile"
-import { uploadFile } from "./uploadFile"
 import { mayHandOver, saveWithFiles } from "./unavailableFiles"
+import { useAttachedFiles } from "./useAttachedFiles"
 import { useFormText } from "./useFormText"
 import { usePastedImages } from "./usePastedImages"
 import { useDroppedFiles } from "./useDroppedFiles"
@@ -21,7 +21,6 @@ import {
     type Expandable,
 } from "./ExpandedForm"
 
-const maxFiles = 20
 type Saving =
     | {
           /** Files are uploaded first, and the form waits for this to end. */
@@ -94,22 +93,25 @@ export function FileForm({
     expandable?: Expandable
     cancel?: () => void
 }) {
-    const [files, setFiles] = useState<File[]>([])
     const [removed, setRemoved] = useState<string[]>([])
-    const [notice, setNotice] = useState("")
     const input = useRef<HTMLInputElement>(null)
-    // Files that reached kam before something failed are not sent again.
-    const uploaded = useRef(new Map<File, string>())
     const [sent, setSent] = useState(0)
     // The button stays off while there is nothing to send, instead of answering that there is nothing.
     const form = useRef<HTMLFormElement>(null)
-    const { text, setText, opened, restored, keep, append, reopen } = useFormText(
+    const { text, setText, opened, restored, keep, append, reopen, ...copy } = useFormText(
         draft,
         defaultValue,
         draftFields,
     )
     const images = usePastedImages()
     const kept = existing.filter((file) => !removed.includes(file.id))
+    const attached = useAttachedFiles({
+        itemURL,
+        existing: kept.length,
+        restored: copy.restoredFiles,
+        changed: copy.keepFiles,
+    })
+    const { files, add } = attached
     const [added, setAdded] = useState<Written>()
     if (more && more !== added) {
         setAdded(more)
@@ -128,22 +130,17 @@ export function FileForm({
             if (handOver) return hand(body)
             if (!(await saveWithFiles(body, { item: itemURL.split("/").at(-1) }))) return
             setSent(0)
-            for (const [index, file] of files.entries()) {
-                if (!uploaded.current.has(file))
-                    uploaded.current.set(file, await uploadFile(itemURL, file, { draft: "true" }))
-                setSent(index + 1)
-            }
+            const ids = await attached.ids(setSent)
             // Saving closes this form once what it changed is read again; the text stays still until then. The copy
             // goes first and comes back when saving fails.
-            keep()
+            copy.forget()
+            attached.setSending(true)
             try {
-                await save(
-                    body,
-                    files.map((file) => uploaded.current.get(file)!),
-                    removed,
-                )
+                await save(body, ids, removed)
             } catch (problem) {
+                attached.setSending(false)
                 keep(body)
+                copy.keepFiles(files)
                 throw problem
             }
         },
@@ -151,14 +148,14 @@ export function FileForm({
     async function hand(body: string) {
         const own = images.shownIn(body)
         if (!(await mayHandOver(body, { item: itemURL.split("/").at(-1) }, own.length))) return
-        keep()
-        await handOver!({ body, files, images: own })
-    }
-    function add(batch: Iterable<File>) {
-        const room = maxFiles - kept.length
-        const next = [...files, ...batch]
-        setNotice(next.length > room ? "You can attach up to " + maxFiles + " files here." : "")
-        setFiles(next.slice(0, room))
+        copy.forget()
+        attached.setSending(true)
+        try {
+            await handOver!({ body, files, images: own })
+        } catch (problem) {
+            attached.setSending(false)
+            throw problem
+        }
     }
     // The editor puts files in the text itself. Elsewhere in the form they are attached below it.
     const accepts = (data: DataTransfer) =>
@@ -166,7 +163,7 @@ export function FileForm({
     const dropped = useDroppedFiles(accepts, add)
     const wide = useExpanded(form, opened.turn, reopen, !!expandable && !markdown, escape)
     const empty = post.isPending || (required && !files.length && !kept.length && !text.trim())
-    const stop = () => (keep(), cancel!())
+    const stop = () => (copy.forget(), cancel!())
     const status =
         save && post.isPending && sent < files.length
             ? "Uploading " + (sent + 1) + " of " + files.length + "…"
@@ -231,12 +228,12 @@ export function FileForm({
                 files={files}
                 busy={post.isPending}
                 removeKept={(id) => setRemoved([...removed, id])}
-                remove={(file) => setFiles(files.filter((one) => one !== file))}
+                remove={attached.remove}
             />
             {removed.length > 0 && (
                 <small role="status">Removed files are deleted when you save.</small>
             )}
-            {notice && <small role="status">{notice}</small>}
+            {attached.notice && <small role="status">{attached.notice}</small>}
             {note}
             {post.error && <p role="alert">{post.error.message}</p>}
             {status && !markdown && (

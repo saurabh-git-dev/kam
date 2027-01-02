@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { File as FileIcon, Paperclip, X } from "@kam/ui/icons"
 import type { Attachment } from "../files/Attachments"
+import type { AttachedFile } from "../lib/outbox"
 
 export const PickedFiles = ({ children }: { children: ReactNode }) => (
     <ul
@@ -11,36 +12,38 @@ export const PickedFiles = ({ children }: { children: ReactNode }) => (
     </ul>
 )
 
-/** Without `remove` the file only shows. */
+/** Without `remove` the file only shows. Without `file`, as after a reload, it shows by its name. */
 export function PickedFile({
+    name,
     file,
     busy = false,
     remove,
 }: {
-    file: File
+    name: string
+    file?: File
     busy?: boolean
     remove?: () => void
 }) {
     const [picture, setPicture] = useState("")
     useEffect(() => {
-        if (!file.type.startsWith("image/")) return
+        if (!file?.type.startsWith("image/")) return
         const address = URL.createObjectURL(file)
         // oxlint-disable-next-line react/set-state-in-effect -- the address of a picked picture lives only until the file changes
         setPicture(address)
         return () => URL.revokeObjectURL(address)
     }, [file])
     return (
-        <li title={file.name}>
+        <li title={name}>
             {picture ? (
                 <img alt="" src={picture} onError={() => setPicture("")} />
             ) : (
                 <FileIcon size={14} />
             )}
-            <span>{file.name}</span>
+            <span>{name}</span>
             {remove && (
                 <button
                     type="button"
-                    aria-label={"Remove " + file.name}
+                    aria-label={"Remove " + name}
                     disabled={busy}
                     onClick={remove}
                 >
@@ -60,10 +63,10 @@ export function FormFiles({
     remove,
 }: {
     kept: Attachment[]
-    files: File[]
+    files: AttachedFile[]
     busy: boolean
     removeKept: (id: string) => void
-    remove: (file: File) => void
+    remove: (file: AttachedFile) => void
 }) {
     if (!kept.length && !files.length) return null
     return (
@@ -82,12 +85,13 @@ export function FormFiles({
                     </button>
                 </li>
             ))}
-            {files.map((file, index) => (
+            {files.map((one, index) => (
                 <PickedFile
-                    key={index + file.name}
-                    file={file}
+                    key={index + one.name}
+                    name={one.name}
+                    file={one.file}
                     busy={busy}
-                    remove={() => remove(file)}
+                    remove={() => remove(one)}
                 />
             ))}
         </PickedFiles>

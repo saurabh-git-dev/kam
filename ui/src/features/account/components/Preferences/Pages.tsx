@@ -8,7 +8,7 @@ import { Section, Summary, type Fact } from "../../../settings/SettingsParts"
 import { TimeZone } from "../../TimeZone"
 import { AppearanceFields, borders, densities, sizes, themes } from "./Appearance"
 import type { PreferencesForm } from "./form"
-import { FormatsFields } from "./Formats"
+import { dates, FormatsFields, times, weekStarts } from "./Formats"
 import { LayoutFields, starts } from "./Layout"
 import { toolbars, WritingFields } from "./Writing"
 
@@ -114,18 +114,31 @@ export const WritingPage = () => (
 export const ProfilePage = ({ me }: { me: Me }) => (
     <PreferencesPage
         title="Profile"
-        about="Who you are here, your time zone and how dates and times are written."
+        about="Who you are here, and your time zone."
         facts={() => [
             { label: "Name", value: me.name || me.email },
             { label: "Email", value: me.email },
             { label: "Time zone", value: me.timeZone || "Not set" },
         ]}
     >
-        {(form) => (
-            <div className="grid gap-8">
-                <TimeZone />
-                <FormatsFields {...form} />
-            </div>
-        )}
+        {() => <TimeZone />}
+    </PreferencesPage>
+)
+
+export const DatesPage = () => (
+    <PreferencesPage
+        title="Dates"
+        about={"How dates and times are written for you, and what their tooltips show. " + saved}
+        facts={({ value }) => {
+            const f = value.formats ?? {}
+            return [
+                { label: "Date", value: labelOf(dates, f.date ?? "weekday") },
+                { label: "Time", value: labelOf(times, f.time ?? "24h") },
+                { label: "Week starts on", value: labelOf(weekStarts, f.weekStart ?? "monday") },
+                { label: "Tooltip", value: f.tip ? "Your own pattern" : productName + "'s own" },
+            ]
+        }}
+    >
+        {(form) => <FormatsFields {...form} />}
     </PreferencesPage>
 )

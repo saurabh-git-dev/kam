@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Button, SearchInput, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { Button, IconButton, SearchInput, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { SmilePlus } from "@kam/ui/icons"
 import { emojiList, quickReactions } from "../../emojiList"
 
@@ -33,15 +33,7 @@ export function ReactionPicker({
             }}
         >
             <PopoverTrigger
-                render={
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        title="Add reaction"
-                        aria-label={label}
-                        className={className}
-                    />
-                }
+                render={<IconButton label={label} tip="Add reaction" className={className} />}
             >
                 <SmilePlus size={14} />
             </PopoverTrigger>

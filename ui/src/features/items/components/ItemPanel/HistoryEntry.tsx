@@ -1,4 +1,4 @@
-import { farLook, postBody, postHead, postLook } from "./styles"
+import { afterEvent, farLook, postBody, postHead, postLook } from "./styles"
 import type { ReactNode } from "react"
 import { cn } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
@@ -30,6 +30,8 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             id={comment ? "comment-" + h.id : undefined}
             className={
                 "group/entry mb-3 scroll-mb-24 [--face:--spacing(5.5)] " +
+                afterEvent +
+                " " +
                 farLook +
                 (unread ? " relative rounded-lg" : "")
             }
@@ -50,7 +52,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                             <span className="text-xs text-primary-text"> · editing below</span>
                         )}
                     </span>
-                    <span className="flex flex-none items-center opacity-60 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
+                    <span className="flex flex-none items-center">
                         <CommentActions entry={h} />
                     </span>
                 </div>

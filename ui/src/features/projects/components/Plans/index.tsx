@@ -1,6 +1,7 @@
 import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
+import { TopBarSlot } from "../../../../shared/components/TopBarSlot"
 import type { Item, Person, State } from "../../../items/boardDisplay"
 import { usePlans } from "../../hooks/usePlans"
 import { PlanCard } from "./PlanCard"
@@ -42,9 +43,11 @@ export function Plans({
                     <p className="text-xs text-ink-faint">{about}</p>
                 </div>
                 {canEdit && (
-                    <Button size="sm" onClick={() => state.open({ form: "edit" })}>
-                        <Plus /> New {kind}
-                    </Button>
+                    <TopBarSlot place="page-primary">
+                        <Button size="sm" onClick={() => state.open({ form: "edit" })}>
+                            <Plus /> New {kind}
+                        </Button>
+                    </TopBarSlot>
                 )}
             </header>
             <div

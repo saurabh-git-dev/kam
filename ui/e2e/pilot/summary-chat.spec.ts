@@ -101,7 +101,7 @@ test("a stored summary opens, and goes on in its chat", async ({ as }) => {
     // A stored answer that is still current is shown without writing a new one.
     expect(written).toBe(0)
     await dialog.getByRole("button", { name: "Continue in chat" }).click()
-    await expect(page).toHaveURL(new RegExp("/pilot\\?chat=" + chat))
+    await expect(page).toHaveURL(new RegExp("/pilot/chats/" + chat))
     await expect(
         page.getByRole("heading", { name: "Summary of project " + kam.project }),
     ).toBeVisible()

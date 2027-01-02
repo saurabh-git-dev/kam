@@ -191,7 +191,7 @@ func noteUntil(next pgtype.Timestamptz, now time.Time) time.Time {
 // notePath is where a reminder's notice leads: a Pilot reminder's chat, else the reminders page.
 func notePath(kind string, chat pgtype.UUID) string {
 	if kind == Pilot && chat.Valid {
-		return "/pilot?chat=" + uuid.UUID(chat.Bytes).String()
+		return "/pilot/chats/" + uuid.UUID(chat.Bytes).String()
 	}
 	return "/reminders"
 }

@@ -44,7 +44,7 @@ describe("A line of changes by one person", () => {
         )
         const line = screen.getByRole("listitem")
         expect(line.textContent).toMatch(
-            /^SRSam Rivera created this, moved it from Backlog to Review \(2 moves\), added labels Auth and Bug, assigned AAda · /,
+            /^Sam Rivera created this, moved it from Backlog to Review \(2 moves\), added labels Auth and Bug, assigned Ada · /,
         )
         expect(line.textContent?.match(/Status/g)).toBeNull()
         await userEvent.click(screen.getByRole("button", { name: "(2 moves)" }))
@@ -78,7 +78,7 @@ describe("A line of changes by one person", () => {
             </ol>,
         )
         const line = screen.getByRole("listitem")
-        expect(line.textContent).toContain("assigned AAda, BBen, KKai and +2 more ·")
+        expect(line.textContent).toContain("assigned Ada, Ben, Kai and +2 more ·")
         await userEvent.hover(screen.getByText("+2 more"))
         expect(await screen.findByText("Ada, Ben, Kai, Nora, Sam")).toBeTruthy()
     })

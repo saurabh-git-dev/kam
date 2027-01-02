@@ -16,6 +16,7 @@ import { currentWorkspace } from "../shared/lib/batch"
 import { LoadingApp } from "../shared/components/Loading"
 import { returnPage } from "../features/integrations/returnPage"
 import { movedSections } from "../features/settings/settingsSections"
+import { movedChat } from "../shared/lib/chatAddress"
 
 const Authorize = lazy(() =>
     import("../features/account/Authorize").then((m) => ({ default: m.Authorize })),
@@ -171,9 +172,25 @@ const oldDocs = createRoute({
         throw redirect({ to: "/docs" })
     },
 })
+// A new session at /pilot, one session and one of its sub sessions at their own addresses. A link of before, with
+// ?chat= and ?sub=, goes to the session's address.
 const pilotRoute = createRoute({
     getParentRoute: () => root,
     path: "/pilot",
+    beforeLoad: () => {
+        const moved = movedChat(location.search)
+        if (moved) throw redirect({ href: moved, replace: true })
+    },
+    component: () => <Workspace pilot />,
+})
+const pilotSessionRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/pilot/chats/$chat",
+    component: () => <Workspace pilot />,
+})
+const pilotSubRoute = createRoute({
+    getParentRoute: () => root,
+    path: "/pilot/chats/$chat/subs/$sub",
     component: () => <Workspace pilot />,
 })
 export const router = createRouter({
@@ -192,6 +209,8 @@ export const router = createRouter({
         docsRoute,
         oldDocs,
         pilotRoute,
+        pilotSessionRoute,
+        pilotSubRoute,
         wsProjects,
         wsBoard,
         myWork,

@@ -174,6 +174,10 @@ export const panelDefaults = (): Value => ({
     busy: false,
     refresh: vi.fn(async () => {}),
     setFilter: vi.fn(),
+    tab: "Activity",
+    setTab: vi.fn(),
+    editDescription: vi.fn(),
+    writing: 0,
     relationEditor: {
         editing: null,
         setEditing: vi.fn(),

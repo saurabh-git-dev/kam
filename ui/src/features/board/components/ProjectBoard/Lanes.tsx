@@ -78,7 +78,7 @@ export function Lanes() {
                     aria-label={column.name}
                     {...moves.dropTarget(column)}
                     className={
-                        "group/column min-w-64 flex-1 rounded-lg p-0.5" +
+                        "group/column max-w-90 min-w-64 flex-1 rounded-lg p-0.5" +
                         (moves.over === column.id ? " bg-primary-soft" : "")
                     }
                 >

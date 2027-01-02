@@ -135,7 +135,11 @@ export function FormRow({
             <span className="flex items-center gap-2">
                 {picker}
                 <small className="text-ink-faint" role="status">
-                    {status || <span className="max-md:hidden">{keysText("mod+enter")}</span>}
+                    {status || (
+                        <span className="not-can-hover:hidden max-md:hidden">
+                            {keysText("mod+enter")}
+                        </span>
+                    )}
                 </small>
             </span>
             <span className="flex gap-2">

@@ -1,4 +1,4 @@
-import { Button, toast } from "@kam/ui"
+import { IconButton, toast } from "@kam/ui"
 import {
     Copy,
     History,
@@ -33,19 +33,20 @@ export function CommentActions({ entry: h }: { entry: Entry }) {
     return (
         <>
             <SharedComment itemURL={url} commentId={h.id} />
-            <ReactButton entry={h} />
-            {canComment && (
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Reply"
-                    aria-label={"Reply to " + h.name}
-                    onClick={() => startReply(commenting, h.id)}
-                >
-                    <Reply size={14} />
-                </Button>
-            )}
-            <CommentMenu entry={h} />
+            {/* Opacity, so the header never shifts; kept shown while one of their menus is open or an error shows. */}
+            <span className="flex items-center opacity-0 transition-opacity duration-120 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 has-aria-expanded:opacity-100 has-[[role=alert]]:opacity-100 motion-reduce:transition-none pointer-coarse:opacity-100">
+                <ReactButton entry={h} />
+                {canComment && (
+                    <IconButton
+                        label={"Reply to " + h.name}
+                        tip="Reply"
+                        onClick={() => startReply(commenting, h.id)}
+                    >
+                        <Reply size={14} />
+                    </IconButton>
+                )}
+                <CommentMenu entry={h} />
+            </span>
         </>
     )
 }
@@ -111,26 +112,22 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
         <>
             {!phone && (
                 <>
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
+                    <IconButton
                         className="relative"
-                        title="Copy text"
-                        aria-label={"Copy the text of the comment by " + h.name}
+                        label={"Copy the text of the comment by " + h.name}
+                        tip="Copy text"
                         onClick={copyText}
                     >
                         <Copy size={14} />
                         <Copied show={copied} />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        title="Copy link"
-                        aria-label={"Copy a link to the comment by " + h.name}
+                    </IconButton>
+                    <IconButton
+                        label={"Copy a link to the comment by " + h.name}
+                        tip="Copy link"
                         onClick={copyLink}
                     >
                         <Link2 size={14} />
-                    </Button>
+                    </IconButton>
                 </>
             )}
             <ActionMenu
@@ -138,16 +135,14 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
                 entries={entries}
                 narrow
                 trigger={
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
+                    <IconButton
                         className="relative"
-                        title="More"
-                        aria-label={"More for the comment by " + h.name}
+                        label={"More for the comment by " + h.name}
+                        tip="More"
                         disabled={write.isPending || share.change.isPending}
                     >
                         <MoreHorizontal size={14} />
-                    </Button>
+                    </IconButton>
                 }
             />
             <ErrorText error={copyError ?? share.change.error} />

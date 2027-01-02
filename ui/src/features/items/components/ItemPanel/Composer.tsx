@@ -34,10 +34,7 @@ function useMore(more: OutboxRecord | null) {
     useEffect(() => {
         if (more) return () => stopEditing(more)
     }, [more, stopEditing])
-    return useMemo(
-        () => more && { ...more, files: more.attachments.map((one) => one.file) },
-        [more],
-    )
+    return useMemo(() => more && { ...more, files: more.attachments }, [more])
 }
 
 /**

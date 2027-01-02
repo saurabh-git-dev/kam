@@ -55,6 +55,12 @@ export function PlanItems({
                                         <small className="min-w-13 flex-none text-xs text-ink-faint">
                                             {projectKey}-{item.number}
                                         </small>
+                                        <WorkflowIcon
+                                            icon={status.icon}
+                                            color={status.color}
+                                            size={14}
+                                            className="flex-none self-center"
+                                        />
                                         <span>{item.title}</span>
                                     </button>
                                     {item.archivedAt && (
