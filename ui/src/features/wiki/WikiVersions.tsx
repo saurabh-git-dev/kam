@@ -81,17 +81,18 @@ export function WikiVersions({
     ] as const
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent size="lg" className="h-[85dvh]">
+            <DialogContent kind="sections" fixedHeight="48rem">
                 <DialogHeader>
                     <DialogTitle>Versions of “{page.title}”</DialogTitle>
                     <DialogDescription className="sr-only">
                         Choose a version to see what changed in it, or to restore it.
                     </DialogDescription>
                 </DialogHeader>
-                <DialogBody className="md:flex-row">
+                <DialogBody className="md:flex-row md:overflow-hidden">
                     <nav
                         aria-label="Versions"
-                        className="max-h-40 shrink-0 overflow-auto md:max-h-none md:w-60"
+                        data-dialog-pane=""
+                        className="shrink-0 md:w-60 md:overflow-auto"
                     >
                         {versions.error && <p role="alert">{versions.error.message}</p>}
                         {versions.isPending && <LoadingRows label="Loading versions" />}
@@ -161,7 +162,8 @@ export function WikiVersions({
                         </div>
                         {restore.error && <p role="alert">{restore.error.message}</p>}
                         <div
-                            className="min-h-0 flex-1 overflow-auto"
+                            data-dialog-pane=""
+                            className="flex-1 md:min-h-0 md:overflow-auto"
                             tabIndex={0}
                             aria-label="Version"
                             role="region"
