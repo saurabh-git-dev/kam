@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, IconButton } from "@kam/ui"
 import { Suspense } from "react"
 import {
     BellRing,
@@ -12,12 +12,12 @@ import {
     Search,
     Settings2,
     Sparkles,
-    UserRound,
 } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { openCommandMenu } from "../shared/components/CommandMenu"
 import { KeyCaps } from "../shared/components/KeyCaps"
+import { Faces } from "../shared/components/People"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { keysText } from "../shared/keyboard/keys"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
@@ -145,42 +145,34 @@ export function Sidebar(props: SidebarProps) {
                         <PilotDot workspace={workspace} className="ml-auto" />
                     </Suspense>
                 </AppLink>
-                <button className={navLink} onClick={openShortcutSheet}>
-                    <Keyboard size={16} />
-                    Shortcuts
-                    <span className="ml-auto">
-                        <KeyCaps keys={sheetKeys} />
-                    </span>
-                </button>
-                <AppLink
-                    className={navLink}
-                    aria-current={heading === "Settings" ? "page" : undefined}
-                    href="/settings/notifications"
-                >
-                    <Settings2 size={16} />
-                    Settings
-                </AppLink>
-                <div className="mt-1 flex items-center gap-2 border-t border-line px-2 pt-2">
+                <div className="mt-1 flex items-center gap-0.5 border-t border-line pt-2 pl-2">
                     <AppLink
-                        className="flex min-w-0 items-center gap-2 rounded-sm text-ink-soft focus-ring hover:text-ink"
-                        title="Your settings"
-                        href="/settings/notifications"
+                        className="mr-auto flex min-w-0 items-center gap-2 rounded-sm text-sm text-ink-soft focus-ring hover:text-ink"
+                        title="Your profile"
+                        href="/settings/profile"
                     >
-                        <UserRound size={16} />
+                        <Faces people={[{ id: me?.id, name: props.person }]} />
                         <span className="truncate">{props.person}</span>
                     </AppLink>
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="ml-auto"
-                        aria-label="Sign out"
-                        title="Sign out"
-                        onClick={props.logout}
+                    <IconButton
+                        label="Shortcuts"
+                        shortcut={<KeyCaps keys={sheetKeys} />}
+                        onClick={openShortcutSheet}
                     >
+                        <Keyboard />
+                    </IconButton>
+                    <IconButton
+                        label="Settings"
+                        aria-current={heading === "Settings" ? "page" : undefined}
+                        render={<AppLink href="/settings/profile" />}
+                    >
+                        <Settings2 />
+                    </IconButton>
+                    <IconButton label="Sign out" onClick={props.logout}>
                         <LogOut />
-                    </Button>
+                    </IconButton>
                 </div>
-                <div className="flex items-center gap-1 px-2 pt-1">
+                <div className="flex items-center gap-1 pt-1 pl-2">
                     <PoweredBy />
                     <Suspense fallback={null}>
                         <ReleaseDot />

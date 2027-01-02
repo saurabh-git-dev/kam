@@ -1,5 +1,5 @@
 import type { ReleasesAnswer } from "@kam/api"
-import { Button, cn } from "@kam/ui"
+import { cn, IconButton } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import { lazy, Suspense, useState } from "react"
 import { releasesOptions } from "../../../../shared/api/hooks/settings"
@@ -10,13 +10,27 @@ const ReleaseDialog = lazy(() =>
 )
 
 export function releaseLabel(state: ReleasesAnswer | undefined) {
-    if (state?.newer) return "A new version is available"
-    if (state?.on && state.latest && state.isRelease && !state.failure) return "Up to date"
-    return "Version and updates"
+    if (!state) return "Version and updates"
+    const running =
+        state.running && state.running !== "dev" ? "Version " + state.running : "This version"
+    if (state.failure)
+        return (
+            running +
+            ": the last check failed" +
+            (state.failureText ? ". " + state.failureText : "")
+        )
+    if (state.newer && state.latest) return "Version " + state.latest.version + " is available"
+    if (state.on && state.latest && state.isRelease) return running + ": up to date"
+    return running
 }
 
-/** The dot next to "Powered by" in the side menu, for whoever may change the server's settings. Green when a newer
- *  release exists, grey otherwise; it opens what the last check found. */
+const dotColour = (state: ReleasesAnswer | undefined) => {
+    if (state?.failure) return "bg-warn"
+    return state?.newer ? "bg-ok" : "bg-ink-faint/50"
+}
+
+/** The dot at the end of "Powered by" in the side bar, for whoever may change the server's settings. Green when a
+ *  newer release exists, the warning colour when the last check failed, grey otherwise; it opens what the check found. */
 export function ReleaseDot() {
     const me = useMe()
     const root = can(me.data, "*")
@@ -26,21 +40,12 @@ export function ReleaseDot() {
     const label = releaseLabel(releases.data)
     return (
         <>
-            <Button
-                variant="ghost"
-                size="icon-xs"
-                title={label}
-                aria-label={label}
-                onClick={() => setOpen(true)}
-            >
+            <IconButton size="xs" label={label} className="ml-auto" onClick={() => setOpen(true)}>
                 <span
                     data-newer={releases.data?.newer || undefined}
-                    className={cn(
-                        "size-2 rounded-full",
-                        releases.data?.newer ? "bg-ok" : "bg-ink-faint/50",
-                    )}
+                    className={cn("size-2 rounded-full", dotColour(releases.data))}
                 />
-            </Button>
+            </IconButton>
             {open && (
                 <Suspense fallback={null}>
                     <ReleaseDialog onClose={() => setOpen(false)} />
