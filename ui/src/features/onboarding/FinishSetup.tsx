@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { useRef } from "react"
 import { Button, cn } from "@kam/ui"
 import {
     ChevronRight,
@@ -17,6 +18,7 @@ import { useAction } from "../../shared/api/useAction"
 import { AppLink } from "../../shared/components/AppLink"
 import { ErrorText } from "../../shared/components/ErrorText"
 import type { Me } from "../../shared/lib/me"
+import { SetupGuide } from "./components/SetupGuide"
 
 const connections = "/settings/integrations"
 
@@ -41,14 +43,17 @@ export function FinishSetup({ me, onNewProject }: { me: Me; onNewProject: () => 
         showOnboardingOptions().queryKey,
     ])
     const left = parts.filter((part) => setup.data?.left.includes(part.id))
+    const card = useRef<HTMLElement>(null)
     if (!going || !left.length) return null
     return (
         <section
+            ref={card}
             aria-labelledby="finish-setup"
-            className="mb-5 rounded-xl border border-line bg-panel p-3"
+            className="relative mb-5 overflow-hidden rounded-xl border border-line bg-panel p-3"
         >
-            <header className="flex items-center justify-between gap-3 pl-2">
-                <h3 id="finish-setup" className="font-semibold">
+            <header className="flex items-center gap-2.5 pl-2">
+                <SetupGuide left={left.length} card={card} />
+                <h3 id="finish-setup" className="flex-1 font-semibold">
                     Finish setting up
                 </h3>
                 <Button

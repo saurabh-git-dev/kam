@@ -6,6 +6,7 @@ import type {
 } from "@kam/api"
 import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
+import { productName } from "../../../../shared/lib/product"
 import { Source } from "./Source"
 
 export const themes = [
@@ -27,7 +28,7 @@ export const borders = [
     ["strong", "Strong"],
 ] as const satisfies readonly (readonly [AppearanceBordersEnum, string])[]
 
-/** Theme, density, text size, borders and motion. */
+/** Theme, density, text size, borders, motion and the lively mark. */
 export function AppearanceFields(form: PreferencesForm) {
     const look = form.value.appearance ?? {}
     const set = (patch: typeof look) => form.set({ appearance: patch })
@@ -79,6 +80,13 @@ export function AppearanceFields(form: PreferencesForm) {
                 checked={!!look.reduceMotion}
                 disabled={form.disabled}
                 onChange={(reduceMotion) => set({ reduceMotion })}
+            />
+            <SwitchRow
+                name={"Lively " + productName + " mark"}
+                about="The mark looks at your pointer and reacts for a moment to what just happened. Off keeps it still everywhere."
+                checked={look.livelyMark !== false}
+                disabled={form.disabled}
+                onChange={(livelyMark) => set({ livelyMark })}
             />
         </Rows>
     )

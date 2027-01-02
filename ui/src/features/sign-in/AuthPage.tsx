@@ -2,6 +2,8 @@ import { createContext, useContext, useId, useState, type FormEvent, type ReactN
 import { Button, buttonVariants, FieldError, Progress, Spinner, cn } from "@kam/ui"
 import { Eye, EyeOff } from "@kam/ui/icons"
 import { AppMark } from "../../shared/components/AppMark"
+import { LivelyMark } from "../../shared/lively/LivelyMark"
+import { rememberedOwnLogo } from "../../shared/lively/ownLogo"
 import { PoweredBy } from "../../shared/components/PoweredBy"
 
 export const quiet = cn("text-center text-sm text-ink-faint hover:underline")
@@ -45,7 +47,15 @@ export function AuthPage({
                         </Progress>
                     )}
                     <header className="mb-1 grid justify-items-center gap-1.5 text-center">
-                        <AppMark size={44} className="mb-2" />
+                        {rememberedOwnLogo() ? (
+                            <AppMark size={44} className="mb-2" />
+                        ) : (
+                            <LivelyMark
+                                size={44}
+                                className="mb-2"
+                                onShow={{ kind: "sign-in", mood: "wave" }}
+                            />
+                        )}
                         <h1 id="auth-title" className="text-[19px] font-semibold">
                             {title}
                         </h1>

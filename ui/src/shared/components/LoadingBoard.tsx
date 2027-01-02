@@ -36,7 +36,7 @@ export function LoadingBoard() {
                 </Button>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden bg-sub px-4">
-                <LoadingItems layout="board" />
+                <LoadingItems layout="board" page />
             </div>
         </div>
     )

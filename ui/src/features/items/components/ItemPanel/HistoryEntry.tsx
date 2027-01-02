@@ -8,6 +8,7 @@ import { PilotPrivate, PilotWaiting } from "../../../pilot/PilotReply"
 import { ActivityChange } from "../../ActivityChange"
 import { Answers, Byline, mergedBody } from "./Byline"
 import { CommentActions } from "./CommentActions"
+import { PilotFace } from "./PilotFace"
 import { Reactions } from "./Reactions"
 import { sentLook } from "./ComposerModes"
 import { usePanel, type Entry } from "./context"
@@ -46,7 +47,11 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             >
                 {h.replyTo && <Answers one={h} all={history.comments} />}
                 <div className={cn(postHead, "not-first:rounded-t-none")}>
-                    <Faces people={[{ id: h.actorId, name: h.name }]} />
+                    {history.answers.has(h.id) ? (
+                        <PilotFace entry={h} />
+                    ) : (
+                        <Faces people={[{ id: h.actorId, name: h.name }]} />
+                    )}
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
                         {editing && (

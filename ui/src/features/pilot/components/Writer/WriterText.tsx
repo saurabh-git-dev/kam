@@ -2,6 +2,7 @@ import { Button } from "@kam/ui"
 import { ChevronLeft, ChevronRight, Pencil, RefreshCw } from "@kam/ui/icons"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
+import { LivelyMark } from "../../../../shared/lively/LivelyMark"
 import type { WriterChat } from "../../hooks/usePilotWriterChat"
 import { endings } from "../../PilotSteps"
 import { TipButton } from "../../TipButton"
@@ -71,7 +72,16 @@ export function WriterText({ writer: w }: { writer: WriterChat }) {
         <>
             {busy && !text && (
                 <p role="status" className="flex items-center gap-2 text-sm text-ink-faint">
-                    <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" />{" "}
+                    <LivelyMark
+                        size={22}
+                        loop="think"
+                        off={
+                            <RefreshCw
+                                size={14}
+                                className="animate-spin motion-reduce:animate-none"
+                            />
+                        }
+                    />{" "}
                     Pilot is writing…
                 </p>
             )}

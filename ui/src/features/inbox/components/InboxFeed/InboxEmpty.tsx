@@ -8,6 +8,7 @@ import {
     EmptyTitle,
 } from "@kam/ui"
 import { Inbox as InboxIcon } from "@kam/ui/icons"
+import { LivelyMark } from "../../../../shared/lively/LivelyMark"
 import type { Inbox } from "../../hooks/useInbox"
 
 function words(inbox: Inbox) {
@@ -25,14 +26,26 @@ function words(inbox: Inbox) {
     }
 }
 
-export function InboxEmpty({ inbox }: { inbox: Inbox }) {
+/** `cleared` when the last entry went while the inbox was open: the mark hops once before it dozes. */
+export function InboxEmpty({ inbox, cleared }: { inbox: Inbox; cleared: boolean }) {
     const { title, about } = words(inbox)
+    const caughtUp = inbox.filter === "Unread" && !inbox.query
     return (
         <Empty className="mt-6">
             <EmptyHeader>
-                <EmptyMedia variant="icon">
-                    <InboxIcon />
-                </EmptyMedia>
+                {caughtUp ? (
+                    <EmptyMedia className="size-8">
+                        <LivelyMark
+                            size={24}
+                            loop="doze"
+                            onShow={{ kind: "inbox-empty", mood: cleared ? "hop" : "wake" }}
+                        />
+                    </EmptyMedia>
+                ) : (
+                    <EmptyMedia variant="icon">
+                        <InboxIcon />
+                    </EmptyMedia>
+                )}
                 <EmptyTitle>{title}</EmptyTitle>
                 <EmptyDescription>{about}</EmptyDescription>
             </EmptyHeader>

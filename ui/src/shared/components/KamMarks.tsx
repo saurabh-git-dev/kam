@@ -1,7 +1,8 @@
 import type { SVGProps } from "react"
 import { productName } from "../lib/product"
+import { KamMark } from "@kam/ui"
 
-// kam's own marks (R5): royal blue in both themes through --k-brand, never the workspace's accent.
+// kam's own marks (R5): royal blue in both themes, never the workspace's accent.
 
 const letters = [
     ["translate(0)", "M138 0 140 1440H416V560L782 1080H1118L728 540L1144 0H790L416 520V0Z"],
@@ -15,30 +16,7 @@ const letters = [
     ],
 ] as const
 
-function Helmet() {
-    return (
-        <g fill="currentColor">
-            <path d="M10 42H8Q0 42 0 50V60Q0 68 8 68H10ZM90 42H92Q100 42 100 50V60Q100 68 92 68H90Z" />
-            <path d="M12 42C12 20 28 10 50 10S88 20 88 42V68Q88 90 66 90H34Q12 90 12 68Z" />
-            <path
-                fill="var(--k-brand-face)"
-                d="M17 50Q17 25 50 25T83 50Q83 73 63 73H37Q17 73 17 50Z"
-            />
-            <rect fill="var(--k-brand-face)" x="40" y="79" width="20" height="6" rx="3" />
-            <path
-                stroke="var(--k-brand-glint)"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                fill="none"
-                d="M64 33v10m0 -4 7 -5m-5 4 5 5"
-            />
-            <rect x="35" y="45" width="8" height="16" rx="4" />
-            <rect x="57" y="45" width="8" height="16" rx="4" />
-        </g>
-    )
-}
-
-/** The helmet and the word kam, in the colour of the text around it. */
+/** The mark and the word kam, in the colour of the text around it. */
 export function KamWordmark({ size = 16, ...props }: { size?: number } & SVGProps<SVGSVGElement>) {
     return (
         <svg
@@ -49,9 +27,7 @@ export function KamWordmark({ size = 16, ...props }: { size?: number } & SVGProp
             aria-label={productName}
             {...props}
         >
-            <g className="text-brand">
-                <Helmet />
-            </g>
+            <KamMark size={100} />
             <g fill="currentColor" transform="translate(109 78) scale(0.0385 -0.0385)">
                 {letters.map(([move, d]) => (
                     <path key={move} transform={move} d={d} />

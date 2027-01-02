@@ -26,6 +26,7 @@ type Appearance struct {
 	TextSize     string `json:"textSize,omitempty" enum:"small,medium,large"`
 	Borders      string `json:"borders,omitempty" enum:"soft,strong"`
 	ReduceMotion *bool  `json:"reduceMotion,omitempty"`
+	LivelyMark   *bool  `json:"livelyMark,omitempty" doc:"Whether kam's mark moves and reacts; off keeps it still everywhere. Unset is on."`
 }
 
 type Layout struct {

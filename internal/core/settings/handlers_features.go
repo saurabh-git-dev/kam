@@ -25,6 +25,7 @@ type Features struct {
 	CustomFields  bool   `json:"customFields"`
 	Decisions     bool   `json:"decisions" doc:"The weekly decision drafts."`
 	BrandColor    string `json:"brandColor" doc:"The accent everyone starts with, as #rrggbb; empty for kam's own."`
+	OwnLogo       bool   `json:"ownLogo" doc:"Whether Root uploaded a logo; without one the web app shows kam's mark."`
 	// OffInProjects counts, for each feature, the projects that turn it off themselves.
 	OffInProjects map[string]int32 `json:"offInProjects"`
 }
@@ -71,7 +72,7 @@ func (s Handlers) ShowFeatures(c *gin.Context) {
 		return
 	}
 	features := Features{Cycles: row.Cycles, Modules: row.Modules, Wiki: row.Wiki, ScheduleViews: row.ScheduleViews, Templates: row.Templates,
-		CustomFields: row.CustomFields, Decisions: row.Decisions, BrandColor: row.BrandColor, OffInProjects: map[string]int32{}}
+		CustomFields: row.CustomFields, Decisions: row.Decisions, BrandColor: row.BrandColor, OwnLogo: row.OwnLogo, OffInProjects: map[string]int32{}}
 	for _, one := range off {
 		features.OffInProjects[one.Feature] = one.Projects
 	}

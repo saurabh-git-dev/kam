@@ -1,4 +1,5 @@
 import { LoadingRows } from "../../../../shared/components/Loading"
+import { LoadingLine } from "../../../../shared/lively/LoadingLine"
 import { body, feedLook, mainColumn, sideColumn } from "./styles"
 import { Chip } from "../../Chip"
 import { Priority } from "../../Priority"
@@ -13,7 +14,7 @@ export function ItemLoading() {
             <div className={mainColumn}>
                 <Title />
                 <div className={feedLook}>
-                    <LoadingRows label="Loading description" />
+                    <LoadingLine label="Loading the item" />
                     <LoadingRows label="Loading the feed" className="mt-6" />
                 </div>
             </div>

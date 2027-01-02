@@ -1,4 +1,6 @@
 import { WorkflowIcon } from "@kam/ui/workflow"
+import { useState } from "react"
+import { SwapMark, type SwapCue } from "../../../../shared/lively/SwapMark"
 import type { State } from "../../boardDisplay"
 import { workflowGroups } from "../../boardGroups"
 import { ItemPicker } from "./ItemPicker"
@@ -30,6 +32,7 @@ export function StatusPicker({
     chevron,
     label = "Status",
     compact = false,
+    cheer = false,
 }: {
     states: State[]
     selected?: State
@@ -43,7 +46,16 @@ export function StatusPicker({
     label?: string
     /** The status's icon alone, its name only for the reader. */
     compact?: boolean
+    /** The icon turns into the happy mark for a beat when the person moves the item to a completed status. */
+    cheer?: boolean
 }) {
+    const [cue, setCue] = useState<SwapCue>()
+    const choose = (id: string) => {
+        const chosen = states.find((state) => state.id === id)
+        if (cheer && id !== selected?.id && chosen?.stateGroup === "completed")
+            setCue({ kind: "item-done", mood: "done" })
+        onChoose(id)
+    }
     return (
         <ItemPicker
             name="state"
@@ -56,9 +68,11 @@ export function StatusPicker({
             disabled={disabled}
             busy={busy}
             options={statusOptions(states, selected)}
-            onChoose={onChoose}
+            onChoose={choose}
         >
-            <WorkflowIcon {...selected} />
+            <SwapMark size={16} cue={cue}>
+                <WorkflowIcon {...selected} />
+            </SwapMark>
             <span className={compact ? "sr-only" : "truncate"}>{selected?.name}</span>
         </ItemPicker>
     )

@@ -8,6 +8,7 @@ import { Markdown } from "../../shared/editor/Markdown"
 import { currentWorkspace } from "../../shared/lib/batch"
 import { SessionSuggestions } from "./SessionSuggestions"
 import { chatAddress } from "../../shared/lib/chatAddress"
+import { LivelyMark } from "../../shared/lively/LivelyMark"
 
 /** Pilot's answer to a comment that asked it. message, chat, suggests and privateAnswer are only for who asked. */
 export type Reply = {
@@ -26,7 +27,7 @@ export function PilotWaiting({ reply }: { reply?: Reply }) {
     if (reply?.status === "running")
         return (
             <p role="status" className="mt-2 flex items-center gap-2 text-sm text-ink-faint">
-                <Spinner className="size-3.5" />
+                <LivelyMark size={22} loop="think" off={<Spinner className="size-3.5" />} />
                 Pilot is working on an answer…
             </p>
         )

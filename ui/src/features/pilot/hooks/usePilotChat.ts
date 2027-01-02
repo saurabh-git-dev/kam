@@ -14,6 +14,7 @@ import {
 } from "../../../shared/api/hooks/pilot"
 import { addSessionFile } from "../../../shared/api/hooks/pilotFiles"
 import { useAction } from "../../../shared/api/useAction"
+import { pilotFinishedAway } from "../../../shared/lively/favicon"
 import { ask, reloadChat, useAnswer, useAnswering } from "../pilotAnswer"
 import { kindOf } from "../Research"
 import { usePilotStatus } from "../usePilotStatus"
@@ -188,6 +189,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
 
     // The answer is written without this page, for example after it was closed and opened again.
     const working = !!chat.data?.working && !answer
+    useFinishedAway(!!answer || working)
     const latest = entries.at(-1)
     // kam says how the session's last answer ended; the page shows it where the answer itself does not.
     const state = chat.data?.about.state
@@ -263,3 +265,12 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
 }
 
 export type PilotChat = ReturnType<typeof usePilotChat>
+
+/** Tells the tab's icon when an answer finished while the person was in another tab. */
+function useFinishedAway(busy: boolean) {
+    const before = useRef(busy)
+    useEffect(() => {
+        if (before.current && !busy) pilotFinishedAway()
+        before.current = busy
+    }, [busy])
+}

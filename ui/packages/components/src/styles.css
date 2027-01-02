@@ -56,6 +56,16 @@
     --color-warn-soft: var(--k-warn-soft);
     --color-bad-soft: var(--k-bad-soft);
     --color-brand: var(--k-brand);
+    --color-mark: var(--k-mark);
+    --color-mark-light: var(--k-mark-light);
+    --color-mark-deep: var(--k-mark-deep);
+    --color-mark-lid: var(--k-mark-lid);
+    --color-mark-navy: var(--k-mark-navy);
+    --color-mark-eye: var(--k-mark-eye);
+    --color-mark-pupil: var(--k-mark-pupil);
+    --color-mark-shadow: var(--k-mark-shadow);
+    --color-mark-cheek: var(--k-mark-cheek);
+    --color-mark-drop: var(--k-mark-drop);
     --color-brand-face: var(--k-brand-face);
     --color-dot-1: var(--k-dot-1);
     --color-dot-2: var(--k-dot-2);
