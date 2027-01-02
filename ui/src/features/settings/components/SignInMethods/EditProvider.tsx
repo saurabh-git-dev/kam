@@ -118,13 +118,13 @@ export function EditProvider({
                 ) : at > 0 ? (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={() => form.setTab(steps[at - 1].value)}
                     >
                         Back
                     </Button>
                 ) : (
-                    <Button type="button" variant="ghost" onClick={onClose}>
+                    <Button type="button" variant="secondary" onClick={onClose}>
                         Cancel
                     </Button>
                 )}

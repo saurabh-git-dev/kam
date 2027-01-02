@@ -88,7 +88,6 @@ export function Description(props: Props) {
     const versions = props.versionsOpen ?? ownVersions
     const setVersions = props.setVersionsOpen ?? setOwnVersions
     const { mark, stuck } = useStuck()
-    const [top, setTop] = useState<HTMLElement | null>(null)
     const start = canEdit
         ? (spot?: Spot) => {
               setAt(spot)
@@ -129,7 +128,6 @@ export function Description(props: Props) {
                 at={at}
                 draft={draft}
                 draftKey={draftKey}
-                top={top}
                 done={() => {
                     setDraft(undefined)
                     setMode("read")
@@ -139,6 +137,13 @@ export function Description(props: Props) {
         ),
         read: <Reading text={text} start={start} />,
     }
+    // An empty card is only its prompt, without a byline over nothing.
+    if (byline && !text.trim() && mode === "read")
+        return (
+            <section className="@container px-3 py-2.5">
+                <Reading text={text} start={start} />
+            </section>
+        )
     return (
         <section className={byline ? "@container" : "@container mt-3 border-t border-line pt-3"}>
             <div ref={mark} aria-hidden />
@@ -152,7 +157,6 @@ export function Description(props: Props) {
             >
                 {byline ?? <h3 className="text-md font-semibold">Description</h3>}
                 <span className="flex items-center gap-1">
-                    {mode === "write" && <span ref={setTop} className="flex items-center gap-1" />}
                     {attach && (
                         <Tool name="Add a file or link" tip="Attach" onClick={attach}>
                             <Paperclip />

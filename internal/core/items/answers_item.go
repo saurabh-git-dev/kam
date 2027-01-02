@@ -86,8 +86,10 @@ type RelatedItem struct {
 }
 
 type ItemTabCounts struct {
-	Comments    int64 `json:"comments"`
-	Activities  int64 `json:"activities"`
+	Comments   int64 `json:"comments"`
+	Activities int64 `json:"activities"`
+	// Changes are the entries of the history that the Activity feed shows beside the comments.
+	Changes     int64 `json:"changes"`
 	Relations   int   `json:"relations"`
 	Attachments int   `json:"attachments"`
 	// Discussions are the channels and threads of the chat services that the item is linked to or posts its changes in.
@@ -144,6 +146,6 @@ func itemAnswer(key string, item queries.ItemDetailsRow, labels []uuid.UUID, fil
 			shown++
 		}
 	}
-	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activities: counts.Activities, Relations: len(answer.Relations), Attachments: shown, Discussions: counts.Discussions}
+	answer.Counts = ItemTabCounts{Comments: counts.Comments, Activities: counts.Activities, Changes: counts.Changes, Relations: len(answer.Relations), Attachments: shown, Discussions: counts.Discussions}
 	return answer
 }

@@ -3,15 +3,17 @@ import { X } from "@kam/ui/icons"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { Faces } from "../../../../shared/components/People"
 import { useItemPanelLinks, useRelationSearch } from "../../hooks/useItemPanelLinks"
+import { referenceState } from "../../boardDisplay"
+import { LinkSubItems } from "../Pickers/LinkSubItems"
 import { SubItemActions } from "../../ItemPickers"
 import { RelationIcon } from "../../RelationIcon"
-import { usePanel, type Write } from "./context"
+import { usePanel } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"
 import { parentConflict } from "./relationKinds"
 
 /** How far the sub-items are, one row each with its status, key, title and people, then adding one. */
 export function SubItems() {
-    const { id, projectKey, canEdit, busy, write, at, detail, people } = usePanel()
+    const { id, projectKey, canEdit, busy, write, at, detail, people, states } = usePanel()
     const search = useRelationSearch(canEdit)
     const { children, completedChildren, restrictedChildren } = useItemPanelLinks()
     const unlink = (childId: string) =>
@@ -71,40 +73,47 @@ export function SubItems() {
                 <p className="px-2 text-sm text-ink-faint">No sub-items</p>
             )}
             {canEdit && (
-                <div className="mt-1">
+                <div className="mt-1 flex flex-wrap gap-1">
                     <SubItemActions
                         id={id}
                         items={search.rows}
                         projectKey={projectKey}
                         busy={busy}
-                        save={(action, done, fail) => {
-                            const request: Write =
-                                "childId" in action
-                                    ? {
-                                          run: () =>
-                                              itemsApi.setItemParent({
-                                                  ...search.childAt(action.childId),
-                                                  body: { parentId: id },
-                                              }),
-                                          wide: true,
-                                          conflict: parentConflict,
-                                      }
-                                    : {
-                                          run: () =>
-                                              itemsApi.addChildItem({
-                                                  ...at,
-                                                  body: {
-                                                      title: action.title,
-                                                      stateId: detail?.stateId ?? "",
-                                                  },
-                                              }),
-                                          wide: true,
-                                      }
-                            write.mutate(request, {
-                                onSuccess: done,
-                                onError: (e) => fail(e.message),
+                        save={(action, done, fail) =>
+                            write.mutate(
+                                {
+                                    run: () =>
+                                        itemsApi.addChildItem({
+                                            ...at,
+                                            body: {
+                                                title: action.title,
+                                                stateId: detail?.stateId ?? "",
+                                            },
+                                        }),
+                                    wide: true,
+                                },
+                                { onSuccess: done, onError: (e) => fail(e.message) },
+                            )
+                        }
+                    />
+                    <LinkSubItems
+                        id={id}
+                        items={search.rows}
+                        projectKey={projectKey}
+                        busy={busy}
+                        onSearch={search.setSearch}
+                        stateOf={(row) => referenceState(row, states)}
+                        link={(childId) =>
+                            write.mutateAsync({
+                                run: () =>
+                                    itemsApi.setItemParent({
+                                        ...search.childAt(childId),
+                                        body: { parentId: id },
+                                    }),
+                                wide: true,
+                                conflict: parentConflict,
                             })
-                        }}
+                        }
                     />
                 </div>
             )}

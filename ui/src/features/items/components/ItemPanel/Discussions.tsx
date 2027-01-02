@@ -56,24 +56,17 @@ export function Discussions() {
                         </p>
                     )}
                     {places.length > 0 && (
-                        <>
-                            <List label="Linked channels and threads">
-                                {places.map((place) => (
-                                    <DiscussionRow
-                                        key={place.kind + (place.linkId ?? place.subscriptionId)}
-                                        place={place}
-                                        itemKey={itemKey}
-                                        canEdit={canEdit}
-                                        actions={actions}
-                                    />
-                                ))}
-                            </List>
-                            <p className="text-xs text-ink-faint">
-                                Where updates are on, everyone in the channel sees {itemKey}'s key,
-                                title, status and assignee, also people who may not open this
-                                project.
-                            </p>
-                        </>
+                        <List label="Linked channels and threads">
+                            {places.map((place) => (
+                                <DiscussionRow
+                                    key={place.kind + (place.linkId ?? place.subscriptionId)}
+                                    place={place}
+                                    itemKey={itemKey}
+                                    canEdit={canEdit}
+                                    actions={actions}
+                                />
+                            ))}
+                        </List>
                     )}
                     {canEdit && connected.length > 0 && (
                         <Button

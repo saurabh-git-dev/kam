@@ -1,13 +1,14 @@
 import type { CodeHostView } from "@kam/api"
-import { Button, Input, cn } from "@kam/ui"
+import { Button, cn } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
-import { useState, type FormEvent } from "react"
+import { useState } from "react"
 import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
 import { itemAt } from "../../../../shared/api/hooks/items"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { codeHost } from "../../../../providers/registry"
 import { HiddenLinks, linkList } from "./HiddenLinks"
+import { LinkCode } from "./LinkCode"
 import { LinkRow } from "./LinkRow"
 import { HostMark } from "./Marks"
 import { developmentKey } from "./useDevelopment"
@@ -20,7 +21,7 @@ export type LinksProps = {
     canEdit: boolean
 }
 
-export const hostSection = cn("mb-5.5 grid grid-cols-[minmax(0,1fr)] gap-2.5")
+export const hostSection = cn("grid grid-cols-[minmax(0,1fr)] gap-2.5 not-last:mb-5.5")
 
 /** What one code host has on an item. */
 export function HostLinks({
@@ -42,14 +43,11 @@ export function HostLinks({
         [developmentKey(itemURL)],
         onChange,
     )
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const url = String(new FormData(event.currentTarget).get("url"))
+    const linkURL = (url: string) =>
         write.mutate(
             () => codehostsApi.linkItemDevelopment({ ...itemAt(itemURL), body: { url } }),
             { onSuccess: () => setAdding(false) },
         )
-    }
     const { status, unverified, name, links, hidden } = host
     const kind = codeHost(host.kind)
     const request = kind?.mergeRequests ? "merge request" : "pull request"
@@ -58,7 +56,6 @@ export function HostLinks({
     const hiddenList = (
         <HiddenLinks hidden={hidden} kind={host.kind} name={name} accountPath={accountPath} />
     )
-    const example = kind?.example ?? "https://git.example.com/owner/repo/pulls/1"
     return (
         <section aria-label={"Development on " + name} className={hostSection}>
             <header className="flex items-center gap-2.5">
@@ -73,11 +70,10 @@ export function HostLinks({
                                 size="sm"
                                 className="ml-auto"
                                 aria-label={"Link issue, " + request + ", branch or commit"}
-                                aria-expanded={adding}
-                                onClick={() => setAdding(!adding)}
+                                onClick={() => setAdding(true)}
                             >
                                 <Plus size={14} />
-                                {adding ? "Cancel" : "Link"}
+                                Link
                             </Button>
                         )}
                     </>
@@ -103,32 +99,18 @@ export function HostLinks({
                             may be missing.
                         </p>
                     )}
-                    {links.length === 0 && !hidden.length && !unverified && (
-                        <p className="my-2 text-sm text-ink-faint">
-                            Mention {itemKey} in a {request} or issue{" "}
-                            {kind?.mentions ?? "title, description, branch name or commit message"}{" "}
-                            to link it here.
-                        </p>
+                    {canEdit && (
+                        <LinkCode
+                            open={adding}
+                            close={() => setAdding(false)}
+                            host={host}
+                            itemKey={itemKey}
+                            busy={write.isPending}
+                            error={write.error}
+                            link={linkURL}
+                        />
                     )}
-                    {canEdit && adding && (
-                        <form className="flex items-end gap-2" onSubmit={submit}>
-                            <label className="min-w-0 grow text-xs text-ink-faint">
-                                Issue, {request}, branch or commit URL
-                                <Input
-                                    autoFocus
-                                    name="url"
-                                    type="url"
-                                    required
-                                    maxLength={2048}
-                                    placeholder={example}
-                                />
-                            </label>
-                            <Button variant="outline" type="submit" disabled={write.isPending}>
-                                {write.isPending ? "Saving…" : "Save"}
-                            </Button>
-                        </form>
-                    )}
-                    <ErrorText error={write.error} />
+                    {!adding && <ErrorText error={write.error} />}
                     {links.length > 0 && (
                         <ul className={linkList}>
                             {links.map((link) => (

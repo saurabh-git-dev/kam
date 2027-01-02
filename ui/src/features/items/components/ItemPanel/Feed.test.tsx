@@ -40,13 +40,37 @@ describe("The feed of an item", () => {
         expect(screen.getByRole("heading", { level: 2 })).toBeTruthy()
         // The description is in sight, so the tabs row does not offer it.
         expect(screen.queryByRole("button", { name: /description/i })).toBeNull()
-        // Each says how many it holds, where that is known.
+        // Each says how many it holds.
         expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
             "Activity0",
             "Events0",
         ])
         await userEvent.click(screen.getByRole("tab", { name: /^Events/ }))
         expect(setFilter).toHaveBeenCalledWith("Events")
+    })
+
+    it("counts Activity from the item's answer, before its feed is read", () => {
+        const counts = { comments: 2, changes: 3, activities: 9 }
+        renderPanel(<Feed feed={createRef()} />, {
+            filter: "Activity",
+            detail: detailOf({}, { counts: { ...detailOf().counts, ...counts } }),
+        })
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+            "Activity5",
+            "Events9",
+        ])
+    })
+
+    it("shows no Activity count while a part of it is missing", () => {
+        const counts = { ...detailOf().counts, comments: undefined as unknown as number }
+        renderPanel(<Feed feed={createRef()} />, {
+            filter: "Activity",
+            detail: detailOf({}, { counts }),
+        })
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+            "Activity",
+            "Events0",
+        ])
     })
 
     it("shows reactions only under Events, oldest first, and opens the comment", () => {

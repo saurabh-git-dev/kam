@@ -1,7 +1,4 @@
 import { Button } from "@kam/ui"
-import { Check, X } from "@kam/ui/icons"
-import { createPortal } from "react-dom"
-import { Tool } from "../../../../shared/files/Attachments/Tool"
 import type { Attachment } from "../../../../shared/files/Attachments"
 import type { Spot } from "../../../../shared/editor/EditorTools"
 import { uploadDraft } from "../../../../shared/editor/uploadFile"
@@ -21,7 +18,6 @@ export function Writing({
     draft,
     draftKey,
     done,
-    top,
 }: {
     itemURL: string
     text: string
@@ -33,11 +29,9 @@ export function Writing({
     draft?: Draft
     draftKey: string
     done: () => void
-    /** The header row, where the buttons show too. */
-    top: HTMLElement | null
 }) {
     const writing = useWriting({ itemURL, text, draft, draftKey, saved, done })
-    const { version, theirs, problem, changed } = writing
+    const { version, theirs, problem, changed, saving } = writing
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape and Ctrl+Enter from the editor inside
         <div
@@ -90,63 +84,19 @@ export function Writing({
                     {problem}
                 </p>
             )}
-            {top && createPortal(<Actions writing={writing} small />, top)}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Actions writing={writing} />
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 {changed && (
-                    <small className="text-ink-faint" role="status">
+                    <small className="mr-auto text-ink-faint" role="status">
                         Draft kept in this browser
                     </small>
                 )}
+                <Button variant="secondary" disabled={saving} onClick={writing.discard}>
+                    {changed ? "Discard draft" : "Cancel"}
+                </Button>
+                <Button disabled={!changed || saving} onClick={() => void writing.save()}>
+                    {saving ? "Saving…" : "Save"}
+                </Button>
             </div>
         </div>
-    )
-}
-
-function Actions({
-    writing,
-    small = false,
-}: {
-    writing: ReturnType<typeof useWriting>
-    small?: boolean
-}) {
-    const { changed, saving } = writing
-    const save = saving ? "Saving…" : "Save"
-    const leave = changed ? "Discard draft" : "Cancel"
-    const words = small ? "@max-[479px]:hidden" : ""
-    return (
-        <>
-            <Button
-                size="sm"
-                className={words}
-                disabled={!changed || saving}
-                onClick={() => void writing.save()}
-            >
-                {save}
-            </Button>
-            <Button
-                size="sm"
-                variant="outline"
-                className={words}
-                disabled={saving}
-                onClick={writing.discard}
-            >
-                {leave}
-            </Button>
-            {small && (
-                <span className="hidden items-center @max-[479px]:flex">
-                    <Tool
-                        name={save}
-                        disabled={!changed || saving}
-                        onClick={() => void writing.save()}
-                    >
-                        <Check />
-                    </Tool>
-                    <Tool name={leave} disabled={saving} onClick={writing.discard}>
-                        <X />
-                    </Tool>
-                </span>
-            )}
-        </>
     )
 }

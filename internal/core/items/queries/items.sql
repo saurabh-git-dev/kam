@@ -74,6 +74,9 @@ ORDER BY c.id LIMIT sqlc.arg(page)::int;
 -- name: ItemCounts :one
 SELECT (SELECT count(*) FROM item_comments c WHERE c.item_id=w.id AND c.deleted_at IS NULL)::bigint AS comments,
  (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id)::bigint AS activities,
+ -- The changes that the Activity feed shows, as the web app's feedRows leaves out the rest.
+ (SELECT count(*) FROM item_activities a WHERE a.item_id=w.id AND a.field NOT IN ('reaction','reminder','snooze','triage snooze','watch','watching','subscribed',
+   'comment','comment edited','comment deleted','comment restored','description'))::bigint AS changes,
  (SELECT count(*) FROM (SELECT s.channel_id,s.thread_key FROM item_subscriptions s WHERE s.item_id=w.id
    UNION SELECT l.channel_id,l.thread_key FROM item_discussion_links l WHERE l.item_id=w.id) places)::bigint AS discussions
 FROM work_items w JOIN projects p ON p.id=w.project_id

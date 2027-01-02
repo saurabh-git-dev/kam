@@ -7,6 +7,9 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
     Switch,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
 } from "@kam/ui"
 import { Lock, MoreHorizontal } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
@@ -82,6 +85,8 @@ function Halt({ place, canEdit, actions, service }: Shown & { service: string })
     )
 }
 
+const switchRow = "flex h-ctl-sm items-center gap-1.5 whitespace-nowrap"
+
 /** The two switches of a place: the item's changes are posted there, and its comments with them. */
 function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: string }) {
     const name = placeTitle(place)
@@ -113,18 +118,26 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
     const canStart = place.kind === "thread" ? !!place.linkId : !!place.channelKey
     const fixed = !canEdit || actions.isPending || place.archived
     return (
-        <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-faint">
-            <label className="flex items-center gap-1.5">
-                Updates
-                <Switch
-                    size="sm"
-                    aria-label={"Post updates in " + name}
-                    checked={place.updates}
-                    disabled={fixed || (!place.updates && !canStart)}
-                    onCheckedChange={(on) => (on ? start() : stop())}
-                />
-            </label>
-            <label className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-faint">
+            <Tooltip delay={400}>
+                <TooltipTrigger render={<span />}>
+                    <label className={switchRow}>
+                        Updates
+                        <Switch
+                            size="sm"
+                            aria-label={"Post updates in " + name}
+                            checked={place.updates}
+                            disabled={fixed || (!place.updates && !canStart)}
+                            onCheckedChange={(on) => (on ? start() : stop())}
+                        />
+                    </label>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-64">
+                    Everyone in the channel sees {itemKey}'s key, title, status and assignee, also
+                    people who may not open this project.
+                </TooltipContent>
+            </Tooltip>
+            <label className={switchRow}>
                 Comments too
                 <Switch
                     size="sm"

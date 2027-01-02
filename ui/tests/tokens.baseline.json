@@ -58,7 +58,6 @@
         "src/features/items/boardGroups.ts": 5,
         "src/features/items/components/AttachmentRows/About.tsx": 2,
         "src/features/items/components/CardDetails/DetailChip.tsx": 4,
-        "src/features/items/components/Description/Writing.tsx": 2,
         "src/features/items/components/Development/Activity.tsx": 2,
         "src/features/items/components/Development/HiddenLinks.tsx": 1,
         "src/features/items/components/Development/HostLinks.tsx": 1,

@@ -16,16 +16,17 @@ const entry = (id: number, field: string, minute: number, change: Partial<Entry>
         ...change,
     }) as Entry
 
+const set = (oldValue: string, newValue: string) => ({ oldValue, newValue })
 const log = [
-    entry(1, "state", 0),
-    entry(2, "priority", 4),
-    entry(3, "label", 9),
-    entry(4, "label", 12),
-    entry(5, "state", 13, { actorId: "p2", name: "Ben" }),
+    entry(1, "state", 0, set("Todo", "Doing")),
+    entry(2, "priority", 4, set("none", "high")),
+    entry(3, "label", 9, set("", "Bug")),
+    entry(4, "label", 12, set("", "Auth")),
+    entry(5, "state", 13, { actorId: "p2", name: "Ben", ...set("Doing", "Review") }),
     entry(6, "reaction", 14),
     entry(7, "code", 15),
     entry(8, "reminder", 16),
-    entry(9, "cycle", 17, { via: "conversation:slack" }),
+    entry(9, "cycle", 17, { via: "conversation:slack", ...set("", "Sprint 4") }),
 ]
 const threads = threadsOf([
     entry(20, "comment", 5),
@@ -82,5 +83,61 @@ describe("The item's feed", () => {
         )
         const rows = feedRows("Activity", { threads: withGone, log: [], events: [] })
         expect(rows.map((row) => row.key)).toEqual(["thread-31"])
+    })
+})
+
+const assign = (id: number, minute: number, name: string) =>
+    entry(id, "assignee", minute, { ...set("", name), oldPerson: "", newPerson: name })
+const unassign = (id: number, minute: number, name: string) =>
+    entry(id, "assignee", minute, { ...set(name, ""), oldPerson: name, newPerson: "" })
+const lines = (changes: Entry[]) =>
+    feedRows("Activity", { threads: [], log: changes, events: [] }).map((row) =>
+        row.kind === "change"
+            ? row.entries.map((one) => one.field + ":" + one.oldValue + ">" + one.newValue)
+            : [row.key],
+    )
+
+describe("A line of one person's changes under Activity", () => {
+    it("ends ten minutes after its first change, however close the next one is", () => {
+        const changes = [
+            entry(1, "priority", 0, set("none", "low")),
+            entry(2, "priority", 6, set("low", "high")),
+            entry(3, "label", 11, set("", "Bug")),
+        ]
+        expect(lines(changes)).toEqual([["priority:none>low", "priority:low>high"], ["label:>Bug"]])
+    })
+
+    it("leaves out whom it assigned and took off again, and names each person once", () => {
+        const changes = [
+            assign(1, 0, "Kai"),
+            assign(2, 1, "Nora"),
+            unassign(3, 2, "Kai"),
+            assign(4, 3, "Kai"),
+            unassign(5, 4, "Nora"),
+            unassign(6, 5, "Sam"),
+        ]
+        expect(lines(changes)).toEqual([["assignee:>Kai", "assignee:Sam>"]])
+    })
+
+    it("leaves out a status that was put back where it was", () => {
+        const changes = [
+            entry(1, "state", 0, set("Todo", "Doing")),
+            entry(2, "state", 1, set("Doing", "Todo")),
+            entry(3, "label", 2, set("", "Bug")),
+        ]
+        expect(lines(changes)).toEqual([["label:>Bug"]])
+    })
+
+    it("is left out when its changes undid each other", () => {
+        const changes = [
+            assign(1, 0, "Kai"),
+            entry(2, "priority", 1, set("none", "high")),
+            unassign(3, 2, "Kai"),
+            entry(4, "priority", 3, set("high", "none")),
+            entry(5, "title", 4, set("Old", "New")),
+            entry(6, "title", 5, set("New", "Old")),
+        ]
+        expect(lines(changes)).toEqual([])
+        expect(feedRows("Events", { threads: [], log: changes, events: [] })).toHaveLength(6)
     })
 })

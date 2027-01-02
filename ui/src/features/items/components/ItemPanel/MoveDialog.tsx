@@ -94,7 +94,7 @@ export function MoveDialog({
                         <ErrorText error={move.error} className="text-sm text-bad" />
                     </DialogBody>
                     <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={close}>
+                        <Button type="button" variant="secondary" onClick={close}>
                             Cancel
                         </Button>
                         <Button

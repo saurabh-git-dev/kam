@@ -47,7 +47,7 @@ function CreateFlow() {
                     </label>
                 </DialogBody>
                 <DialogFooter>
-                    <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))}>
+                    <Button variant="secondary" onClick={() => setStep(Math.max(0, step - 1))}>
                         {step ? "Back" : "Cancel"}
                     </Button>
                     <Button

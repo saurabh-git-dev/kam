@@ -51,7 +51,7 @@ export function StatusChoice() {
                             </div>
                         </DialogBody>
                         <DialogFooter>
-                            <Button variant="ghost" onClick={() => moves.answer(null)}>
+                            <Button variant="secondary" onClick={() => moves.answer(null)}>
                                 Cancel
                             </Button>
                         </DialogFooter>

@@ -78,3 +78,6 @@ export const feedHead = (scrolled: boolean) =>
 /** The fade at the end of the feed, above the composer, while newer entries lie below. */
 export const feedFoot = (more: boolean) =>
     cn(fade, "bottom-0 bg-linear-to-t", more && "opacity-100")
+
+/** The one width of the dialogs that add to an item: a sub-item, linked items, a relation, code. */
+export const addDialogSize = "md" as const

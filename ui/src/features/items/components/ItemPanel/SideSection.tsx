@@ -53,7 +53,7 @@ export function SideSection({
                 )}
             </div>
             {open && (
-                <div id={body} className="px-2 pb-3">
+                <div id={body} className="px-2 pt-2 pb-3">
                     {children}
                 </div>
             )}

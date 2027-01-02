@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { ItemPicker } from "./ItemPicker"
 import { ParentPicker } from "./ParentPicker"
-import { SubItemActions } from "./SubItemActions"
+import { LinkSubItems } from "./LinkSubItems"
 
 const options = [
     { id: "a", text: "Alpha", selected: false },
@@ -54,6 +54,8 @@ describe("A picker", () => {
     })
 })
 
+const option = (name: RegExp) => screen.getByRole("option", { name, hidden: true })
+
 describe("The sub-item actions", () => {
     const items = [
         { id: "p", parentId: null, archivedAt: null, title: "Parent", number: 1 },
@@ -61,15 +63,56 @@ describe("The sub-item actions", () => {
         { id: "o", parentId: null, archivedAt: null, title: "Other", number: 3 },
     ]
 
-    it("asks before moving an item that has another parent", async () => {
-        const save = vi.fn()
-        render(<SubItemActions id="p" items={items} projectKey="ATL" busy={false} save={save} />)
-        await userEvent.click(screen.getByRole("button", { name: "Link existing" }))
-        await userEvent.click(screen.getByRole("option", { name: /Child elsewhere/, hidden: true }))
-        expect(save).not.toHaveBeenCalled()
-        expect(screen.getByText("Move ATL-2 from ATL-3 to ATL-1?")).toBeTruthy()
-        await userEvent.click(screen.getByRole("button", { name: "Move sub-item", hidden: true }))
-        expect(save.mock.calls[0][0]).toEqual({ childId: "c" })
+    const open = (link = vi.fn(async (_id: string) => {})) => {
+        render(
+            <LinkSubItems
+                id="p"
+                items={items}
+                projectKey="ATL"
+                busy={false}
+                stateOf={() => undefined}
+                link={link}
+            />,
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Link existing" }))
+        return link
+    }
+
+    it("links the items ticked in the dialog, each once, and says it will move one from its parent", async () => {
+        const link = open()
+        expect(screen.queryByRole("option", { name: /Parent/, hidden: true })).toBeNull()
+        expect(option(/Child elsewhere/).textContent).toContain("Moves from its parent")
+        fireEvent.click(option(/Child elsewhere/))
+        fireEvent.click(option(/Other/))
+        expect(screen.getByText("2 selected")).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Add 2 sub-items", hidden: true }))
+        await waitFor(() => expect(link.mock.calls).toEqual([["c"], ["o"]]))
+    })
+
+    it("finds by key or title, ticks with Space and adds with Enter", async () => {
+        const link = open()
+        const search = screen.getByRole("searchbox", { name: "Find items", hidden: true })
+        fireEvent.change(search, { target: { value: "ATL-3" } })
+        expect(screen.getAllByRole("option", { hidden: true })).toHaveLength(1)
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        const list = screen.getByRole("listbox", { hidden: true })
+        fireEvent.keyDown(list, { key: " " })
+        expect(option(/Other/).getAttribute("aria-selected")).toBe("true")
+        fireEvent.keyDown(list, { key: "Enter" })
+        await waitFor(() => expect(link).toHaveBeenCalledWith("o"))
+    })
+
+    it("keeps the items that were refused ticked, and names them", async () => {
+        open(
+            vi.fn(async (id: string) => {
+                if (id === "c") throw new Error("Moved meanwhile")
+            }),
+        )
+        fireEvent.click(option(/Child elsewhere/))
+        fireEvent.click(option(/Other/))
+        fireEvent.click(screen.getByRole("button", { name: "Add 2 sub-items", hidden: true }))
+        expect(await screen.findByText("Not added. ATL-2: Moved meanwhile")).toBeTruthy()
+        expect(screen.getByText("1 selected")).toBeTruthy()
     })
 })
 
@@ -97,9 +140,18 @@ describe("Items of another project", () => {
         },
     ]
 
-    it("are not offered as a sub-item", async () => {
-        render(<SubItemActions id="p" items={items} projectKey="ATL" busy={false} save={vi.fn()} />)
-        await userEvent.click(screen.getByRole("button", { name: "Link existing" }))
+    it("are not offered as a sub-item", () => {
+        render(
+            <LinkSubItems
+                id="p"
+                items={items}
+                projectKey="ATL"
+                busy={false}
+                stateOf={() => undefined}
+                link={vi.fn()}
+            />,
+        )
+        fireEvent.click(screen.getByRole("button", { name: "Link existing" }))
         expect(screen.getByRole("option", { name: /Near/, hidden: true })).toBeTruthy()
         expect(screen.queryByRole("option", { name: /Far/, hidden: true })).toBeNull()
     })

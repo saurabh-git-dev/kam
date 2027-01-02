@@ -1,11 +1,9 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { Fragment, useState, type ReactNode } from "react"
 import { dayText } from "../../../../shared/lib/dates"
+import { isOneValue } from "../../netChanges"
 import type { Entry } from "./context"
 import { LabelMark, PersonMark, PriorityMark, StatusMark, TextMark } from "./ValueMarks"
-
-/** Fields with one value: several changes of one become where it started and where it ended. */
-const oneValue = new Set(["state", "priority", "type", "cycle", "module", "start date", "due date"])
-const isOneValue = (field: string) => oneValue.has(field) || field.startsWith("field:")
 
 const codeKinds: Record<string, string> = {
     pull_request: "a pull request",
@@ -21,6 +19,33 @@ export function listed(parts: ReactNode[]) {
             {part}
         </Fragment>
     ))
+}
+
+type Named = { mark: ReactNode; name: string }
+
+/** A set of people or labels in a sentence: past three, the rest as "+N more", which names them all on hover. */
+function someOf(all: Named[]) {
+    if (all.length <= 3) return listed(all.map((one) => one.mark))
+    const rest = "+" + (all.length - 3) + " more"
+    const more = (
+        <Tooltip delay={250}>
+            <TooltipTrigger
+                render={
+                    <button
+                        type="button"
+                        aria-label={rest}
+                        className="underline decoration-dotted"
+                    />
+                }
+            >
+                {rest}
+            </TooltipTrigger>
+            <TooltipContent className="max-w-72">
+                {all.map((one) => one.name).join(", ")}
+            </TooltipContent>
+        </Tooltip>
+    )
+    return listed([...all.slice(0, 3).map((one) => one.mark), more])
 }
 
 function valueMark(field: string, value: string) {
@@ -182,8 +207,8 @@ function otherPhrase({ field, oldValue, newValue }: Entry): ReactNode {
  */
 export function changePhrases(entries: Entry[]): ReactNode[] {
     const steps = new Map<string, string[]>()
-    const people = { assigned: [] as ReactNode[], unassigned: [] as ReactNode[] }
-    const labels = { added: [] as ReactNode[], removed: [] as ReactNode[] }
+    const people = { assigned: [] as Named[], unassigned: [] as Named[] }
+    const labels = { added: [] as Named[], removed: [] as Named[] }
     const order: (string | Entry)[] = []
     const place = (key: string) => !order.includes(key) && order.push(key)
     for (const one of entries) {
@@ -194,38 +219,41 @@ export function changePhrases(entries: Entry[]): ReactNode[] {
             place(one.field)
         } else if (one.field === "label") {
             const list = one.newValue ? labels.added : labels.removed
-            list.push(<LabelMark key={one.id} name={one.newValue || one.oldValue} />)
+            const name = one.newValue || one.oldValue
+            list.push({ mark: <LabelMark key={one.id} name={name} />, name })
             place(one.newValue ? "label added" : "label removed")
         } else if (one.field === "assignee" || one.field === "also assigned") {
             if (one.oldValue) {
-                people.unassigned.push(
-                    <PersonMark key={"o" + one.id} id={one.oldPerson} name={one.oldValue} />,
-                )
+                people.unassigned.push({
+                    mark: <PersonMark key={"o" + one.id} id={one.oldPerson} name={one.oldValue} />,
+                    name: one.oldValue,
+                })
                 place("unassigned")
             }
             if (one.newValue) {
-                people.assigned.push(
-                    <PersonMark key={"n" + one.id} id={one.newPerson} name={one.newValue} />,
-                )
+                people.assigned.push({
+                    mark: <PersonMark key={"n" + one.id} id={one.newPerson} name={one.newValue} />,
+                    name: one.newValue,
+                })
                 place("assigned")
             }
         } else order.push(one)
     }
     return order.map((part) => {
         if (typeof part !== "string") return otherPhrase(part)
-        if (part === "assigned") return <>assigned {listed(people.assigned)}</>
-        if (part === "unassigned") return <>unassigned {listed(people.unassigned)}</>
+        if (part === "assigned") return <>assigned {someOf(people.assigned)}</>
+        if (part === "unassigned") return <>unassigned {someOf(people.unassigned)}</>
         if (part === "label added")
             return (
                 <>
-                    added {labels.added.length > 1 ? "labels" : "label"} {listed(labels.added)}
+                    added {labels.added.length > 1 ? "labels" : "label"} {someOf(labels.added)}
                 </>
             )
         if (part === "label removed")
             return (
                 <>
                     removed {labels.removed.length > 1 ? "labels" : "label"}{" "}
-                    {listed(labels.removed)}
+                    {someOf(labels.removed)}
                 </>
             )
         return oneValuePhrase(part, steps.get(part)!)

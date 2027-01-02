@@ -67,4 +67,19 @@ describe("A line of changes by one person", () => {
             /set priority to Urgent, added it to Cycle 14, removed the due date .*24/,
         )
     })
+
+    it("names three of a long set, and the rest on hover", async () => {
+        const names = ["Ada", "Ben", "Kai", "Nora", "Sam"]
+        renderPanel(
+            <ol>
+                <ChangeGroup
+                    entries={names.map((name, i) => change(i + 1, "assignee", "", name))}
+                />
+            </ol>,
+        )
+        const line = screen.getByRole("listitem")
+        expect(line.textContent).toContain("assigned AAda, BBen, KKai and +2 more ·")
+        await userEvent.hover(screen.getByText("+2 more"))
+        expect(await screen.findByText("Ada, Ben, Kai, Nora, Sam")).toBeTruthy()
+    })
 })
