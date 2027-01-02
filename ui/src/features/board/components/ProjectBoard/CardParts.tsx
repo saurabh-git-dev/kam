@@ -22,9 +22,16 @@ export function ItemFaces({ item }: { item: Item }) {
 }
 
 /** A label is the one pill on a card, a row and a cell (R19): its colour as a dot, its name beside it. */
-export function LabelPill({ label }: { label: Pick<Label, "name" | "color"> }) {
+/** `plain` leaves out the pill's own tooltip, where a picker around it has one. */
+export function LabelPill({
+    label,
+    plain,
+}: {
+    label: Pick<Label, "name" | "color">
+    plain?: boolean
+}) {
     return (
-        <Chip variant="label" title={label.name} tint={label.color}>
+        <Chip variant="label" title={plain ? undefined : label.name} tint={label.color}>
             <span className="size-2 shrink-0 rounded-full" style={{ background: label.color }} />
             <span className="max-w-28 truncate">{label.name}</span>
         </Chip>

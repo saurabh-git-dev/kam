@@ -131,7 +131,7 @@ export function InlineAssignees({ item }: { item: Item }) {
 
 /**
  * Each label is its own pill, and a click on any of them opens the label picker, as on the card's other values. With
- * no label only the tag icon is there, on the card's hover; after the pills it takes no width, so nothing moves.
+ * no label only the tag icon is there, on the card's hover. The pills' names are in the picker's own tooltip.
  */
 export function InlineLabels({ item }: { item: Item }) {
     const { data, write } = useBoard()
@@ -145,7 +145,7 @@ export function InlineLabels({ item }: { item: Item }) {
             hint={chosen.length ? chosen.map((label) => label.name) : ["Labels"]}
             look={
                 chosen.length
-                    ? "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md text-left text-ink-faint focus-ring"
+                    ? "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md text-left focus-ring hover:[&>*]:brightness-95 dark:hover:[&>*]:brightness-110"
                     : inlineLook + quietLook
             }
             multiple
@@ -157,20 +157,9 @@ export function InlineLabels({ item }: { item: Item }) {
             )}
             onChoose={change.label}
         >
-            {chosen.length ? (
-                <>
-                    {chosen.map((label) => (
-                        <LabelPill key={label.id} label={label} />
-                    ))}
-                    <span className={cn("relative h-5.5 w-0", quietLook)}>
-                        <span className="absolute top-1/2 left-0.5 -translate-y-1/2 [&_svg]:size-3.5">
-                            {tag}
-                        </span>
-                    </span>
-                </>
-            ) : (
-                tag
-            )}
+            {chosen.length
+                ? chosen.map((label) => <LabelPill key={label.id} label={label} plain />)
+                : tag}
         </ItemPicker>
     )
 }
