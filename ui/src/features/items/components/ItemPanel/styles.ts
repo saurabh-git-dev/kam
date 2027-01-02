@@ -32,10 +32,12 @@ export const entryLook = cn(
 /**
  * The feed's timeline: a thin line down the left gutter, from the first entry to the last. Comment cards sit just
  * right of it and events hang off it by a dot. In Activity (`data-faded`) the events step back behind the comments.
+ * The line takes no part in scroll anchoring: as tall as the feed, it would be the anchor, and older comments read in
+ * above would push the reader's place away.
  */
 export const timeline = cn(
     "relative pl-5.5 [--ink-between:color-mix(in_oklab,var(--k-ink-faint),var(--k-ink-soft))] max-md:pl-4",
-    "before:pointer-events-none before:absolute before:inset-y-3 before:left-5 before:w-px before:bg-line max-md:before:left-3.5",
+    "before:pointer-events-none before:absolute before:inset-y-3 before:left-5 before:w-px before:bg-line before:[overflow-anchor:none] max-md:before:left-3.5",
 )
 
 /**
