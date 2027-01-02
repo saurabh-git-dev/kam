@@ -45,35 +45,53 @@ const notice = (id: string, field: string, extra: Record<string, unknown> = {}) 
     }
 }
 
-function show(rows: object[], next = "", unread = 1) {
+function show(rows: object[], next = "", unread = 1, address = "/inbox") {
     vi.spyOn(inboxApi, "entries").mockResolvedValue({ items: rows, next } as never)
     vi.spyOn(inboxApi, "unread").mockResolvedValue({ unread } as never)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const router = createRouter({
         routeTree: createRootRoute({ component: () => <InboxFeed workspace="acme" /> }),
-        history: createMemoryHistory(),
+        history: createMemoryHistory({ initialEntries: [address] }),
     })
     render(
         <QueryClientProvider client={client}>
             <RouterProvider router={router} />
         </QueryClientProvider>,
     )
+    return router
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe("The inbox", () => {
-    it("has an All and an Unread tab, and the Unread one asks for unread entries only", async () => {
-        show([notice("1", "comment", { newValue: "Looks good" })], "", 7)
+    it("opens on Unread, without a count, and keeps All in the address", async () => {
+        const router = show([notice("1", "comment", { newValue: "Looks good" })], "", 7)
         expect(await screen.findByText("Item 1")).toBeTruthy()
-        expect(screen.getByRole("button", { name: "All" })).toBeTruthy()
+        const inbox = vi.mocked(inboxApi.entries)
+        expect(inbox).toHaveBeenLastCalledWith({ unread: "1" }, expect.anything())
+        expect(
+            screen.getAllByRole("button", { name: /^(Unread|All)$/ }).map((tab) => tab.textContent),
+        ).toEqual(["Unread", "All"])
         for (const gone of ["Mentions", "Assignments", "Comments"])
             expect(screen.queryByRole("button", { name: gone })).toBeNull()
-        expect(await screen.findByText("7")).toBeTruthy()
-        const inbox = vi.mocked(inboxApi.entries)
-        await userEvent.click(screen.getByRole("button", { name: /Unread/ }))
+        expect(screen.queryByText("7")).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "All" }))
+        await waitFor(() => expect(inbox).toHaveBeenLastCalledWith({}, expect.anything()))
+        expect(router.state.location.searchStr).toBe("?show=all")
+    })
+
+    it("opens on All when the address asks for it", async () => {
+        show([notice("1", "comment")], "", 1, "/inbox?show=all")
+        expect(await screen.findByText("Item 1")).toBeTruthy()
+        expect(vi.mocked(inboxApi.entries)).toHaveBeenLastCalledWith({}, expect.anything())
+    })
+
+    it("says when nothing is unread, with the way to all of them", async () => {
+        show([], "", 0)
+        expect(await screen.findByText("You’re all caught up")).toBeTruthy()
+        await userEvent.click(screen.getByRole("button", { name: "Show all" }))
         await waitFor(() =>
-            expect(inbox).toHaveBeenLastCalledWith({ unread: "1" }, expect.anything()),
+            expect(vi.mocked(inboxApi.entries)).toHaveBeenLastCalledWith({}, expect.anything()),
         )
     })
 
@@ -82,7 +100,8 @@ describe("The inbox", () => {
         expect(await screen.findByText("Item 2")).toBeTruthy()
         fireEvent.change(screen.getByLabelText("Search inbox"), { target: { value: "nothing" } })
         expect(screen.getByText("No matching notifications")).toBeTruthy()
-        await userEvent.click(screen.getByRole("button", { name: "Show all notifications" }))
+        expect(screen.queryByRole("button", { name: "Load older notifications" })).toBeNull()
+        await userEvent.click(screen.getByRole("button", { name: "Show all" }))
         expect(screen.getByText("Item 2")).toBeTruthy()
     })
 
@@ -93,7 +112,7 @@ describe("The inbox", () => {
         inbox.mockResolvedValueOnce({ items: [notice("3", "comment")], next: "" } as never)
         await userEvent.click(screen.getByRole("button", { name: "Load older notifications" }))
         expect(await screen.findByText("Item 3")).toBeTruthy()
-        expect(inbox).toHaveBeenCalledWith({ cursor: "older" }, expect.anything())
+        expect(inbox).toHaveBeenCalledWith({ cursor: "older", unread: "1" }, expect.anything())
         expect(screen.queryByRole("button", { name: "Load older notifications" })).toBeNull()
     })
 
@@ -118,7 +137,7 @@ describe("The inbox", () => {
         ])
         await screen.findByText("Item 1")
         fireEvent.change(screen.getByLabelText("Search inbox"), { target: { value: "Item 1" } })
-        await userEvent.click(screen.getByRole("button", { name: /Mark visible as read/ }))
+        await userEvent.click(screen.getByRole("button", { name: /Mark these as read/ }))
         await waitFor(() =>
             expect(seen.mock.calls[0][0]).toEqual({ body: { ids: [1], seen: true } }),
         )

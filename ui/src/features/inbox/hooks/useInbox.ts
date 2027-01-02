@@ -5,6 +5,7 @@ import {
     useQueryClient,
     type InfiniteData,
 } from "@tanstack/react-query"
+import { useLocation, useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 import {
     inboxEntriesOptions,
@@ -16,8 +17,12 @@ import {
 import { projectKeys } from "../../../shared/api/hooks/projects"
 import { useAction } from "../../../shared/api/useAction"
 
-export const filters = ["All", "Unread"] as const
+export const filters = ["Unread", "All"] as const
 type Filter = (typeof filters)[number]
+
+/** The inbox opens on Unread; ?show=all in the address keeps All across a reload or a link. */
+const filterIn = (search: string): Filter =>
+    new URLSearchParams(search).get("show") === "all" ? "All" : "Unread"
 
 /**
  * The entries of one kind that show as one row, newest first: those with the same group, wherever they are in the
@@ -35,7 +40,14 @@ export function groupEntries(entries: InboxEntry[]) {
 }
 
 export function useInbox(workspace: string) {
-    const [filter, setFilter] = useState<Filter>("All")
+    const filter = useLocation({ select: (place) => filterIn(place.searchStr) })
+    const router = useRouter()
+    const setFilter = (next: Filter) => {
+        const url = new URL(location.href)
+        if (next === "All") url.searchParams.set("show", "all")
+        else url.searchParams.delete("show")
+        router.history.replace(url.pathname + url.search + url.hash)
+    }
     const [query, setQuery] = useState("")
     const client = useQueryClient()
     const entries = useInfiniteQuery({

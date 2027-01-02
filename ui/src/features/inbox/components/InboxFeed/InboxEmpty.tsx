@@ -39,7 +39,7 @@ export function InboxEmpty({ inbox }: { inbox: Inbox }) {
             {(inbox.filter !== "All" || !!inbox.rows.length) && (
                 <EmptyContent>
                     <Button variant="outline" size="sm" onClick={inbox.reset}>
-                        Show all notifications
+                        Show all
                     </Button>
                 </EmptyContent>
             )}
