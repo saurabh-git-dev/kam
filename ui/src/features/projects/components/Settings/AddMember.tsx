@@ -47,7 +47,7 @@ export function AddMember({
     }
     return (
         <>
-            <Button variant="secondary" onClick={() => show(true)}>
+            <Button onClick={() => show(true)}>
                 <Plus />
                 Add member
             </Button>

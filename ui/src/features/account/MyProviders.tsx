@@ -93,7 +93,7 @@ export function MyProviders() {
                             <RowText title={one.name} about="Not linked" />
                             {one.required && <Badge variant="outline">Required</Badge>}
                             <Button
-                                variant={one.required ? "default" : "outline"}
+                                variant="outline"
                                 size="sm"
                                 disabled={link.isPending}
                                 onClick={() => state.startLink(one.id)}

@@ -97,6 +97,7 @@ export function Hosts({ family }: { family: string }) {
                                 </Step>
                                 <Step id={family} number={2} title="Connect it here">
                                     <Button
+                                        variant="outline"
                                         className="justify-self-start"
                                         onClick={() => setAdding(true)}
                                     >

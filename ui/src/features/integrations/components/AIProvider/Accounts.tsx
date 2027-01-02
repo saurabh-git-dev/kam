@@ -94,6 +94,7 @@ export function Accounts({ about }: { about: AIProviderPage }) {
                                 </Step>
                                 <Step number={2} title="Add it as an account">
                                     <Button
+                                        variant="outline"
                                         className="justify-self-start"
                                         onClick={() => setEditing({})}
                                     >

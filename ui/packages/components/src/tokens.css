@@ -14,6 +14,8 @@
     --k-panel: #ffffff;
     --k-hover: #f4f4f5;
     --k-active: #ececee;
+    /* The chosen part of a segmented control, raised off its grey track. */
+    --k-chosen: #ffffff;
 
     /* Lines and text. */
     --k-line: #e6e6e8;
@@ -88,6 +90,7 @@
     --k-panel: #1c1d21;
     --k-hover: #24262b;
     --k-active: #2c2e34;
+    --k-chosen: #3a3d45;
 
     --k-line: #2e3036;
     --k-line-strong: #3d4048;
@@ -112,7 +115,7 @@
 
     --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3);
     --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.08);
-    --k-overlay: rgb(0 0 0 / 0.55);
+    --k-overlay: rgb(0 0 0 / 0.65);
 }
 
 /* The workspace's accent, set by brand.ts as --k-accent-light and --k-accent-dark, wins over the default blue. */

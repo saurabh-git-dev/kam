@@ -31,7 +31,7 @@ export function Services() {
                     Let Pilot look things up in other systems, such as an error tracker or a
                     document store, through their MCP server. Pilot only reads there.
                 </p>
-                <Button onClick={() => setAdding(true)}>
+                <Button variant="outline" onClick={() => setAdding(true)}>
                     <Plus aria-hidden />
                     Add service
                 </Button>
