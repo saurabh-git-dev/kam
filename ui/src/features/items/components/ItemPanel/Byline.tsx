@@ -3,7 +3,7 @@ import { Name } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
 import { DateText } from "../../../../shared/components/DateText"
 import { safeLink } from "../../../../shared/lib/safeLink"
-import { plainText } from "../../../../shared/lib/plainText"
+import { firstWords, showComment } from "./ComposerModes"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { mergeComment } from "../../mergedEntries"
@@ -77,18 +77,35 @@ export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
     )
 }
 
+/** The strip across the top of a reply's card, as the comment box has one. */
+const answersStrip =
+    "flex h-6.5 w-full items-center gap-1.5 rounded-t-lg border-b border-line bg-primary-soft px-2.5 text-left text-xs text-ink-faint [&_svg]:flex-none"
+
 /** Whom a reply answers. In a thread that is clear for the first comment, so only answers to other replies say it. */
 export function Answers({ one, all }: { one: Entry; all: Entry[] }) {
     if (!one.answers || one.answers === one.replyTo) return null
-    const to = all.find((each) => each.id === (one.answers ?? one.replyTo))
-    if (!to) return <p className="text-xs text-ink-faint">Answers a deleted comment</p>
-    const words = plainText(to.newValue ?? "")
+    const to = all.find((each) => each.id === one.answers)
+    const icon = <Reply size={12} aria-hidden />
+    if (!to)
+        return (
+            <p className={answersStrip}>
+                {icon}
+                Answers a deleted comment
+            </p>
+        )
+    const words = firstWords(to)
     return (
-        <p className="truncate text-xs text-ink-faint">
-            <Reply size={11} aria-hidden className="mr-1 inline" />
-            Answers <a href={"#comment-" + to.id}>{to.name}</a>
-            {words && ": " + words.slice(0, 90)}
-        </p>
+        <button
+            type="button"
+            className={answersStrip + " focus-ring hover:text-ink-soft"}
+            onClick={() => showComment(to.id)}
+        >
+            {icon}
+            <span className="truncate">
+                Answers <b className="font-semibold text-ink-soft">{to.name}</b>
+                {words && ": " + words}
+            </span>
+        </button>
     )
 }
 

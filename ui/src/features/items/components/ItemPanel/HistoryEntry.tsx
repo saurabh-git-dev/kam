@@ -44,7 +44,8 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                     justSent && sentLook,
                 )}
             >
-                <div className={postHead}>
+                {h.replyTo && <Answers one={h} all={history.comments} />}
+                <div className={cn(postHead, "[&:not(:first-child)]:rounded-t-none")}>
                     <Faces people={[{ id: h.actorId, name: h.name }]} />
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
@@ -57,7 +58,6 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                     </span>
                 </div>
                 <div className={postBody}>
-                    {h.replyTo && <Answers one={h} all={history.comments} />}
                     <div className={cn(editing && "text-ink-faint [&_.kam-prose]:text-ink-faint!")}>
                         {mergedBody(h, history.mergeRefs) ?? (
                             <ActivityChange
