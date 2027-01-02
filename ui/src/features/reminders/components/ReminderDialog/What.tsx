@@ -57,6 +57,7 @@ export function What({ form, editing }: { form: ReminderForm; editing: boolean }
                 <Label htmlFor="reminder-title">Title</Label>
                 <Input
                     id="reminder-title"
+                    required
                     maxLength={120}
                     value={draft.title}
                     onChange={(e) => change({ title: e.target.value })}
@@ -66,6 +67,7 @@ export function What({ form, editing }: { form: ReminderForm; editing: boolean }
                 <Label htmlFor="reminder-body">{pilot ? "What Pilot should do" : "Text"}</Label>
                 <Textarea
                     id="reminder-body"
+                    required
                     rows={5}
                     maxLength={8000}
                     placeholder={pilot ? "List my overdue work items" : "Markdown works here"}

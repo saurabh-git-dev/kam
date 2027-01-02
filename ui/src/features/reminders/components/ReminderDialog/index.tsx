@@ -78,6 +78,11 @@ export function ReminderDialog({
                     <ErrorText error={add.error ?? edit.error} />
                 </DialogBody>
                 <DialogFooter>
+                    {step === 0 && !ready[0] && (
+                        <span className="mr-auto text-xs text-ink-faint">
+                            Give it a title and a text to go on.
+                        </span>
+                    )}
                     {step > 0 ? (
                         <Button variant="secondary" onClick={() => setStep(step - 1)}>
                             Back
