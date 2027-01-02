@@ -137,6 +137,13 @@ export function Description(props: Props) {
         ),
         read: <Reading text={text} start={start} />,
     }
+    // An empty card is only its prompt, without a byline over nothing.
+    if (byline && !text.trim() && mode === "read")
+        return (
+            <section className="@container px-3 py-2.5">
+                <Reading text={text} start={start} />
+            </section>
+        )
     return (
         <section className={byline ? "@container" : "@container mt-3 border-t border-line pt-3"}>
             <div ref={mark} aria-hidden />

@@ -29,7 +29,9 @@ export function DescriptionPost({
     const [versions, setVersions] = useState(false)
     if (!detail) return null
     const edited = lastEdit(history)
-    const byline = (
+    const byline = !detail.description.trim() ? (
+        <h3 className="text-sm font-semibold">Description</h3>
+    ) : (
         <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-ink-faint [--face:--spacing(5.5)]">
             <Faces people={[{ id: detail.createdById, name: detail.createdBy }]} />
             <strong className="font-semibold text-ink">
