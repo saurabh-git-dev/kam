@@ -1,7 +1,8 @@
 import type { SessionRow as Row } from "@kam/api"
 import { cn, sidePanelLink } from "@kam/ui"
 import { AppLink } from "../../../../shared/components/AppLink"
-import { agoText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
+import { agoText, dayOf, today } from "../../../../shared/lib/dates"
 import { chatTitle } from "../../chatTitle"
 import { useAnswer } from "../../pilotAnswer"
 import { AnswerDot } from "../../PilotDot"
@@ -30,7 +31,7 @@ export function ChatRow({
     const under = [
         sub ? chat.kind === "collector" && "Collector" : places && chat.place,
         !sub && places && chat.placeName,
-        (sub || places) && agoText(chat.usedAt),
+        sub && agoText(chat.usedAt),
     ].filter(Boolean)
     return (
         <AppLink
@@ -52,6 +53,13 @@ export function ChatRow({
                     <small className="block truncate text-ink-faint">{under.join(" · ")}</small>
                 )}
             </span>
+            {!sub && (
+                <DateText
+                    at={chat.usedAt}
+                    form={dayOf(chat.usedAt) === today() ? "time" : "day"}
+                    className="shrink-0 text-xs text-ink-faint tabular-nums"
+                />
+            )}
             {subs.length > 0 && <SubCount subs={subs} />}
             {!sub && <ChatMark chat={chat} open={open} />}
         </AppLink>
