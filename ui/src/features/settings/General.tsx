@@ -6,13 +6,14 @@ import { fieldsOf } from "./fieldsOf"
 import { useSettingsChange } from "./hooks/useSettingsChange"
 import { Section } from "./components/Kit/Layout"
 import { productName } from "../../shared/lib/product"
+import { BrandColor } from "./components/General/BrandColor"
 import { Logo } from "./components/General/Logo"
 
 export function General() {
     const me = useMe()
     const rename = useSettingsChange(renameKamOptions())
     return (
-        <Section title="General" about={`The name and logo of this ${productName}.`}>
+        <Section title="General" about={`The name, logo and brand colour of this ${productName}.`}>
             <form
                 className="mb-5 flex max-w-md items-end gap-2"
                 onSubmit={(event) => rename.mutate({ name: fieldsOf(event).name })}
@@ -27,6 +28,7 @@ export function General() {
             </form>
             <ErrorText error={rename.error} />
             <Logo />
+            <BrandColor />
         </Section>
     )
 }

@@ -56,7 +56,7 @@ export function WebPush() {
                             Turn it on or off for everyone in{" "}
                             <AppLink
                                 className="text-accent hover:underline"
-                                href="/settings/channels"
+                                href="/settings/delivery?tab=channels"
                             >
                                 Channels
                             </AppLink>

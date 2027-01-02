@@ -3,28 +3,29 @@ import {
     ArchiveRestore,
     Bell,
     BookOpen,
-    Bot,
-    Brain,
     ChartColumn,
-    Cpu,
-    Gauge,
+    CopyPlus,
     History,
     Inbox,
     Keyboard,
     KeyRound,
+    LayoutGrid,
+    Layers,
     Link2,
     Lock,
-    Mail,
+    Monitor,
+    Pencil,
     Settings2,
     Sparkles,
     UserRound,
     UserRoundPlus,
     Webhook,
 } from "@kam/ui/icons"
-import { can, type Me } from "../../shared/lib/me"
+import type { Me } from "../../shared/lib/me"
 import type { MenuGroup } from "./components/SectionsFrame"
 import {
     openSections,
+    personalGroups,
     personalSections,
     settingsGroups,
     type PersonalSection,
@@ -32,27 +33,27 @@ import {
 } from "./settingsSections"
 
 const icons: Record<SettingsSection | PersonalSection, typeof Bell> = {
-    notifications: Bell,
-    security: Lock,
-    accounts: Link2,
-    "linked-apps": KeyRound,
+    profile: UserRound,
+    appearance: Monitor,
+    layout: LayoutGrid,
+    writing: Pencil,
     keyboard: Keyboard,
-    memory: Brain,
+    notifications: Bell,
+    memory: Sparkles,
+    security: Lock,
+    connections: Link2,
     general: Settings2,
+    features: Layers,
+    defaults: CopyPlus,
     people: UserRound,
     roles: UserRoundPlus,
     "sign-in": KeyRound,
     pilot: Sparkles,
-    "pilot-usage": ChartColumn,
-    "ai-usage": Gauge,
+    usage: ChartColumn,
     integrations: Link2,
+    delivery: Inbox,
     webhooks: Webhook,
     apps: KeyRound,
-    machines: Cpu,
-    bots: Bot,
-    channels: Inbox,
-    email: Mail,
-    push: Bell,
     history: History,
     backups: ArchiveRestore,
     background: Activity,
@@ -69,23 +70,28 @@ const entry = ([id, label]: readonly [
     href: "/settings/" + id,
 })
 
-export function settingsMenu(me: Me): MenuGroup[] {
+export type SettingsHalf = "you" | "workspace"
+
+/** The groups of one half of Settings: You for everyone, Workspace for the pages the person's roles open. */
+export function settingsMenu(me: Me, half: SettingsHalf): MenuGroup[] {
+    if (half === "you")
+        return personalGroups.map((title) => ({
+            title,
+            entries: personalSections.filter(([, , group]) => group === title).map(entry),
+        }))
     const open = openSections(me)
     // The API reference is its own page, open to everyone signed in, and listed with the connections.
     const docs = { id: "docs", label: "Developer docs", Icon: BookOpen, href: "/docs" }
-    return [
-        {
-            title: "Personal",
-            entries: personalSections
-                .filter(([id]) => id !== "memory" || can(me, "memories.read"))
-                .map(entry),
-        },
-        ...settingsGroups.map((title) => ({
+    return settingsGroups
+        .map((title) => ({
             title,
             entries: [
                 ...open.filter(([, , , group]) => group === title).map(entry),
                 ...(title === "Connections" ? [docs] : []),
             ],
-        })),
-    ].filter((group) => group.entries.length)
+        }))
+        .filter((group) => group.entries.length)
 }
+
+/** Whether the person sees the Workspace half at all. */
+export const seesWorkspace = (me: Me) => openSections(me).length > 0

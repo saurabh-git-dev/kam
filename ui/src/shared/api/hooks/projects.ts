@@ -1,5 +1,6 @@
 import {
     ProjectsApi,
+    type RenameInput,
     type BoardRequest,
     type Choices,
     type CreateProjectInput,
@@ -44,8 +45,7 @@ export const createProjectOptions = () =>
 
 export const renameOptions = (key: string) =>
     mutationOptions({
-        mutationFn: (body: { name: string; description: string }) =>
-            projectsApi.rename({ key, body }),
+        mutationFn: (body: RenameInput) => projectsApi.rename({ key, body }),
     })
 
 export const archiveOptions = (key: string) =>

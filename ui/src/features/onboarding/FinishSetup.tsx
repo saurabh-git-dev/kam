@@ -22,7 +22,7 @@ const connections = "/settings/integrations"
 
 const parts = [
     { id: "team", name: "Name your team", href: "/settings/general", Icon: Settings2 },
-    { id: "email", name: "Set up email", href: "/settings/email", Icon: Mail },
+    { id: "email", name: "Set up email", href: "/settings/delivery?tab=email", Icon: Mail },
     { id: "project", name: "Create a project", href: "", Icon: FolderKanban },
     { id: "people", name: "Invite people", href: "/settings/people", Icon: UserRoundPlus },
     { id: "chat", name: "Connect Slack", href: connections, Icon: MessageSquare },

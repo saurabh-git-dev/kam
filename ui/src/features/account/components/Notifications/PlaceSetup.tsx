@@ -41,7 +41,7 @@ export function SlackSetup({ state }: { state: NotificationsState }) {
                 {account.available && (
                     <AppLink
                         className={buttonVariants({ variant: "outline", size: "sm" })}
-                        href="/settings/accounts"
+                        href="/settings/connections?tab=accounts"
                     >
                         {linked ? "Manage" : "Link Slack"}
                     </AppLink>

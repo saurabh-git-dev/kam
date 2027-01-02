@@ -11,8 +11,8 @@ import { List, Listed, Row, RowText, Section, StatusIcon } from "./SettingsParts
 
 // Where each channel is set up; a channel not listed needs nothing set up.
 const setUpAt: Record<string, [string, string]> = {
-    email: ["/settings/email", "Email is not configured."],
-    web: ["/settings/push", "Web push is not set up."],
+    email: ["/settings/delivery?tab=email", "Email is not configured."],
+    web: ["/settings/delivery?tab=push", "Web push is not set up."],
     slack: ["/settings/integrations/slack", "Slack is not connected."],
 }
 

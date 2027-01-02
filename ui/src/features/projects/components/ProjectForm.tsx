@@ -7,6 +7,7 @@ import { productName } from "../../../shared/lib/product"
 import { markFields, Refused } from "../../../shared/lib/request"
 import { useCopySettings } from "../hooks/useCopySettings"
 import { CopySettingsFields } from "./CopySettingsFields"
+import { PresetField } from "./PresetField"
 
 export function ProjectForm({
     workspace,
@@ -24,6 +25,8 @@ export function ProjectForm({
     const copy = useCopySettings(workspace)
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
+    // A preset sets the project up itself, so it and copying from a project exclude each other.
+    const [preset, setPreset] = useState("")
     const id = useId()
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -35,7 +38,7 @@ export function ProjectForm({
             await create.mutateAsync({
                 key: String(data.get("key")),
                 name: String(data.get("name")),
-                ...copy.fields,
+                ...(preset ? { preset } : copy.fields),
             })
             await client.invalidateQueries({ queryKey: projectKeys.workspace(workspace) })
             await client.invalidateQueries({ queryKey: showOnboardingOptions().queryKey })
@@ -67,7 +70,13 @@ export function ProjectForm({
                     required
                 />
             </label>
-            <CopySettingsFields copy={copy} fieldId={id + "copy"} disabled={saving} />
+            <PresetField
+                value={preset}
+                onChange={setPreset}
+                fieldId={id + "preset"}
+                disabled={saving}
+            />
+            {!preset && <CopySettingsFields copy={copy} fieldId={id + "copy"} disabled={saving} />}
             {error && <p role="alert">{error}</p>}
             {children(saving)}
         </form>

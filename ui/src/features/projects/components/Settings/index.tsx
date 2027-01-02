@@ -7,6 +7,7 @@ import {
     Info,
     SlidersHorizontal,
     Sparkles,
+    Layers,
     Tag,
     Upload,
     UserRound,
@@ -24,6 +25,7 @@ import { ProjectImport } from "../Import"
 import { WorkflowSettings } from "../Workflow"
 import { Archive } from "./Archive"
 import { Export } from "./Export"
+import { Features } from "./Features"
 import { General } from "./General"
 import { Members } from "./Members"
 import { Repositories } from "./Repositories"
@@ -64,6 +66,13 @@ export function ProjectSettings({
         { group: "Work", id: "blocked", label: "Blocked work", Icon: Ban, shown: canManage },
         { group: "Work", id: "fields", label: "Fields", Icon: SlidersHorizontal, shown: canManage },
         { group: "Work", id: "templates", label: "Templates", Icon: FileText, shown: canManage },
+        {
+            group: "Work",
+            id: "features",
+            label: "Features",
+            Icon: Layers,
+            shown: canManage && !!project && !archived,
+        },
         {
             group: "Tools",
             id: "repositories",
@@ -121,6 +130,7 @@ export function ProjectSettings({
                 <Templates templates={templates} labels={labels} pending={pending} save={save} />
             </Section>
         ),
+        features: project && <Features workspace={workspace} project={project} />,
         repositories: <Repositories projectKey={projectKey} />,
         pilot: (
             <Section title="Pilot" about="What Pilot may read and change in this project.">
