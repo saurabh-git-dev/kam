@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui"
 import { Check, ChevronRight } from "@kam/ui/icons"
 import { EmptyNote } from "./Lists"
@@ -15,19 +15,26 @@ export function Section({
     action?: ReactNode
     children: ReactNode
 }) {
+    // A section inside another, such as one tab of a page, heads itself a level down.
+    const nested = useContext(InSection)
+    const Heading = nested ? "h3" : "h2"
     return (
         <section aria-label={title}>
             <div className="mb-4.5 flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                    <h2 className="text-lg font-semibold">{title}</h2>
+                    <Heading className={nested ? "font-semibold" : "text-lg font-semibold"}>
+                        {title}
+                    </Heading>
                     <p className="mt-0.5 text-ink-faint">{about}</p>
                 </div>
                 {action && <div className="flex flex-none items-center gap-2">{action}</div>}
             </div>
-            {children}
+            <InSection value>{children}</InSection>
         </section>
     )
 }
+
+const InSection = createContext(false)
 
 export function PageOrCard({
     page,
