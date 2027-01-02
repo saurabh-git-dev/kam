@@ -1,14 +1,13 @@
 import {
     Button,
-    Checkbox,
-    Picker,
     Popover,
     PopoverContent,
+    PopoverTitle,
     PopoverTrigger,
-    type ListOption,
+    Segmented,
+    SegmentedItem,
 } from "@kam/ui"
-import { ChevronDown, SlidersHorizontal } from "@kam/ui/icons"
-import type { ReactNode } from "react"
+import { SlidersHorizontal } from "@kam/ui/icons"
 import {
     groupNames,
     propertyNames,
@@ -19,6 +18,7 @@ import {
 } from "../../../items/boardDisplay"
 import { landings, type Landing } from "../../hooks/useBoardArrangement"
 import { ColumnToggles } from "./ColumnToggles"
+import { DisplayHeading, DisplayNote, SwitchRow, TickList } from "./DisplayParts"
 import { startColumns } from "./ColumnEditor"
 import { useBoard } from "../../hooks/useBoard"
 import { useShows } from "./CardParts"
@@ -35,54 +35,15 @@ export const landingNames: Record<Landing, { label: string; hint: string }> = {
     hold: { label: "Keep it in place until I move on", hint: "It shows where it will go" },
 }
 
-const heading = "text-sm font-medium text-ink-faint"
-const note = "text-sm text-ink-faint"
-
-function Choice({
-    label,
-    value,
-    options,
-    onChange,
-}: {
-    label: string
-    value: string
-    options: ListOption[]
-    onChange: (value: string) => void
-}) {
-    return (
-        <div className="grid gap-1">
-            <span className={heading}>{label}</span>
-            <Picker
-                label={label}
-                options={options}
-                value={value}
-                onChange={onChange}
-                trigger={
-                    <Button variant="outline" size="sm" className="justify-between">
-                        {options.find((option) => option.value === value)?.label}
-                        <ChevronDown />
-                    </Button>
-                }
-            />
-        </div>
-    )
-}
-
-function Check({
-    checked,
-    onChange,
-    children,
-}: {
-    checked: boolean
-    onChange: (checked: boolean) => void
-    children: ReactNode
-}) {
-    return (
-        <label className="flex min-w-0 items-center gap-2 text-sm">
-            <Checkbox checked={checked} onCheckedChange={(next) => onChange(next === true)} />
-            <span className="truncate">{children}</span>
-        </label>
-    )
+/** Shorter names than the sort menus use, so the order fits on one segmented track. */
+const sortShort: Record<Sort, string> = {
+    manual: "Manual",
+    priority: "Priority",
+    due: "Due",
+    created: "Newest",
+    oldest: "Oldest",
+    updated: "Updated",
+    title: "Title",
 }
 
 function groupNote(group: Group) {
@@ -117,9 +78,13 @@ export function DisplayMenu() {
                 <SlidersHorizontal />
                 <span className="hidden sm:inline">Display</span>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 gap-4 p-3">
-                <div className="grid gap-2">
-                    <Choice
+            <PopoverContent align="end" aria-label="Display" className="w-90 gap-0 p-0">
+                <PopoverTitle className="flex h-9.5 shrink-0 items-center border-b border-line px-3 font-semibold">
+                    Display
+                </PopoverTitle>
+                <div className="slim-scrollbar min-h-0 overflow-y-auto px-3 pt-0.5 pb-3.5">
+                    <DisplayHeading>Group by</DisplayHeading>
+                    <TickList
                         label="Group by"
                         value={display.group}
                         options={Object.entries(groupNames).map(([value, label]) => ({
@@ -129,36 +94,38 @@ export function DisplayMenu() {
                         }))}
                         onChange={(group) => setGroup(group as Group)}
                     />
-                    {groupNote(display.group) && <p className={note}>{groupNote(display.group)}</p>}
+                    {groupNote(display.group) && (
+                        <DisplayNote>{groupNote(display.group)}</DisplayNote>
+                    )}
                     <ColumnToggles />
-                </div>
-                <div className="grid gap-1">
-                    <Choice
-                        label="Order in a group"
-                        value={display.sort}
-                        options={Object.entries(sortNames).map(([value, label]) => ({
-                            value,
-                            label,
-                        }))}
-                        onChange={(sort) => arrange({ sort: sort as Sort })}
-                    />
+                    <DisplayHeading id="display-sort">Order in a group</DisplayHeading>
+                    <Segmented
+                        aria-labelledby="display-sort"
+                        value={[display.sort]}
+                        onValueChange={([sort]) => sort && arrange({ sort: sort as Sort })}
+                    >
+                        {(Object.keys(sortNames) as Sort[]).map((sort) => (
+                            <SegmentedItem key={sort} value={sort} title={sortNames[sort]}>
+                                {sortShort[sort]}
+                            </SegmentedItem>
+                        ))}
+                    </Segmented>
                     {display.sort === "manual" && (
-                        <p className={note + " max-md:hidden"}>
+                        <p className="mt-2 text-xs text-ink-faint max-md:hidden">
                             Drag items, or focus a title and press Alt with an arrow key.
                         </p>
                     )}
-                </div>
-                <Choice
-                    label="When a change moves an item"
-                    value={landing}
-                    options={landings.map((value) => ({ value, ...landingNames[value] }))}
-                    onChange={(value) => setLanding(value as Landing)}
-                />
-                <fieldset className="grid gap-2">
-                    <legend className={heading + " mb-2"}>Shown on each item</legend>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                    <DisplayHeading>When a change moves an item</DisplayHeading>
+                    <TickList
+                        label="When a change moves an item"
+                        value={landing}
+                        options={landings.map((value) => ({ value, ...landingNames[value] }))}
+                        onChange={(value) => setLanding(value as Landing)}
+                    />
+                    <DisplayHeading>Shown on each item</DisplayHeading>
+                    <div role="group" aria-label="Shown on each item" className="grid gap-px">
                         {properties.map((property) => (
-                            <Check
+                            <SwitchRow
                                 key={property}
                                 checked={shows(property)}
                                 onChange={(on) =>
@@ -170,10 +137,10 @@ export function DisplayMenu() {
                                 }
                             >
                                 {propertyNames[property]}
-                            </Check>
+                            </SwitchRow>
                         ))}
                         {fields.map((field) => (
-                            <Check
+                            <SwitchRow
                                 key={field.id}
                                 checked={shownFields.includes(field)}
                                 onChange={(on) =>
@@ -187,10 +154,10 @@ export function DisplayMenu() {
                                 }
                             >
                                 {field.name}
-                            </Check>
+                            </SwitchRow>
                         ))}
                     </div>
-                </fieldset>
+                </div>
             </PopoverContent>
         </Popover>
     )
