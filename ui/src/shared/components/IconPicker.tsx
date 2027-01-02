@@ -38,7 +38,7 @@ export function IconPicker({
                 {groups.map((group) => (
                     <section key={group} aria-label={group}>
                         <h3 className="mb-1 text-xs font-medium text-ink-faint">{group}</h3>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="grid grid-cols-8 justify-items-center gap-1.5">
                             {found
                                 .filter((one) => one.group === group)
                                 .map((one) => (
