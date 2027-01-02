@@ -21,6 +21,7 @@ import { Choices } from "./Choices"
 import { noteClass, pulseClass } from "./classes"
 import { Thoughts } from "./Thoughts"
 import { WebSources } from "./WebSources"
+import { LivelyMark, useLively } from "../../../../shared/lively/LivelyMark"
 
 const answerClass = cn(
     "grid grid-cols-[minmax(0,1fr)] justify-items-start gap-2.5 text-sm [&_.kam-prose]:w-full",
@@ -143,8 +144,17 @@ export function AnswerBody({
 }
 
 export function Working({ label }: { label: string }) {
-    return (
+    const lively = useLively().on
+    const pulse = (
         <p role="status" className={pulseClass}>
+            <span className="sr-only">{label}</span>
+        </p>
+    )
+    // Stopping keeps the plain dot; waiting for Pilot's first words shows the mark thinking.
+    if (label === "Stopping" || !lively) return pulse
+    return (
+        <p role="status" className="h-5.5">
+            <LivelyMark size={22} loop="think" />
             <span className="sr-only">{label}</span>
         </p>
     )

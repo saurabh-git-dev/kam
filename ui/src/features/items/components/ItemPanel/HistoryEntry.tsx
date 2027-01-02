@@ -12,6 +12,7 @@ import { ActivityChange } from "../../ActivityChange"
 import { SharedCopyNote } from "../../SlackThreads"
 import { Answers, Byline, mergedBody } from "./Byline"
 import { CommentActions } from "./CommentActions"
+import { PilotFace } from "./PilotFace"
 import { Reactions } from "./Reactions"
 import { usePanel, type Entry } from "./context"
 
@@ -37,7 +38,11 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             {unread && <Shimmer />}
             <article className={postLook}>
                 <div className={postHead}>
-                    <Faces people={[{ id: h.actorId, name: h.name }]} />
+                    {history.answers.has(h.id) ? (
+                        <PilotFace entry={h} />
+                    ) : (
+                        <Faces people={[{ id: h.actorId, name: h.name }]} />
+                    )}
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
                     </span>
