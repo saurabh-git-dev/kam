@@ -93,6 +93,7 @@ export function InlineStatus({ item, compact = false }: { item: Item; compact?: 
             busy={write.isPending}
             look={compact ? inlineLook : chipLook}
             chevron={false}
+            cheer
             compact={compact}
         />
     )

@@ -1,5 +1,5 @@
 // The one place that lets kam's lively mark react. Its rules: at most one reaction on screen (others are dropped, not
-// queued), the same reaction at most once a minute, nothing in a hidden tab, nothing when the person turned the mark
+// queued, unless they ask to wait their turn), the same reaction at most once a minute, nothing in a hidden tab, nothing when the person turned the mark
 // off, and only the face changes when they asked for less motion. Features call react("inbox", play).
 
 export const cooldownMs = 60_000
@@ -12,7 +12,7 @@ const reducedMotion =
 let on = readStored()
 let personCalm = false
 let current: Lively = { on, calm: !!reducedMotion?.matches }
-let playing = false
+let playing: Promise<void> | undefined
 const lastPlayed = new Map<string, number>()
 const listeners = new Set<() => void>()
 
@@ -56,24 +56,29 @@ export function subscribeLively(listener: () => void) {
 
 /**
  * Plays one reaction of the given kind if the rules allow it now, and says whether it played. `play` runs the
- * mark's mood; a second reaction while it runs is dropped.
+ * mark's mood; a second reaction while it runs is dropped, or with `waits` plays after it (news that matters more,
+ * such as a failed save after a cheer).
  */
-export async function react(kind: string, play: () => Promise<void>, now = Date.now()) {
+export async function react(
+    kind: string,
+    play: () => Promise<void>,
+    { now = Date.now(), waits = false }: { now?: number; waits?: boolean } = {},
+) {
+    if (waits) for (let ahead = playing; ahead; ahead = playing) await ahead
     if (!current.on || playing || document.hidden) return false
     const last = lastPlayed.get(kind)
     if (last !== undefined && now - last < cooldownMs) return false
-    playing = true
     lastPlayed.set(kind, now)
-    try {
-        await play()
-    } finally {
-        playing = false
-    }
+    const run = play().finally(() => {
+        playing = undefined
+    })
+    playing = run.catch(() => {})
+    await run
     return true
 }
 
 /** For tests: forget what played. */
 export function resetReactions() {
-    playing = false
+    playing = undefined
     lastPlayed.clear()
 }

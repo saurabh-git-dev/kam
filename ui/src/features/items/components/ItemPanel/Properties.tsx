@@ -34,6 +34,7 @@ export function Properties() {
                     busy={busy}
                     look={valueLook}
                     chevron={false}
+                    cheer
                     onChoose={(stateId) =>
                         write.mutate({
                             run: () =>

@@ -1,6 +1,8 @@
 import { Button, cn } from "@kam/ui"
 import { CalendarDays, ChevronRight } from "@kam/ui/icons"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import { Faces } from "../../../../shared/components/People"
+import { SwapMark, type SwapCue } from "../../../../shared/lively/SwapMark"
 import { dayText } from "../../../../shared/lib/dates"
 import type { Person } from "../../../items/boardDisplay"
 import type { PlanRow, PlansState } from "../../hooks/usePlans"
@@ -31,9 +33,12 @@ export function PlanCard({
     const busy = people.filter((person) =>
         left.some((item) => item.assigneeIds.includes(person.id)),
     )
+    const card = useRef<HTMLLIElement>(null)
+    const cheer = useFinished(done, total, card)
     return (
         <li
-            className="overflow-hidden rounded-xl border border-line bg-panel p-0"
+            ref={card}
+            className="relative overflow-hidden rounded-xl border border-line bg-panel p-0"
             aria-label={plan.name}
         >
             <button
@@ -66,7 +71,9 @@ export function PlanCard({
                 <span className="w-47.5 flex-none max-[600px]:w-full max-[600px]:pl-6.5">
                     <small className={small + " mb-1.5 flex justify-between"}>
                         {total ? done + " of " + total + " done" : "Nothing planned"}
-                        <b className="text-ink">{total > 0 && percent + "%"}</b>
+                        <SwapMark size={28} float cue={cheer}>
+                            <b className="text-ink">{total > 0 && percent + "%"}</b>
+                        </SwapMark>
                     </small>
                     <span
                         className="flex h-1.5 overflow-hidden rounded-[3px] bg-hover"
@@ -111,4 +118,16 @@ export function PlanCard({
             )}
         </li>
     )
+}
+
+/** A cue for the mark when the last planned item closes while the card is on screen. */
+function useFinished(done: number, total: number, box: RefObject<HTMLElement | null>) {
+    const [cue, setCue] = useState<SwapCue>()
+    const before = useRef(done)
+    useEffect(() => {
+        if (total > 0 && done === total && before.current < total)
+            setCue({ kind: "plan-done", mood: "celebrate", scene: () => ({ box: box.current }) })
+        before.current = done
+    }, [done, total, box])
+    return cue
 }

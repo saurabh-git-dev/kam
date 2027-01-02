@@ -6,6 +6,11 @@ import { PickedFile, PickedFiles } from "../../../../shared/editor/PickedFile"
 import type { OutboxRecord } from "../../../../shared/lib/outbox"
 import { usePanel } from "./context"
 import { entryLook } from "./styles"
+import { useSadCue } from "../../../../shared/lively/SaveError"
+import { SwapMark } from "../../../../shared/lively/SwapMark"
+
+// One error for every comment that was not sent: the sad mark shows when a comment turns to not sent.
+const notSent = new Error("Not sent")
 
 export const waitingLine = (localId: string) => "waiting-" + localId
 
@@ -13,6 +18,7 @@ export const waitingLine = (localId: string) => "waiting-" + localId
 export function WaitingComment({ comment: one }: { comment: OutboxRecord }) {
     const { me } = usePanel().outbox
     const failed = one.state === "failed"
+    const sad = useSadCue(failed ? notSent : null)
     return (
         <li id={waitingLine(one.localId)} className={entryLook}>
             <Faces people={[{ id: one.author, name: me?.name ?? "" }]} />
@@ -23,7 +29,9 @@ export function WaitingComment({ comment: one }: { comment: OutboxRecord }) {
                 ·{" "}
                 {failed ? (
                     <span className="inline-flex items-center gap-1 text-xs text-bad">
-                        <TriangleAlert size={12} aria-hidden />
+                        <SwapMark size={18} float cue={sad}>
+                            <TriangleAlert size={12} aria-hidden />
+                        </SwapMark>
                         Not sent
                     </span>
                 ) : (

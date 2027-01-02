@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 import { itemDetailsOptions } from "../../../../shared/api/hooks/items"
 import { detailOf } from "../../itemAnswer"
 import { ErrorText } from "../../../../shared/components/ErrorText"
+import { SaveError } from "../../../../shared/lively/SaveError"
 import { CommentDialog } from "../../CommentDialog"
 import { useCommentOutbox } from "../../hooks/useCommentOutbox"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
@@ -125,7 +126,7 @@ export function ItemPanel(props: ItemPanelProps) {
                     <Header />
                     {detail.isPending && <ItemLoading />}
                     <ErrorText error={detail.error} />
-                    <ErrorText error={write.error} />
+                    <SaveError error={write.error} />
                     <ErrorText error={reads.error ?? readError} />
 
                     {item && (

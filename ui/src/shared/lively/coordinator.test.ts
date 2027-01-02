@@ -18,20 +18,32 @@ describe("react", () => {
     it("plays one reaction at a time and drops the others", async () => {
         const first = later()
         const second = vi.fn(() => Promise.resolve())
-        const playing = react("inbox", first.play, 0)
-        expect(await react("item-done", second, 0)).toBe(false)
+        const playing = react("inbox", first.play, { now: 0 })
+        expect(await react("item-done", second, { now: 0 })).toBe(false)
         expect(second).not.toHaveBeenCalled()
         first.finish()
         expect(await playing).toBe(true)
-        expect(await react("item-done", second, 0)).toBe(true)
+        expect(await react("item-done", second, { now: 0 })).toBe(true)
+    })
+
+    it("plays a reaction that waits after the one on screen", async () => {
+        const first = later()
+        const second = vi.fn(() => Promise.resolve())
+        const playing = react("item-done", first.play, { now: 0 })
+        const waiting = react("save-failed", second, { now: 0, waits: true })
+        expect(second).not.toHaveBeenCalled()
+        first.finish()
+        await playing
+        expect(await waiting).toBe(true)
+        expect(second).toHaveBeenCalledOnce()
     })
 
     it("plays the same reaction at most once a minute", async () => {
         const play = vi.fn(() => Promise.resolve())
-        expect(await react("inbox", play, 1000)).toBe(true)
-        expect(await react("inbox", play, 1000 + cooldownMs - 1)).toBe(false)
-        expect(await react("search-empty", play, 1000 + cooldownMs - 1)).toBe(true)
-        expect(await react("inbox", play, 1000 + cooldownMs)).toBe(true)
+        expect(await react("inbox", play, { now: 1000 })).toBe(true)
+        expect(await react("inbox", play, { now: 1000 + cooldownMs - 1 })).toBe(false)
+        expect(await react("search-empty", play, { now: 1000 + cooldownMs - 1 })).toBe(true)
+        expect(await react("inbox", play, { now: 1000 + cooldownMs })).toBe(true)
         expect(play).toHaveBeenCalledTimes(3)
     })
 
