@@ -98,7 +98,7 @@ func TestReminder(t *testing.T) {
 			t.Errorf("the reminder misses %q: %s", want, text)
 		}
 	}
-	note.Path, note.SetAt, note.Repeat = "/pilot?chat=1", now.AddDate(0, 0, -3), "every weekday"
+	note.Path, note.SetAt, note.Repeat = "/pilot/chats/1", now.AddDate(0, 0, -3), "every weekday"
 	letter = s.noteLetter(note, now)
 	if letter.Subject != "Pilot: Check the release" || letter.Kind != "Pilot reminder" || letter.Meta != "set 23 Dec at 13:00 · every weekday" || letter.Button.Label != "Open the chat" {
 		t.Errorf("Pilot: %+v", letter)

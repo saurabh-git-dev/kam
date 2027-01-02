@@ -18,6 +18,7 @@ import { plainText } from "../../../shared/lib/plainText"
 import { IconAction, StatusIcon } from "../../settings/SettingsParts"
 import type { Reminders } from "../hooks/useReminders"
 import { dollars, RunHistory, tones } from "./RunHistory"
+import { chatAddress } from "../../../shared/lib/chatAddress"
 
 const kept = 90 * 24 * 60 * 60 * 1000
 
@@ -172,7 +173,7 @@ export function ReminderRow({
                         {r.sessionId && (
                             <AppLink
                                 className="inline-flex items-center gap-1.5 px-2 text-sm font-medium text-primary-text"
-                                href={"/pilot?chat=" + r.sessionId}
+                                href={chatAddress(r.sessionId)}
                             >
                                 <MessageSquare size={14} />
                                 Open chat

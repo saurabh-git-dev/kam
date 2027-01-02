@@ -1,14 +1,14 @@
-import { useRouter } from "@tanstack/react-router"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { useReadSync } from "../shared/lib/readSync"
 import { useShortcuts } from "../shared/keyboard/useShortcuts"
 import { projectArea } from "../features/projects/projectArea"
 import { Sidebar } from "./Sidebar"
+import { SidebarRail } from "./SidebarRail"
+import type { SidebarProject } from "./SidebarProjects"
 import { TopBar } from "./TopBar"
+import { useSidebarShown } from "./useSidebarShown"
 import { useUnread } from "./useUnread"
 import { WorkspaceKeys } from "./WorkspaceKeys"
-
-const wide = "(min-width: 1024px)"
 
 /** The frame around every page of the workspace: the side bar, the top bar and the page. */
 export function WorkspaceShell({
@@ -24,7 +24,7 @@ export function WorkspaceShell({
     workspace = "default",
 }: {
     name: string
-    projects: { key: string; name: string }[]
+    projects: SidebarProject[]
     projectKey?: string
     projectName?: string
     person: string
@@ -34,22 +34,8 @@ export function WorkspaceShell({
     commands: ReactNode
     workspace?: string
 }) {
-    const router = useRouter()
-    const [nav, setNav] = useState(window.innerWidth >= 1024)
-    useEffect(() => {
-        const query = window.matchMedia(wide)
-        const resize = () => setNav(query.matches)
-        query.addEventListener("change", resize)
-        return () => query.removeEventListener("change", resize)
-    }, [])
-    useEffect(
-        () =>
-            router.subscribe("onResolved", () => {
-                if (window.innerWidth < 1024) setNav(false)
-            }),
-        [router],
-    )
-    useShortcuts({ "toggle-sidebar": () => setNav((open) => !open) })
+    const { full: nav, rail, setFull: setNav } = useSidebarShown()
+    useShortcuts({ "toggle-sidebar": () => setNav(!nav) })
     const area = projectArea()
     const { unread, inProject } = useUnread(workspace)
     useReadSync(workspace)
@@ -90,6 +76,16 @@ export function WorkspaceShell({
                         hide={() => setNav(false)}
                     />
                 </>
+            )}
+            {rail && (
+                <SidebarRail
+                    projects={projects}
+                    projectKey={projectKey}
+                    heading={heading}
+                    person={person}
+                    unread={unread}
+                    logout={logout}
+                />
             )}
             <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
                 <TopBar

@@ -6,6 +6,7 @@ import { ItemKeyLink } from "../../shared/editor/ItemReferences"
 import { stepsTitle } from "./components/Chat/answerBlocks"
 import { useSubsContext } from "./components/Subs/context"
 import type { Piece } from "./pilotAnswer"
+import { chatAddress } from "../../shared/lib/chatAddress"
 
 export const endings: Record<string, string> = {
     stopped: "You stopped this answer.",
@@ -84,7 +85,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                             </button>
                         )}
                         {step.session && !step.failed && !here(step.session) && (
-                            <AppLink href={"/pilot?chat=" + step.session}>Open it</AppLink>
+                            <AppLink href={chatAddress(step.session)}>Open it</AppLink>
                         )}
                         {step.url && (
                             <a href={step.url} target="_blank" rel="noreferrer">

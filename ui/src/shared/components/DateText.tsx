@@ -6,12 +6,12 @@ import {
     dayOnly,
     dayText,
     exactDayLines,
-    exactLines,
     fullText,
     recentText,
     secondsText,
     timeText,
 } from "../lib/dates"
+import { tipLines } from "../lib/datePattern"
 
 const forms = {
     ago: agoText,
@@ -81,7 +81,7 @@ function RecentText({ at, className }: { at: string; className?: string }) {
     const text = full ? secondsText(at) : recentText(at)
     return (
         <Exact
-            lines={exactLines(at)}
+            lines={tipLines(at)}
             trigger={
                 <button
                     type="button"
@@ -105,7 +105,7 @@ export function DateText({ at, day, form = "ago", className }: DateTextProps) {
     if (day === undefined && form === "recent") return <RecentText at={at} className={className} />
     return (
         <Exact
-            lines={day === undefined ? exactLines(at) : exactDayLines(day)}
+            lines={day === undefined ? tipLines(at) : exactDayLines(day)}
             trigger={<time dateTime={day ?? at} className={className} />}
         >
             {day === undefined ? forms[form](at) : dayText(day)}

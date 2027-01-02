@@ -8,6 +8,7 @@ import { chatTitle } from "../../../chatTitle"
 import { PilotFold, StepList } from "../../../PilotSteps"
 import { stepsTitle } from "../../Chat/answerBlocks"
 import { ranFor } from "../states"
+import { chatAddress } from "../../../../../shared/lib/chatAddress"
 
 const headingClass = "text-xs font-semibold tracking-wide text-ink-faint uppercase"
 
@@ -40,7 +41,7 @@ export function Facts({
             {parent && (
                 <p className="truncate">
                     Parent:{" "}
-                    <AppLink className="text-primary-text" href={"/pilot?chat=" + parent.id}>
+                    <AppLink className="text-primary-text" href={chatAddress(parent.id)}>
                         {chatTitle(parent.title)}
                     </AppLink>
                 </p>

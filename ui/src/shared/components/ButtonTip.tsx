@@ -6,18 +6,20 @@ import { KeyCaps } from "./KeyCaps"
 export function ButtonTip({
     label,
     keys,
+    side,
     button,
     children,
 }: {
     label: string
     keys?: string
+    side?: "top" | "right"
     button: ReactElement
     children: ReactNode
 }) {
     return (
         <Tooltip delay={250}>
             <TooltipTrigger render={button}>{children}</TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent side={side}>
                 {label}
                 {keys && <KeyCaps keys={keys} />}
             </TooltipContent>

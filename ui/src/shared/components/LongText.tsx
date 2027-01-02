@@ -2,6 +2,7 @@ import { MessageSquare } from "@kam/ui/icons"
 import { useLayoutEffect, useRef, useState } from "react"
 import { Markdown } from "../editor/Markdown"
 import { AppLink } from "./AppLink"
+import { chatAddress } from "../lib/chatAddress"
 
 const action =
     "inline-flex items-center gap-1.5 text-xs font-medium text-primary-text hover:underline"
@@ -36,7 +37,7 @@ export function LongText({ text, chatId }: { text: string; chatId?: string | nul
                         </button>
                     )}
                     {chatId && (
-                        <AppLink className={action} href={"/pilot?chat=" + chatId}>
+                        <AppLink className={action} href={chatAddress(chatId)}>
                             <MessageSquare size={13} />
                             Open chat
                         </AppLink>

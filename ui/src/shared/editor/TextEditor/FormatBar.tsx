@@ -105,7 +105,9 @@ export function FormatBar({
             }}
             end={
                 <>
-                    <Kbd>/</Kbd> for everything
+                    <span className="not-can-hover:hidden">
+                        <Kbd>/</Kbd> for everything
+                    </span>
                     <CopyText
                         className={iconButton}
                         label={"Copy the " + label.toLowerCase() + " as Markdown"}

@@ -18,6 +18,7 @@ import { Bug, FileText, ListChecks, MessageSquare, RefreshCw, Sparkles } from "@
 import { fullText } from "../../shared/lib/dates"
 import type { Work } from "./SummaryParts"
 import { TipButton } from "./TipButton"
+import { chatAddress } from "../../shared/lib/chatAddress"
 
 export function PilotMenu({
     about,
@@ -150,7 +151,7 @@ export function SummaryPopup({
                                 variant="secondary"
                                 onClick={() => {
                                     setOpen(false)
-                                    router.history.push("/pilot?chat=" + chat)
+                                    router.history.push(chatAddress(chat))
                                 }}
                             >
                                 <MessageSquare />

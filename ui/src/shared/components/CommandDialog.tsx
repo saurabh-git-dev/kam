@@ -156,7 +156,7 @@ export function CommandDialog({
                     </div>
                 ))}
             </div>
-            <footer className="flex gap-3 border-t border-line px-3 py-1.5 text-xs text-ink-faint max-md:hidden">
+            <footer className="flex gap-3 border-t border-line px-3 py-1.5 text-xs text-ink-faint not-can-hover:hidden max-md:hidden">
                 <span>↑↓ to move</span>
                 <span>Enter to run</span>
                 <span className="ml-auto">Esc to close</span>

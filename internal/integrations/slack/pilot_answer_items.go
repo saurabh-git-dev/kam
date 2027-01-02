@@ -68,7 +68,7 @@ func (h Service) itemBlocks(cards []host.Card, states []host.State, total int, s
 		blocks = append(blocks, support.H{"type": "actions", "elements": row})
 	}
 	if more := total - len(cards); more > 0 {
-		link := h.plug.Origin + "/pilot?chat=" + session.String()
+		link := h.plug.Origin + "/pilot/chats/" + session.String()
 		blocks = append(blocks, support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn",
 			"text": fmt.Sprintf("And %d more. <%s|Open the list in %s>", more, link, product.Name)}}})
 	}

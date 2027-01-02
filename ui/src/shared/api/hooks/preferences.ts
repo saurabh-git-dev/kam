@@ -4,12 +4,11 @@ import { PeopleApi, type ChangePreferencesInput, type Preferences } from "@kam/a
 import { mutationOptions, queryOptions, useQuery } from "@tanstack/react-query"
 import { configuration } from "../client"
 import { useAction } from "../useAction"
+import { preferencesKeys } from "./preferencesKeys"
 
 export const peopleApi = /* @__PURE__ */ new PeopleApi(configuration)
 
-export const preferencesKeys = {
-    mine: ["me", "preferences"] as const,
-}
+export { preferencesKeys }
 
 export const preferencesOptions = () =>
     queryOptions({

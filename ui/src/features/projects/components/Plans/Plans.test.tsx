@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { projectsApi } from "../../../../shared/api/hooks/projects"
 import type { Item } from "../../../items/boardDisplay"
 import { Plans } from "."
+import { addTopBarPlaces } from "../../../../shared/components/TopBarSlot.testing"
 
 const states = [
     { id: "todo", name: "Todo", stateGroup: "unstarted" },
@@ -45,6 +46,7 @@ function show(canEdit = true) {
     )
 }
 
+beforeEach(addTopBarPlaces)
 afterEach(() => vi.restoreAllMocks())
 
 describe("The modules of a project", () => {

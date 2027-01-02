@@ -6,7 +6,7 @@ import {
     ListChecks,
     MessageSquare,
     Search,
-    Settings2,
+    Settings,
     Sparkles,
 } from "@kam/ui/icons"
 import type { ProjectCommand } from "../shared/components/CommandMenu"
@@ -69,7 +69,7 @@ export function navigationOf(
         ["Pilot chat", "/pilot", Sparkles],
         ...(can(me, "reminders.read") ? [["Reminders", "/reminders", BellRing] as Page] : []),
         ["Search", "/search", Search, "go-search"],
-        ["Settings", "/settings/profile", Settings2],
+        ["Settings", "/settings/profile", Settings],
         ["Developer docs", "/docs", null],
     ]
     return [

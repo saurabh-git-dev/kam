@@ -1,8 +1,8 @@
 import { Button, WorkflowIcon } from "@kam/ui"
 import { createElement } from "react"
-import { Plus } from "@kam/ui/icons"
-import { createPortal } from "react-dom"
+import { Plus, Sparkles } from "@kam/ui/icons"
 import { CommandMenu, type ProjectCommand } from "../../../../shared/components/CommandMenu"
+import { TopBarSlot } from "../../../../shared/components/TopBarSlot"
 import type { ShortcutId } from "../../../../shared/keyboard/shortcuts"
 import { featureOfLayout } from "../../../../shared/lib/features"
 import { layouts } from "../../../items/boardDisplay"
@@ -65,23 +65,26 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
     // The calendar and the timeline load only the days they show, so the count is smaller than the board's.
     const dated = layout === "calendar" || layout === "timeline"
     const commands = useProjectCommands(navigation)
-    const actions = document.getElementById("page-actions")
-    if (!actions) return null
-    return createPortal(
+    return (
         <>
             {area === "items" && !loading && (
-                <span className="hidden text-xs text-ink-faint xl:inline">
-                    {count(view.visibleItems.length + view.olderTotal)}
-                    {dated && " in these dates"}
-                    {view.hiddenCancelled > 0 &&
-                        " · " +
-                            view.hiddenCancelled +
-                            (view.ownColumns ? " hidden" : " cancelled hidden")}
-                </span>
+                <TopBarSlot place="page-actions">
+                    <span className="hidden text-xs text-ink-faint xl:inline">
+                        {count(view.visibleItems.length + view.olderTotal)}
+                        {dated && " in these dates"}
+                        {view.hiddenCancelled > 0 &&
+                            " · " +
+                                view.hiddenCancelled +
+                                (view.ownColumns ? " hidden" : " cancelled hidden")}
+                    </span>
+                </TopBarSlot>
             )}
-            {/* Only the buttons go on a phone: Ctrl+K still opens the commands in a narrow window. */}
-            <span className="contents max-md:[&>button]:hidden">
-                {!loading && (
+            <TopBarSlot place="page-pilot">
+                {loading ? (
+                    <Button size="icon-sm" variant="outline" aria-label="Pilot" disabled>
+                        <Sparkles />
+                    </Button>
+                ) : (
                     <ProjectSummary
                         key={projectKey}
                         workspace={workspace}
@@ -96,21 +99,26 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
                         blocked={view.isBlocked}
                     />
                 )}
+            </TopBarSlot>
+            <TopBarSlot place="page-commands">
                 <CommandMenu title="Project commands" commands={commands} />
-            </span>
-            {/* Kept in place while the board loads, usable once it is known the person may add. */}
-            {(loading || data.canEdit) && (
-                <Button
-                    size="sm"
-                    aria-label="New item"
-                    disabled={loading}
-                    onClick={() => openCreate()}
-                >
-                    <Plus />
-                    <span className="max-md:hidden">New item</span>
-                </Button>
+            </TopBarSlot>
+            {/* The work items' own button: cycles and modules have theirs, and settings pages one in each header.
+                C and the commands still create an item on every page of the project. */}
+            {area === "items" && (loading || data.canEdit) && (
+                <TopBarSlot place="page-primary">
+                    {/* Kept in place while the board loads, usable once it is known the person may add. */}
+                    <Button
+                        size="sm"
+                        aria-label="New item"
+                        disabled={loading}
+                        onClick={() => openCreate()}
+                    >
+                        <Plus />
+                        <span className="max-md:hidden">New item</span>
+                    </Button>
+                </TopBarSlot>
             )}
-        </>,
-        actions,
+        </>
     )
 }

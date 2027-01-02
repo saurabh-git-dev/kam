@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { cn } from "./lib/utils"
 
 /**
@@ -11,6 +11,8 @@ export function SidePanel({
     close,
     closeLabel,
     className,
+    width,
+    edge,
     children,
 }: {
     label: string
@@ -18,6 +20,10 @@ export function SidePanel({
     close: () => void
     closeLabel: string
     className?: string
+    /** The width from a medium screen up, in pixels, when the person can change it. */
+    width?: number
+    /** What changes the width, such as a ResizeEdge, on the panel's right edge. */
+    edge?: ReactNode
     children: ReactNode
 }) {
     return (
@@ -33,12 +39,17 @@ export function SidePanel({
             <aside
                 aria-label={label}
                 data-open={open || undefined}
+                style={
+                    width ? ({ "--side-panel-width": width + "px" } as CSSProperties) : undefined
+                }
                 className={cn(
-                    "flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sub p-3 max-md:invisible max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:shadow-float max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0",
+                    "relative flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sub p-3 max-md:invisible max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:shadow-float max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0",
+                    width && "md:w-(--side-panel-width)",
                     className,
                 )}
             >
                 {children}
+                {edge && <div className="max-md:hidden">{edge}</div>}
             </aside>
         </>
     )

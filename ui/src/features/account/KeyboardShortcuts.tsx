@@ -37,7 +37,7 @@ export function KeyboardShortcuts() {
     const saved = useSavedKeys()
     const [recording, setRecording] = useState("")
     return (
-        <div className="grid gap-8">
+        <div className="grid gap-8" data-keys-shown>
             <ErrorText error={saved.error} />
             {shortcutGroups().map((group) => (
                 <div key={group} className="grid gap-2">

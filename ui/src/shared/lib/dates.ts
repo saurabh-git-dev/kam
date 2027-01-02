@@ -8,22 +8,21 @@
 //   fullText   14 Dec 2026, 20:16. Where the exact moment matters.
 //   dayOnly    14 Dec · 14 Dec 2026. A moment written as its day, without the time.
 //   dayName    Today · Yesterday, then dayOnly. The heading over a day's entries in a feed.
-//   exactLines The tooltip of every date: to the second in the person's zone, then the extra formats they chose.
+//   exactDayLines The tooltip of a day. The tooltip of a moment is tipLines in datePattern.ts, in the person's pattern.
 
 type Moment = string | number | Date
 
 /** How a day is written: 14 Dec · Mon 14 Dec · 14/12 · 12/14 · 2026-12-14. */
 export type DateFormat = "short" | "weekday" | "dmy" | "mdy" | "iso"
 export type TimeFormat = "24h" | "12h"
-/** The extra lines a person may add to the tooltip of a date. */
-export type ExactFormat = "iso8601" | "rfc3339" | "rfc2822" | "utc"
 export type DateSettings = {
     dateFormat?: DateFormat
     /** Empty follows the language. */
     timeFormat?: TimeFormat
     /** Off writes recent moments as dates too. */
     relative?: boolean
-    exactFormats?: ExactFormat[]
+    /** The tooltip on a moment, one line of it per line, as datePattern.ts writes it. Empty is kam's own. */
+    tipPattern?: string
 }
 
 let zone: string | undefined
@@ -32,12 +31,16 @@ let chosen: DateSettings = {}
 
 /** The person's time zone, an IANA name such as Europe/Berlin. Empty uses the browser's own. */
 export function setDateZone(timeZone: string | undefined) {
-    zone = timeZone || undefined
+    zone = timeZone && isTimeZone(timeZone) ? timeZone : undefined
+}
+
+/** Whether the browser knows a time zone by this name, such as Europe/London or UTC. */
+export function isTimeZone(name: string) {
     try {
-        // Throws for a zone the browser does not know.
-        new Intl.DateTimeFormat(undefined, { timeZone: zone }).resolvedOptions()
+        new Intl.DateTimeFormat(undefined, { timeZone: name }).resolvedOptions()
+        return true
     } catch {
-        zone = undefined
+        return false
     }
 }
 
@@ -45,6 +48,8 @@ export function setDateZone(timeZone: string | undefined) {
 export function setDateSettings(settings: DateSettings) {
     chosen = { ...settings }
 }
+
+export const dateSettings = (): Readonly<DateSettings> => chosen
 
 /** For tests: write dates in one language whatever the machine's is. */
 export function setDateLocale(language: string | undefined) {
@@ -190,9 +195,6 @@ export function recentText(at: Moment, now = Date.now()) {
 export const secondsText = (at: Moment) =>
     valid(at) ? dayWords(dayOf(at), true) + ", " + write(at, { ...clock(), second: "2-digit" }) : ""
 
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")
-const pad = (n: number) => String(Math.floor(n)).padStart(2, "0")
-
 /** The zone's offset from UTC at a moment, in minutes east. */
 function offsetOf(at: Moment, part: Parts) {
     const seen = Date.UTC(
@@ -205,68 +207,19 @@ function offsetOf(at: Moment, part: Parts) {
     )
     return Math.round((seen - Math.floor(asDate(at).getTime() / 1000) * 1000) / 60000)
 }
-const offsetText = (minutes: number, colon: string) =>
-    (minutes < 0 ? "-" : "+") + pad(Math.abs(minutes) / 60) + colon + pad(Math.abs(minutes) % 60)
 
-const exactLabels: Record<ExactFormat, string> = {
-    iso8601: "ISO 8601",
-    rfc3339: "RFC 3339",
-    rfc2822: "RFC 2822",
-    utc: "UTC",
+/** A moment's parts in a zone, the person's by default, with the zone's offset in minutes east of UTC. */
+export function momentParts(at: Moment, timeZone = zone) {
+    const part = partsOf(at, timeZone)
+    return { ...part, offset: offsetOf(at, part), zone: timeZone ?? browserTimeZone() }
 }
 
-/** A moment in one of the exact formats, in the person's zone where the format has one. */
-export function exactFormat(at: Moment, format: ExactFormat) {
-    const utc = asDate(at).toISOString()
-    if (format === "rfc3339") return utc
-    if (format === "utc") return utc.slice(0, 10) + " " + utc.slice(11, 19) + " UTC"
-    const part = partsOf(at)
-    const offset = offsetOf(at, part)
-    const time = part.hour + ":" + part.minute + ":" + part.second
-    if (format === "rfc2822")
-        return (
-            part.weekday +
-            ", " +
-            part.day +
-            " " +
-            months[Number(part.month) - 1] +
-            " " +
-            part.year +
-            " " +
-            time +
-            " " +
-            offsetText(offset, "")
-        )
-    const date = part.year + "-" + part.month + "-" + part.day
-    return date + "T" + time + (offset === 0 ? "Z" : offsetText(offset, ":"))
-}
-
-/**
- * The tooltip of a moment, one entry per line: the full date and time to the second in the person's zone with the
- * zone's name, then each extra format the person chose.
- */
-export function exactLines(at: Moment, formats = chosen.exactFormats ?? []) {
-    if (!valid(at)) return []
-    const first =
-        write(at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) +
-        ", " +
-        write(at, { ...clock(), second: "2-digit" }) +
-        " " +
-        (zone ?? browserTimeZone())
-    return [first, ...formats.map((one) => exactLabels[one] + ": " + exactFormat(at, one))]
-}
-
-/** The tooltip of a day stored without a time: the full day, and as ISO 8601 when the person asked for it. */
-export function exactDayLines(day: string, formats = chosen.exactFormats ?? []) {
+/** The tooltip of a day stored without a time: the full day. */
+export function exactDayLines(day: string) {
     const [year, month, date] = day.split("-").map(Number)
     if (!year || !month || !date) return [day]
-    const first = write(
-        Date.UTC(year, month - 1, date),
-        { weekday: "long", day: "numeric", month: "long", year: "numeric" },
-        "UTC",
-    )
-    const iso = formats.some((one) => one !== "rfc2822") ? ["ISO 8601: " + day] : []
-    return [first, ...iso]
+    const options = { weekday: "long", day: "numeric", month: "long", year: "numeric" } as const
+    return [write(Date.UTC(year, month - 1, date), options, "UTC")]
 }
 
 /** A day counted from 1 January 1970, in the words of the options: for calendar and chart headings. */

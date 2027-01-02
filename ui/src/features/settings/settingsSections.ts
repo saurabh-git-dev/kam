@@ -5,6 +5,7 @@ export const personalGroups = ["Yourself", "Staying in touch", "Access"] as cons
 /** The pages under You: how kam looks and behaves for the person, saved on their account. */
 export const personalSections = [
     ["profile", "Profile", "Yourself"],
+    ["dates", "Dates", "Yourself"],
     ["appearance", "Appearance", "Yourself"],
     ["layout", "Layout", "Yourself"],
     ["writing", "Writing", "Yourself"],
