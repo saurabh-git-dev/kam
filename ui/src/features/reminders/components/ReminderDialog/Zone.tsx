@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Button } from "@kam/ui"
+import { Button, Input } from "@kam/ui"
 import { timeZonesOptions } from "../../../../shared/api/hooks/auth"
 import type { ReminderForm } from "../../hooks/useReminderForm"
 
@@ -28,10 +28,10 @@ export function Zone({ form, shown }: { form: ReminderForm; shown: string }) {
     return (
         <div className="flex flex-wrap items-center gap-2 text-sm">
             <label htmlFor="reminder-zone">Time zone</label>
-            <input
+            <Input
                 id="reminder-zone"
                 list="reminder-zones"
-                className="w-56 max-w-full rounded-md border border-line bg-bg px-2 py-1"
+                className="mt-0 w-56 max-w-full"
                 placeholder="Yours"
                 value={words(draft.timeZone)}
                 onChange={(e) => change({ timeZone: e.target.value.trim().replaceAll(" ", "_") })}

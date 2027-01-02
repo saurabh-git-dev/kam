@@ -64,7 +64,7 @@
         "jsx-a11y/label-has-associated-control": [
             "warn",
             {
-                "controlComponents": ["Input", "Switch"]
+                "controlComponents": ["Input", "Switch", "PickField", "RoleSelect"]
             }
         ],
         "jsx-a11y/media-has-caption": "warn",

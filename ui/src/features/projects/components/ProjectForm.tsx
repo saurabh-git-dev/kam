@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Input } from "@kam/ui"
+import { DialogBody, Input } from "@kam/ui"
 import { createProjectOptions, projectKeys } from "../../../shared/api/hooks/projects"
 import { showOnboardingOptions } from "../../../shared/api/hooks/settings"
 import { productName } from "../../../shared/lib/product"
@@ -9,14 +9,18 @@ import { useCopySettings } from "../hooks/useCopySettings"
 import { CopySettingsFields } from "./CopySettingsFields"
 import { PresetField } from "./PresetField"
 
+const Fields = ({ dialog, children }: { dialog: boolean; children: ReactNode }) =>
+    dialog ? <DialogBody>{children}</DialogBody> : children
+
 export function ProjectForm({
     workspace,
-    className,
+    dialog = false,
     children,
     onDone,
 }: {
     workspace: string
-    className?: string
+    /** The fields are a dialog's body and `children` its footer. */
+    dialog?: boolean
     children: (saving: boolean) => ReactNode
     onDone: () => void
 }) {
@@ -54,30 +58,34 @@ export function ProjectForm({
         }
     }
     return (
-        <form className={className} onSubmit={save}>
-            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "name"}>
-                Project name
-                <Input id={id + "name"} name="name" maxLength={120} required autoFocus />
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "key"}>
-                Project key
-                <Input
-                    id={id + "key"}
-                    name="key"
-                    pattern="[A-Za-z]{2,6}"
-                    title="Two to six letters"
-                    placeholder="ATL"
-                    required
+        <form className={dialog ? "contents" : undefined} onSubmit={save}>
+            <Fields dialog={dialog}>
+                <label htmlFor={id + "name"}>
+                    Project name
+                    <Input id={id + "name"} name="name" maxLength={120} required autoFocus />
+                </label>
+                <label htmlFor={id + "key"}>
+                    Project key
+                    <Input
+                        id={id + "key"}
+                        name="key"
+                        pattern="[A-Za-z]{2,6}"
+                        title="Two to six letters"
+                        placeholder="ATL"
+                        required
+                    />
+                </label>
+                <PresetField
+                    value={preset}
+                    onChange={setPreset}
+                    fieldId={id + "preset"}
+                    disabled={saving}
                 />
-            </label>
-            <PresetField
-                value={preset}
-                onChange={setPreset}
-                fieldId={id + "preset"}
-                disabled={saving}
-            />
-            {!preset && <CopySettingsFields copy={copy} fieldId={id + "copy"} disabled={saving} />}
-            {error && <p role="alert">{error}</p>}
+                {!preset && (
+                    <CopySettingsFields copy={copy} fieldId={id + "copy"} disabled={saving} />
+                )}
+                {error && <p role="alert">{error}</p>}
+            </Fields>
             {children(saving)}
         </form>
     )

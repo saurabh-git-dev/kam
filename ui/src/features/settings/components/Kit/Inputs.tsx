@@ -19,15 +19,21 @@ export function SwitchRow({
     onChange: (on: boolean) => void
 }) {
     return (
+        // In a dialog's form, outside a list, the switch comes first and the label sits right of it.
         <label
             data-slot="switch-row"
-            className="flex items-center justify-between gap-5 px-4 py-3 [&+&]:border-t"
+            className="flex items-center justify-between gap-5 px-4 py-3 in-data-[slot=dialog-content]:not-in-data-[slot=list]:flex-row-reverse in-data-[slot=dialog-content]:not-in-data-[slot=list]:items-start in-data-[slot=dialog-content]:not-in-data-[slot=list]:justify-end in-data-[slot=dialog-content]:not-in-data-[slot=list]:gap-2.5 [&+&]:border-t"
         >
             <span className="min-w-0">
                 {name}
-                <small className="mt-px block text-xs font-normal text-ink-faint">{about}</small>
+                <small className="mt-0.5 block text-xs font-normal text-ink-faint">{about}</small>
             </span>
-            <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />
+            <Switch
+                className="in-data-[slot=dialog-content]:not-in-data-[slot=list]:mt-0.5"
+                checked={checked}
+                disabled={disabled}
+                onCheckedChange={onChange}
+            />
         </label>
     )
 }

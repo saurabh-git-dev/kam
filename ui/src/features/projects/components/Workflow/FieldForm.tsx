@@ -91,13 +91,14 @@ export function FieldForm({
                         {choose && (
                             <fieldset>
                                 <legend>Choices</legend>
-                                <div className="mt-2 grid gap-2">
+                                <div className="mt-1.5 grid gap-2">
                                     {choices.map((one, i) => (
                                         <div
                                             key={one.id ?? "new" + i}
                                             className="flex items-center gap-2"
                                         >
                                             <Input
+                                                className="mt-0"
                                                 aria-label={"Choice " + (i + 1)}
                                                 maxLength={60}
                                                 value={one.name}

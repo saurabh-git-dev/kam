@@ -35,7 +35,7 @@ export function Picker({
                     </span>
                 </span>
             </SelectTrigger>
-            <SelectContent className="w-auto">
+            <SelectContent>
                 {items.map((one) => (
                     <SelectItem key={one.value} value={one.value}>
                         <span className="flex items-center gap-2">

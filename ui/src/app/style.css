@@ -33,19 +33,50 @@
         font-weight: 500;
         font-size: 13px;
     }
+    /* A label over a control (R21, R39): ink-soft, 6px above a control with the look of Input, and one focus ring. */
+    label:has(
+        > input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+        > textarea,
+        > select,
+        > [data-slot="pick-field"]
+    ) {
+        color: var(--k-ink-soft);
+    }
+    label > [data-slot="pick-field"] {
+        margin-top: 6px;
+    }
     input:not([type="checkbox"], [type="radio"], [type="hidden"]),
     select,
     textarea {
         display: block;
         max-width: 100%;
         width: 100%;
-        margin-top: 4px;
+        margin-top: 6px;
         border: 1px solid var(--k-line-strong);
-        border-radius: 7px;
-        padding: 7px 10px;
+        border-radius: var(--radius-lg);
+        padding: 0 10px;
+        height: var(--ctl);
         font-size: 13px;
-        background: var(--k-bg);
+        font-weight: 400;
+        background: var(--k-panel);
         color: var(--k-ink);
+        transition: box-shadow 120ms ease-out;
+    }
+    textarea {
+        height: auto;
+        padding: 8px 10px;
+    }
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--k-ink-faint);
+    }
+    :where(
+        input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+        select,
+        textarea
+    ):focus-visible {
+        outline: none;
+        box-shadow: var(--k-ring);
     }
     input[type="color"] {
         height: 32px;

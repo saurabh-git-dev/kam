@@ -8,22 +8,15 @@ import {
     DialogHeader,
     DialogTitle,
     Input,
-    cn,
 } from "@kam/ui"
-import { WorkflowIcon } from "@kam/ui/workflow"
 import { useId, useState, type FormEvent } from "react"
 import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { IconPicker } from "../../../../shared/components/IconPicker"
+import { IconColorButton } from "../../../../shared/components/IconColorButton"
 import { workflowGroups } from "../../../items/boardDisplay"
 import { form } from "./styles"
 import { colors, words, type Entry, type Kind } from "./words"
 import { productName } from "../../../../shared/lib/product"
-
-const swatch = cn(
-    "size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--k-panel),0_0_0_4px_var(--k-primary)]",
-)
-const choices = cn("mt-2 flex flex-wrap items-center gap-2")
 
 export function EntryForm({
     kind,
@@ -76,9 +69,17 @@ export function EntryForm({
                     <DialogBody className={form}>
                         <div>
                             <label htmlFor={id + "name"}>Name</label>
-                            <span className="flex items-center gap-2.5">
-                                <WorkflowIcon icon={icon} color={color} />
+                            <span className="mt-1.5 flex items-center gap-2">
+                                <IconColorButton
+                                    icon={icon}
+                                    color={color}
+                                    colors={colors}
+                                    custom
+                                    onIcon={setIcon}
+                                    onColor={setColor}
+                                />
                                 <Input
+                                    className="mt-0"
                                     id={id + "name"}
                                     required
                                     autoFocus
@@ -111,34 +112,6 @@ export function EntryForm({
                                 </small>
                             </div>
                         )}
-                        <fieldset>
-                            <legend>Color</legend>
-                            <div className={choices}>
-                                {colors.map((value) => (
-                                    <button
-                                        type="button"
-                                        key={value}
-                                        className={swatch}
-                                        style={{ background: value }}
-                                        aria-label={"Color " + value}
-                                        aria-pressed={color.toLowerCase() === value}
-                                        onClick={() => setColor(value)}
-                                    />
-                                ))}
-                                <input
-                                    type="color"
-                                    className="m-0 h-6.5 w-8.5 p-0.5"
-                                    aria-label="Another color"
-                                    title="Another color"
-                                    value={color}
-                                    onChange={(e) => setColor(e.target.value)}
-                                />
-                            </div>
-                        </fieldset>
-                        <fieldset>
-                            <legend>Icon</legend>
-                            <IconPicker value={icon} color={color} choose={setIcon} />
-                        </fieldset>
                         {kind === "states" && (
                             <div>
                                 <label htmlFor={id + "aliases"}>Other names</label>
@@ -158,10 +131,10 @@ export function EntryForm({
                         <ErrorText error={error} />
                     </DialogBody>
                     <DialogFooter>
-                        <Button type="button" variant="outline" disabled={busy} onClick={close}>
+                        <Button type="button" variant="secondary" disabled={busy} onClick={close}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={busy || !name.trim()}>
+                        <Button type="submit" disabled={busy}>
                             {action}
                         </Button>
                     </DialogFooter>

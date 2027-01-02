@@ -17,6 +17,7 @@ export function PersonSignIn({ person, edit }: { person: Person; edit: PersonEdi
     return (
         <Part
             title="Sign-in"
+            description="The accounts they sign in with, and their password."
             action={
                 person.twoStep && (
                     <IconAction

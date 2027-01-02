@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Button } from "@kam/ui"
+import { Button, DialogSection } from "@kam/ui"
 import { fieldsOf } from "../../fieldsOf"
 
 export function Ask({
@@ -25,33 +25,34 @@ export function Ask({
         >
             <strong>{title}</strong>
             {children}
-            <div className="flex gap-2">
-                <Button type="submit" variant="destructive" disabled={busy}>
-                    {action}
-                </Button>
-                <Button type="button" variant="outline" autoFocus onClick={onCancel}>
+            <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" autoFocus onClick={onCancel}>
                     Cancel
+                </Button>
+                <Button type="submit" variant="danger" disabled={busy}>
+                    {action}
                 </Button>
             </div>
         </form>
     )
 }
 
+/** One section of the person dialog, with its heading, a line about it and any action beside them. */
 export function Part({
     title,
+    description,
     action,
     children,
 }: {
     title: string
+    description: string
     action?: ReactNode
     children: ReactNode
 }) {
     return (
-        // The tab above names it, so the title is only for screen readers.
-        <section aria-label={title} className="grid gap-2">
-            {action && <div className="flex justify-end">{action}</div>}
+        <DialogSection title={title} description={description} action={action} className="gap-3">
             {children}
-        </section>
+        </DialogSection>
     )
 }
 

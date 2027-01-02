@@ -1,5 +1,5 @@
 import type { AccountStatusAnswer } from "@kam/api"
-import { Button, buttonVariants } from "@kam/ui"
+import { Button, buttonVariants, CheckboxField } from "@kam/ui"
 import { Link2Off } from "@kam/ui/icons"
 import { CopyText } from "../../../../shared/components/CopyLink"
 import type { SlackLink } from "../../hooks/useSlackAccount"
@@ -50,18 +50,15 @@ export function Linked({
                     {account.teamName}
                 </a>
             </p>
-            <label className="flex items-center gap-2">
-                <input
-                    type="checkbox"
-                    className="w-auto"
-                    checked={!!account.notifications}
-                    disabled={action.isPending}
-                    onChange={(event) =>
-                        action.mutate({ type: "notifications", enabled: event.target.checked })
-                    }
-                />
-                Allow direct messages for my selected notifications
-            </label>
+            <CheckboxField
+                label="Allow direct messages for my selected notifications"
+                className="font-normal"
+                checked={!!account.notifications}
+                disabled={action.isPending}
+                onCheckedChange={(checked) =>
+                    action.mutate({ type: "notifications", enabled: checked })
+                }
+            />
             <Button
                 variant="outline"
                 className="w-fit"

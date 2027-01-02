@@ -39,7 +39,7 @@ export function RemoveFile({
                         Cancel
                     </Button>
                     <Button
-                        variant="destructive"
+                        variant="danger"
                         disabled={busy}
                         onClick={() => {
                             onRemove()

@@ -109,7 +109,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                 </Button>
                 <Button
                     type="submit"
-                    variant="destructive"
+                    variant="danger"
                     disabled={
                         !mayRestore(checked, otherKey) ||
                         typed.trim() !== checked.instance ||

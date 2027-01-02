@@ -7,6 +7,8 @@ export type ListOption = {
     icon?: React.ReactNode
     /** Quiet text at the right end, such as a count or a role. */
     hint?: React.ReactNode
+    /** One line under the label that says what the choice does. The row grows to two lines. */
+    description?: React.ReactNode
     shortcut?: string
     group?: string
     /** More words the search matches, besides the label and the group. */

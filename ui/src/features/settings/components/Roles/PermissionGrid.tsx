@@ -1,4 +1,4 @@
-import { cn } from "@kam/ui"
+import { CheckboxField, cn } from "@kam/ui"
 import { can, useMe } from "../../../../shared/lib/me"
 import { productName } from "../../../../shared/lib/product"
 import { kamPermissions, projectPermissions, turn, type Permission } from "./permissions"
@@ -23,22 +23,14 @@ export function PermissionGrid({
     const boxes = (list: Permission[]) => (
         <div className={columns}>
             {list.map((one) => (
-                <label
+                <CheckboxField
                     key={one.id}
-                    className="flex items-start gap-2.5 font-medium has-disabled:opacity-65"
-                >
-                    <input
-                        type="checkbox"
-                        className="m-0 mt-0.75 w-auto"
-                        checked={value.includes("*") || value.includes(one.id)}
-                        disabled={locked || !can(me.data, one.id)}
-                        onChange={(event) => onChange(turn(value, one.id, event.target.checked))}
-                    />
-                    <span>
-                        {one.name}
-                        <small className="block">{one.about}</small>
-                    </span>
-                </label>
+                    label={one.name}
+                    hint={one.about}
+                    checked={value.includes("*") || value.includes(one.id)}
+                    disabled={locked || !can(me.data, one.id)}
+                    onCheckedChange={(checked) => onChange(turn(value, one.id, checked))}
+                />
             ))}
         </div>
     )

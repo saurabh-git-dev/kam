@@ -1,3 +1,4 @@
+import { CheckboxField } from "@kam/ui"
 import { ItemPicker } from "../../items/components/Pickers/ItemPicker"
 import { More } from "../../settings/SettingsParts"
 import type { CopySettings } from "../hooks/useCopySettings"
@@ -56,15 +57,14 @@ export function CopySettingsFields({
                 <More title="What to copy">
                     <div className="grid gap-2 sm:grid-cols-2">
                         {parts.map(({ id, name }) => (
-                            <label key={id} className="flex items-center gap-2">
-                                <input
-                                    type="checkbox"
-                                    checked={copied.includes(id)}
-                                    disabled={disabled}
-                                    onChange={(event) => copy.setCopied(id, event.target.checked)}
-                                />
-                                {name}
-                            </label>
+                            <CheckboxField
+                                key={id}
+                                label={name}
+                                className="font-normal"
+                                checked={copied.includes(id)}
+                                disabled={disabled}
+                                onCheckedChange={(checked) => copy.setCopied(id, checked)}
+                            />
                         ))}
                     </div>
                     <p className="text-xs text-ink-faint">

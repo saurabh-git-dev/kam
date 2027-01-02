@@ -5,7 +5,7 @@ import { listProjectsOptions } from "../../../../shared/api/hooks/projects"
 import { webhookKeys } from "../../../../shared/api/hooks/webhooks"
 import { useAction } from "../../../../shared/api/useAction"
 import { CopyField, Given, SwitchRow } from "../Kit/Inputs"
-import { cn } from "@kam/ui"
+import { CheckboxField } from "@kam/ui"
 import { productName } from "../../../../shared/lib/product"
 
 export const events = {
@@ -30,8 +30,6 @@ export type Choices = Pick<Webhook, "events" | "texts" | "allProjects" | "projec
 const toggle = <T,>(list: T[], one: T, on: boolean) =>
     on ? [...list, one] : list.filter((has) => has !== one)
 
-const box = cn("flex items-center gap-2 font-normal [&>input]:m-0 [&>input]:w-auto")
-
 export function Fields({
     value,
     change,
@@ -46,18 +44,15 @@ export function Fields({
                 <legend>Call it when</legend>
                 <div className="grid gap-2">
                     {(Object.keys(events) as Event[]).map((id) => (
-                        <label key={id} className={box}>
-                            <input
-                                type="checkbox"
-                                checked={value.events.includes(id)}
-                                onChange={(event) =>
-                                    change({
-                                        events: toggle(value.events, id, event.target.checked),
-                                    })
-                                }
-                            />
-                            {events[id]}
-                        </label>
+                        <CheckboxField
+                            key={id}
+                            label={events[id]}
+                            className="font-normal"
+                            checked={value.events.includes(id)}
+                            onCheckedChange={(checked) =>
+                                change({ events: toggle(value.events, id, checked) })
+                            }
+                        />
                     ))}
                 </div>
             </fieldset>
@@ -72,32 +67,25 @@ export function Fields({
             <fieldset>
                 <legend>Projects</legend>
                 <div className="grid gap-2">
-                    <label className={box}>
-                        <input
-                            type="checkbox"
-                            checked={value.allProjects}
-                            onChange={(event) => change({ allProjects: event.target.checked })}
-                        />
-                        Every project that I can open, also new ones
-                    </label>
+                    <CheckboxField
+                        label="Every project that I can open, also new ones"
+                        className="font-normal"
+                        checked={value.allProjects}
+                        onCheckedChange={(checked) => change({ allProjects: checked })}
+                    />
                     {!value.allProjects &&
                         projects.data?.map((project) => (
-                            <label key={project.key} className={box}>
-                                <input
-                                    type="checkbox"
-                                    checked={value.projects.includes(project.key)}
-                                    onChange={(event) =>
-                                        change({
-                                            projects: toggle(
-                                                value.projects,
-                                                project.key,
-                                                event.target.checked,
-                                            ),
-                                        })
-                                    }
-                                />
-                                {project.name}
-                            </label>
+                            <CheckboxField
+                                key={project.key}
+                                label={project.name}
+                                className="font-normal"
+                                checked={value.projects.includes(project.key)}
+                                onCheckedChange={(checked) =>
+                                    change({
+                                        projects: toggle(value.projects, project.key, checked),
+                                    })
+                                }
+                            />
                         ))}
                 </div>
             </fieldset>

@@ -41,7 +41,7 @@ export function ConnectionTab({
     const kind = signIn(provider.kind)!
     const { open } = form
     return (
-        <Group tab="connection" shown={form.tab}>
+        <Group tab="connection" form={form}>
             <Steps
                 label="Connect the provider"
                 className=""

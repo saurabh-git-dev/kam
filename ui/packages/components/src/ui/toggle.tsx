@@ -9,7 +9,9 @@ const toggleVariants = cva(
         variants: {
             variant: {
                 default: "bg-transparent",
-                outline: "border border-line-strong bg-panel",
+                // A choice among several, as in a dialog: the chosen one takes the accent.
+                outline:
+                    "border border-line-strong bg-panel aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text",
                 // One part of a segmented control: the chosen one is raised on the grey track.
                 segmented:
                     "text-ink-faint hover:bg-transparent aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-raised",

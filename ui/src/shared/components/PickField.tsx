@@ -1,9 +1,10 @@
-import { Button, Picker, type ListOption } from "@kam/ui"
+import { Picker, cn, type ListOption } from "@kam/ui"
 import { ChevronDown } from "@kam/ui/icons"
 
 /**
- * One value out of a list, as a field of a form or a setting: the anchored Picker behind a button that shows the
- * choice. With name, a hidden input carries the value into the form's data.
+ * One value out of a list, as a field of a form or a setting: the anchored Picker behind a button that looks like an
+ * Input, full width, the choice on the left and a chevron on the right. With name, a hidden input carries the value
+ * into the form's data.
  */
 export function PickField({
     label,
@@ -24,7 +25,7 @@ export function PickField({
     name?: string
     disabled?: boolean
     placeholder?: string
-    /** Layout only, such as a width. */
+    /** Layout only, such as w-auto beside other controls in a row. */
     className?: string
 }) {
     const chosen = options.find((one) => one.value === value)
@@ -37,21 +38,25 @@ export function PickField({
                 value={value}
                 onChange={onChange}
                 disabled={disabled}
+                fit
                 trigger={
-                    <Button
+                    <button
                         id={id}
                         type="button"
-                        variant="outline"
+                        data-slot="pick-field"
                         aria-label={label}
                         disabled={disabled}
-                        className={"min-w-0 justify-between " + (className ?? "")}
+                        className={cn(
+                            "flex h-ctl w-full min-w-0 items-center gap-2 rounded-lg border border-line-strong bg-panel px-2.5 text-left text-sm font-normal text-ink focus-ring transition-shadow duration-120 ease-out disabled:cursor-not-allowed disabled:bg-sub disabled:opacity-50 aria-invalid:border-bad motion-reduce:transition-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+                            className,
+                        )}
                     >
                         {chosen?.icon}
-                        <span className={"truncate" + (chosen ? "" : " text-ink-faint")}>
+                        <span className={cn("min-w-0 truncate", !chosen && "text-ink-faint")}>
                             {chosen?.label ?? placeholder}
                         </span>
-                        <ChevronDown size={14} />
-                    </Button>
+                        <ChevronDown className="ml-auto size-3.5 text-ink-faint" />
+                    </button>
                 }
             />
         </>

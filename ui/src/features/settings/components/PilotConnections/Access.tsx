@@ -1,3 +1,4 @@
+import { CheckboxField } from "@kam/ui"
 import { PickField } from "../../../../shared/components/PickField"
 import type { Connection, ConnectionsAnswer } from "@kam/api"
 import { X } from "@kam/ui/icons"
@@ -32,16 +33,15 @@ export function Access({
                 <legend className="font-medium">Roles</legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                     {about.roles.map((role) => (
-                        <label key={role.id} className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={one.roles.includes(role.id)}
-                                onChange={(event) =>
-                                    change({ roles: toggle(role.id, event.target.checked) })
-                                }
-                            />
-                            {role.name}
-                        </label>
+                        <CheckboxField
+                            key={role.id}
+                            label={role.name}
+                            className="font-normal"
+                            checked={one.roles.includes(role.id)}
+                            onCheckedChange={(checked) =>
+                                change({ roles: toggle(role.id, checked) })
+                            }
+                        />
                     ))}
                 </div>
             </fieldset>
@@ -127,20 +127,19 @@ export function Where({ one, busy, change }: { one: Connection; busy: boolean; c
                 <fieldset disabled={busy} className="grid gap-1">
                     <legend className="font-medium">Projects</legend>
                     {projects.map((project) => (
-                        <label key={project.key} className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={one.projects.includes(project.key)}
-                                onChange={(event) =>
-                                    change({
-                                        projects: event.target.checked
-                                            ? [...one.projects, project.key]
-                                            : one.projects.filter((has) => has !== project.key),
-                                    })
-                                }
-                            />
-                            {project.name}
-                        </label>
+                        <CheckboxField
+                            key={project.key}
+                            label={project.name}
+                            className="font-normal"
+                            checked={one.projects.includes(project.key)}
+                            onCheckedChange={(checked) =>
+                                change({
+                                    projects: checked
+                                        ? [...one.projects, project.key]
+                                        : one.projects.filter((has) => has !== project.key),
+                                })
+                            }
+                        />
                     ))}
                 </fieldset>
             )}

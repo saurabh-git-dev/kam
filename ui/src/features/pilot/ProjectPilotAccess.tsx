@@ -1,3 +1,4 @@
+import { CheckboxField } from "@kam/ui"
 import { productName } from "../../shared/lib/product"
 import type { ProjectSetting } from "@kam/api"
 import { useId } from "react"
@@ -82,18 +83,14 @@ export function ProjectPilotAccess({
                 <fieldset className="mt-4 space-y-3" disabled={save.isPending}>
                     <legend className="mb-2 font-medium">Pilot may also read</legend>
                     {reads.map(([key, title, text]) => (
-                        <label key={key} className="flex items-start gap-2">
-                            <input
-                                type="checkbox"
-                                className="mt-1"
-                                checked={shown[key]}
-                                onChange={(e) => save.mutate({ [key]: e.target.checked })}
-                            />
-                            <span>
-                                {title}
-                                <span className="block text-ink-faint">{text}</span>
-                            </span>
-                        </label>
+                        <CheckboxField
+                            key={key}
+                            label={title}
+                            hint={text}
+                            className="font-normal"
+                            checked={shown[key]}
+                            onCheckedChange={(checked) => save.mutate({ [key]: checked })}
+                        />
                     ))}
                     <p className="text-ink-faint">
                         What Pilot reads is sent to the AI provider to answer the question. Likely

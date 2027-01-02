@@ -38,6 +38,7 @@ function OptionRow({
             data-value={option.value}
             className={cn(
                 rowLook,
+                option.description && "h-auto min-h-ctl items-start py-1.5 [&>svg]:mt-0.5",
                 "aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:bg-hover",
                 option.danger && "text-bad",
             )}
@@ -56,7 +57,18 @@ function OptionRow({
                 </span>
             )}
             {option.icon}
-            <span className="min-w-0 flex-1 truncate">{option.label}</span>
+            {option.description ? (
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span title={option.label} className="truncate">
+                        {option.label}
+                    </span>
+                    <span className="text-xs text-ink-faint">{option.description}</span>
+                </span>
+            ) : (
+                <span title={option.label} className="min-w-0 flex-1 truncate">
+                    {option.label}
+                </span>
+            )}
             {option.hint && <span className="shrink-0 text-xs text-ink-faint">{option.hint}</span>}
             {option.shortcut && <Kbd>{option.shortcut}</Kbd>}
             {!multiple && option.selected && <CheckIcon className="text-primary-text" />}

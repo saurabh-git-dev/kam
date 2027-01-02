@@ -79,7 +79,7 @@ export function DeleteProject({
                 </Button>
                 <Button
                     type="submit"
-                    variant="destructive"
+                    variant="danger"
                     disabled={remove.isPending || typed.trim() !== project.name.trim()}
                 >
                     Delete for good

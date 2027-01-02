@@ -2,7 +2,7 @@ import { Input, Label } from "@kam/ui"
 import { fullText } from "../../../../shared/lib/dates"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Pill } from "../../../account/components/Notifications/Choices"
-import { Picker } from "../../../settings/components/PilotSettings/Picker"
+import { PickField } from "../../../../shared/components/PickField"
 import type { Repeat, ReminderForm } from "../../hooks/useReminderForm"
 import { Zone } from "./Zone"
 
@@ -13,7 +13,6 @@ const repeats: [Repeat, string, string][] = [
     ["month", "Monthly", "months"],
 ]
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const field = "w-40 max-w-full rounded-md border border-line bg-bg px-2 py-1"
 
 function toggle(list: number[], one: number) {
     return list.includes(one)
@@ -44,9 +43,9 @@ export function When({ form }: { form: ReminderForm }) {
             {draft.repeat === "once" ? (
                 <Label className="flex items-center gap-2 font-normal">
                     On
-                    <input
+                    <Input
                         type="date"
-                        className={field}
+                        className="mt-0 w-40"
                         value={draft.day}
                         onChange={(e) => e.target.value && change({ day: e.target.value })}
                     />
@@ -54,10 +53,11 @@ export function When({ form }: { form: ReminderForm }) {
             ) : (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     Every
-                    <Picker
+                    <PickField
                         label="Every"
+                        className="w-40"
                         value={String(draft.every)}
-                        items={Array.from({ length: 12 }, (_, i) => ({
+                        options={Array.from({ length: 12 }, (_, i) => ({
                             value: String(i + 1),
                             label: i ? `${i + 1} ${unit}` : (unit?.slice(0, -1) ?? ""),
                         }))}
@@ -66,9 +66,9 @@ export function When({ form }: { form: ReminderForm }) {
                     {draft.every > 1 && (
                         <Label className="flex items-center gap-2 font-normal">
                             counted from
-                            <input
+                            <Input
                                 type="date"
-                                className={field}
+                                className="mt-0 w-40"
                                 value={draft.start}
                                 onChange={(e) =>
                                     e.target.value && change({ start: e.target.value })
@@ -142,9 +142,9 @@ export function When({ form }: { form: ReminderForm }) {
             )}
             <Label className="flex items-center gap-2 font-normal">
                 <span className="shrink-0">At</span>
-                <input
+                <Input
                     type="time"
-                    className={field}
+                    className="mt-0 w-40"
                     value={draft.at}
                     onChange={(e) => e.target.value && change({ at: e.target.value })}
                 />
@@ -152,13 +152,13 @@ export function When({ form }: { form: ReminderForm }) {
             {draft.repeat !== "once" && (
                 <Label className="flex flex-wrap items-center gap-2 font-normal">
                     <span className="shrink-0">Until</span>
-                    <input
+                    <Input
                         type="date"
-                        className={field}
+                        className="mt-0 w-40"
                         value={draft.endsOn}
                         onChange={(e) => change({ endsOn: e.target.value })}
                     />
-                    <span className="text-xs text-ink-faint">Leave empty to keep it going.</span>
+                    <span className="text-sm text-ink-faint">Leave empty to keep it going.</span>
                 </Label>
             )}
             <Zone form={form} shown={preview.data?.zone ?? ""} />

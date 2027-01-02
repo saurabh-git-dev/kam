@@ -135,7 +135,7 @@ export function ItemPicker({
                 onOpenChange={(open) => !open && onSearch?.("")}
                 container={container}
                 disabled={disabled}
-                wide={!!fieldId}
+                fit={!!fieldId}
                 onChange={(id) => {
                     if (!busy) onChoose(id)
                 }}
@@ -150,7 +150,9 @@ export function ItemPicker({
                         data-look={own ? (multiple ? "multi" : "pick") : undefined}
                     >
                         {children}
-                        {chevron && !multiple && !disabled && <ChevronDown size={12} />}
+                        {(chevron || fieldId) && !multiple && !disabled && (
+                            <ChevronDown size={14} />
+                        )}
                     </HintButton>
                 }
             />

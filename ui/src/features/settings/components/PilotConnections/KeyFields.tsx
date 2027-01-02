@@ -1,5 +1,5 @@
 import { PickField } from "../../../../shared/components/PickField"
-import { Button } from "@kam/ui"
+import { Button, Input } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { ways, type Way } from "./signIns"
 import { IconAction } from "../../SettingsParts"
@@ -21,7 +21,8 @@ export function HeaderRows({
         <div className="grid gap-2">
             {rows.map((row, i) => (
                 <div key={i} className="flex items-center gap-2">
-                    <input
+                    <Input
+                        className="mt-0"
                         aria-label={"Name of header " + (i + 1)}
                         placeholder="X-API-Key"
                         required
@@ -30,7 +31,8 @@ export function HeaderRows({
                         onChange={(event) => set(i, { name: event.target.value })}
                     />
                     {!names && (
-                        <input
+                        <Input
+                            className="mt-0"
                             aria-label={"Value of header " + (i + 1)}
                             placeholder="Value"
                             type="password"
@@ -45,7 +47,6 @@ export function HeaderRows({
                         type="button"
                         variant="ghost"
                         label={"Remove header " + (i + 1)}
-                        className="mt-1"
                         onClick={() => change(rows.filter((_, at) => at !== i))}
                     >
                         <X />
@@ -55,7 +56,7 @@ export function HeaderRows({
             {rows.length < 10 && (
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     className="justify-self-start"
                     onClick={() => change([...rows, { name: "", value: "" }])}
                 >
@@ -81,7 +82,7 @@ export function KeyFields({
     return labels.map((label, i) => (
         <label key={label}>
             {label}
-            <input
+            <Input
                 type={way === "basic" && !i ? "text" : "password"}
                 autoComplete="off"
                 required
@@ -105,7 +106,7 @@ const wayAbout: Record<Way, string> = {
 
 export function WaySelect({ way, change }: { way: Way; change: (way: Way) => void }) {
     return (
-        <div className="grid gap-1">
+        <label>
             Kind of key
             <PickField
                 label="Kind of key"
@@ -113,8 +114,8 @@ export function WaySelect({ way, change }: { way: Way; change: (way: Way) => voi
                 options={Object.entries(ways).map(([value, label]) => ({ value, label }))}
                 onChange={(next) => change(next as Way)}
             />
-            <small className="text-xs text-ink-faint">{wayAbout[way]}</small>
-        </div>
+            <small className="mt-1 block">{wayAbout[way]}</small>
+        </label>
     )
 }
 
@@ -123,11 +124,11 @@ export function AppFields({ required = false }: { required?: boolean }) {
         <>
             <label>
                 Client ID
-                <input name="clientId" autoComplete="off" required={required} maxLength={500} />
+                <Input name="clientId" autoComplete="off" required={required} maxLength={500} />
             </label>
             <label>
                 Client secret
-                <input
+                <Input
                     name="clientSecret"
                     type="password"
                     autoComplete="off"
@@ -135,7 +136,7 @@ export function AppFields({ required = false }: { required?: boolean }) {
                     maxLength={1000}
                 />
                 {!required && (
-                    <small className="text-xs text-ink-faint">
+                    <small className="mt-1 block">
                         Leave this empty if the service gave you none.
                     </small>
                 )}
