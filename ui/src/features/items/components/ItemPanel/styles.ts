@@ -3,13 +3,16 @@ import { cn } from "@kam/ui"
 export const sheet =
     "gap-0 overflow-hidden bg-panel text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
-/** Two columns, each with its own scroll. On a narrow screen the side comes first, with a scroll of its own too. */
+/**
+ * Two columns, each with its own scroll. On a tablet the side comes first, with a scroll of its own too. On a phone
+ * there is one column, whose feed holds the side at its end.
+ */
 export const body =
-    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)]"
+    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)] max-md:grid-rows-1"
 
 /** The title, the feed's scroll, the notices and the composer. */
 export const mainColumn =
-    "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0"
+    "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0 max-md:row-1"
 
 export const sideColumn =
     "slim-scrollbar min-h-0 min-w-0 overflow-y-auto wrap-anywhere max-lg:row-1 max-lg:max-h-[40dvh] max-lg:border-b max-lg:border-line"

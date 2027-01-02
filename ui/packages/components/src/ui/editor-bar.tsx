@@ -23,7 +23,7 @@ type EditorBarProps = {
     /** The tools that are on where the cursor is, such as bold inside bold text. */
     pressed?: string[]
     onRun: (id: string) => void
-    /** Quiet text at the right end, such as a hint that / lists everything. */
+    /** Quiet text at the right end, such as a hint that / lists everything. Hidden on a phone, where the tools need the row. */
     end?: React.ReactNode
     label?: string
 }
@@ -156,7 +156,7 @@ function EditorBar({
                 </Tip>
             )}
             {end && (
-                <span className="ml-auto inline-flex items-center gap-1 px-1 text-xs text-ink-faint">
+                <span className="ml-auto inline-flex items-center gap-1 px-1 text-xs text-ink-faint max-md:hidden">
                     {end}
                 </span>
             )}

@@ -1,3 +1,4 @@
+import { cn } from "@kam/ui"
 import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
 import { useEffect, useMemo } from "react"
@@ -177,12 +178,29 @@ function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
     )
 }
 
+/**
+ * On a phone, an empty composer without the focus or files is one line: the text box alone, which grows on a tap. Its
+ * placeholder is short there.
+ */
+const compact = [
+    "max-md:[&_.tiptap:is(:empty,:has(>p:only-child>br:only-child))]:before:[content:'Write_a_comment…']!",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:py-2",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.kam-editor>div:not(:has(.tiptap))]:hidden",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&>div:last-child]:hidden",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:min-h-0!",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap>p]:hidden",
+    "max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:h-auto! max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:w-full max-md:[&:not(:focus-within):not(:has(li)):has(.tiptap:is(:empty,:has(>p:only-child>br:only-child)))]:[&_.tiptap]:before:truncate",
+]
+
 export function Composer({ added }: { added: () => void }) {
     const { url, detail, drafts, people, filter, setFilter, history, outbox } = usePanel()
     const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
     return (
         <FileForm
-            className="max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:focus-within]:overflow-visible [&>div+div]:mt-2"
+            className={cn(
+                "max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:focus-within]:overflow-visible [&>div+div]:mt-2",
+                ...compact,
+            )}
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}

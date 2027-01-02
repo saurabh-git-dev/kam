@@ -1,5 +1,13 @@
 import { Button } from "@kam/ui"
-import { Archive, ArchiveRestore, ArrowRight, Eye, EyeOff, MoreHorizontal } from "@kam/ui/icons"
+import {
+    Archive,
+    ArchiveRestore,
+    ArrowRight,
+    Eye,
+    EyeOff,
+    Link2,
+    MoreHorizontal,
+} from "@kam/ui/icons"
 import { SnoozeControl } from "@kam/ui/workflow"
 import { useState } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
@@ -9,7 +17,8 @@ import { ItemSummary } from "../../../pilot/Summaries"
 import { usePanel } from "./context"
 import { MoveDialog } from "./MoveDialog"
 
-export function HeaderActions() {
+/** Snooze, Pilot's summary, watching and More. On a phone, watching and the link are in More. */
+export function HeaderActions({ phone, copyLink }: { phone: boolean; copyLink: () => void }) {
     const { detail, at, id, projectKey, canEdit, write, states, url, ...work } = usePanel()
     const [moving, setMoving] = useState(false)
     const item = detail
@@ -20,7 +29,21 @@ export function HeaderActions() {
             run: () =>
                 itemsApi.archiveItems({ key: projectKey, body: { itemIds: [id], archived } }),
         })
-    const more: MenuEntry[] = canEdit
+    const watch = () =>
+        write.mutate({
+            run: () => itemsApi.watchItem({ ...at, body: { watching: !item.watching } }),
+        })
+    const fromHeader: MenuEntry[] = phone
+        ? [
+              {
+                  label: item.watching ? "Stop watching" : "Watch",
+                  icon: item.watching ? EyeOff : Eye,
+                  run: watch,
+              },
+              { label: "Copy item link", icon: Link2, run: copyLink },
+          ]
+        : []
+    const edits: MenuEntry[] = canEdit
         ? [
               {
                   label: item.archivedAt ? "Restore" : "Archive",
@@ -40,6 +63,7 @@ export function HeaderActions() {
               { label: "Move to another project", icon: ArrowRight, run: () => setMoving(true) },
           ]
         : []
+    const more = [...fromHeader, ...edits]
     return (
         <>
             {canEdit &&
@@ -71,22 +95,19 @@ export function HeaderActions() {
                     openItem: work.openItem,
                 }}
             />
-            <Button
-                variant="ghost"
-                size="sm"
-                aria-pressed={item.watching}
-                title={item.watching ? "Stop watching" : "Watch"}
-                disabled={write.isPending}
-                onClick={() =>
-                    write.mutate({
-                        run: () =>
-                            itemsApi.watchItem({ ...at, body: { watching: !item.watching } }),
-                    })
-                }
-            >
-                {item.watching ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-                {item.watching ? "Watching" : "Watch"}
-            </Button>
+            {!phone && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={item.watching}
+                    title={item.watching ? "Stop watching" : "Watch"}
+                    disabled={write.isPending}
+                    onClick={watch}
+                >
+                    {item.watching ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                    {item.watching ? "Watching" : "Watch"}
+                </Button>
+            )}
             {more.length > 0 && (
                 <ActionMenu
                     title="Work item"
