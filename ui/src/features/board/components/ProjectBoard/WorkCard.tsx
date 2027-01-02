@@ -128,7 +128,7 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 }
             >
                 <SelectBox item={item} />
-                {list ? priority : status}
+                {list ? priority : !selecting && status}
                 <span>{projectKey + "-" + item.number}</span>
                 <ChangeDot item={item} />
                 {list && status}
