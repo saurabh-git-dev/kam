@@ -8,12 +8,11 @@ import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./LazyTextEditor"
 import { CancelButton, FilePicker, FormRow, SendButton } from "./FormButtons"
 import { PickedFile, PickedFiles } from "./PickedFile"
-import { uploadFile } from "./uploadFile"
 import { mayHandOver, saveWithFiles } from "./unavailableFiles"
+import { useAttachedFiles } from "./useAttachedFiles"
 import { useFormText } from "./useFormText"
 import { usePastedImages } from "./usePastedImages"
 
-const maxFiles = 20
 const overText = (target: EventTarget) => target instanceof Element && !!target.closest(".tiptap")
 type Saving =
     | {
@@ -72,18 +71,24 @@ export function FileForm({
     submit: ReactNode
     cancel?: () => void
 }) {
-    const [files, setFiles] = useState<File[]>([])
     const [removed, setRemoved] = useState<string[]>([])
     const [drag, setDrag] = useState(false)
-    const [notice, setNotice] = useState("")
     const input = useRef<HTMLInputElement>(null)
-    // Files that reached kam before something failed are not sent again.
-    const uploaded = useRef(new Map<File, string>())
     const [sent, setSent] = useState(0)
     // The button stays off while there is nothing to send, instead of answering that there is nothing.
-    const { text, setText, opened, restored, keep, append } = useFormText(draft, defaultValue)
+    const { text, setText, opened, restored, keep, append, ...copy } = useFormText(
+        draft,
+        defaultValue,
+    )
     const images = usePastedImages()
     const kept = existing.filter((file) => !removed.includes(file.id))
+    const attached = useAttachedFiles({
+        itemURL,
+        existing: kept.length,
+        restored: copy.restoredFiles,
+        changed: copy.keepFiles,
+    })
+    const { files, add } = attached
     const [added, setAdded] = useState<Written>()
     if (more && more !== added) {
         setAdded(more)
@@ -102,22 +107,17 @@ export function FileForm({
             if (handOver) return hand(body)
             if (!(await saveWithFiles(body, { item: itemURL.split("/").at(-1) }))) return
             setSent(0)
-            for (const [index, file] of files.entries()) {
-                if (!uploaded.current.has(file))
-                    uploaded.current.set(file, await uploadFile(itemURL, file, { draft: "true" }))
-                setSent(index + 1)
-            }
+            const ids = await attached.ids(setSent)
             // Saving closes this form once what it changed is read again; the text stays still until then. The copy
             // goes first and comes back when saving fails.
-            keep()
+            copy.forget()
+            attached.setSending(true)
             try {
-                await save(
-                    body,
-                    files.map((file) => uploaded.current.get(file)!),
-                    removed,
-                )
+                await save(body, ids, removed)
             } catch (problem) {
+                attached.setSending(false)
                 keep(body)
+                copy.keepFiles(files)
                 throw problem
             }
         },
@@ -125,20 +125,15 @@ export function FileForm({
     async function hand(body: string) {
         const own = images.shownIn(body)
         if (!(await mayHandOver(body, { item: itemURL.split("/").at(-1) }, own.length))) return
-        keep()
+        copy.forget()
+        attached.setSending(true)
         await handOver!({ body, files, images: own })
-    }
-    function add(batch: Iterable<File>) {
-        const room = maxFiles - kept.length
-        const next = [...files, ...batch]
-        setNotice(next.length > room ? "You can attach up to " + maxFiles + " files here." : "")
-        setFiles(next.slice(0, room))
     }
     // The editor puts files in the text itself. Elsewhere in the form they are attached below it.
     const accepts = (data: DataTransfer) =>
         canAttach && !post.isPending && data.types.includes("Files")
     const empty = post.isPending || (required && !files.length && !kept.length && !text.trim())
-    const stop = () => (keep(), cancel!())
+    const stop = () => (copy.forget(), cancel!())
     const status =
         save && post.isPending && sent < files.length
             ? "Uploading " + (sent + 1) + " of " + files.length + "…"
@@ -235,12 +230,13 @@ export function FileForm({
                             </button>
                         </li>
                     ))}
-                    {files.map((file, index) => (
+                    {files.map((one, index) => (
                         <PickedFile
-                            key={index + file.name}
-                            file={file}
+                            key={index + one.name}
+                            name={one.name}
+                            file={one.file}
                             busy={post.isPending}
-                            remove={() => setFiles(files.filter((one) => one !== file))}
+                            remove={() => attached.remove(one)}
                         />
                     ))}
                 </PickedFiles>
@@ -248,7 +244,7 @@ export function FileForm({
             {removed.length > 0 && (
                 <small role="status">Removed files are deleted when you save.</small>
             )}
-            {notice && <small role="status">{notice}</small>}
+            {attached.notice && <small role="status">{attached.notice}</small>}
             {note}
             {post.error && <p role="alert">{post.error.message}</p>}
             {markdown ? (

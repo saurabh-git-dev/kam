@@ -129,7 +129,10 @@ describe("sending", () => {
         const { write } = start()
         upload.uploadFile.mockResolvedValueOnce("f1").mockRejectedValueOnce(unreachable())
         upload.uploadFile.mockResolvedValueOnce("f2")
-        const attachments = [{ file: file("a.png") }, { file: file("b.png") }]
+        const attachments = [
+            { name: "a.png", file: file("a.png") },
+            { name: "b.png", file: file("b.png") },
+        ]
         const { done } = await write(written("", { attachments }))
         await vi.advanceTimersByTimeAsync(3_000)
         expect(await done).toBe("sent")
@@ -207,7 +210,9 @@ describe("trying again", () => {
 
     it("knows a comment with only files by the text kam gives it", async () => {
         upload.uploadFile.mockResolvedValue("f1")
-        const { outbox, id } = await failed(written("", { attachments: [{ file: file("a") }] }))
+        const { outbox, id } = await failed(
+            written("", { attachments: [{ name: "a", file: file("a") }] }),
+        )
         there = [saved(11, "Attached 1 file.")]
         await outbox.retry(id)
         expect(post).not.toHaveBeenCalled()
