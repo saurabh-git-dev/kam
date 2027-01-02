@@ -1,40 +1,36 @@
 import { Plus } from "@kam/ui/icons"
 import { useState } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { Tool } from "../../../../shared/files/Attachments/Tool"
+import { Button } from "@kam/ui"
 import { confirm } from "../../../../shared/lib/confirm"
 import { FileRow, LinkRow } from "../AttachmentRows"
 import { FileView } from "../AttachmentRows/FileView"
-import { usePanel } from "./context"
+import { AddAttachment } from "./AddAttachment"
+import { usePanel, type Detail } from "./context"
 
 /** Files of a comment stay with it, and images in the text stay in the text. */
-export function ItemFiles({ description, add }: { description: string; add?: () => void }) {
+export const shownFiles = (detail: Detail, description: string) =>
+    // The description's text in the editor can be newer than what kam last read.
+    detail.attachments.filter((file) => file.standalone && !description.includes(file.id))
+
+/** The item's own files and links, then adding one. */
+export function ItemFiles({ description }: { description: string }) {
     const { detail, url, at, canEdit, busy, write } = usePanel()
     const [viewing, setViewing] = useState("")
+    const [adding, setAdding] = useState(false)
     if (!detail) return null
-    // The description's text in the editor can be newer than what kam last read.
-    const files = detail.attachments.filter(
-        (file) => file.standalone && !description.includes(file.id),
-    )
+    const files = shownFiles(detail, description)
     const links = detail.links
-    if (!files.length && !links.length) return null
     const base = url + "/attachments/"
     const remove = (title: string, run: () => Promise<unknown>) =>
         confirm({ title: "Remove " + title + "?", action: "Remove", danger: true }, () =>
             write.mutate({ run }),
         )
     return (
-        <section aria-label="Attachments" className="mt-4 text-[13px]">
-            <h3 className="mb-1 flex items-center text-sm font-semibold">
-                Attachments
-                {add && (
-                    <span className="ml-auto">
-                        <Tool name="Add a file or link" tip="Add" onClick={add} disabled={busy}>
-                            <Plus />
-                        </Tool>
-                    </span>
-                )}
-            </h3>
+        <div role="group" aria-label="Attachments" className="text-sm">
+            {!files.length && !links.length && !canEdit && (
+                <p className="px-2 text-ink-faint">No files or links</p>
+            )}
             <ul>
                 {files.map((file) => (
                     <FileRow
@@ -68,6 +64,19 @@ export function ItemFiles({ description, add }: { description: string; add?: () 
                 ))}
             </ul>
             <FileView files={files} base={base} viewing={viewing} setViewing={setViewing} />
-        </section>
+            {canEdit && detail.attachmentsEnabled && (
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    className="mt-1"
+                    disabled={busy}
+                    onClick={() => setAdding(true)}
+                >
+                    <Plus size={14} />
+                    Attach a file or link
+                </Button>
+            )}
+            {adding && <AddAttachment close={() => setAdding(false)} />}
+        </div>
     )
 }

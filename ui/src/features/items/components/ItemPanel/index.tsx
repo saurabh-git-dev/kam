@@ -24,7 +24,6 @@ import { ItemLoading } from "./Loading"
 import { Notices } from "./Notices"
 import { ReadOnlyNote } from "./ReadOnlyNote"
 import { Side } from "./Side"
-import { Title } from "./Title"
 
 export type { ItemPanelProps } from "./context"
 
@@ -128,7 +127,6 @@ export function ItemPanel(props: ItemPanelProps) {
                             <ReadOnlyNote readOnly={readOnlyRole} />
                             <div className={body}>
                                 <div className={mainColumn}>
-                                    <Title />
                                     <Feed feed={feed} />
                                     <Notices
                                         notices={reads.notices}

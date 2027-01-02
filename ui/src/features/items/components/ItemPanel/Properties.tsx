@@ -1,25 +1,18 @@
-import { Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
-import { propertyParts } from "./styles"
-import { CalendarDays, CircleDot, Plus, Tag, UserRound } from "@kam/ui/icons"
-import { PriorityIcon } from "@kam/ui/workflow"
+import { LabelChip, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { CalendarDays, CircleDot, Flag, SlidersHorizontal, Tag, UserRound } from "@kam/ui/icons"
+import { Fragment } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { Faces } from "../../../../shared/components/People"
-import { dayText } from "../../../../shared/lib/dates"
+import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import { sendMove } from "../../BlockedQuestion"
-import { FieldRows } from "../../Fields"
+import { FieldInput } from "../../FieldInput"
 import { useItemPanelEdit } from "../../hooks/useItemPanelEdit"
 import { ItemPicker, StatusPicker, labelOption, personOption, useMeFirst } from "../../ItemPickers"
-import { Chip } from "../../Chip"
 import { Priority, priorityOption } from "../../Priority"
 import { usePanel } from "./context"
 import { Planning } from "./Planning"
-
-const dateBoxes = cn(
-    "[&_.compact-dates]:flex [&_.compact-dates]:min-h-6.5 [&_.compact-dates]:max-w-full [&_.compact-dates]:items-center [&_.compact-dates]:gap-1.25 [&_.compact-dates]:rounded-[7px] [&_.compact-dates]:border [&_.compact-dates]:border-line [&_.compact-dates]:bg-panel [&_.compact-dates]:px-1.75 [&_.compact-dates]:py-0.5 [&_.compact-dates]:text-[13px] [&_.compact-dates]:font-medium [&_.compact-dates:hover]:bg-hover [&_.compact-dates[aria-expanded=true]]:bg-hover",
-)
-const row = cn(
-    "flex flex-wrap items-center gap-x-2.5 gap-y-1.25 text-xs **:data-look:px-1! **:data-look:py-0.5! [&_:is([data-look],.compact-dates)]:min-h-6.5 [&_:is([data-look],.compact-dates)]:max-w-full [&_[data-look=multi][name=label]]:order-1 [&>div]:max-w-full [&>span]:hidden",
-)
+import { none, Property, valueLook } from "./PropertyRow"
+import { ParentValue } from "./Relations"
 
 export function Properties() {
     const { detail, people, labels, states, canEdit, busy, write, at } = usePanel()
@@ -28,64 +21,57 @@ export function Properties() {
     const item = detail
     if (!item) return null
     const assigned = people.filter((p) => item.assigneeIds.includes(p.id))
-    const assignedNames = assigned.map((p) => p.name)
     const status = states.find((state) => state.id === item.stateId)
     const chosen = detail.assigned
+    const late = isOverdue(item.dueDate, status?.stateGroup)
     return (
-        <div
-            className={
-                propertyParts + " [&>span]:min-h-6.75 [&>span]:self-start " + dateBoxes + " " + row
-            }
-        >
-            <span>
-                <CircleDot />
-                Status
-            </span>
-            <StatusPicker
-                states={states}
-                selected={status}
-                disabled={!canEdit}
-                busy={busy}
-                onChoose={(stateId) =>
-                    write.mutate({
-                        run: () =>
-                            sendMove((anyway) =>
-                                itemsApi.moveItem({ ...at, body: { stateId, anyway } }),
-                            ),
-                    })
-                }
-            />
-            <span>
-                <PriorityIcon value="" plain />
-                Priority
-            </span>
-            <ItemPicker
-                name="priority"
-                shortcut="P"
-                title="Priority"
-                disabled={!canEdit}
-                busy={busy}
-                options={["urgent", "high", "medium", "low", "none"].map((v) =>
-                    priorityOption(v, item.priority === v),
-                )}
-                onChoose={(priority) => bulk({ priority })}
-            >
-                <Priority value={item.priority} />
-            </ItemPicker>
-            <span>
-                <UserRound />
-                Assignees
-            </span>
-            <div className="people-field">
+        <div className="grid gap-0.5 p-3" role="group" aria-label="Properties">
+            <Property icon={<CircleDot />} name="Status">
+                <StatusPicker
+                    states={states}
+                    selected={status}
+                    disabled={!canEdit}
+                    busy={busy}
+                    look={valueLook}
+                    chevron={false}
+                    onChoose={(stateId) =>
+                        write.mutate({
+                            run: () =>
+                                sendMove((anyway) =>
+                                    itemsApi.moveItem({ ...at, body: { stateId, anyway } }),
+                                ),
+                        })
+                    }
+                />
+            </Property>
+            <Property icon={<Flag />} name="Priority">
+                <ItemPicker
+                    name="priority"
+                    shortcut="P"
+                    title="Priority"
+                    disabled={!canEdit}
+                    busy={busy}
+                    look={valueLook}
+                    chevron={false}
+                    options={["urgent", "high", "medium", "low", "none"].map((v) =>
+                        priorityOption(v, item.priority === v),
+                    )}
+                    onChoose={(priority) => bulk({ priority })}
+                >
+                    <Priority value={item.priority} />
+                </ItemPicker>
+            </Property>
+            <Property icon={<UserRound />} name="Assignees">
                 <ItemPicker
                     name="assignee"
-                    hint={assignedNames}
+                    hint={assigned.map((p) => p.name)}
                     shortcut="A"
                     title="Edit assignees"
                     multiple
                     search
                     busy={busy}
                     disabled={!canEdit}
+                    look={valueLook}
                     options={pickable
                         .filter((p) => p.assignable || item.assigneeIds.includes(p.id))
                         .map((p) => personOption(p, item.assigneeIds.includes(p.id)))}
@@ -102,66 +88,71 @@ export function Properties() {
                         })
                     }
                 >
-                    {assignedNames.length ? (
-                        <Faces people={assigned} />
-                    ) : (
-                        <>
-                            <UserRound size={14} />
-                            Assignees
-                        </>
-                    )}
-                    {canEdit && <Plus size={15} />}
+                    {assigned.length
+                        ? assigned.map((p) => (
+                              <span key={p.id} className="inline-flex items-center gap-1">
+                                  <Faces people={[p]} />
+                                  {p.name.split(" ")[0]}
+                              </span>
+                          ))
+                        : none}
                 </ItemPicker>
-            </div>
-            <Popover>
-                <PopoverTrigger
-                    className="compact-dates"
-                    aria-label="Edit dates"
+            </Property>
+            <Property icon={<Tag />} name="Labels">
+                <ItemPicker
+                    title="Edit labels"
+                    shortcut="L"
+                    name="label"
+                    multiple
+                    search
+                    busy={busy}
                     disabled={!canEdit}
+                    look={valueLook}
+                    options={labels.map((l) => labelOption(l, chosen.includes(l.id)))}
+                    onChoose={(labelId) =>
+                        write.mutate({
+                            run: () =>
+                                itemsApi.setLabel({
+                                    ...at,
+                                    body: { labelId, selected: !chosen.includes(labelId) },
+                                }),
+                        })
+                    }
                 >
-                    <CalendarDays size={14} />
-                    {item.startDate ? dayText(item.startDate) : "Start"} →{" "}
-                    {item.dueDate ? dayText(item.dueDate) : "Due"}
-                </PopoverTrigger>
-                <PopoverContent
-                    className="z-70 grid grid-cols-[auto_1fr] items-center"
-                    align="start"
-                >
-                    <Dates />
-                </PopoverContent>
-            </Popover>
-            <span>
-                <Tag />
-                Labels
-            </span>
-            <ItemPicker
-                title="Edit labels"
-                shortcut="L"
-                name="label"
-                multiple
-                search
-                busy={busy}
-                disabled={!canEdit}
-                options={labels.map((l) => labelOption(l, chosen.includes(l.id)))}
-                onChoose={(labelId) =>
-                    write.mutate({
-                        run: () =>
-                            itemsApi.setLabel({
-                                ...at,
-                                body: { labelId, selected: !chosen.includes(labelId) },
-                            }),
-                    })
-                }
-            >
-                {labels
-                    .filter((l) => chosen.includes(l.id))
-                    .map((l) => (
-                        <Chip key={l.id} entry={l} />
-                    ))}
-                {!chosen.length && (canEdit ? "Add labels" : "None")}
-                {canEdit && <Plus size={15} />}
-            </ItemPicker>
+                    {chosen.length
+                        ? labels
+                              .filter((l) => chosen.includes(l.id))
+                              .map((l) => <LabelChip key={l.id} label={l} />)
+                        : none}
+                </ItemPicker>
+            </Property>
+            <Property icon={<CalendarDays />} name="Dates">
+                <Popover>
+                    <PopoverTrigger
+                        className={valueLook}
+                        aria-label="Edit dates"
+                        disabled={!canEdit}
+                    >
+                        {item.startDate || item.dueDate ? (
+                            <span className={late ? "font-medium text-bad" : undefined}>
+                                {item.startDate ? dayText(item.startDate) : "No start"} →{" "}
+                                {item.dueDate ? dayText(item.dueDate) : "No due date"}
+                                {late && " · Overdue"}
+                            </span>
+                        ) : (
+                            none
+                        )}
+                    </PopoverTrigger>
+                    <PopoverContent
+                        className="z-70 grid grid-cols-2 items-center gap-2"
+                        align="start"
+                    >
+                        <Dates />
+                    </PopoverContent>
+                </Popover>
+            </Property>
             <Planning />
+            <ParentValue />
             <PanelFields />
         </div>
     )
@@ -175,11 +166,7 @@ function Dates() {
     if (!item) return null
     return (
         <>
-            {" "}
-            <span>
-                <CalendarDays size={14} className="mr-1 inline" />
-                Start date
-            </span>
+            <span className="text-sm text-ink-faint">Start date</span>
             <input
                 aria-label="Start date"
                 type="date"
@@ -193,10 +180,7 @@ function Dates() {
                     if (e.target.validity.valid) update({ startDate: e.target.value })
                 }}
             />
-            <span>
-                <CalendarDays size={14} className="mr-1 inline" />
-                Due date
-            </span>
+            <span className="text-sm text-ink-faint">Due date</span>
             <input
                 aria-label="Due date"
                 type="date"
@@ -216,18 +200,30 @@ function Dates() {
 
 function PanelFields() {
     const { fields, fieldValues, people, busy, canEdit, write, at } = usePanel()
-    return (
-        <FieldRows
-            fields={fields}
-            values={fieldValues}
-            people={people}
-            busy={busy}
-            canEdit={canEdit}
-            save={(field, value) =>
-                write.mutate({
-                    run: () => itemsApi.setItemField({ ...at, field, body: { value } }),
-                })
-            }
-        />
-    )
+    return fields
+        .filter((field) => !field.archived)
+        .filter((field) => canEdit || fieldValues[field.id]?.length)
+        .map((field) => (
+            <Fragment key={field.id}>
+                <Property icon={<SlidersHorizontal />} name={field.name}>
+                    <FieldInput
+                        field={field}
+                        value={fieldValues[field.id] ?? []}
+                        people={people}
+                        busy={busy}
+                        canEdit={canEdit}
+                        save={(value) =>
+                            write.mutate({
+                                run: () =>
+                                    itemsApi.setItemField({
+                                        ...at,
+                                        field: field.id,
+                                        body: { value },
+                                    }),
+                            })
+                        }
+                    />
+                </Property>
+            </Fragment>
+        ))
 }

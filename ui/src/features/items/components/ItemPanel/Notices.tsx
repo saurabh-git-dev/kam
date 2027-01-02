@@ -24,12 +24,10 @@ const pill =
     "pointer-events-auto max-w-full truncate rounded-full border border-line bg-panel px-4 py-1.5 text-xs font-medium text-primary-text shadow-md hover:bg-hover max-[721px]:py-2.5"
 
 function useShowChange() {
-    const { filter, setFilter } = usePanel()
     return (change: LiveChange) => {
         const side = document.querySelector<HTMLElement>("[data-item-side]")
         const field = side?.querySelector<HTMLElement>(`[name="${controls[change.field]}"]`)
         if (side && field) return showLinked(field, side)
-        if (filter !== "All" && filter !== "Activity") setFilter("Activity")
     }
 }
 
@@ -61,7 +59,7 @@ export function Notices({
         read()
         dismiss()
         if (!notices.some((change) => change.field === "comment")) return showChange(latest)
-        if (!showsComments(filter)) setFilter("Comments")
+        if (!showsComments(filter)) setFilter("Activity")
         location.hash = "comment-" + firstUnread
     }
     return (

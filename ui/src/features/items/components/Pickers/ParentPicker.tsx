@@ -1,7 +1,6 @@
 import { Button, Picker, type ListOption } from "@kam/ui"
 import { ChevronDown } from "@kam/ui/icons"
 import { useState, type ReactNode } from "react"
-import { RelationIcon } from "../../RelationIcon"
 import { inProject, rowKey, type Row } from "./rows"
 
 /** The items that may become the parent: not the item, nor anything under it, nor one that is in another project or can't change. */
@@ -61,13 +60,9 @@ export function ParentPicker({
     if (parentId) options.unshift({ value: "", label: "Unlink parent" })
     return (
         <>
-            <h4 className="flex items-center gap-2 text-sm font-medium">
-                <RelationIcon label="Parent" size={15} />
-                Parent
-            </h4>
             <div className="flex min-w-0 items-center gap-1">
                 {parentLink}
-                {!canEdit && !parentLink && <span className="text-ink-faint">None</span>}
+                {!canEdit && !parentLink && <span className="px-1.5 text-ink-faint">None</span>}
                 {canEdit && (
                     <Picker
                         label={title}
@@ -81,9 +76,8 @@ export function ParentPicker({
                             if (!busy) save(next, () => {}, setError)
                         }}
                         trigger={
-                            <Button variant="ghost" size="xs" aria-label={title}>
-                                {parent ? "Change" : "Link parent"}
-                                <ChevronDown size={13} />
+                            <Button variant="ghost" size="xs" aria-label={title} title={title}>
+                                {parent ? <ChevronDown size={13} /> : "None"}
                             </Button>
                         }
                     />

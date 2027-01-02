@@ -8,7 +8,7 @@ import { Markdown } from "../../../../shared/editor/Markdown"
 import { CommentFiles } from "../../../../shared/files/Attachments"
 import { DateText } from "../../../../shared/components/DateText"
 import { usePanel, type Entry } from "./context"
-import { entryLook } from "./styles"
+import { lineLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
 export const commentFields = new Set([
@@ -72,13 +72,15 @@ export function EventLine({
     children?: ReactNode
 }) {
     return (
-        <li className={entryLook}>
-            <Faces people={[{ id: h.actorId, name: h.name }]} />
+        <li className={lineLook}>
+            <span className="mt-1 flex">
+                <Faces people={[{ id: h.actorId, name: h.name }]} />
+            </span>
             <div className="min-w-0 flex-1">
                 <strong>
                     <Name badge id={h.actorId} name={h.name} />
                 </strong>{" "}
-                <span className="text-ink-faint">{said}</span> · <DateText at={h.at} />
+                {said} · <DateText at={h.at} />
                 {children}
             </div>
         </li>

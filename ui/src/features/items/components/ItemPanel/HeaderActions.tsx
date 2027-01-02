@@ -1,107 +1,116 @@
-import { Button, cn } from "@kam/ui"
-import { Archive, ArchiveRestore, Eye, EyeOff } from "@kam/ui/icons"
+import { Button } from "@kam/ui"
+import { Archive, ArchiveRestore, ArrowRight, Eye, EyeOff, MoreHorizontal } from "@kam/ui/icons"
 import { SnoozeControl } from "@kam/ui/workflow"
+import { useState } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { confirm } from "../../../../shared/lib/confirm"
+import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
 import { ItemSummary } from "../../../pilot/Summaries"
 import { usePanel } from "./context"
-
-const snooze = cn(
-    "[&_button]:inline-flex [&_button]:items-center [&_button]:gap-1 [&_button]:text-xs max-[620px]:[&_button]:min-h-10 max-[620px]:[&_button]:min-w-10 max-[620px]:[&_button]:justify-center max-[620px]:[&_button]:gap-0 max-[620px]:[&_button]:p-1 max-[620px]:[&_button]:text-[0px] max-[359px]:[&_button]:w-8.5 max-[359px]:[&_button]:min-w-0",
-)
+import { MoveDialog } from "./MoveDialog"
 
 export function HeaderActions() {
-    const { detail, at, id, projectKey, canEdit, write, states, ...work } = usePanel()
+    const { detail, at, id, projectKey, canEdit, write, states, url, ...work } = usePanel()
+    const [moving, setMoving] = useState(false)
     const item = detail
-    const stateGroup = states.find((state) => state.id === item?.stateId)?.stateGroup
+    if (!item) return null
+    const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
     const archive = (archived: boolean) =>
         write.mutate({
             run: () =>
                 itemsApi.archiveItems({ key: projectKey, body: { itemIds: [id], archived } }),
         })
+    const more: MenuEntry[] = canEdit
+        ? [
+              {
+                  label: item.archivedAt ? "Restore" : "Archive",
+                  icon: item.archivedAt ? ArchiveRestore : Archive,
+                  run: () => {
+                      if (item.archivedAt) return archive(false)
+                      confirm(
+                          {
+                              title: "Archive this work item?",
+                              about: "It leaves the board and lists. You can restore it later.",
+                              action: "Archive",
+                          },
+                          () => archive(true),
+                      )
+                  },
+              },
+              { label: "Move to another project", icon: ArrowRight, run: () => setMoving(true) },
+          ]
+        : []
     return (
         <>
-            {item &&
-                canEdit &&
+            {canEdit &&
                 !item.archivedAt &&
                 stateGroup !== "completed" &&
                 stateGroup !== "cancelled" && (
-                    <div className={snooze}>
-                        <SnoozeControl
-                            icon
-                            until={item.snoozedUntil}
-                            pending={write.isPending}
-                            change={(until) =>
-                                write.mutate({
-                                    run: () => itemsApi.snoozeItem({ ...at, body: { until } }),
-                                })
-                            }
-                        />
-                    </div>
-                )}
-            {item && (
-                <>
-                    <ItemSummary
-                        workspace={work.workspace}
-                        projectKey={projectKey}
-                        id={id}
-                        version={item.updatedAt + "/" + detail.counts.activities}
-                        work={{
-                            projectKey,
-                            items: work.items,
-                            states,
-                            labels: work.labels,
-                            people: work.people,
-                            openItem: work.openItem,
-                        }}
-                    />
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="aria-pressed:bg-primary/10 aria-pressed:text-primary-text"
-                        aria-pressed={item.watching}
-                        title={item.watching ? "Stop watching" : "Watch"}
-                        aria-label={item.watching ? "Stop watching" : "Watch"}
-                        disabled={write.isPending}
-                        onClick={() =>
+                    <SnoozeControl
+                        icon
+                        until={item.snoozedUntil}
+                        pending={write.isPending}
+                        change={(until) =>
                             write.mutate({
-                                run: () =>
-                                    itemsApi.watchItem({
-                                        ...at,
-                                        body: { watching: !item.watching },
-                                    }),
+                                run: () => itemsApi.snoozeItem({ ...at, body: { until } }),
                             })
                         }
-                    >
-                        {item.watching ? (
-                            <Eye className="text-primary-text" size={16} />
-                        ) : (
-                            <EyeOff size={16} />
-                        )}
-                    </Button>
-                    {canEdit && (
+                    />
+                )}
+            <ItemSummary
+                workspace={work.workspace}
+                projectKey={projectKey}
+                id={id}
+                version={item.updatedAt + "/" + item.counts.activities}
+                work={{
+                    projectKey,
+                    items: work.items,
+                    states,
+                    labels: work.labels,
+                    people: work.people,
+                    openItem: work.openItem,
+                }}
+            />
+            <Button
+                variant="ghost"
+                size="sm"
+                aria-pressed={item.watching}
+                title={item.watching ? "Stop watching" : "Watch"}
+                disabled={write.isPending}
+                onClick={() =>
+                    write.mutate({
+                        run: () =>
+                            itemsApi.watchItem({ ...at, body: { watching: !item.watching } }),
+                    })
+                }
+            >
+                {item.watching ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+                {item.watching ? "Watching" : "Watch"}
+            </Button>
+            {more.length > 0 && (
+                <ActionMenu
+                    title="Work item"
+                    entries={more}
+                    narrow
+                    trigger={
                         <Button
                             variant="ghost"
                             size="icon-sm"
-                            title={item.archivedAt ? "Restore" : "Archive"}
-                            aria-label={item.archivedAt ? "Restore" : "Archive"}
+                            title="More"
+                            aria-label="More"
                             disabled={write.isPending}
-                            onClick={() => {
-                                if (item.archivedAt) return archive(false)
-                                confirm(
-                                    {
-                                        title: "Archive this work item?",
-                                        about: "It leaves the board and lists. You can restore it later.",
-                                        action: "Archive",
-                                    },
-                                    () => archive(true),
-                                )
-                            }}
                         >
-                            {item.archivedAt ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                            <MoreHorizontal />
                         </Button>
-                    )}
-                </>
+                    }
+                />
+            )}
+            {moving && (
+                <MoveDialog
+                    url={url}
+                    itemKey={projectKey + "-" + item.number}
+                    close={() => setMoving(false)}
+                />
             )}
         </>
     )

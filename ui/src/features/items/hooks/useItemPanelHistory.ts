@@ -50,8 +50,7 @@ export function useItemPanelHistory(url: string, filter: FeedFilter) {
     })
     // Reactions to comments are in the log, shown only under All.
     const activity = useInfiniteQuery({
-        ...itemActivitiesOptions(url, filter === "All"),
-        enabled: filter !== "Comments",
+        ...itemActivitiesOptions(url, filter === "Events"),
     })
     const loaded: Loaded = {
         comments: joined(comments.data?.pages, (all, page) => ({
@@ -64,10 +63,7 @@ export function useItemPanelHistory(url: string, filter: FeedFilter) {
             next: page.next,
         })),
     }
-    const reads = [
-        ...(showsComments(filter) ? [comments] : []),
-        ...(filter !== "Comments" ? [activity] : []),
-    ]
+    const reads = [...(showsComments(filter) ? [comments] : []), activity]
     return {
         ...historyOf(loaded, filter, known),
         reading: {
@@ -91,7 +87,7 @@ export function historyOf<E extends Event>(loaded: Loaded, filter: FeedFilter, k
     const said = commentParts(loaded.comments?.comments ?? [])
     const comments = said.rows
     const read = showsComments(filter)
-    const log = filter === "Comments" ? [] : (loaded.activities?.activities ?? []).map(activityRow)
+    const log = (loaded.activities?.activities ?? []).map(activityRow)
     const changes = log.filter((h) => h.field !== "code" || !opened.has(h.id))
     const threads = read ? threadsOf(comments, said.deleted) : []
     // While older pages are not read, what is older than them waits with them.
@@ -101,7 +97,7 @@ export function historyOf<E extends Event>(loaded: Loaded, filter: FeedFilter, k
     ]
         .filter((at) => at !== undefined)
         .toSorted((a, b) => Date.parse(b) - Date.parse(a))[0]
-    const events = filter === "Comments" ? [] : known
+    const events = known
     // One merge is one entry: the status change shows the pull request, which has no entry of its own then.
     const merges = foldMerges(changes, events)
     const pilot = said.pilot

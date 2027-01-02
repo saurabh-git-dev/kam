@@ -41,35 +41,24 @@ describe("The item's feed", () => {
         expect(keys("Activity")).toEqual(["1+2", "thread-20", "3+4", "5", "7", "9", "thread-21"])
     })
 
-    it("shows reactions, reminders and every change one by one under All", () => {
-        expect(keys("All")).toEqual([
-            "1",
-            "2",
-            "thread-20",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-            "thread-21",
-        ])
+    it("shows every entry of the history one by one under Events, with reactions and reminders", () => {
+        expect(keys("Events")).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9"])
     })
 
-    it("has only comments, only code, or only what came from a chat service", () => {
-        expect(keys("Comments")).toEqual(["thread-20", "thread-21"])
-        expect(keys("Code")).toEqual(["7"])
-        expect(keys("Slack")).toEqual(["9", "thread-21"])
+    it("leaves description edits out of Activity", () => {
+        const edited = [...log, entry(10, "description", 20)]
+        const rows = feedRows("Activity", { threads, log: edited, events: [] })
+        expect(rows.some((row) => row.key === "change-10")).toBe(false)
+        expect(feedRows("Events", { threads, log: edited, events: [] }).at(-1)?.key).toBe(
+            "change-10",
+        )
     })
 
     it("keeps back what is older than a page that is not read yet", () => {
-        const rows = feedRows("All", { threads, log, events: [], since: at(13) })
+        const rows = feedRows("Activity", { threads, log, events: [], since: at(13) })
         expect(rows.map((row) => row.key)).toEqual([
             "change-5",
-            "change-6",
             "change-7",
-            "change-8",
             "change-9",
             "thread-21",
         ])

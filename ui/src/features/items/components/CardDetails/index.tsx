@@ -129,7 +129,7 @@ export function CardDetails({
                         className={chipLooks.plain}
                         title={"Comments · " + item.commentCount}
                         aria-label={"Comments · " + item.commentCount}
-                        onClick={() => openItem(item.id, "comments")}
+                        onClick={() => openItem(item.id, "activity")}
                     >
                         <MessageSquare size={13} />
                         {item.commentCount}

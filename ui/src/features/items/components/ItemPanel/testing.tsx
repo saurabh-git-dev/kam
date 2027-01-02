@@ -176,7 +176,7 @@ export const panelDefaults = (): Value => ({
         setOtherId: vi.fn(),
         manage: vi.fn(),
     },
-    filter: "Comments",
+    filter: "Activity",
     drafts: "ada@example.com:/api/projects/ATL/items/i1/comments:",
     commenting: {
         editing: null,

@@ -1,20 +1,21 @@
-import { Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
+import { Chip, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { reactedBy, useReactions } from "../../hooks/useReactions"
-import { chipLooks } from "../CardDetails/DetailChip"
 import { usePanel, type Entry } from "./context"
 import { ReactionPicker } from "./ReactionPicker"
 
-export function Reactions({ entry: h }: { entry: Entry }) {
+function useCommentReactions(h: Entry) {
     const { url, history } = usePanel()
-    const { groups, toggle, pending, error } = useReactions(
-        url,
-        history.reactions.get(h.id) ?? [],
-        h.id,
-    )
+    return useReactions(url, history.reactions.get(h.id) ?? [], h.id)
+}
+
+/** The reactions under a comment's text, once it has one, with the button to add another. */
+export function Reactions({ entry: h }: { entry: Entry }) {
+    const { groups, toggle, pending, error } = useCommentReactions(h)
+    if (!groups.length) return <ErrorText error={error} className="text-xs text-bad" />
     return (
         <div
-            className="mt-1.5 flex flex-wrap items-center gap-1"
+            className="mt-2 flex flex-wrap items-center gap-1.5"
             role="group"
             aria-label="Reactions"
         >
@@ -22,20 +23,21 @@ export function Reactions({ entry: h }: { entry: Entry }) {
                 <Tooltip key={g.emoji} delay={250}>
                     <TooltipTrigger
                         render={
-                            <button
-                                type="button"
-                                aria-label={
-                                    reactedBy(g) + (g.mine ? ". Click to take yours off" : "")
+                            <Chip
+                                variant={g.mine ? "on" : "default"}
+                                render={
+                                    <button
+                                        type="button"
+                                        aria-label={
+                                            reactedBy(g) +
+                                            (g.mine ? ". Click to take yours off" : "")
+                                        }
+                                    />
                                 }
                             />
                         }
                         aria-pressed={g.mine}
                         disabled={pending}
-                        className={cn(
-                            chipLooks.bordered,
-                            "h-6 text-xs",
-                            g.mine && "border-primary bg-hover text-ink",
-                        )}
                         onClick={() => toggle(g.emoji)}
                     >
                         <span>{g.emoji}</span>
@@ -47,5 +49,16 @@ export function Reactions({ entry: h }: { entry: Entry }) {
             <ReactionPicker label={"React to the comment by " + h.name} onPick={toggle} />
             <ErrorText error={error} className="text-xs text-bad" />
         </div>
+    )
+}
+
+/** The react button in a comment's header. */
+export function ReactButton({ entry: h }: { entry: Entry }) {
+    const { toggle, error } = useCommentReactions(h)
+    return (
+        <>
+            <ReactionPicker label={"React to " + h.name} onPick={toggle} />
+            <ErrorText error={error} className="text-xs text-bad" />
+        </>
     )
 }

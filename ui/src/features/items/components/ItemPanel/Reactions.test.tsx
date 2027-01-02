@@ -1,10 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { authApi } from "../../../../shared/api/hooks/auth"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import type { Entry } from "./context"
-import { Reactions } from "./Reactions"
+import { ReactButton, Reactions } from "./Reactions"
 import { detailOf, renderPanel } from "./testing"
 
 const comment = { id: 5, field: "comment", name: "Ada", actorId: "p1", newValue: "Hi" } as Entry
@@ -41,16 +41,16 @@ describe("Reactions under a comment", () => {
         ])
     })
 
-    it("shows only the smiley under a comment without reactions", () => {
-        renderPanel(<Reactions entry={{ ...comment, id: 9 }} />, {
-            detail: detailOf({ reactions, history: [comment] }),
-        })
-        const row = screen.getByRole("group", { name: "Reactions" })
-        expect(
-            within(row)
-                .getAllByRole("button")
-                .map((b) => b.getAttribute("aria-label")),
-        ).toEqual(["React to the comment by Ada"])
+    it("shows no row under a comment without reactions; its header reacts", () => {
+        renderPanel(
+            <>
+                <Reactions entry={{ ...comment, id: 9 }} />
+                <ReactButton entry={{ ...comment, id: 9 }} />
+            </>,
+            { detail: detailOf({ reactions, history: [comment] }) },
+        )
+        expect(screen.queryByRole("group", { name: "Reactions" })).toBeNull()
+        expect(screen.getByRole("button", { name: "React to Ada" })).toBeTruthy()
     })
 })
 

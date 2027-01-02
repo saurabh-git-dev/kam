@@ -51,13 +51,13 @@ describe("The properties of an open item", () => {
         expect((screen.getByLabelText("Due date") as HTMLInputElement).max).toBe("2199-12-31")
     })
 
-    it("says Start and Due, and Assignees, when nothing is set", () => {
+    it("says what is missing of the dates, and None for nobody assigned", () => {
         renderPanel(<Properties />, {
             detail: detailOf({}, { dueDate: "2026-12-24" }),
         })
         const dates = screen.getByRole("button", { name: "Edit dates" })
-        expect(dates.textContent).toMatch(/^Start → .*24/)
-        expect(screen.getByRole("button", { name: "Edit assignees" }).textContent).toBe("Assignees")
+        expect(dates.textContent).toMatch(/^No start → .*24/)
+        expect(screen.getByRole("button", { name: "Edit assignees" }).textContent).toBe("None")
     })
 
     it("says there are no labels to someone who may only read", () => {
@@ -71,9 +71,10 @@ describe("The properties of an open item", () => {
     it("shows the cycle and offers to pick a module", async () => {
         const plan = vi.spyOn(itemsApi, "planItem").mockResolvedValue(undefined as never)
         renderPanel(<Properties />, planned)
-        expect(screen.getByRole("link", { name: "December" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Cycle" }).textContent).toBe("December")
+        expect(screen.getByRole("link", { name: "Open December" })).toBeTruthy()
         const pick = screen.getByRole("button", { name: "Module" })
-        expect(pick.textContent).toBe("Module")
+        expect(pick.textContent).toBe("None")
         await userEvent.click(pick)
         await userEvent.click(screen.getByRole("option", { name: "Sign-in", hidden: true }))
         await waitFor(() =>

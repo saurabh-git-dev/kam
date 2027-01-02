@@ -48,12 +48,12 @@ describe("The notice over the bottom of an open item", () => {
         expect(screen.getByRole("button").textContent).toBe("Status changed to Done by Kai")
     })
 
-    it("leads a change without a field of its own to the feed's changes, and reads it", async () => {
+    it("reads a change without a field of its own, which both filters of the feed show", async () => {
         const calls = show([change(1), change(2, { field: "title" })])
         await userEvent.click(screen.getByRole("button", { name: "2 updates" }))
         expect(calls.read).toHaveBeenCalled()
         expect(calls.dismiss).toHaveBeenCalled()
-        expect(calls.setFilter).toHaveBeenCalledWith("Activity")
+        expect(calls.setFilter).not.toHaveBeenCalled()
     })
 
     it("leads to the first unread comment when there is one", async () => {

@@ -13,9 +13,9 @@ const file = (id: string, fileName: string, commentId = 0) =>
         sizeBytes: 1,
     }) as never
 
-describe("The attachments below the description", () => {
+describe("The files and links in the side column", () => {
     it("lists the item's own files and its links, not a comment's files or images in the text", () => {
-        renderPanel(<ItemFiles description="![shot](/files/inline-1)" add={() => undefined} />, {
+        renderPanel(<ItemFiles description="![shot](/files/inline-1)" />, {
             detail: detailOf({
                 attachments: [
                     file("own-1", "notes.zip"),
@@ -42,13 +42,19 @@ describe("The attachments below the description", () => {
         })
         const names = screen.getAllByRole("listitem").map((row) => row.textContent)
         expect(names).toEqual(["notes.zip", "https://example.com/a", "Spec"])
-        expect(screen.getByRole("button", { name: "Add a file or link" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Attach a file or link" })).toBeTruthy()
     })
 
-    it("shows nothing while there are none", () => {
-        const { container } = renderPanel(<ItemFiles description="" />, {
+    it("offers only to attach while there are none, and says so to who may only read", () => {
+        const { container, unmount } = renderPanel(<ItemFiles description="" />, {
             detail: detailOf({ attachments: [], links: [] }),
         })
-        expect(container.textContent).toBe("")
+        expect(container.textContent).toBe("Attach a file or link")
+        unmount()
+        renderPanel(<ItemFiles description="" />, {
+            canEdit: false,
+            detail: detailOf({ attachments: [], links: [] }),
+        })
+        expect(screen.getByText("No files or links")).toBeTruthy()
     })
 })

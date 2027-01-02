@@ -1,27 +1,41 @@
 import { cn } from "@kam/ui"
 
 export const sheet =
-    "gap-0 overflow-hidden bg-bg text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
+    "gap-0 overflow-hidden bg-panel text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
 /** Two columns, each with its own scroll. On a narrow screen the side comes first, with a scroll of its own too. */
 export const body =
-    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-[minmax(0,1fr)] max-lg:grid-rows-[auto_minmax(0,1fr)]"
+    "relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_calc(var(--spacing)*80)] grid-rows-[minmax(0,1fr)] border-t border-line max-lg:grid-cols-1 max-lg:grid-rows-[auto_minmax(0,1fr)]"
 
 /** The title, the feed's scroll, the notices and the composer. */
 export const mainColumn =
     "flex min-h-0 min-w-0 flex-col border-r border-line max-lg:row-2 max-lg:border-r-0"
 
 export const sideColumn =
-    "min-h-0 min-w-0 overflow-y-auto wrap-anywhere max-lg:row-1 max-lg:max-h-[40dvh] max-lg:border-b max-lg:border-line"
+    "slim-scrollbar min-h-0 min-w-0 overflow-y-auto wrap-anywhere max-lg:row-1 max-lg:max-h-[40dvh] max-lg:border-b max-lg:border-line"
 
-export const feedLook = "min-h-0 flex-1 overflow-y-auto px-5 py-3.5 wrap-anywhere max-md:p-3.5"
+export const feedLook =
+    "slim-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-3 wrap-anywhere max-md:px-3"
 
+/** A comment, or what stands in for one: a card with its face in the header. */
 export const entryLook = cn(
-    "mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--k-bg)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-ink-faint",
+    "mb-3 flex items-start gap-2 [--face-text:--spacing(2)] [--face:--spacing(5)] [&_time]:text-ink-faint",
 )
 
+/** A change, or what happened to the code or a comment: one line of text under a small face. */
+export const lineLook = cn(
+    "mb-1 flex items-start gap-2 px-1 text-sm/6 text-ink-faint [--face-text:--spacing(2)] [--face:--spacing(4)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
+)
+
+/** The card of a comment: a header row, a line, the text and the reactions. */
+export const postLook = "min-w-0 flex-1 rounded-lg border border-line bg-panel"
+export const postHead = cn(
+    "flex min-h-9 items-center gap-2 rounded-t-lg border-b border-line bg-sub px-3 py-1 text-sm text-ink-faint [&_strong]:font-semibold [&_strong]:text-ink",
+)
+export const postBody = "px-3 py-2.5 [&_.kam-prose]:my-0"
+
 export const repliesLook = cn(
-    "mt-3 border-l-2 border-line pl-3.5 [&_li]:[--face-text:9px] [&_li]:[--face:22px] [&>form]:mt-3 [&>ol>li]:mb-3.5 [&>ol>li]:gap-2.5 [&>ol>li:last-child]:mb-0",
+    "mt-2 ml-5 grid gap-2 border-l-2 border-line pl-3 [&>form]:mt-1 [&>ol]:grid [&>ol]:gap-2 [&>ol>li]:mb-0",
 )
 
 export const propertyGrid = cn(
@@ -34,8 +48,7 @@ export const propertyParts =
     "[&>label.contents>span]:flex [&>label.contents>span]:items-center [&>label.contents>span]:gap-1.75 [&>label.contents>span]:text-ink-faint [&>label.contents>span_svg]:size-3.75 [&>span]:items-center [&>span]:gap-1.75 [&>span]:text-ink-faint [&>span_svg]:size-3.75 **:data-[look=pick]:max-w-full **:data-[look=pick]:min-w-0 [&_input[type=date]]:m-0 [&_input[type=date]]:w-34.5 [&_input[type=date]]:border-transparent [&_input[type=date]]:bg-transparent [&_input[type=date]]:px-1.25 [&_input[type=date]]:py-0.5 [&_input[type=date]:hover]:border-line-strong " +
     `${typed}:border-transparent ${typed}:bg-transparent ${typed}:px-1 [&_[data-look=pick]:is([name=type],[name=cycle],[name=module]):hover]:bg-hover`
 
-export const foldLook =
-    "mb-3 inline-flex items-center gap-1 text-xs text-(--accent-text,var(--k-primary))"
+export const foldLook = "mb-3 inline-flex items-center gap-1 text-xs text-primary-text"
 
 /**
  * An entry off screen skips layout and paint until it comes near, as the board's cards do. Not while it holds a form
@@ -43,3 +56,19 @@ export const foldLook =
  */
 export const farLook =
     "[contain-intrinsic-size:auto_120px] [&:not(:has(form,:focus-within))]:[content-visibility:auto]"
+
+/** What lies over the ends of the feed: a fade from the panel to nothing, so the entries pass under it softly. */
+const fade =
+    "pointer-events-none absolute inset-x-0 h-6 from-panel to-transparent opacity-0 transition-opacity duration-150"
+
+/** The title and the tabs row, which stay over the feed; once it has scrolled, they stand a little above it. */
+export const feedHead = (scrolled: boolean) =>
+    cn(
+        "relative z-10 flex-none bg-panel transition-shadow duration-150",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-panel after:to-transparent after:opacity-0 after:transition-opacity after:duration-150",
+        scrolled && "shadow-raised after:opacity-100",
+    )
+
+/** The fade at the end of the feed, above the composer, while newer entries lie below. */
+export const feedFoot = (more: boolean) =>
+    cn(fade, "bottom-0 bg-linear-to-t", more && "opacity-100")

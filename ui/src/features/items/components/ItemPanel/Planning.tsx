@@ -1,16 +1,11 @@
 import type { PlanItemInput } from "@kam/api"
-import { Box, RefreshCw } from "@kam/ui/icons"
-import { Fragment } from "react"
+import { ArrowUpRight, Box, RefreshCw } from "@kam/ui/icons"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { useFeatureCheck } from "../../../../shared/lib/features"
 import { ItemPicker } from "../../ItemPickers"
 import { PlanningPreview, PreviewLink } from "../../PlanningPreview"
 import { usePanel } from "./context"
-import { cn } from "@kam/ui"
-
-const box = cn(
-    "min-h-6.5 gap-0.5 rounded-[7px] border border-line bg-panel pr-0.5 pl-1.5 text-[13px] font-medium hover:bg-hover **:data-[look=pick]:min-h-6 **:data-[look=pick]:border-0 **:data-[look=pick]:py-0! [&_.preview-link.compact]:py-px!",
-)
+import { none, Property, valueLook } from "./PropertyRow"
 
 export function Planning() {
     const { items, id, cycles, modules, states, projectKey, canEdit, busy, write, at } = usePanel()
@@ -25,63 +20,56 @@ export function Planning() {
             const currentId = kind === "cycle" ? planning.cycleId : planning.moduleId
             const selected = list.find((v) => v.id === currentId)
             return (
-                <Fragment key={kind}>
-                    <span>
-                        {kind === "cycle" ? <RefreshCw /> : <Box />}
-                        {title}
-                    </span>
-                    <div className={"flex min-w-0 items-center " + box} title={title}>
-                        {kind === "cycle" ? <RefreshCw size={14} /> : <Box size={14} />}
-                        {selected && (
-                            <PreviewLink
-                                compact
-                                href={"?section=" + kind + "s&" + kind + "=" + selected.id}
-                                preview={
-                                    <PlanningPreview
-                                        plan={selected}
-                                        items={items}
-                                        states={states}
-                                        projectKey={projectKey}
-                                    />
-                                }
-                            >
-                                <span className="truncate">{selected.name}</span>
-                            </PreviewLink>
-                        )}
-                        {(!selected || canEdit) && (
-                            <ItemPicker
-                                name={kind}
-                                title={title}
-                                busy={busy}
-                                disabled={!canEdit}
-                                search
-                                options={[
-                                    { id: "", text: "Unassigned", selected: !currentId },
-                                    ...list.map((v) => ({
-                                        id: v.id,
-                                        text: v.name,
-                                        selected: currentId === v.id,
-                                    })),
-                                ]}
-                                onChoose={(value) =>
-                                    write.mutate({
-                                        run: () =>
-                                            itemsApi.planItem({
-                                                ...at,
-                                                body: {
-                                                    moduleId: planning.moduleId,
-                                                    cycleId: planning.cycleId,
-                                                    [kind + "Id"]: value || null,
-                                                } as PlanItemInput,
-                                            }),
-                                    })
-                                }
-                            >
-                                {!selected && <span className="text-ink-faint">{title}</span>}
-                            </ItemPicker>
-                        )}
-                    </div>
-                </Fragment>
+                <Property key={kind} icon={kind === "cycle" ? <RefreshCw /> : <Box />} name={title}>
+                    <ItemPicker
+                        name={kind}
+                        title={title}
+                        busy={busy}
+                        disabled={!canEdit}
+                        look={valueLook}
+                        chevron={false}
+                        search
+                        options={[
+                            { id: "", text: "Unassigned", selected: !currentId },
+                            ...list.map((v) => ({
+                                id: v.id,
+                                text: v.name,
+                                selected: currentId === v.id,
+                            })),
+                        ]}
+                        onChoose={(value) =>
+                            write.mutate({
+                                run: () =>
+                                    itemsApi.planItem({
+                                        ...at,
+                                        body: {
+                                            moduleId: planning.moduleId,
+                                            cycleId: planning.cycleId,
+                                            [kind + "Id"]: value || null,
+                                        } as PlanItemInput,
+                                    }),
+                            })
+                        }
+                    >
+                        {selected ? <span className="truncate">{selected.name}</span> : none}
+                    </ItemPicker>
+                    {selected && (
+                        <PreviewLink
+                            compact
+                            href={"?section=" + kind + "s&" + kind + "=" + selected.id}
+                            preview={
+                                <PlanningPreview
+                                    plan={selected}
+                                    items={items}
+                                    states={states}
+                                    projectKey={projectKey}
+                                />
+                            }
+                        >
+                            <ArrowUpRight size={14} aria-label={"Open " + selected.name} />
+                        </PreviewLink>
+                    )}
+                </Property>
             )
         })
 }

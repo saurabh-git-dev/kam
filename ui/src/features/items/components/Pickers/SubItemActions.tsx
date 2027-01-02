@@ -74,7 +74,7 @@ export function SubItemActions({
         else submit({ childId })
     }
     return (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
             <Dialog
                 open={creating}
                 onOpenChange={(open) => {
@@ -83,9 +83,9 @@ export function SubItemActions({
                     setError("")
                 }}
             >
-                <DialogTrigger render={<Button variant="outline" size="xs" />} disabled={busy}>
+                <DialogTrigger render={<Button variant="ghost" size="xs" />} disabled={busy}>
                     <Plus size={14} />
-                    Create new
+                    Add sub-item
                 </DialogTrigger>
                 <DialogContent size="sm" className="z-100" overlayClassName="z-90">
                     <DialogHeader>
@@ -137,7 +137,7 @@ export function SubItemActions({
                 onOpenChange={() => setError("")}
                 onChange={link}
                 trigger={
-                    <Button variant="outline" size="xs">
+                    <Button variant="ghost" size="xs">
                         <Link2 size={14} />
                         Link existing
                     </Button>

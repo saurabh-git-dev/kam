@@ -1,5 +1,4 @@
 // The one feed of an item: its comment threads and its log in time order, oldest first, as a filter shows them.
-import { conversationSource } from "../../providers/registry"
 import type { Entry } from "./components/ItemPanel/context"
 import type { FeedFilter } from "./feedFilters"
 import { isEntry, type Thread } from "./hooks/useItemPanelHistory"
@@ -12,7 +11,7 @@ export type FeedRow<E extends Event = Event> =
     | { kind: "change"; key: string; at: string; entries: Entry[] }
     | { kind: "code"; key: string; at: string; event: E }
 
-/** Shown only under All: reactions, watching, reminders and snoozes. */
+/** Shown only under Events: reactions, watching, reminders and snoozes. */
 const noise = new Set([
     "reaction",
     "reminder",
@@ -25,10 +24,8 @@ const noise = new Set([
 /** Lines about comments, which the threads show themselves. */
 const aboutComments = new Set(["comment", "comment edited", "comment deleted", "comment restored"])
 /** Changes that stay a line of their own. */
-const alone = new Set(["created", "code", "description", "moved", "archive"])
+const alone = new Set(["code", "description", "moved", "archive"])
 const groupFor = 10 * 60_000
-
-const fromChat = (via: string) => !!via && !!conversationSource(via)
 
 export function startedAt({ first, gone, replies: [reply] }: Thread) {
     if (first) return first.at
@@ -36,19 +33,15 @@ export function startedAt({ first, gone, replies: [reply] }: Thread) {
     return isEntry(reply) ? reply.at : reply.createdAt
 }
 
+/** Under Activity, the comments show as cards, and description edits only under Events. */
 function logFor(filter: FeedFilter, log: Entry[]) {
-    if (filter === "Comments") return []
-    if (filter === "Code") return log.filter((h) => h.field === "code")
-    if (filter === "Slack") return log.filter((h) => fromChat(h.via) && !aboutComments.has(h.field))
-    if (filter === "All") return log.filter((h) => h.field !== "comment")
-    return log.filter((h) => !noise.has(h.field) && !aboutComments.has(h.field))
+    if (filter === "Events") return log
+    return log.filter(
+        (h) => !noise.has(h.field) && !aboutComments.has(h.field) && h.field !== "description",
+    )
 }
 
-function threadsFor(filter: FeedFilter, threads: Thread[]) {
-    if (filter === "Code") return []
-    if (filter === "Slack") return threads.filter((t) => t.first && fromChat(t.first.via))
-    return threads
-}
+const threadsFor = (filter: FeedFilter, threads: Thread[]) => (filter === "Activity" ? threads : [])
 
 type Row = FeedRow<Event>
 
@@ -113,7 +106,7 @@ export function feedRows<E extends Event>(
             at: one.at,
             entries: [one],
         })),
-        ...(filter === "Activity" || filter === "Code" || filter === "All" ? events : [])
+        ...events
             .filter((event) => after(event.at))
             .map((event) => ({
                 kind: "code" as const,
