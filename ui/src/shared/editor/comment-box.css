@@ -126,3 +126,51 @@
         animation: none;
     }
 }
+
+/* A comment box made large: most of the window's height, with its text filling it and scrolling inside. On a phone it
+   is the whole screen above the keyboard, the part the visual viewport measures. */
+.comment-expanded {
+    height: min(80dvh, var(--k-dialog-max));
+}
+@media (max-width: 47.99rem) {
+    .comment-expanded {
+        top: var(--seen-top, 0px);
+        left: 0;
+        translate: none;
+        width: 100%;
+        max-width: none;
+        height: var(--seen-height, 100dvh);
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+}
+.comment-expanded .kam-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.comment-expanded .kam-editor > div:has(.tiptap) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+.comment-expanded .kam-editor > div:has(.tiptap) > div {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+.comment-expanded .kam-editor .tiptap {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+.comment-expanded .kam-editor > [role="separator"] {
+    display: none;
+}
+/* In the window's footer, Send is as tall as the Collapse button beside it. */
+.comment-expanded .send-button {
+    width: var(--ctl-lg);
+    height: var(--ctl-lg);
+}

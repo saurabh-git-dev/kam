@@ -19,7 +19,7 @@ function open(attach?: () => void) {
                 <TextEditor
                     label="Comment"
                     name="body"
-                    attach={attach}
+                    tools={{ attach }}
                     corner={<button type="submit">Send</button>}
                 />
                 <button type="button">Elsewhere</button>

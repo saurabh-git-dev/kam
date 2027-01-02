@@ -47,5 +47,7 @@ export function useFormText(
         setText(all)
         setOpened({ text: all, turn: opened.turn + 1 })
     }
-    return { text, setText, opened, restored: !!back, keep, append }
+    /** Opens the editor again with what it holds, such as in another place. */
+    const reopen = () => setOpened({ text, turn: opened.turn + 1 })
+    return { text, setText, opened, restored: !!back, keep, append, reopen }
 }

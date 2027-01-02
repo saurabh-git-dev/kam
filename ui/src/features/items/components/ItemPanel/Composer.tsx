@@ -9,7 +9,7 @@ import type { OutboxRecord } from "../../../../shared/lib/outbox"
 import { showsComments } from "../../feedFilters"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
 import { SharedCopyNote } from "../../SlackThreads"
-import { EditStrip, ReplyStrip } from "./ComposerModes"
+import { EditStrip, firstWords, ReplyStrip } from "./ComposerModes"
 import { usePanel } from "./context"
 import { waitingLine } from "./WaitingComment"
 
@@ -81,6 +81,14 @@ function NewComment({ added, hidden }: { added: () => void; hidden: boolean }) {
             submit={replying === null ? "Comment" : "Reply"}
             top={replying !== null && <ReplyStrip id={replying} to={to} stop={stop} />}
             escape={replying === null ? undefined : stop}
+            expandable={
+                replying === null
+                    ? { title: "New comment" }
+                    : {
+                          title: "Replying to " + (to?.name ?? "an earlier comment"),
+                          detail: to && firstWords(to),
+                      }
+            }
             handOver={async (written) => {
                 const after = newestComment(history)
                 // A reply goes to the end of its thread, whichever message of it it answers.
@@ -129,6 +137,7 @@ function EditComment({ id }: { id: number }) {
             sendIcon={<Check size={16} />}
             top={<EditStrip entry={h} stop={stop} />}
             escape={stop}
+            expandable={{ title: "Editing comment", detail: firstWords(h) }}
             save={async (body, files, removeFiles) => {
                 await editComment
                     .mutateAsync({ comment: h.id, body: { body, files, removeFiles } })

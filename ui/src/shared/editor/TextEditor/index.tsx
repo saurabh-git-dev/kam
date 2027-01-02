@@ -10,7 +10,7 @@ import type { LiveDraft } from "../together/liveDraft"
 import { needsMarkdown } from "./blockList"
 import { LinkForm, MarkdownAsk, SourceBar, TableTools } from "./EditorBars"
 import { EditorLists } from "./EditorLists"
-import { FormatBar } from "./FormatBar"
+import { FormatBar, type BoxTools } from "./FormatBar"
 import { FormatButtons } from "./FormatButtons"
 import { InlineTools } from "./InlineTools"
 import { useTextEditorContent } from "./useTextEditorContent"
@@ -45,14 +45,14 @@ export function TextEditor({
     limit = 10_000,
     corner,
     top,
-    attach,
+    tools,
 }: {
     label: string
     name: string
     defaultValue?: string
     required?: boolean
     rows?: number
-    autoFocus?: boolean
+    autoFocus?: boolean | number
     /** Who can be mentioned with @. Leave it out where nobody would be told. */
     people?: Mentionable[]
     /** Stores a file and returns its ID. `replaces` is the file it is a new version of. Leave it out where text has no place to keep files. */
@@ -76,8 +76,8 @@ export function TextEditor({
     corner?: ReactNode
     /** What a comment box shows over its text. */
     top?: ReactNode
-    /** Attaches files below the text, from the tools. */
-    attach?: () => void
+    /** Tools of a comment box: attaching files below the text, and making the box large. */
+    tools?: BoxTools
 }) {
     const root = useRef<HTMLDivElement>(null)
     const picker = useRef<HTMLInputElement>(null)
@@ -200,7 +200,7 @@ export function TextEditor({
                             value={value}
                             mentions={!!people}
                             upload={!!upload}
-                            attach={attach}
+                            {...tools}
                             insert={(block) => menus.insert(editor, block)}
                             toggleBlocks={menus.toggleMenu}
                         />

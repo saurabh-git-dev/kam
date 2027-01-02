@@ -28,7 +28,8 @@ export function useTextEditorContent({
     inline: boolean
     live?: LiveDraft
     defaultValue: string
-    autoFocus: boolean
+    /** A number is where the cursor starts; true puts it at the end. */
+    autoFocus: boolean | number
     source: boolean
     onChange?: (text: string, busy: boolean) => void
     /** Stores files dropped or pasted into the text. Missing where text has no place to keep files. */
@@ -70,7 +71,12 @@ export function useTextEditorContent({
     const editor: Editor | null = useEditor({
         extensions: together?.extensions ?? extensions,
         content: initial,
-        autofocus: autoFocus && !source && !inline ? "end" : false,
+        autofocus:
+            autoFocus !== false && !source && !inline
+                ? typeof autoFocus === "number"
+                    ? autoFocus
+                    : "end"
+                : false,
         editorProps: {
             attributes: {
                 class: "kam-prose",

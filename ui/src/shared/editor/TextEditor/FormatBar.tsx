@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react"
 import { EditorBar, Kbd, type EditorTool } from "@kam/ui"
 import { Paperclip, Plus } from "@kam/ui/icons"
+import { ExpandButton } from "./ExpandButton"
 import { CopyText } from "../../components/CopyLink"
 import { keysOf } from "../../keyboard/keyMap"
 import { keysText } from "../../keyboard/keys"
@@ -33,6 +34,13 @@ const barTools: [string, string, Block][] = [
     ["Insert", "table", blockByType("table")],
 ]
 
+export type BoxTools = {
+    /** Attaches files below the text: a tool beside the image, always shown. */
+    attach?: () => void
+    /** Makes the box large, in a window of its own: a button at the end of the tools. */
+    expand?: () => void
+}
+
 function pressed(editor: Editor, block: Block) {
     if (block === heading) return editor.isActive("heading", { level: 2 })
     return editor.isActive(block[2])
@@ -46,6 +54,7 @@ export function FormatBar({
     mentions,
     upload,
     attach,
+    expand,
     insert,
     toggleBlocks,
 }: {
@@ -54,11 +63,9 @@ export function FormatBar({
     value: string
     mentions: boolean
     upload: boolean
-    /** Attaches files below the text: a tool beside the image, always shown. */
-    attach?: () => void
     insert: (block: Block) => void
     toggleBlocks: () => void
-}) {
+} & BoxTools) {
     const { layout, shown } = useEditorBarChoice()
     if (layout === "off") return null
     const usable = barTools.filter(
@@ -103,6 +110,7 @@ export function FormatBar({
                     toggleBlocks()
                 }
             }}
+            last={expand && <ExpandButton expand={expand} />}
             end={
                 <>
                     <Kbd>/</Kbd> for everything

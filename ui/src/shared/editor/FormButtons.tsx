@@ -118,23 +118,42 @@ export function FilePicker({
 export function FormRow({
     picker,
     status,
+    busy,
+    disabled,
     cancel,
     submit,
 }: {
     picker: ReactNode
     status: ReactNode
-    cancel?: ReactNode
+    busy: boolean
+    disabled: boolean
+    cancel?: () => void
     submit: ReactNode
 }) {
     return (
         <div className="mt-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
                 {picker}
-                {status}
+                <small className="text-ink-faint" role="status">
+                    {status || <span className="max-md:hidden">{keysText("mod+enter")}</span>}
+                </small>
             </span>
             <span className="flex gap-2">
-                {cancel}
-                {submit}
+                {cancel && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={cancel}
+                    >
+                        Cancel
+                    </Button>
+                )}
+                <Button type="submit" disabled={disabled} size="sm" aria-busy={busy}>
+                    {busy && <Spinner className="size-3.5" />}
+                    {submit}
+                </Button>
             </span>
         </div>
     )
