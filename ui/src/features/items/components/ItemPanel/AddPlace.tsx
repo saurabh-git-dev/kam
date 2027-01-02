@@ -20,6 +20,7 @@ import { Listed, Popup, SwitchRow } from "../../../settings/SettingsParts"
 import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
 import { ItemPicker, type Option } from "../Pickers/ItemPicker"
 import { usePanel } from "./context"
+import { addDialogSize } from "./styles"
 import { placeName } from "./subscriptionPlace"
 
 type Choice = Option & {
@@ -131,17 +132,12 @@ function PlaceForm({
                             )}
                         </span>
                     </ItemPicker>
-                    <small className="text-xs text-ink-faint">
-                        A channel is listed once {productName}'s app is invited to it. A private one
-                        also needs your own account linked and in it.
-                    </small>
                 </div>
                 <SwitchRow
-                    name="Comments too"
-                    about={
+                    name={
                         place?.thread
-                            ? "New comments are posted as replies in the thread."
-                            : "New comments are posted as replies under the item's card."
+                            ? "Comments too, as replies"
+                            : "Comments too, as replies to its card"
                     }
                     checked={comments}
                     disabled={add.isPending}
@@ -151,10 +147,9 @@ function PlaceForm({
                     <AlertDescription>
                         Everyone in {where} will see {itemKey}'s key, title, status and assignee,
                         also people who may not open this project. Its comments too, while that is
-                        on.
+                        on. Updates stop when you can no longer edit the item.
                     </AlertDescription>
                 </Alert>
-                <small>Updates are posted for as long as you may edit this item.</small>
                 <ErrorText error={add.error} />
             </DialogBody>
             <DialogFooter>
@@ -189,11 +184,11 @@ export function AddPlace({
     const { url } = usePanel()
     const places = useQuery({ ...listSubscriptionPlacesOptions(url), enabled: open })
     return (
-        <Popup value={open || null} onClose={onClose}>
+        <Popup value={open || null} size={() => addDialogSize} onClose={onClose}>
             {() => (
                 <>
                     <DialogHeader>
-                        <DialogTitle>Add a place for {itemKey}</DialogTitle>
+                        <DialogTitle>Link a channel</DialogTitle>
                     </DialogHeader>
                     <Listed list={places}>
                         {(found) => (

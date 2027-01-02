@@ -97,7 +97,7 @@ describe("Adding a place to an open item", () => {
         await userEvent.click(
             await screen.findByRole("option", { name: /A thread in # planning/, ...hidden }),
         )
-        expect(screen.getByText("New comments are posted as replies in the thread.")).toBeTruthy()
+        expect(screen.getByText("Comments too, as replies")).toBeTruthy()
         await userEvent.click(
             screen.getByRole("button", {
                 name: "Post updates in A thread in # planning",
