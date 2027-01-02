@@ -15,6 +15,7 @@ import {
 } from "@kam/ui"
 import { FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
+import { ProjectTile } from "../../shared/components/ProjectTile"
 import { LoadingProjects } from "../../shared/components/LoadingPages"
 import { can, type Me } from "../../shared/lib/me"
 import { useShownArchived } from "./archived"
@@ -85,14 +86,13 @@ function Rows({ projects }: { projects: Project[] }) {
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
             {projects.map((project) => (
                 <li className="flex items-center gap-3 px-5 py-4 hover:bg-hover" key={project.id}>
-                    <FolderKanban
-                        size={18}
-                        className={
-                            "shrink-0 " +
-                            (project.archivedAt ? "text-ink-faint" : "text-primary-text")
-                        }
-                    />
-                    <span className="text-xs text-ink-faint">{project.key}</span>
+                    <ProjectTile project={project} />
+                    <span
+                        className="w-12 shrink-0 truncate text-xs text-ink-faint"
+                        title={project.key}
+                    >
+                        {project.key}
+                    </span>
                     <span className="min-w-0 grow">
                         <AppLink
                             className="font-medium hover:underline"
