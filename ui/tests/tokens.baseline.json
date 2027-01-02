@@ -189,7 +189,6 @@
         "src/features/projects/components/Plans/PlanForm.tsx": 2,
         "src/features/projects/components/Settings/Export.tsx": 1,
         "src/features/projects/components/Settings/TemplateForm.tsx": 1,
-        "src/features/reminders/components/ReminderDialog/When.tsx": 4,
         "src/features/settings/RestoreSteps.tsx": 1,
         "src/features/settings/components/Apps/MachineFields.tsx": 1,
         "src/shared/editor/Markdown.tsx": 1

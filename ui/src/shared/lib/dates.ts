@@ -123,6 +123,17 @@ export const dayText = (day: string) => dayWords(day, !thisYear(day))
 
 export const timeText = (at: Moment) => (valid(at) ? write(at, clock()) : "")
 
+/** A time of day with no day, stored as 09:30, in the person's clock. */
+export function clockText(time: string) {
+    const [hour, minute] = time.split(":").map(Number)
+    if (!(hour >= 0 && hour < 24 && minute >= 0 && minute < 60)) return time
+    return write(Date.UTC(2000, 0, 1, hour, minute), clock(), "UTC")
+}
+
+/** A text the server wrote, such as "Weekdays at 09:00", with each time of day in the person's clock. */
+export const withClock = (text: string) =>
+    text.replace(/\b([01]\d|2[0-3]):[0-5]\d\b/g, (time) => clockText(time))
+
 export function dateText(at: Moment) {
     if (!valid(at)) return ""
     const day = dayOf(at)

@@ -13,7 +13,7 @@ import {
 } from "@kam/ui/icons"
 import { useState } from "react"
 import { AppLink } from "../../../shared/components/AppLink"
-import { agoText, dateText, dayOnly, today } from "../../../shared/lib/dates"
+import { agoText, dateText, dayOnly, today, withClock } from "../../../shared/lib/dates"
 import { plainText } from "../../../shared/lib/plainText"
 import { IconAction, StatusIcon } from "../../settings/SettingsParts"
 import type { Reminders } from "../hooks/useReminders"
@@ -31,7 +31,7 @@ function when(r: Reminder) {
 }
 
 function Facts({ r }: { r: Reminder }) {
-    const facts = [r.scheduleWords, when(r)]
+    const facts = [withClock(r.scheduleWords), when(r)]
     if (r.timeZone) facts.push(r.timeZone.replaceAll("_", " "))
     if (r.endsOn && !ended(r)) facts.push("until " + dayOnly(r.endsOn))
     if (r.channels.length) facts.push("to " + r.channels.join(", "))
