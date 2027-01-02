@@ -81,7 +81,7 @@ export function FieldSettings({
                 about="Your own details on the work items of this project. They are never required."
                 action={
                     canManage && (
-                        <Button size="sm" onClick={() => start(() => setEditing({}))}>
+                        <Button variant="secondary" onClick={() => start(() => setEditing({}))}>
                             <Plus /> New field
                         </Button>
                     )

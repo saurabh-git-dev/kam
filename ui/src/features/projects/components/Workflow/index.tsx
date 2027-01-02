@@ -46,7 +46,7 @@ export function WorkflowSettings({
                     action={
                         canManage && (
                             <Button
-                                size="sm"
+                                variant="secondary"
                                 onClick={() => start(() => workflow.setEditing({ kind }))}
                             >
                                 <Plus /> New {words[kind].one}
