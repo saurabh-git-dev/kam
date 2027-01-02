@@ -186,8 +186,13 @@ export function EditPerson({
                 <Button variant="secondary" onClick={onClose}>
                     Close
                 </Button>
-                {tab === "details" && !strong && (
-                    <Button type="submit" form={"person-" + person.id} disabled={edit.busy}>
+                {!strong && (
+                    // Only the details wait for Save; the other sections save each change at once.
+                    <Button
+                        type="submit"
+                        form={"person-" + person.id}
+                        disabled={edit.busy || tab !== "details"}
+                    >
                         Save
                     </Button>
                 )}
