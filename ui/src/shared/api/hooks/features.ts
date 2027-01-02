@@ -6,6 +6,7 @@ import { settingsApi } from "./settings"
 export const featureKeys = {
     features: ["features"] as const,
     defaults: ["settings", "/defaults"] as const,
+    presets: ["settings", "/project-presets"] as const,
 }
 
 /** Read by every page, so everyone who signed in may read it. */
@@ -31,6 +32,13 @@ export const defaultsOptions = () =>
     queryOptions({
         queryKey: featureKeys.defaults,
         queryFn: ({ signal }) => settingsApi.showDefaults({ signal }),
+    })
+
+/** The presets a new project can start from, for everyone who may make a project. */
+export const projectPresetsOptions = () =>
+    queryOptions({
+        queryKey: featureKeys.presets,
+        queryFn: ({ signal }) => settingsApi.showProjectPresets({ signal }),
     })
 
 export const saveDefaultsOptions = () =>

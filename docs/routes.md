@@ -455,6 +455,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/settings/logo/remove` | `internal/core/settings/handlers_logo.go` `RemoveLogo` |  | 204 |
 | POST `/api/settings/brand-color` | `internal/core/settings/handlers_features.go` `SetBrandColor` | settings.SetBrandColorInput | 204 |
 | GET `/api/settings/features` | `internal/core/settings/handlers_features.go` `ShowFeatures` |  | 200 settings.Features |
+| GET `/api/settings/project-presets` | `internal/core/settings/handlers_features.go` `ShowProjectPresets` |  | 200 projects.ProjectDefaults |
 | PATCH `/api/settings/features` | `internal/core/settings/handlers_features.go` `SaveFeatures` | settings.SaveFeaturesInput | 200 settings.Features |
 | GET `/api/settings/defaults` | `internal/core/settings/handlers_features.go` `ShowDefaults` |  | 200 settings.Defaults |
 | PATCH `/api/settings/defaults` | `internal/core/settings/handlers_features.go` `SaveDefaults` | settings.SaveDefaultsInput | 200 settings.Defaults |

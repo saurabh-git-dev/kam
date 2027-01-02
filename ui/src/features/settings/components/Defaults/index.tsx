@@ -31,7 +31,11 @@ const merged = (into: Preferences, patch: Preferences): Preferences =>
 /** What new people and new projects start with. */
 export function Defaults() {
     const defaults = useQuery(defaultsOptions())
-    const save = useAction(saveDefaultsOptions(), [featureKeys.defaults, preferencesKeys.mine])
+    const save = useAction(saveDefaultsOptions(), [
+        featureKeys.defaults,
+        featureKeys.presets,
+        preferencesKeys.mine,
+    ])
     const data = defaults.data
     const people = data?.people ?? {}
     const form: PreferencesForm = {

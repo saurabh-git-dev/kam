@@ -4,6 +4,7 @@ import (
 	"kam/internal/core/access"
 	"kam/internal/core/base"
 	"kam/internal/core/middleware"
+	"kam/internal/core/projects"
 	"kam/internal/core/settings/queries"
 	"kam/internal/core/spec"
 )
@@ -35,6 +36,7 @@ func (s Handlers) Routes(api *spec.Group) {
 	brand.POST("/logo/remove", s.RemoveLogo).Returns(204, nil).Problems(409)
 	brand.POST("/brand-color", s.SetBrandColor).Reads(SetBrandColorInput{}).Returns(204, nil).Problems(400, 409, 422)
 	api.GET("/features", s.ShowFeatures).Says("The features that are on, and the brand colour. Everyone who signed in may read them").Returns(200, Features{})
+	api.GET("/project-presets", middleware.Need("projects.create"), s.ShowProjectPresets).Says("The presets a new project can start from, for everyone who may make a project").Returns(200, projects.ProjectDefaults{})
 	features := api.Group("", middleware.Need("features.manage"))
 	features.PATCH("/features", s.SaveFeatures).Reads(SaveFeaturesInput{}).Returns(200, Features{}).Problems(400, 409)
 	features.GET("/defaults", s.ShowDefaults).Returns(200, Defaults{})

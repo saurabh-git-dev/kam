@@ -72,6 +72,19 @@ func TestFeaturesAndDefaults(t *testing.T) {
 		people.Member.Do(t, "PATCH", "/api/v1/me/preferences", map[string]any{"appearance": map[string]string{"theme": "neon"}}).Want(422)
 	})
 
+	t.Run("whoever may make a project reads the presets", func(t *testing.T) {
+		var presets struct {
+			Presets []struct {
+				Key string `json:"key"`
+			} `json:"presets"`
+		}
+		people.Member.Get(t, "/api/settings/project-presets").Want(200).JSON(&presets)
+		if len(presets.Presets) != 3 {
+			t.Errorf("a new kam offers %+v", presets.Presets)
+		}
+		people.Viewer.Get(t, "/api/settings/project-presets").Want(403)
+	})
+
 	t.Run("the project presets can be changed and taken back", func(t *testing.T) {
 		var defaults struct {
 			Projects struct {

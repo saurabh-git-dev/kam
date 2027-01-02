@@ -142,6 +142,15 @@ func (s Handlers) ShowDefaults(c *gin.Context) {
 	c.JSON(200, Defaults{People: given, Projects: projects.ReadProjectDefaults(row.ProjectDefaults)})
 }
 
+func (s Handlers) ShowProjectPresets(c *gin.Context) {
+	row, err := s.Queries.Defaults(c.Request.Context())
+	if err != nil {
+		base.SettingsError(c, err)
+		return
+	}
+	c.JSON(200, projects.ReadProjectDefaults(row.ProjectDefaults))
+}
+
 func (s Handlers) SaveDefaults(c *gin.Context) {
 	var input SaveDefaultsInput
 	problems, ok := base.Read(c, &input, 512<<10)

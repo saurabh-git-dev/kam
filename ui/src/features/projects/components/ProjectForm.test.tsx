@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { featureKeys } from "../../../shared/api/hooks/features"
 import { pilotKeys } from "../../../shared/api/hooks/pilotKeys"
 import { projectKeys, projectsApi } from "../../../shared/api/hooks/projects"
 import { Refused } from "../../../shared/lib/request"
@@ -24,6 +25,7 @@ function show(projects: Project[], pilotManaged: string[] = []) {
         defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     })
     client.setQueryData(projectKeys.workspace("acme"), projects)
+    client.setQueryData(featureKeys.presets, { presets: [] })
     client.setQueryData(pilotKeys.status("acme"), {
         projects: projects.map(({ key }) => ({ key, canManage: pilotManaged.includes(key) })),
     })
