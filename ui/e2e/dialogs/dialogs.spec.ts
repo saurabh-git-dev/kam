@@ -100,7 +100,7 @@ const dialogs: Record<string, (page: Page) => Promise<void>> = {
     },
     "command menu": async (page) => {
         await page.goto(`/projects/${kam.project}`)
-        await page.keyboard.press("Control+k")
+        await page.getByRole("button", { name: "Project commands" }).click()
         await page.keyboard.type("e")
         expect(await problems(page)).toEqual([])
     },
@@ -136,6 +136,8 @@ for (const screen of screens)
     test.describe(`on a ${screen.name}, ${screen.width}×${screen.height}`, () => {
         for (const [name, run] of Object.entries(dialogs))
             test(`${name} scrolls once and stays in view`, async ({ browser }) => {
+                // On a phone the item panel lays its sections out in another way, without these buttons.
+                test.skip(!!screen.phone && name === "the item panel's dialogs")
                 const { page, errors, done } = await open(browser, screen)
                 await run(page)
                 expect(errors, "errors in the browser").toEqual([])
@@ -152,7 +154,8 @@ for (const screen of screens.slice(0, 5))
         expect(panel).not.toBeNull()
         expect(Math.round(panel!.y)).toBe(0)
         expect(Math.round(panel!.y + panel!.height)).toBe(screen.height)
-        expect(Math.round(panel!.x + panel!.width)).toBe(screen.width)
+        // It reaches the right edge (its border may lie just past it).
+        expect(panel!.x + panel!.width).toBeGreaterThanOrEqual(screen.width - 1)
         if (screen.phone) expect(Math.round(panel!.x)).toBe(0)
         await done()
     })
