@@ -12,6 +12,7 @@ import {
     UserRound,
     Workflow,
 } from "@kam/ui/icons"
+import { useFeatureCheck } from "../../../../shared/lib/features"
 import type { ReactNode } from "react"
 import { can, useMe } from "../../../../shared/lib/me"
 import { ProjectPilotAccess } from "../../../pilot/Summaries"
@@ -53,6 +54,7 @@ export function ProjectSettings({
     const ai = usePilotStatus(workspace).data?.projects.find((one) => one.key === projectKey)
     const project = useProjects(workspace).data?.find((one) => one.key === projectKey)
     const me = useMe().data
+    const on = useFeatureCheck(projectKey)
     const base = "/projects/" + encodeURIComponent(projectKey) + "?section=settings"
     const archived = !!project?.archivedAt
     const canArchive = !!project?.canArchive
@@ -62,8 +64,20 @@ export function ProjectSettings({
         { group: "Work", id: "statuses", label: "Statuses", Icon: Workflow, shown: canManage },
         { group: "Work", id: "labels", label: "Labels", Icon: Tag, shown: canManage },
         { group: "Work", id: "blocked", label: "Blocked work", Icon: Ban, shown: canManage },
-        { group: "Work", id: "fields", label: "Fields", Icon: SlidersHorizontal, shown: canManage },
-        { group: "Work", id: "templates", label: "Templates", Icon: FileText, shown: canManage },
+        {
+            group: "Work",
+            id: "fields",
+            label: "Fields",
+            Icon: SlidersHorizontal,
+            shown: canManage && on("customFields"),
+        },
+        {
+            group: "Work",
+            id: "templates",
+            label: "Templates",
+            Icon: FileText,
+            shown: canManage && on("templates"),
+        },
         {
             group: "Tools",
             id: "repositories",

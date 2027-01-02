@@ -1,5 +1,6 @@
 import { Button } from "@kam/ui"
 import { CalendarDays, ChartGantt, Columns3, List, Search, Table2 } from "@kam/ui/icons"
+import { featureOfLayout } from "../../../../shared/lib/features"
 import { layouts } from "../../../items/boardDisplay"
 import { useBoard } from "../../hooks/useBoard"
 import { ColumnsButton } from "./ColumnEditor"
@@ -15,27 +16,29 @@ const layoutIcons = {
 }
 
 function LayoutSwitch() {
-    const { layout, setLayout } = useBoard()
+    const { layout, setLayout, on } = useBoard()
     return (
         <div className="flex rounded-lg border border-line bg-muted p-0.5 max-[721px]:mr-auto">
-            {layouts.map((l) => {
-                const Icon = layoutIcons[l]
-                const name = l[0].toUpperCase() + l.slice(1)
-                return (
-                    <Button
-                        key={l}
-                        variant="ghost"
-                        size={null}
-                        className="h-6.5 rounded-[5px] px-2 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_#0002] max-[721px]:h-8.5 max-[360px]:min-w-8"
-                        title={name}
-                        aria-label={name}
-                        aria-pressed={layout === l}
-                        onClick={() => setLayout(l)}
-                    >
-                        <Icon size={15} />
-                    </Button>
-                )
-            })}
+            {layouts
+                .filter((l) => on(featureOfLayout(l)))
+                .map((l) => {
+                    const Icon = layoutIcons[l]
+                    const name = l[0].toUpperCase() + l.slice(1)
+                    return (
+                        <Button
+                            key={l}
+                            variant="ghost"
+                            size={null}
+                            className="h-6.5 rounded-[5px] px-2 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_#0002] max-[721px]:h-8.5 max-[360px]:min-w-8"
+                            title={name}
+                            aria-label={name}
+                            aria-pressed={layout === l}
+                            onClick={() => setLayout(l)}
+                        >
+                            <Icon size={15} />
+                        </Button>
+                    )
+                })}
         </div>
     )
 }

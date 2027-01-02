@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { AppLink } from "../shared/components/AppLink"
 import { Box, ChevronRight, FolderKanban, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
+import { useFeatureCheck } from "../shared/lib/features"
 import type { Area } from "../features/projects/projectArea"
 import { cn } from "@kam/ui"
 
@@ -15,6 +16,12 @@ export const sections = [
     ["modules", "Modules", Box],
     ["settings", "Settings", Settings2],
 ] as const
+
+/** The project's sections, without the ones it has switched off. */
+export function useProjectSections(projectKey: string | undefined) {
+    const on = useFeatureCheck(projectKey)
+    return sections.filter(([value]) => (value !== "cycles" && value !== "modules") || on(value))
+}
 
 export const sectionURL = (project: string, section: Area) =>
     project + (section === "items" ? "" : "?section=" + section)
@@ -33,6 +40,7 @@ export function ProjectEntry({
     unread: number
 }) {
     const [open, setOpen] = useState(false)
+    const shown = useProjectSections(project.key)
     return (
         <div>
             <div className="relative">
@@ -70,7 +78,7 @@ export function ProjectEntry({
             </div>
             {open && (
                 <div className="ml-3.5 border-l pl-2">
-                    {sections.slice(1).map(([value, title, Icon]) => (
+                    {shown.slice(1).map(([value, title, Icon]) => (
                         <AppLink
                             key={value}
                             className={navLink}

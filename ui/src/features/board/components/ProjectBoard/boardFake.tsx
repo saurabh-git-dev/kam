@@ -86,6 +86,7 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
         layout: "board",
         display: shown,
         setLayout: noop,
+        on: () => true,
         arrange: noop,
         filters: {
             search: "",

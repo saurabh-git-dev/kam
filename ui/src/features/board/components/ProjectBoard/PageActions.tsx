@@ -2,13 +2,14 @@ import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { createPortal } from "react-dom"
 import { CommandMenu, type ProjectCommand } from "../../../../shared/components/CommandMenu"
+import { featureOfLayout } from "../../../../shared/lib/features"
 import { layouts } from "../../../items/boardDisplay"
 import { ProjectSummary } from "../../../pilot/Summaries"
 import { useBoard } from "../../hooks/useBoard"
 import { count } from "./FilterSummary"
 
 function useProjectCommands(navigation: ProjectCommand[]) {
-    const { data, view, projectKey, openCreate, setLayout, views, openItem } = useBoard()
+    const { data, view, projectKey, openCreate, setLayout, views, openItem, on } = useBoard()
     return (): ProjectCommand[] => [
         ...(data.canEdit
             ? [
@@ -20,12 +21,14 @@ function useProjectCommands(navigation: ProjectCommand[]) {
                   },
               ]
             : []),
-        ...layouts.map((mode) => ({
-            id: mode,
-            label: mode[0].toUpperCase() + mode.slice(1),
-            group: "Layout",
-            run: () => setLayout(mode),
-        })),
+        ...layouts
+            .filter((mode) => on(featureOfLayout(mode)))
+            .map((mode) => ({
+                id: mode,
+                label: mode[0].toUpperCase() + mode.slice(1),
+                group: "Layout",
+                run: () => setLayout(mode),
+            })),
         ...data.views.map((saved) => ({
             id: "view-" + saved.id,
             label: saved.name,

@@ -5,6 +5,7 @@ import { AppMark } from "../shared/components/AppMark"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { Suspense, useEffect, useState, type ReactNode } from "react"
 import { useReadSync } from "../shared/lib/readSync"
+import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
 import {
     BellRing,
@@ -24,7 +25,7 @@ import {
 } from "@kam/ui/icons"
 import { projectArea } from "../features/projects/projectArea"
 import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
-import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
+import { navLink, ProjectEntry, sectionURL, useProjectSections } from "./ProjectEntry"
 import { useUnread } from "./useUnread"
 import { WorkspaceKeys } from "./WorkspaceKeys"
 const links = [
@@ -62,6 +63,8 @@ export function WorkspaceShell({
 }) {
     const router = useRouter()
     const me = useMe().data
+    const wikiOn = useFeature("wiki")
+    const projectSections = useProjectSections(projectKey)
     const [nav, setNav] = useState(window.innerWidth >= 1024)
     useEffect(() => {
         const wide = window.matchMedia("(min-width: 1024px)")
@@ -119,7 +122,9 @@ export function WorkspaceShell({
                         <nav aria-label="Workspace">
                             {links
                                 .filter(
-                                    ([, path]) => path !== "reminders" || can(me, "reminders.read"),
+                                    ([, path]) =>
+                                        (path !== "reminders" || can(me, "reminders.read")) &&
+                                        (path !== "wiki" || wikiOn),
                                 )
                                 .map(([title, path, Icon]) => (
                                     <AppLink
@@ -237,7 +242,7 @@ export function WorkspaceShell({
                                 aria-label="Project"
                                 className="flex shrink-0 gap-1 max-md:gap-0 md:ml-2"
                             >
-                                {sections.map(([value, title, Icon]) => (
+                                {projectSections.map(([value, title, Icon]) => (
                                     <AppLink
                                         key={value}
                                         href={sectionURL(

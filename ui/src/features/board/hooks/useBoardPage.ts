@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 import { useAction } from "../../../shared/api/useAction"
+import { featureOfLayout, useFeatureCheck, type FeatureName } from "../../../shared/lib/features"
 import type { FeedFilterName } from "../../items/feedFilters"
 import type { NewItemHandle } from "../../items/NewItem"
 import { projectArea } from "../../projects/projectArea"
@@ -13,6 +14,7 @@ import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
 import { boardView } from "../boardView"
+import type { Display } from "../../items/boardDisplay"
 import { useSnoozeClock } from "./useSnoozeClock"
 import { useUnloadedUpdates } from "./useUnloadedUpdates"
 import { useUnreadInAddress, useUnreadItems } from "./useUnreadInAddress"
@@ -40,20 +42,50 @@ export const emptyBoard: Board = {
     canManageRepositories: false,
 }
 
+/** The board's data without the parts the project has off. */
+function withoutOff(data: Board, on: (name: FeatureName | undefined) => boolean): Board {
+    return {
+        ...data,
+        cycles: on("cycles") ? data.cycles : [],
+        modules: on("modules") ? data.modules : [],
+        templates: on("templates") ? data.templates : [],
+        fields: on("customFields") ? data.fields : [],
+    }
+}
+
+/** What the board asks for: no code links, and no cycle or module filter, where those are off. */
+const askedDisplay = (
+    display: Display,
+    on: (name: FeatureName | undefined) => boolean,
+): Display => ({
+    ...display,
+    hidden: on("codeLinks") ? display.hidden : [...display.hidden, "development"],
+    cycle: on("cycles") ? display.cycle : "",
+    module: on("modules") ? display.module : "",
+})
+
 export function useBoardPage(workspace: string, projectKey: string) {
     const arrangement = useBoardArrangement(workspace, projectKey)
     const { display, setLayout, arrange, setArrangement } = arrangement
+    const on = useFeatureCheck(projectKey)
     const unreadOnly = useUnreadInAddress()
+    const chosenLayout = on(featureOfLayout(arrangement.layout)) ? arrangement.layout : "board"
     // Unread items need no dates, so they show as a list where the view is a calendar or a timeline.
-    const scheduled = arrangement.layout === "calendar" || arrangement.layout === "timeline"
-    const layout = unreadOnly && scheduled ? "list" : arrangement.layout
+    const scheduled = chosenLayout === "calendar" || chosenLayout === "timeline"
+    const layout = unreadOnly && scheduled ? "list" : chosenLayout
     const filters = useBoardFilters()
-    const area = projectArea()
+    const shownArea = projectArea()
+    const area =
+        shownArea === "cycles" || shownArea === "modules"
+            ? on(shownArea)
+                ? shownArea
+                : "items"
+            : shownArea
     const { board, key, request, problem, broken, development, pinned, setPinned } = useBoardData({
         workspace,
         projectKey,
         layout,
-        display,
+        display: askedDisplay(display, on),
         filters,
         area,
         unread: unreadOnly,
@@ -90,7 +122,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
     }, [missing, live.unread, refetch])
     const now = useSnoozeClock(board.data?.items)
     const loading = !board.data
-    const data = board.data ?? emptyBoard
+    const data = withoutOff(board.data ?? emptyBoard, on)
     const { search, onlyMine, priority } = filters
     const shown = {
         display,
@@ -149,6 +181,8 @@ export function useBoardPage(workspace: string, projectKey: string) {
         request,
         layout,
         display,
+        /** Whether a part of kam is on in this project. */
+        on,
         setLayout,
         arrange,
         filters,
