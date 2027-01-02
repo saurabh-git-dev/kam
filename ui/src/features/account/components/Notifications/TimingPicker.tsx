@@ -6,6 +6,7 @@ import {
     type ChannelInfo,
     type Rule,
 } from "../../notificationRules"
+import { TimeField } from "../../../../shared/components/TimeField"
 
 const digestNames: Record<string, string> = {
     every_day: "Every day",
@@ -64,15 +65,12 @@ export function TimingPicker({
                 />
             )}
             {digest && (
-                <input
-                    type="time"
-                    aria-label="Time of day"
+                <TimeField
+                    label="Time of day"
+                    className="w-32"
                     value={rule.at ?? "08:00"}
                     disabled={disabled}
-                    className="rounded-md border border-line bg-bg px-2 py-1"
-                    onChange={(event) =>
-                        event.target.value && onChange({ ...rule, at: event.target.value })
-                    }
+                    onChange={(at) => onChange({ ...rule, at })}
                 />
             )}
         </div>
