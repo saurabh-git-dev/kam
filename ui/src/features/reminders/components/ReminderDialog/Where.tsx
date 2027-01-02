@@ -1,4 +1,6 @@
 import type { Channel } from "@kam/api"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
+import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { reminderChannelsOptions } from "../../../../shared/api/hooks/reminders"
 import { AppLink } from "../../../../shared/components/AppLink"
@@ -24,9 +26,16 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
     return (
         <div className="grid gap-3">
             <div role="group" aria-label="Channels" className="flex flex-wrap items-center gap-1.5">
-                <Pill on disabled onClick={() => {}}>
-                    Inbox
-                </Pill>
+                <Tooltip>
+                    <TooltipTrigger render={<span className="inline-flex" />}>
+                        {/* Pressing it does nothing: the inbox is always on, so it reads as chosen and locked. */}
+                        <Pill on disabled={false} onClick={() => {}}>
+                            <Lock size={13} className="mr-1 inline" aria-label="Always on" />
+                            Inbox
+                        </Pill>
+                    </TooltipTrigger>
+                    <TooltipContent>Always: every reminder reaches your inbox</TooltipContent>
+                </Tooltip>
                 {places.map(([kind, place]) => (
                     <Pill
                         key={kind}
