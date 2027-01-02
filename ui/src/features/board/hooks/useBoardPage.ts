@@ -12,6 +12,7 @@ import { useBoardMoves } from "./useBoardMoves"
 import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
+import { useMovedItems } from "./useMovedItems"
 import { boardView } from "../boardView"
 import { useSnoozeClock } from "./useSnoozeClock"
 import { useUnloadedUpdates } from "./useUnloadedUpdates"
@@ -125,6 +126,14 @@ export function useBoardPage(workspace: string, projectKey: string) {
         write,
         selecting,
     })
+    const moved = useMovedItems({
+        columns: view.columns,
+        landing: arrangement.landing,
+        changedAt: write.submittedAt,
+        droppedRecently: moves.droppedRecently,
+        itemKey: (id) =>
+            projectKey + "-" + (data.items.find((item) => item.id === id)?.number ?? ""),
+    })
     const views = useBoardViews({
         views: data.views,
         loaded: !loading,
@@ -150,13 +159,15 @@ export function useBoardPage(workspace: string, projectKey: string) {
         request,
         layout,
         display,
+        moved,
         setLayout,
         arrange,
         landing: arrangement.landing,
         setLanding: arrangement.setLanding,
         filters,
         unreadOnly,
-        view,
+        // Moved items stand where the person's choice puts them.
+        view: { ...view, columns: moved.columns },
         /** The columns with only their items with a new update that are not loaded. */
         unloaded,
         development,
@@ -170,6 +181,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         reference,
         selected,
         openItem: (id: string | null, tab?: FeedFilterName) => {
+            moved.release()
             // Once read, the server may leave it out of the Unread filter. The open item stays.
             if (unreadOnly && id) setPinned(id)
             setSelected(id, tab)

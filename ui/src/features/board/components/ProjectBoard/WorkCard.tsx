@@ -18,6 +18,7 @@ import {
     InlineStatus,
 } from "./InlinePickers"
 import { Chip, cn } from "@kam/ui"
+import { ArrowRight } from "@kam/ui/icons"
 
 // One look for a card on the board and a row of the list, at the same sizes as in the item panel (R18).
 const looks = {
@@ -44,7 +45,9 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
         selecting,
         pick,
         selection,
+        moved,
     } = useBoard()
+    const held = moved.isHeld(item.id)
     const press = useLongPress(() => data.canEdit && pick(item.id))
     const shows = useShows()
     const { states, people } = data
@@ -88,13 +91,16 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
         <li
             {...moves.draggable(column, item)}
             {...press.handlers}
+            data-item-id={item.id}
             data-selected={selection?.has(item.id) || undefined}
             // Off screen, the browser skips laying out and painting the card; a long column stays cheap to change.
             className={
                 (list ? looks.row : looks.card) +
                 " group/card min-w-0 cursor-pointer wrap-anywhere [contain-intrinsic-size:auto_120px] [content-visibility:auto] data-selected:border-primary data-selected:bg-primary-soft [&>button]:leading-snug " +
                 (moves.over === column.id + "/" + item.id ? "border-primary " : "") +
-                (lit ? "relative" : "")
+                (lit ? "relative " : "") +
+                (moved.flashing.has(item.id) ? "animate-moved motion-reduce:animate-none " : "") +
+                (held ? "border-dashed opacity-80" : "")
             }
             // A click anywhere on the card opens it, and the keyboard with the title. Ctrl/⌘ or Shift with a click
             // picks it instead, and so does a tap once a long press started selecting on a phone.
@@ -187,6 +193,12 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                 }
             />
             {list && meta}
+            {held && (
+                <span className="flex items-center gap-1.5 text-sm font-medium text-primary-text">
+                    <ArrowRight size={14} aria-hidden />
+                    Moves to {moved.heldTo(item.id)} when you move on
+                </span>
+            )}
             {lit && (
                 <>
                     <UpdateMark column={column} item={item} />

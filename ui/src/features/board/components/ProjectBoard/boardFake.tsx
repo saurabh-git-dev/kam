@@ -71,6 +71,7 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
         nudge: noop,
         draggable: () => ({ draggable: false, onDragEnd: noop, onDragStart: noop }),
         manualIn: () => true,
+        droppedRecently: () => false,
     }
     return {
         workspace: "main",
@@ -117,6 +118,16 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
         pick: noop,
         write: { isPending: false, mutate: noop, reset: noop, error: null },
         moves,
+        landing: "flash",
+        setLanding: noop,
+        moved: {
+            columns: [],
+            flashing: new Set(),
+            isHeld: () => false,
+            heldTo: () => "",
+            release: noop,
+            show: noop,
+        },
         live: {
             shown: true,
             highlights: new Map(),

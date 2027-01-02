@@ -1,3 +1,4 @@
+import { Toaster } from "@kam/ui"
 import type { ProjectCommand } from "../../../../shared/components/CommandMenu"
 import { LoadingSettings } from "../../../../shared/components/LoadingPages"
 import { BoardContext } from "../../hooks/useBoard"
@@ -31,6 +32,8 @@ export function ProjectBoard({
     return (
         <BoardContext value={page}>
             <section className="flex min-h-0 flex-1 flex-col" aria-label="Work items">
+                {/* Until the shell has one region for every page's toasts. */}
+                <Toaster />
                 <StaleNotice />
                 <UnavailableItem />
                 <ItemPanelHost />

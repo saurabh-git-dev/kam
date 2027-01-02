@@ -82,7 +82,7 @@ const headCell = cn(
 )
 
 export function TableView() {
-    const { view, display, moves, live, projectKey, data, selection } = useBoard()
+    const { view, display, moves, live, projectKey, data, selection, moved } = useBoard()
     const columnOlder = useColumnOlder()
     const shownColumns = tableProperties.filter((property) => !display.hidden.includes(property))
     const span = 2 + shownColumns.length + view.shownFields.length
@@ -131,13 +131,18 @@ export function TableView() {
                                 <tr
                                     key={item.id}
                                     {...moves.draggable(column, item)}
+                                    data-item-id={item.id}
                                     data-selected={selection?.has(item.id) || undefined}
                                     className={
                                         "group/card border-b data-selected:bg-primary-soft " +
                                         (moves.over === column.id + "/" + item.id
                                             ? "border-primary"
                                             : "border-line") +
-                                        (live.highlights.has(item.id) ? " relative" : "")
+                                        (live.highlights.has(item.id) ? " relative" : "") +
+                                        (moved.flashing.has(item.id)
+                                            ? " animate-moved motion-reduce:animate-none"
+                                            : "") +
+                                        (moved.isHeld(item.id) ? " opacity-80" : "")
                                     }
                                 >
                                     <td className="pr-3 whitespace-nowrap text-ink-faint">
