@@ -150,7 +150,7 @@ describe("The Discussions tab of an open item", () => {
         await waitFor(() => expect(stop.mock.calls[0][0]).toMatchObject({ subscription: "1" }))
     })
 
-    it("shows the messages kept of a thread when asked, to read only", async () => {
+    it("shows the messages kept of a thread in a dialog when asked, to read only", async () => {
         answer([thread({ messages: 2 })])
         const read = vi.spyOn(discussionsApi, "showDiscussionThread").mockResolvedValue({
             key: "1.1",
@@ -158,10 +158,12 @@ describe("The Discussions tab of an open item", () => {
             messages: [messageOf("1.1", "Login fails on Safari"), messageOf("1.2", "Looking")],
         })
         renderPanel(<Discussions />)
-        const show = await screen.findByRole("button", { name: "Show 2 messages" })
+        const show = await screen.findByRole("button", { name: "View 2 messages" })
         expect(read).not.toHaveBeenCalled()
         await userEvent.click(show)
-        expect(await screen.findByText("Login fails on Safari")).toBeTruthy()
+        const dialog = within(await screen.findByRole("dialog", { hidden: true }))
+        expect(dialog.getByText("# support")).toBeTruthy()
+        expect(await dialog.findByText("Login fails on Safari")).toBeTruthy()
         expect(read).toHaveBeenCalledWith({ channel: "c1", thread: "1.1" }, expect.anything())
         expect(screen.queryByRole("textbox")).toBeNull()
     })
@@ -245,7 +247,7 @@ describe("The Discussions tab of an open item", () => {
         const chip = within(inThread).getByText("Sync off")
         expect(
             within(inThread)
-                .getByRole("button", { name: "Show 7 messages" })
+                .getByRole("button", { name: "View 7 messages" })
                 .compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
         // Only a thread is kept by its channel's sync: the updates of a channel do not depend on it.
