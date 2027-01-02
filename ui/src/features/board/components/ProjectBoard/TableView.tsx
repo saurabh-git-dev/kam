@@ -28,7 +28,7 @@ export function TableView() {
             <table className="w-full min-w-190 text-left text-sm [&_tbody_tr:hover]:bg-hover [&_td]:h-row [&_td]:px-3 [&_td]:py-1">
                 <thead>
                     <tr>
-                        <th className={headCell}>Work item</th>
+                        <th className={headCell}>Key</th>
                         <th className={headCell}>Title</th>
                         {shownColumns.map((property) => (
                             <th key={property} className={headCell}>

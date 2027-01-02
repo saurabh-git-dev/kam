@@ -1,41 +1,6 @@
 import { Copied, useCopied } from "../../shared/components/Loading"
-import { Check, Copy } from "@kam/ui/icons"
 import { copy } from "../../shared/lib/copy"
-import { CopyLink } from "../../shared/components/CopyLink"
 import { cn } from "@kam/ui"
-
-export function CopyKey({ itemKey }: { itemKey: string }) {
-    const [copied, setCopied] = useCopied()
-    return (
-        <span className="inline-flex items-center gap-1">
-            <span className="-my-1.5 -ml-1.5 inline-flex text-ink-faint">
-                <CopyLink
-                    label={"Copy link to " + itemKey}
-                    title="Copy link"
-                    link={() => location.origin + location.pathname + "?item=" + itemKey}
-                />
-            </span>
-            <button
-                type="button"
-                className="group -mx-1.25 -my-0.75 inline-flex items-center gap-1.25 rounded-[5px] px-1.25 py-0.75 hover:bg-hover hover:text-ink [&>svg]:opacity-0 [&>svg]:group-hover:opacity-100 [&>svg]:group-focus-visible:opacity-100 [&>svg]:group-has-[[role=status]:not(:empty)]:opacity-100"
-                title="Copy ID"
-                aria-label={"Copy ID " + itemKey}
-                onClick={async () => {
-                    try {
-                        await copy(itemKey)
-                        setCopied()
-                    } catch {
-                        window.prompt("Copy this ID", itemKey)
-                    }
-                }}
-            >
-                {itemKey}
-                {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
-                <Copied show={copied} text="ID copied" />
-            </button>
-        </span>
-    )
-}
 
 export function KeyButton({ itemKey, className }: { itemKey: string; className?: string }) {
     const [copied, setCopied] = useCopied()

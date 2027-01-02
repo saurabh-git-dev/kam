@@ -38,7 +38,7 @@ describe("BoardSurface", () => {
     it("has a row per item in the table, with the shown properties", () => {
         renderBoard(<BoardSurface />, fakeBoard({ data: fakeData({ items }), layout: "table" }))
         const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent)
-        expect(headers.slice(0, 4)).toEqual(["Work item", "Title", "Status", "Priority"])
+        expect(headers.slice(0, 4)).toEqual(["Key", "Title", "Status", "Priority"])
         expect(screen.getByRole("row", { name: /ATL-2 Ship it Done/ })).toBeTruthy()
     })
 

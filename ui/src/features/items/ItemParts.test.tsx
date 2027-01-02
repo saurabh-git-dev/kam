@@ -1,24 +1,12 @@
 import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { PlanningPreview } from "./PlanningPreview"
-import { CopyKey } from "./KeyButton"
 import { Priority } from "./Priority"
 
 describe("The small parts of work items", () => {
     it("names a priority for screen readers", () => {
         render(<Priority value="high" compact />)
         expect(screen.getByLabelText("High")).toBeTruthy()
-    })
-
-    it("copies an item's key", async () => {
-        const write = vi.fn().mockResolvedValue(undefined)
-        // jsdom has no Popover API, which the "copied" tip opens.
-        Object.assign(HTMLElement.prototype, { showPopover: vi.fn(), hidePopover: vi.fn() })
-        render(<CopyKey itemKey="ATL-7" />)
-        Object.assign(navigator, { clipboard: { writeText: write } })
-        await userEvent.click(screen.getByRole("button", { name: "Copy ID ATL-7" }))
-        expect(write).toHaveBeenCalledWith("ATL-7")
     })
 
     it("says how far a cycle is, without cancelled work", () => {

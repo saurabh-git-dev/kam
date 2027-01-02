@@ -24,7 +24,7 @@ export function ItemFaces({ item }: { item: Item }) {
 /** A label is the one pill on a card, a row and a cell (R19): its colour as a dot, its name beside it. */
 export function LabelPill({ label }: { label: Pick<Label, "name" | "color"> }) {
     return (
-        <Chip variant="label" title={label.name}>
+        <Chip variant="label" title={label.name} tint={label.color}>
             <span className="size-2 shrink-0 rounded-full" style={{ background: label.color }} />
             <span className="max-w-28 truncate">{label.name}</span>
         </Chip>
@@ -44,11 +44,13 @@ export function SelectBox({ item }: { item: Item }) {
     return (
         <input
             type="checkbox"
+            // A card shows its box only while selecting, as the playground does, and to the keyboard; a row keeps
+            // the box's place and shows it on hover.
             className={
                 "w-auto" +
                 (selecting
                     ? ""
-                    : " opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden")
+                    : " opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 in-data-card:sr-only in-data-card:focus-visible:not-sr-only pointer-coarse:hidden")
             }
             aria-label={"Select " + projectKey + "-" + item.number}
             checked={!!selection?.has(item.id)}
@@ -63,7 +65,7 @@ export function ItemTitle({ column, item }: { column: Column; item: Item }) {
     const { openItem, moves, display, data, view } = useBoard()
     return (
         <button
-            className="line-clamp-3 text-left font-medium hover:underline"
+            className="line-clamp-3 text-left font-medium hover:underline in-[td]:block in-[td]:w-full in-[td]:truncate"
             onClick={() => openItem(item.id)}
             onKeyDown={(event) => moves.nudge(event, column, item)}
             aria-keyshortcuts={
@@ -99,7 +101,8 @@ export function OlderButton({ stateIds, name = "" }: { stateIds: string[]; name?
         <Button
             size="sm"
             variant="ghost"
-            className="w-full justify-center"
+            // A quiet button under the last card, at the cards' gap, not a bar across the column.
+            className="mx-auto mt-2 flex"
             disabled={board.isFetching}
             onClick={() => filters.setOlder((current) => showOlder(current, view.left, stateIds))}
         >

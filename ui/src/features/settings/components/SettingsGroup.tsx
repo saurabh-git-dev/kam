@@ -40,7 +40,7 @@ export function SettingsGroup({
     if (!title) return <div className="mb-3">{links}</div>
     return (
         <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
-            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-semibold tracking-wider text-ink-faint uppercase hover:text-ink">
+            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-sm px-2 pt-2 pb-1 text-xs font-medium text-ink-faint focus-ring hover:text-ink">
                 {title}
                 <ChevronRight
                     size={14}

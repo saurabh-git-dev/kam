@@ -7,7 +7,7 @@ import type { State } from "../../../items/boardDisplay"
 export function StatusMark({ state, text = state?.name }: { state?: State; text?: string }) {
     return (
         <>
-            {state && <WorkflowIcon {...state} size={13} />}
+            {state && <WorkflowIcon {...state} size={14} />}
             <span className="truncate">{text}</span>
         </>
     )
@@ -26,7 +26,7 @@ export function PeopleMark({ people, text }: { people: Someone[]; text?: string 
 export function LabelsMark({ names, always = false }: { names: string[]; always?: boolean }) {
     return (
         <>
-            <Tag size={13} aria-hidden />
+            <Tag size={14} aria-hidden />
             {(names.length > 0 || always) && (
                 <span className="truncate">
                     {names.length === 1
@@ -41,14 +41,13 @@ export function LabelsMark({ names, always = false }: { names: string[]; always?
 }
 
 export function DueMark({ start, due, text }: { start?: string; due?: string; text?: string }) {
+    // A due day alone reads as that day, as the playground's cards show it; a start adds "start →".
     const days =
         text ??
-        (start || due
-            ? (start ? dayText(start) + " " : "") + "→" + (due ? " " + dayText(due) : "")
-            : "")
+        (start ? dayText(start) + " →" + (due ? " " + dayText(due) : "") : due ? dayText(due) : "")
     return (
         <>
-            <CalendarDays size={13} aria-hidden />
+            <CalendarDays size={14} aria-hidden />
             {days && <span className="truncate">{days}</span>}
         </>
     )
