@@ -8,20 +8,6 @@ type Listed = { id: string }
 
 const without = (list: string[] | undefined, id: string) => (list ?? []).filter((one) => one !== id)
 
-/** The projects in sidebar order: pinned first, then by the saved order, then as the list gives them. */
-export function inSidebarOrder<P extends Listed>(projects: P[], sidebar: Sidebar) {
-    const pinned = sidebar.pinned ?? []
-    const order = sidebar.order ?? []
-    const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length)
-    return projects
-        .filter((project) => !sidebar.hidden?.includes(project.id))
-        .toSorted(
-            (a, b) =>
-                Number(!pinned.includes(a.id)) - Number(!pinned.includes(b.id)) ||
-                rank(a.id) - rank(b.id),
-        )
-}
-
 export function useSidebarProjects(enabled = true) {
     const saved = usePreferencesQuery(enabled).data?.preferences.layout?.sidebar ?? {}
     const save = useSavePreferences()

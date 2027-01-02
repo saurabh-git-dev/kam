@@ -24,7 +24,8 @@ import { useProjects, type Project } from "./useProjects"
 import { FinishSetup } from "../onboarding/FinishSetup"
 import { ProjectForm } from "./components/ProjectForm"
 import { ProjectMenu } from "./ProjectMenu"
-import { inSidebarOrder, useSidebarProjects, type SidebarProjects } from "./useSidebarProjects"
+import { inSidebarOrder } from "./sidebarOrder"
+import { useSidebarProjects, type SidebarProjects } from "./useSidebarProjects"
 
 function NewProject({
     workspace,

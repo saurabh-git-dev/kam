@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { inSidebarOrder } from "./useSidebarProjects"
+import { inSidebarOrder } from "./sidebarOrder"
 
 const projects = ["a", "b", "c", "d"].map((id) => ({ id }))
 const ids = (list: { id: string }[]) => list.map((one) => one.id).join("")
