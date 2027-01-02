@@ -104,8 +104,19 @@ export function OptionList({
     const listRef = React.useRef<HTMLDivElement>(null)
     const activeId = list.active >= 0 ? `${prefix}-${list.active}` : undefined
 
+    const opened = React.useRef(false)
     React.useEffect(() => {
-        if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" })
+        const row = activeId && document.getElementById(activeId)
+        const box = listRef.current
+        if (!row || !box) return
+        // Only the list scrolls: while the popup is still being placed, the page must not move.
+        const at = row.getBoundingClientRect()
+        const view = box.getBoundingClientRect()
+        // On opening, the active row is in the middle; after that the list moves only as far as it must.
+        if (!opened.current) box.scrollTop += at.top - view.top - (view.height - at.height) / 2
+        else if (at.top < view.top) box.scrollTop -= view.top - at.top
+        else if (at.bottom > view.bottom) box.scrollTop += at.bottom - view.bottom
+        opened.current = true
     }, [activeId])
 
     const keyProps = {

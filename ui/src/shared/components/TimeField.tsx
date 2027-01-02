@@ -9,6 +9,12 @@ const quarters = Array.from(
     (_, i) => pad(Math.floor(i / 4)) + ":" + pad((i % 4) * 15),
 )
 
+/** The quarter of an hour nearest to now, where the list opens when no time is chosen. */
+function nearNow() {
+    const now = new Date()
+    return quarters[Math.round((now.getHours() * 60 + now.getMinutes()) / 15) % quarters.length]
+}
+
 /**
  * A time of day of a form, stored as 09:30, picked from the quarters of an hour and shown in the person's clock. A
  * time set elsewhere that is not on a quarter stays in the list.
@@ -37,6 +43,7 @@ export function TimeField({
             onChange={onChange}
             disabled={disabled}
             className={className}
+            startAt={value || nearNow()}
         />
     )
 }
