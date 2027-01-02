@@ -37,3 +37,9 @@ func (s Handlers) Routes(api *spec.Group) {
 func (s Handlers) MarkedRoutes(scoped *spec.Group) {
 	scoped.In("settings").GET("/marked-accounts", s.MarkedAccounts).Returns(200, base.Page[queries.MarkedAccountsRow]{})
 }
+
+// PreferenceRoutes are the reader's own preferences. Only people with a role have them.
+func (s Handlers) PreferenceRoutes(scoped *spec.Group) {
+	scoped.GET("/me/preferences", s.ShowPreferences).Returns(200, PreferencesAnswer{})
+	scoped.PATCH("/me/preferences", s.ChangePreferences).Reads(ChangePreferencesInput{}).Returns(200, PreferencesAnswer{}).Problems(400, 422)
+}

@@ -120,3 +120,27 @@ FROM instance_settings;
 -- name: SetOnboarding :execrows
 -- Once done, it never starts again.
 UPDATE instance_settings SET onboarding=sqlc.arg(step)::text WHERE onboarding<>'done';
+
+-- name: Features :one
+SELECT cycles,modules,wiki,schedule_views,templates,custom_fields,decisions,brand_color FROM instance_settings;
+
+-- name: SetFeatures :exec
+UPDATE instance_settings SET cycles=coalesce(sqlc.narg(cycles)::boolean,cycles),modules=coalesce(sqlc.narg(modules)::boolean,modules),
+ wiki=coalesce(sqlc.narg(wiki)::boolean,wiki),schedule_views=coalesce(sqlc.narg(schedule_views)::boolean,schedule_views),
+ templates=coalesce(sqlc.narg(templates)::boolean,templates),custom_fields=coalesce(sqlc.narg(custom_fields)::boolean,custom_fields),
+ decisions=coalesce(sqlc.narg(decisions)::boolean,decisions);
+
+-- name: FeaturesOffInProjects :many
+-- How many projects that are not archived turn off each feature themselves.
+SELECT f.feature::text AS feature,count(*)::int AS projects FROM projects p CROSS JOIN unnest(p.features_off) AS f(feature)
+WHERE p.archived_at IS NULL GROUP BY f.feature;
+
+-- name: SetBrandColor :exec
+UPDATE instance_settings SET brand_color=sqlc.arg(color)::text;
+
+-- name: Defaults :one
+SELECT person_defaults,project_defaults FROM instance_settings;
+
+-- name: SetDefaults :exec
+UPDATE instance_settings SET person_defaults=coalesce(sqlc.narg(person_defaults)::text::jsonb,person_defaults),
+ project_defaults=coalesce(sqlc.narg(project_defaults)::text::jsonb,project_defaults);

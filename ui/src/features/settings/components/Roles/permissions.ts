@@ -38,7 +38,12 @@ export const kamPermissions: Permission[] = [
     {
         id: "brand.manage",
         name: "Manage the name and logo",
-        about: `The name and logo of this ${productName}.`,
+        about: `The name, logo and brand colour of this ${productName}.`,
+    },
+    {
+        id: "features.manage",
+        name: "Manage features and defaults",
+        about: `Turns parts of ${productName} on or off for everyone, and sets what new projects and new people start with.`,
     },
     {
         id: "signin.manage",

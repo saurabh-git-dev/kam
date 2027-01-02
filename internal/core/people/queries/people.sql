@@ -125,3 +125,15 @@ WHERE id=sqlc.arg(id)::uuid AND NOT machine AND deleted_at IS NULL RETURNING ema
 
 -- name: HasEnabledProvider :one
 SELECT EXISTS(SELECT 1 FROM sign_in_identities i JOIN sign_in_providers o ON o.issuer=i.issuer AND o.enabled WHERE i.person_id=sqlc.arg(id)::uuid)::boolean;
+
+-- name: PersonPreferences :one
+SELECT coalesce((SELECT p.preferences FROM person_preferences p WHERE p.person_id=sqlc.arg(person_id)::uuid),'{}')::jsonb AS own,
+ (SELECT s.person_defaults FROM instance_settings s)::jsonb AS defaults;
+
+-- name: LockPersonPreferences :one
+-- Makes the row when there is none yet, and keeps it locked until the change is saved.
+INSERT INTO person_preferences AS p (person_id) VALUES (sqlc.arg(person_id)::uuid)
+ON CONFLICT (person_id) DO UPDATE SET person_id=p.person_id RETURNING p.preferences;
+
+-- name: SavePersonPreferences :exec
+UPDATE person_preferences SET preferences=sqlc.arg(preferences)::jsonb,updated_at=now() WHERE person_id=sqlc.arg(person_id)::uuid;

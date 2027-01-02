@@ -968,7 +968,7 @@
   "POST /api/v1/projects": {
     "requests": 68,
     "queriesMedian": 4,
-    "queriesMost": 7,
+    "queriesMost": 10,
     "medianMs": 6.286,
     "slowestMs": 21.845
   },

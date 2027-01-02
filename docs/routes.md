@@ -264,6 +264,13 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
 | DELETE `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
 
+## people
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/v1/me/preferences` | `internal/core/people/handlers_preferences.go` `ShowPreferences` |  | 200 people.PreferencesAnswer |
+| PATCH `/api/v1/me/preferences` | `internal/core/people/handlers_preferences.go` `ChangePreferences` | people.ChangePreferencesInput | 200 people.PreferencesAnswer |
+
 ## pilot
 
 | Route | Handler | Reads | Answers |
@@ -446,6 +453,11 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/settings/name` | `internal/core/settings/handlers_providers.go` `RenameKam` | settings.RenameKamInput | 204 |
 | POST `/api/settings/logo` | `internal/core/settings/handlers_logo.go` `UploadLogo` | image/png | 204 |
 | POST `/api/settings/logo/remove` | `internal/core/settings/handlers_logo.go` `RemoveLogo` |  | 204 |
+| POST `/api/settings/brand-color` | `internal/core/settings/handlers_features.go` `SetBrandColor` | settings.SetBrandColorInput | 204 |
+| GET `/api/settings/features` | `internal/core/settings/handlers_features.go` `ShowFeatures` |  | 200 settings.Features |
+| PATCH `/api/settings/features` | `internal/core/settings/handlers_features.go` `SaveFeatures` | settings.SaveFeaturesInput | 200 settings.Features |
+| GET `/api/settings/defaults` | `internal/core/settings/handlers_features.go` `ShowDefaults` |  | 200 settings.Defaults |
+| PATCH `/api/settings/defaults` | `internal/core/settings/handlers_features.go` `SaveDefaults` | settings.SaveDefaultsInput | 200 settings.Defaults |
 | GET `/api/settings/background-work` | `internal/core/settings/handlers_background_work.go` `BackgroundWork` |  | 200 base.Page[core/settings/queries.BackgroundWork] |
 | POST `/api/settings/background-work/clear` | `internal/core/settings/handlers_background_work.go` `ClearWorkError` | settings.ClearWorkErrorInput | 204 |
 | GET `/api/settings/onboarding` | `internal/core/settings/handlers_onboarding.go` `ShowOnboarding` |  | 200 settings.ShowOnboardingAnswer |

@@ -171,6 +171,7 @@ erDiagram
 | blocked_rule | text |  | 'warn'::text |
 | archived_at | timestamp with time zone | yes |  |
 | description | text |  | ''::text |
+| features_off | text[] |  | '{}'::text[] |
 
 - CHECK ((blocked_rule = ANY (ARRAY['inform'::text, 'warn'::text, 'strict'::text])))
 - PRIMARY KEY (id)
