@@ -1,14 +1,13 @@
 /kam.exe
 /kam
+/.kam/
 /.env
 /ui/node_modules/
 /ui/packages/*/node_modules/
 /ui/packages/*/storybook-static/
 /internal/platform/web/dist/*
 !/internal/platform/web/dist/.gitkeep
-/kam-files/
-# Older versions kept their key here.
-/.kam-data/
+
 /ui/test-results/
 /ui/playwright-report/
 /test/slow.log
@@ -17,12 +16,8 @@
 !/internal/database/migrations/README.md
 /internal/database/schema/
 /internal/database/sqlc.yaml
-# Generated Go, such as what sqlc writes into each queries folder: go generate ./... writes it again.
+
 *.gen.go
-# The API description and the web app's client made from it: pnpm generate in ui/ writes them again.
+/.generate/
 /docs/openapi.json
 /ui/packages/api/src/generated/
-# What kam commands write for you to look at, such as kam email-previews.
-/.kam/
-# The stamps and the lock of go generate (internal/database/migration/collect) and of scripts/check.sh.
-/.generate/
