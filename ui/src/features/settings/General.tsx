@@ -22,7 +22,7 @@ export function General() {
                     Name
                     <input name="name" maxLength={120} defaultValue={me.data?.instance} required />
                 </label>
-                <Button type="submit" variant="outline" className="h-9" disabled={rename.isPending}>
+                <Button type="submit" variant="outline" disabled={rename.isPending}>
                     Save
                 </Button>
             </form>
