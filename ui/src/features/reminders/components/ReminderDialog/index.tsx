@@ -55,7 +55,7 @@ export function ReminderDialog({
     const reached = waiting < 0 ? steps.length - 1 : waiting
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent size="md">
+            <DialogContent kind="steps" fixedHeight="37rem">
                 <DialogHeader>
                     <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
                     <Stepper
@@ -66,7 +66,7 @@ export function ReminderDialog({
                         className="mt-3"
                     />
                 </DialogHeader>
-                <DialogBody className="sm:min-h-104">
+                <DialogBody>
                     {step === 0 && <What form={form} editing={!!editing} />}
                     {step === 1 && <When form={form} />}
                     {step === 2 && (
