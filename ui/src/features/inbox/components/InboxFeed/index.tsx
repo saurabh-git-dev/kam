@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Button, SearchInput, Segmented, SegmentedItem } from "@kam/ui"
 import { ListChecks } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
@@ -79,6 +80,9 @@ export function InboxFeed({ workspace }: { workspace: string }) {
     const groups = entries.error && !entries.isFetchNextPageError ? [] : inbox.groups
     // A long inbox draws only the entries in view.
     const rows = useWindowedRows(groups.length, { estimate: 64 })
+    // Whether entries were here before, so an empty inbox knows it was just cleared.
+    const [hadEntries, setHadEntries] = useState(false)
+    if (groups.length && !hadEntries) setHadEntries(true)
     return (
         <div>
             <Tools inbox={inbox} />
@@ -91,7 +95,9 @@ export function InboxFeed({ workspace }: { workspace: string }) {
                     <LoadingNotices />
                 </div>
             )}
-            {entries.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
+            {entries.isSuccess && !groups.length && (
+                <InboxEmpty inbox={inbox} cleared={hadEntries} />
+            )}
             <div
                 {...rows.list}
                 className={groups.length ? "mt-4 overflow-clip rounded-lg border border-line" : ""}

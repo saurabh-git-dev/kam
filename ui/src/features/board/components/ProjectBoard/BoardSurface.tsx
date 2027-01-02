@@ -8,10 +8,11 @@ import {
     EmptyTitle,
     cn,
 } from "@kam/ui"
-import { Plus, SquareCheck } from "@kam/ui/icons"
+import { Plus } from "@kam/ui/icons"
 import { lazy, Suspense } from "react"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { LoadingItems } from "../../../../shared/components/Loading"
+import { LivelyMark } from "../../../../shared/lively/LivelyMark"
 import { Priority } from "../../../items/Priority"
 import type { Schedule } from "../../ScheduleItem"
 import { useBoard } from "../../hooks/useBoard"
@@ -84,8 +85,16 @@ export function BoardSurface() {
             ) : !allItems.length && !filtered && !olderTotal ? (
                 <Empty className="my-12">
                     <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                            <SquareCheck />
+                        <EmptyMedia className="size-8">
+                            <LivelyMark
+                                size={24}
+                                idle
+                                onShow={{
+                                    kind: "project-empty",
+                                    mood: "lookAt",
+                                    scene: () => ({ toward: { x: 0.2, y: 1 } }),
+                                }}
+                            />
                         </EmptyMedia>
                         <EmptyTitle>No work items yet</EmptyTitle>
                         <EmptyDescription>

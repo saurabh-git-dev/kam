@@ -5,6 +5,7 @@ import { ErrorText } from "../../shared/components/ErrorText"
 import { LoadingResults } from "../../shared/components/LoadingPages"
 import { useQuery } from "@tanstack/react-query"
 import type { SearchItemsAnswer } from "@kam/api"
+import { LivelyMark } from "../../shared/lively/LivelyMark"
 import { SearchResults } from "./SearchResults"
 import { searchOptions } from "../../shared/api/hooks/items"
 
@@ -53,12 +54,19 @@ export function Search({ workspace }: { workspace: string }) {
             {words && found.isPending && <LoadingResults />}
             <ErrorText error={found.error} />
             {found.data && (
-                <p role="status" className="mb-4 text-sm text-ink-faint">
-                    {found.data.items.length || found.data.pages.length
-                        ? resultCount(found.data) + " for “" + words + "”"
-                        : "Nothing matches “" +
-                          words +
-                          "” in the wiki or the projects you can open."}
+                <p role="status" className="mb-4 flex items-center gap-2 text-sm text-ink-faint">
+                    {found.data.items.length || found.data.pages.length ? (
+                        resultCount(found.data) + " for “" + words + "”"
+                    ) : (
+                        <>
+                            <LivelyMark
+                                key={words}
+                                size={24}
+                                onShow={{ kind: "search-empty", mood: "shrug" }}
+                            />
+                            Nothing matches “{words}” in the wiki or the projects you can open.
+                        </>
+                    )}
                 </p>
             )}
             {found.data && <SearchResults found={found.data} words={words} />}
