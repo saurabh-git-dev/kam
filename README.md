@@ -165,5 +165,3 @@ cd ui && pnpm install && pnpm generate           # the API description and the w
 | [docs/layout.md](docs/layout.md) | Where the code lives, for developers |
 | [docs/routes.md](docs/routes.md) | Every API address and the file that answers it |
 | [ui/README.md](ui/README.md) | The web app |
-
-Local planning documents, such as the product design, live in the Git-ignored `.progress/` directory.

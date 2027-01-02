@@ -21,8 +21,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
 )
 
-// Model is the one that is asked when a call names none. It is the one in design D10: run the evals in design §11
-// before changing it.
+// Model is the one that is asked when a call names none. Run the evals in test/evals before changing it.
 const Model = "claude-opus-5-5"
 
 const kind = "anthropic"
@@ -92,7 +91,7 @@ func (Provider) Complete(ctx context.Context, s ai.Settings, request ai.Request)
 		System:       []anthropic.BetaTextBlockParam{{Text: request.System}},
 		Messages:     []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(request.Prompt))},
 		OutputConfig: output,
-		// Design §8.1: a declined request is retried on the server by a suitable model.
+		// A declined request is retried on the server by a suitable model.
 		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
 	})

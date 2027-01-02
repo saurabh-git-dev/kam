@@ -1,7 +1,7 @@
 //go:build e2e
 
 // Package pilot tests Pilot over HTTP: who may manage the AI providers, that a provider kind kam doesn't know is
-// refused, that chats belong to their owner alone, and that kam asks a model only when someone asks (design D14).
+// refused, that chats belong to their owner alone, and that kam asks a model only when someone asks.
 // No real provider is ever reached: main_test.go routes every outside call into a wall that refuses it.
 package pilot
 

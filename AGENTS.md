@@ -3,8 +3,7 @@
 kam is a self-hosted platform for a team's knowledge: topics, tasks, decisions and projects in one Postgres
 database, with Slack as the place people talk and one query layer that every surface uses. **Pilot** is its AI
 (chats, Ask, the Planner, summaries and @Pilot in comments). kam's Slack bot is not Pilot: it is the Slack integration,
-which reads messages by rules and asks Pilot as a service only for what its rules cannot read. When available, read the local [.progress/design.md](.progress/design.md) before changing anything. It is the source
-for the data model, the permissions model, the stack (D7) and the phase plan.
+which reads messages by rules and asks Pilot as a service only for what its rules cannot read.
 
 ## Words
 
@@ -33,7 +32,7 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 ## Rules
 
 - **No team's specifics in the code.** Names, repos, channels, decision formats and cross-repo rules come from kam
-  settings (design §5.1). One server runs one kam: there are no workspaces..
+  settings. One server runs one kam: there are no workspaces..
 - **Slack is not rebuilt here.** No chat between people, threads or presence in the web app; private
   chats with Pilot are allowed. Conversations stay in Slack; kam stores
   tracked threads and the messages of the channels and threads with sync on, to read only. Only a member of a
@@ -43,7 +42,7 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 - **Visibility travels with the data.** Anything ingested keeps the visibility of its source (private channel members,
   repo access). Never drop it, never widen it.
 - **AI only when asked.** Nothing that runs per message or per event calls Claude; only explicit commands, Pilot
-  chats, the Summarize buttons and the weekly decision drafts do (design D14). Opening a page never does. A person's
+  chats, the Summarize buttons and the weekly decision drafts do. Opening a page never does. A person's
   own saved Pilot reminder counts as asked for: a job may run the model for it, as that person, at the time they set.
   Never one started per event or by someone else's action.
 - **The decisions repo owns decision records.** kam drafts them as pull requests in that repo's own format; it does
@@ -71,8 +70,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
   The migrations were started again from the schema of 25 Dec 2026, and from then on applied migrations are never edited.
 - **A new table, database function or trigger needs a yes first.** Try to do without; if the feature really needs it,
   propose the plan and the schema and wait for the person ([propose-schema](.claude/skills/propose-schema/SKILL.md)).
-- **Models:** `claude-opus-5-5` for Ask, the Planner and drafts. Don't change them without running the evals in the
-  design's §11.
+- **Models:** `claude-opus-5-5` for Ask, the Planner and drafts. Don't change them without running the evals in
+  `test/evals`.
 - Ask before adding a major dependency. Don't fix unrelated code alongside a change.
 
-- Keep temporary development documents, drafts and investigation notes in `.progress/`. Update `.progress/checklist.md` and `.progress/log.md` as work advances. Create them locally as needed.
+- Keep temporary development documents, drafts and investigation notes in `.kam/progress/`, which git ignores.

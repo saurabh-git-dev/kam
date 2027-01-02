@@ -21,7 +21,7 @@ same code. With uncommitted changes in what a suite reads, it runs and leaves no
 
 | What changed | What runs |
 |---|---|
-| Docs, skills, `.progress/` | Nothing. `scripts/check-commits.sh` if a commit was made |
+| Docs, skills | Nothing. `scripts/check-commits.sh` if a commit was made |
 | Only `ui/` | `web`: types, format, lint, the node tests, and the component tests that can reach the changed files |
 | Go, queries, migrations | `build` (gofmt, build, vet), `go` (Go and database tests), and `e2e` of the one area touched, or all of it when a route, a permission, a contract or more than one area changed |
 | Go that changes the description of the API | The above, and `web`, whose client is made from it |

@@ -2,7 +2,7 @@
 **/storybook-static
 .git
 .env
-.progress
+.kam
 internal/platform/web/dist
 kam-files
 /.kam-data/

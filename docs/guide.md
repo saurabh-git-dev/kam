@@ -111,8 +111,8 @@ It streams the signed body to kam. Cloudflare carries the webhook traffic and th
 restarts. kam sign-in and OAuth callbacks still use the local address.
 
 ```powershell
-docker compose --env-file .progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml up -d --no-deps github-webhook-proxy github-tunnel
-docker compose --env-file .progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml logs github-tunnel
+docker compose --env-file .kam/progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml up -d --no-deps github-webhook-proxy github-tunnel
+docker compose --env-file .kam/progress/dev/compose.env -f deploy/compose.dev.yaml -f deploy/compose.github-tunnel.yaml logs github-tunnel
 ```
 
 With the dev stack running, copy the `https://…trycloudflare.com` hostname from the logs and append
@@ -126,10 +126,10 @@ Use a test repository since anyone with the channel URL can read its deliveries.
 [GitHub’s guide to testing webhooks](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/testing-webhooks)
 
 With the local Compose stack, you can keep the relay running in a separate container.
-Add `KAM_DEV_SMEE_URL` to the ignored `.progress/dev/smee.env` file.
+Add `KAM_DEV_SMEE_URL` to the ignored `.kam/progress/dev/smee.env` file.
 
 ```powershell
-docker compose --env-file .progress/dev/compose.env --env-file .progress/dev/smee.env -f deploy/compose.dev.yaml -f deploy/compose.smee.yaml up -d smee
+docker compose --env-file .kam/progress/dev/compose.env --env-file .kam/progress/dev/smee.env -f deploy/compose.dev.yaml -f deploy/compose.smee.yaml up -d smee
 ```
 
 For OAuth, register a separate kam callback URL. Smee forwards webhook POSTs to kam.

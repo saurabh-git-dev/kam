@@ -6,7 +6,6 @@
 /ui/packages/*/storybook-static/
 /internal/platform/web/dist/*
 !/internal/platform/web/dist/.gitkeep
-/.progress/
 /kam-files/
 # Older versions kept their key here.
 /.kam-data/
