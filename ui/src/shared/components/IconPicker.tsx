@@ -34,7 +34,8 @@ export function IconPicker({
                 onChange={(e) => setSearch(e.target.value)}
             />
             <ErrorText error={icons.error} />
-            <div className="slim-scrollbar grid max-h-80 gap-2 overflow-y-auto pr-1">
+            {/* In a popover the list scrolls by itself; in a dialog the dialog's body does. */}
+            <div className="slim-scrollbar grid gap-2 pr-1 not-in-data-dialog-frame:max-h-80 not-in-data-dialog-frame:overflow-y-auto">
                 {groups.map((group) => (
                     <section key={group} aria-label={group}>
                         <h3 className="mb-1 text-xs font-medium text-ink-faint">{group}</h3>
