@@ -4,6 +4,7 @@ import {
     Dialog as DialogRoot,
     DialogTrigger,
     Button,
+    DialogBody,
     DialogContent,
     DialogHeader,
     DialogTitle,
@@ -58,7 +59,32 @@ export const Dialog: StoryObj = {
                 </DialogHeader>
                 <Input aria-label="Project name" placeholder="Project name" />
                 <DialogFooter>
-                    <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+                    <DialogClose render={<Button variant="secondary" />}>Cancel</DialogClose>
+                    <Button>Create</Button>
+                </DialogFooter>
+            </DialogContent>
+        </DialogRoot>
+    ),
+}
+
+// R39: a body taller than the window scrolls, and the header and footer stay in place.
+export const LongDialog: StoryObj = {
+    render: () => (
+        <DialogRoot>
+            <DialogTrigger render={<Button />}>Import items</DialogTrigger>
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>Import items</DialogTitle>
+                    <DialogDescription>Choose the columns to bring in.</DialogDescription>
+                </DialogHeader>
+                <DialogBody>
+                    {Array.from({ length: 40 }, (_, index) => (
+                        <Input key={index} aria-label={"Column " + (index + 1)} />
+                    ))}
+                </DialogBody>
+                <DialogFooter>
+                    <DialogClose render={<Button variant="secondary" />}>Cancel</DialogClose>
+                    <Button size="lg">Import</Button>
                 </DialogFooter>
             </DialogContent>
         </DialogRoot>

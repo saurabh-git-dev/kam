@@ -26,7 +26,7 @@ function DialogOverlay({
     return (
         <DialogPrimitive.DialogBackdrop
             className={cn(
-                "fixed inset-0 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
+                "fixed inset-0 bg-(--k-overlay) duration-180 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
                 className,
             )}
             {...props}
@@ -34,23 +34,36 @@ function DialogOverlay({
     )
 }
 
+const dialogSizes = {
+    sm: "sm:max-w-dialog-sm",
+    md: "sm:max-w-dialog-md",
+    lg: "sm:max-w-dialog-lg",
+}
+
+// A flex column no taller than the window (R39). DialogHeader and DialogFooter stay put, and DialogBody is the only
+// part that scrolls. A dialog without a DialogBody scrolls as a whole, with its header and footer kept in view.
 function DialogContent({
     className,
     children,
     overlayClassName,
     showCloseButton = true,
+    size,
     ...props
 }: Omit<React.ComponentProps<typeof DialogPrimitive.DialogContent>, "children"> & {
     children?: React.ReactNode
     showCloseButton?: boolean
     overlayClassName?: string
+    /** The width (R24): 420, 600 or 800. Without it the dialog is narrow until a screen sets its own width. */
+    size?: keyof typeof dialogSizes
 }) {
     return (
         <>
             <DialogOverlay className={overlayClassName} />
             <DialogPrimitive.DialogContent
+                data-slot="dialog-content"
                 className={cn(
-                    "fixed top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-1/2 gap-4 rounded-xl bg-popover p-4 text-sm whitespace-normal text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+                    "fixed top-1/2 left-1/2 flex max-h-dialog-max w-full max-w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-panel p-4 text-sm whitespace-normal text-ink shadow-float duration-180 ease-out outline-none *:not-data-[slot=dialog-body]:shrink-0 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+                    size ? dialogSizes[size] : "sm:max-w-sm",
                     className,
                 )}
                 {...props}
@@ -61,7 +74,7 @@ function DialogContent({
                         render={
                             <Button
                                 variant="ghost"
-                                className="absolute top-2 right-2"
+                                className="absolute top-2 right-2 z-20"
                                 size="icon-sm"
                             />
                         }
@@ -79,7 +92,24 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     return (
         <div
             data-slot="dialog-header"
-            className={cn("flex flex-col gap-2", className)}
+            className={cn(
+                "flex flex-col gap-1.5 pr-8 not-[.sr-only]:sticky not-[.sr-only]:top-0 not-[.sr-only]:z-10 not-[.sr-only]:-mx-4 not-[.sr-only]:-mt-4 not-[.sr-only]:bg-panel not-[.sr-only]:px-4 not-[.sr-only]:pt-4",
+                className,
+            )}
+            {...props}
+        />
+    )
+}
+
+/** The part of a dialog that scrolls when its content is taller than the window. */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+    return (
+        <div
+            data-slot="dialog-body"
+            className={cn(
+                "slim-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto",
+                className,
+            )}
             {...props}
         />
     )
@@ -97,14 +127,14 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+                "sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col-reverse gap-2 border-t border-line bg-sub px-4 py-3 sm:flex-row sm:items-center sm:justify-end",
                 className,
             )}
             {...props}
         >
             {children}
             {showCloseButton && (
-                <DialogPrimitive.DialogClose render={<Button variant="outline" />}>
+                <DialogPrimitive.DialogClose render={<Button variant="secondary" />}>
                     Close
                 </DialogPrimitive.DialogClose>
             )}
@@ -118,7 +148,7 @@ function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.DialogTitle>) {
     return (
         <DialogPrimitive.DialogTitle
-            className={cn("font-heading text-base leading-none font-medium", className)}
+            className={cn("font-heading text-md/snug font-semibold text-ink", className)}
             {...props}
         />
     )
@@ -131,7 +161,7 @@ function DialogDescription({
     return (
         <DialogPrimitive.DialogDescription
             className={cn(
-                "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+                "text-sm text-ink-faint *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-ink",
                 className,
             )}
             {...props}
@@ -141,6 +171,7 @@ function DialogDescription({
 
 export {
     Dialog,
+    DialogBody,
     DialogClose,
     DialogContent,
     DialogDescription,
