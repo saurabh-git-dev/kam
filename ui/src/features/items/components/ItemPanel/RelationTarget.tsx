@@ -90,12 +90,7 @@ export function RelationTarget({
                     onSearch(event.target.value)
                 }}
             />
-            <div
-                id={list}
-                role="listbox"
-                aria-label="Items"
-                className="slim-scrollbar grid max-h-80 content-start overflow-y-auto"
-            >
+            <div id={list} role="listbox" aria-label="Items" className="grid content-start">
                 {shown.map((row, at) => (
                     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the search field above takes the arrows and Enter
                     <div

@@ -13,6 +13,13 @@ Object.defineProperties(globalThis, {
 // jsdom lays nothing out, so it has no scrollIntoView, which several screens call.
 if (typeof Element !== "undefined") Element.prototype.scrollIntoView = () => {}
 
+// Nor does it resize anything, so it has no ResizeObserver, which a dialog uses to fit its frame to the screen.
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
 afterEach(() => cleanup())
 
 // The server's mark that a session may be there. Without it the app would not ask who is signed in.

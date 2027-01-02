@@ -47,6 +47,7 @@ function SheetContent({
     return (
         <>
             <SheetOverlay />
+            {/* No data-dialog-frame: a sheet keeps its side and full height, and the dialog frame leaves it alone. */}
             <SheetPrimitive.DialogContent
                 data-side={side}
                 className={cn(

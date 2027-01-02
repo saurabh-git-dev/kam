@@ -53,7 +53,7 @@ export function VersionList({
                             </Button>
                         )}
                     </p>
-                    <div className="max-h-60 overflow-auto text-sm">
+                    <div className="text-sm">
                         <Markdown text={withoutFilesText(one.body)} pilot={pilot} />
                     </div>
                 </li>

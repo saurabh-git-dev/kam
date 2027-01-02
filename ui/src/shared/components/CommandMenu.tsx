@@ -5,7 +5,6 @@ import type { ShortcutId } from "../keyboard/shortcuts"
 import { ariaKeys } from "../keyboard/keys"
 import { useShortcutKeys } from "../keyboard/keyMap"
 import { useShortcuts } from "../keyboard/useShortcuts"
-import { CommandDialog } from "./CommandDialog"
 
 export type ProjectCommand = {
     id: string
@@ -21,6 +20,9 @@ export type ProjectCommand = {
 /** Opens the command menu from a page that keeps Ctrl+K from reaching it, such as the developer docs. */
 export const openCommandMenu = () => window.dispatchEvent(new Event("kam:command-menu"))
 
+const CommandDialog = lazy(() =>
+    import("./CommandDialog").then((m) => ({ default: m.CommandDialog })),
+)
 const CommandButtonTip = lazy(() =>
     import("./CommandButtonTip").then((m) => ({ default: m.CommandButtonTip })),
 )
@@ -52,11 +54,13 @@ export function CommandMenu({ title, commands }: CommandProps) {
                 <CommandButtonTip title={title} button={button} />
             </Suspense>
             {open && (
-                <CommandDialog
-                    title={title}
-                    commands={commands()}
-                    onDismiss={() => setOpen(false)}
-                />
+                <Suspense>
+                    <CommandDialog
+                        title={title}
+                        commands={commands()}
+                        onDismiss={() => setOpen(false)}
+                    />
+                </Suspense>
             )}
         </>
     )

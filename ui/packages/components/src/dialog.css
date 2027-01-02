@@ -1,0 +1,113 @@
+/*
+ * The one frame of every dialog (R39): a surface that is never taller than the part of the screen you can see, with a
+ * header and footer that stay put and a body that is the only part that scrolls. The dialog primitive sets
+ * --visual-viewport-height and --visual-viewport-top, which leave out an on-screen keyboard; dvh stands in before it has.
+ * DialogContent and AlertDialogContent mark their surface with data-dialog-frame, which a sheet built on the same
+ * primitive does not have, and set the data attributes read here.
+ */
+@layer components {
+    [data-dialog-frame],
+    [data-dialog-frame="alert"] {
+        --dialog-screen: var(--visual-viewport-height, 100dvh);
+        --dialog-screen-top: var(--visual-viewport-top, 0px);
+        --dialog-width: var(--k-dialog-md);
+        --dialog-pin: max(var(--k-dialog-gutter), var(--dialog-screen) * 0.12);
+        --tw-enter-scale: 0.95;
+        --tw-exit-scale: 0.95;
+        position: fixed;
+        inset: auto;
+        left: 50%;
+        top: calc(var(--dialog-screen-top) + var(--dialog-screen) / 2);
+        translate: -50% -50%;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        width: min(var(--dialog-width), 100vw - 2 * var(--k-dialog-gutter));
+        max-width: none;
+        --dialog-cap: calc(var(--dialog-screen) - 2 * var(--k-dialog-gutter));
+        height: auto;
+        /* fixedHeight: the tallest the content has been, or the height it asks for, never past the cap. */
+        min-height: min(
+            max(var(--dialog-least, 0px), var(--dialog-tallest, 0px)),
+            var(--dialog-cap)
+        );
+        max-height: var(--dialog-cap);
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+
+    [data-dialog-frame][data-size="sm"],
+    [data-dialog-frame="alert"] {
+        --dialog-width: var(--k-dialog-sm);
+    }
+    [data-dialog-frame][data-size="lg"] {
+        --dialog-width: var(--k-dialog-lg);
+    }
+    [data-dialog-frame][data-size="xl"] {
+        --dialog-width: var(--k-dialog-xl);
+    }
+    [data-dialog-frame][data-size="full"] {
+        --dialog-width: 100vw;
+        height: var(--dialog-cap);
+    }
+
+    /* A dialog whose content changes height (steps, tabs, a long form) keeps its top, so its header stays put. */
+    [data-dialog-frame][data-pinned],
+    [data-dialog-frame]:has([data-slot="stepper"], [role="tablist"]) {
+        top: calc(var(--dialog-screen-top) + var(--dialog-pin));
+        translate: -50% 0;
+        --dialog-cap: calc(var(--dialog-screen) - var(--dialog-pin) - var(--k-dialog-gutter));
+    }
+
+    /* A dialog without a body scrolls as a whole, its header and footer sticky: still one scroll container. */
+    [data-dialog-frame]:not(:has([data-slot="dialog-body"])),
+    [data-dialog-frame="alert"] {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Dividers only while the body is scrolled away from that edge. */
+    [data-slot="dialog-header"],
+    [data-slot="dialog-footer"] {
+        border-color: transparent;
+        transition: border-color 120ms ease-out;
+    }
+    [data-body-scrolled] > [data-slot="dialog-header"],
+    [data-body-more] > [data-slot="dialog-footer"] {
+        border-color: var(--k-line);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-dialog-frame],
+        [data-dialog-frame="alert"],
+        [data-slot="dialog-backdrop"] {
+            animation: none !important;
+        }
+    }
+}
+
+/* Full screen below the dialog's breakpoint (never a confirm dialog): the whole visible screen, safe areas inside.
+   The component drops the border and the corners. */
+@layer components {
+    [data-dialog-frame][data-full-screen] {
+        --dialog-cap: var(--dialog-screen);
+        --tw-enter-scale: 1;
+        --tw-exit-scale: 1;
+        --tw-enter-translate-y: 1.5rem;
+        --tw-exit-translate-y: 1.5rem;
+        top: var(--dialog-screen-top);
+        left: 0;
+        translate: none;
+        width: 100%;
+        height: var(--dialog-screen);
+        max-height: none;
+        min-height: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+    [data-dialog-frame][data-full-screen] > [data-dialog-close] {
+        margin-top: env(safe-area-inset-top);
+        margin-right: env(safe-area-inset-right);
+    }
+}

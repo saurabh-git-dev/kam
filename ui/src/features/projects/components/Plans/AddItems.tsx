@@ -77,10 +77,7 @@ export function AddItems({
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                 />
-                <ul
-                    className="max-h-[min(320px,45dvh)] overflow-auto rounded-lg border border-line"
-                    aria-label="Open items"
-                >
+                <ul className="rounded-lg border border-line" aria-label="Open items">
                     {found.map((item) => (
                         <li key={item.id}>
                             <label className="flex cursor-pointer items-baseline gap-2.25 px-3 py-2 text-[13px] hover:bg-hover">

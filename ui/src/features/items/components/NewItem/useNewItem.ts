@@ -43,7 +43,9 @@ export function useNewItem({
     busy: boolean
     save: (body: object, done: () => void) => void
 }) {
-    const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
+    const [open, setOpen] = useState(false)
+    // The dialog's frame, where the pickers open so they stay above it.
+    const [dialog, setDialog] = useState<HTMLElement | null>(null)
     const title = useRef<HTMLInputElement>(null)
     const [item, setItem] = useState(empty)
     const [another, setAnother] = useState(() => localStorage.getItem(anotherKey) === "true")
@@ -51,8 +53,7 @@ export function useNewItem({
     useImperativeHandle(ref, () => ({
         open: (stateId = "") => {
             setItem((before) => ({ ...before, stateId }))
-            dialog?.showModal()
-            title.current?.focus()
+            setOpen(true)
         },
     }))
     const template = templates.find((one) => one.id === item.templateId)
@@ -94,7 +95,7 @@ export function useNewItem({
             () => {
                 if (!another) {
                     setItem(empty)
-                    dialog?.close()
+                    setOpen(false)
                     return
                 }
                 setItem((before) => ({ ...before, title: "" }))
@@ -104,6 +105,8 @@ export function useNewItem({
     }
 
     return {
+        open,
+        setOpen,
         dialog,
         setDialog,
         title,

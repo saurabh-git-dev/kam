@@ -1,118 +1,147 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { Clock, Lock, UserRound } from "lucide-react"
-import { useState } from "react"
 import {
-    Button,
-    DangerZone,
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
     Dialog,
     DialogBody,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
-    DialogSection,
-    DialogSections,
     DialogTitle,
-    DialogTrigger,
-    Input,
-    Stepper,
 } from "../src"
+import {
+    Actions,
+    CommandBody,
+    EditorBody,
+    Fields,
+    ListBody,
+    Paragraphs,
+    SectionsBody,
+    StepsBody,
+    titleOf,
+    type Length,
+} from "./dialog-kinds"
 
-export default { title: "Overlays/Dialog patterns" } satisfies Meta
+/**
+ * Every kind of dialog on the one frame, open, with a little, a lot or far too much in it. Resize the window, or
+ * turn on touch in the browser's tools: the header and footer stay, the body alone scrolls, and below md it fills the
+ * screen (a confirm never does).
+ */
+export default {
+    title: "Overlays/Dialog kinds",
+    args: { length: "short" },
+    argTypes: { length: { control: "inline-radio", options: ["short", "long", "very long"] } },
+    parameters: { layout: "fullscreen" },
+} satisfies Meta<{ length: Length }>
 
-const steps = ["What", "When", "Where"]
+type Story = StoryObj<{ length: Length }>
 
-function CreateFlow() {
-    const [step, setStep] = useState(0)
-    const [reached, setReached] = useState(0)
-    const last = step === steps.length - 1
-    return (
-        <Dialog>
-            <DialogTrigger render={<Button />}>New reminder</DialogTrigger>
-            <DialogContent size="md">
+export const Confirm: Story = {
+    render: ({ length }) => (
+        <AlertDialog defaultOpen>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{titleOf(length, "Delete this view?")}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        <Paragraphs length={length} />
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction variant="danger">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    ),
+}
+
+export const Form: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen dirty>
+            <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>New reminder</DialogTitle>
-                    <Stepper
-                        steps={steps}
-                        current={step}
-                        reached={reached}
-                        onStep={setStep}
-                        className="mt-3"
-                    />
+                    <DialogTitle>{titleOf(length, "New webhook")}</DialogTitle>
+                    <DialogDescription>
+                        Press Esc: it asks before it drops what you typed.
+                    </DialogDescription>
                 </DialogHeader>
-                <DialogBody className="sm:h-64">
-                    <label>
-                        {steps[step]}
-                        <Input />
-                    </label>
+                <DialogBody>
+                    <Fields length={length} />
                 </DialogBody>
-                <DialogFooter>
-                    <Button variant="secondary" onClick={() => setStep(Math.max(0, step - 1))}>
-                        {step ? "Back" : "Cancel"}
-                    </Button>
-                    <Button
-                        onClick={() => {
-                            if (last) return
-                            setStep(step + 1)
-                            setReached(Math.max(reached, step + 1))
-                        }}
-                    >
-                        {last ? "Create reminder" : "Next"}
-                    </Button>
-                </DialogFooter>
+                <Actions primary="Save" />
             </DialogContent>
         </Dialog>
-    )
+    ),
 }
 
-/** A create flow: one step at a time under the title, Back and Next in the footer. */
-export const Steps: StoryObj = { render: () => <CreateFlow /> }
+export const Steps: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen>
+            <DialogContent kind="steps">
+                <StepsBody length={length} />
+            </DialogContent>
+        </Dialog>
+    ),
+}
 
-const sections = [
-    { id: "details", label: "Details", icon: <UserRound /> },
-    { id: "access", label: "Access", icon: <Lock /> },
-    { id: "sessions", label: "Sessions", icon: <Clock /> },
-]
+export const Sections: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen>
+            <DialogContent kind="sections">
+                <SectionsBody length={length} />
+            </DialogContent>
+        </Dialog>
+    ),
+}
 
-function EditDialog() {
-    const [tab, setTab] = useState("details")
-    const shown = sections.find((one) => one.id === tab)!
-    return (
-        <Dialog>
-            <DialogTrigger render={<Button />}>Edit person</DialogTrigger>
-            <DialogContent size="lg">
+export const List: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen>
+            <DialogContent kind="list">
+                <ListBody length={length} />
+            </DialogContent>
+        </Dialog>
+    ),
+}
+
+export const Command: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen>
+            <DialogContent kind="command" showCloseButton={false}>
+                <CommandBody length={length} />
+            </DialogContent>
+        </Dialog>
+    ),
+}
+
+export const Editor: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen>
+            <DialogContent kind="editor">
+                <EditorBody length={length} />
+            </DialogContent>
+        </Dialog>
+    ),
+}
+
+export const Busy: Story = {
+    render: ({ length }) => (
+        <Dialog defaultOpen busy>
+            <DialogContent size="sm">
                 <DialogHeader>
-                    <DialogTitle>Grace Hopper</DialogTitle>
-                    <DialogDescription>Created 3 Jan · Active today</DialogDescription>
+                    <DialogTitle>{titleOf(length, "Saving the person")}</DialogTitle>
                 </DialogHeader>
-                <DialogSections
-                    label="Parts of Grace Hopper"
-                    sections={sections}
-                    value={tab}
-                    onValueChange={setTab}
-                >
-                    <DialogSection title={shown.label} description="One line about this part.">
-                        <label>
-                            Name
-                            <Input defaultValue="Grace Hopper" />
-                        </label>
-                    </DialogSection>
-                    {tab === "sessions" && (
-                        <DangerZone>
-                            <Button variant="danger" className="justify-self-start">
-                                Deactivate…
-                            </Button>
-                        </DangerZone>
-                    )}
-                </DialogSections>
-                <DialogFooter>
-                    <Button variant="secondary">Close</Button>
-                    <Button>Save</Button>
-                </DialogFooter>
+                <DialogBody>
+                    <Paragraphs length={length} />
+                </DialogBody>
+                <Actions primary="Saving…" />
             </DialogContent>
         </Dialog>
-    )
+    ),
 }
-
-/** An edit dialog: its sections on the left, the chosen one on the right, destructive actions in a danger zone. */
-export const Sections: StoryObj = { render: () => <EditDialog /> }

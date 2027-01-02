@@ -9,12 +9,11 @@ vi.mock("@tanstack/react-router", async (original) => ({
 }))
 
 beforeAll(() => {
-    HTMLDialogElement.prototype.showModal = function () {
-        this.setAttribute("open", "")
-    }
-    HTMLDialogElement.prototype.close = vi.fn()
     Element.prototype.scrollIntoView = vi.fn()
 })
+
+// jsdom has no Popover API, so what is in an open dialog counts as hidden to Testing Library.
+const hidden = { hidden: true }
 
 function menu() {
     const inbox = vi.fn()
@@ -29,10 +28,10 @@ function menu() {
             ]}
         />,
     )
-    return { field: screen.getByRole("combobox"), inbox, board }
+    return { field: screen.getByRole("combobox", hidden), inbox, board }
 }
 
-const selected = () => screen.getByRole("option", { selected: true }).textContent
+const selected = () => screen.getByRole("option", { selected: true, hidden: true }).textContent
 
 describe("the command menu", () => {
     it("shows the first match as the one Enter runs, and the arrows move from it", () => {
@@ -46,7 +45,9 @@ describe("the command menu", () => {
 
     it("shows a command's keys on its row", () => {
         menu()
-        expect(screen.getByRole("option", { name: /Inbox/ }).querySelector("kbd")).toBeTruthy()
+        expect(
+            screen.getByRole("option", { name: /Inbox/, hidden: true }).querySelector("kbd"),
+        ).toBeTruthy()
     })
 
     it("offers a search for text that matches no command, and Enter runs it", () => {
