@@ -22,7 +22,7 @@ export function SettingsFrame({
     const halves = seesWorkspace(me) && (
         <Segmented
             aria-label="Whose settings"
-            className="mx-1 mb-3"
+            className="mx-1 mb-3 w-auto flex-nowrap"
             value={[half]}
             onValueChange={([one]) => {
                 if (!one || one === half) return
@@ -30,8 +30,12 @@ export function SettingsFrame({
                 router.history.push("/settings/" + first)
             }}
         >
-            <SegmentedItem value="you">You</SegmentedItem>
-            <SegmentedItem value="workspace">Workspace</SegmentedItem>
+            <SegmentedItem value="you" className="flex-1">
+                You
+            </SegmentedItem>
+            <SegmentedItem value="workspace" className="flex-1">
+                Workspace
+            </SegmentedItem>
         </Segmented>
     )
     return (
