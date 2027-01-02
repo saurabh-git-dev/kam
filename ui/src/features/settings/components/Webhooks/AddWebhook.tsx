@@ -1,6 +1,13 @@
 import type { WebhookChange } from "@kam/api"
 import { useState } from "react"
-import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { addWebhookOptions } from "../../../../shared/api/hooks/webhooks"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fieldsOf } from "../../fieldsOf"
@@ -31,6 +38,9 @@ export function AddWebhook({
         >
             <DialogHeader>
                 <DialogTitle>Add a webhook</DialogTitle>
+                <DialogDescription>
+                    {productName} calls this address when work changes in the projects you choose.
+                </DialogDescription>
             </DialogHeader>
             <DialogBody className="gap-3">
                 <label>

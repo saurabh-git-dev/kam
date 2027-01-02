@@ -184,7 +184,7 @@ export function EditPerson({
             </DialogSections>
             <DialogFooter>
                 <Button variant="secondary" onClick={onClose}>
-                    Close
+                    Cancel
                 </Button>
                 {!strong && (
                     // Only the details wait for Save; the other sections save each change at once.

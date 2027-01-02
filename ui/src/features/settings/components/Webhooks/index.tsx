@@ -112,7 +112,7 @@ export function Webhooks() {
                     ]}
                 />
             </Advanced>
-            <Popup value={adding} onClose={() => setAdding(false)}>
+            <Popup wide value={adding} onClose={() => setAdding(false)}>
                 {() => (
                     <AddWebhook
                         onClose={() => setAdding(false)}

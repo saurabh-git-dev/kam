@@ -121,7 +121,8 @@ describe("People", () => {
             .mockResolvedValue({ link: "https://kam.test/password#x" })
         await openSignIn(true)
         await userEvent.click(button("Reset link"))
-        await userEvent.click(button("Cancel"))
+        // The question's own Cancel, above the dialog's in the footer.
+        await userEvent.click(screen.getAllByRole("button", { name: "Cancel", hidden: true })[0])
         expect(make).not.toHaveBeenCalled()
         await userEvent.click(button("Reset link"))
         await userEvent.click(button("Make link"))

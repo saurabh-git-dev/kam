@@ -129,7 +129,8 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                "sticky bottom-0 z-10 mt-auto flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-4 sm:flex-row sm:items-center sm:justify-end",
+                // R9: a dialog's actions are the large control, its primary and the Cancel beside it alike.
+                "sticky bottom-0 z-10 mt-auto flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-4 *:data-[slot=button]:h-ctl-lg sm:flex-row sm:items-center sm:justify-end",
                 className,
             )}
             {...props}

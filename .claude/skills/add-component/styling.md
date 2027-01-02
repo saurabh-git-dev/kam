@@ -47,7 +47,7 @@ Each rule says how it is checked: **test** (a guard test fails), **lint** (oxlin
 - **R17** Looks change only through variant props (cva). A screen passes `variant` and `size`, and `className` carries layout only: margin, gap, grid, width, position. Never colour, size, radius, border or shadow. *test*
 - **R18** The same thing looks the same everywhere. Status, priority, label, person, date and code link are one component each, at one size (13 px text, 22 px tall, 14 px icon), in a card, row, table cell, panel, popover and the palette. *review*
 - **R19** Labels and reactions are the only pills. Meta (dates, pull requests, comments, files) is an icon and text, with no border and no background. Values in the item panel are borderless until hover. *review*
-- **R20** At most one primary button in view, for the main action. In a dialog, it sits at the right end of the footer. *review*
+- **R20** At most one primary button in view, for the main action. In a dialog, it sits at the right end of the footer, with **Cancel** beside it; a dialog with nothing to save or create has only **Close**. *review*
 - **R21** Every focusable element shows the same focus ring (2 px accent plus a soft halo) on `:focus-visible`. It is never removed. *test*
 
 ## D. Surfaces
