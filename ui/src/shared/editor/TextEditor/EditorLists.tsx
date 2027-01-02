@@ -1,9 +1,10 @@
+import { Fragment } from "react"
 import type { Editor } from "@tiptap/react"
 import { Paperclip } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { EditorOptions, MentionOptions, option, optionNote } from "../Mentions"
+import { EditorOptions, MentionOptions, option, optionGroup, optionNote } from "../Mentions"
 import type { useTextEditorMenus } from "./useTextEditorMenus"
-import { blockOptions, textButton } from "./chrome"
+import { groupOf } from "./blockList"
 
 type Menus = ReturnType<typeof useTextEditorMenus>
 
@@ -21,34 +22,35 @@ export function EditorLists({
     const { menu, choices, active, found, stored, items } = menus
     const options = choices.map((block, i) => {
         const [title, Icon] = block
+        const group = groupOf(block)
         return (
-            <button
-                type="button"
-                className={inline ? option : textButton}
-                key={title}
-                {...(inline
-                    ? { role: "option", "aria-selected": active === i }
-                    : { "aria-pressed": active === i })}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => menus.insert(editor, block)}
-            >
-                <Icon size={14} />
-                {title}
-            </button>
+            <Fragment key={title}>
+                {(i === 0 || groupOf(choices[i - 1]) !== group) && (
+                    <div role="presentation" className={optionGroup}>
+                        {group}
+                    </div>
+                )}
+                <button
+                    type="button"
+                    role="option"
+                    className={option}
+                    aria-selected={active === i}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => menus.insert(editor, block)}
+                >
+                    <Icon size={14} />
+                    {title}
+                </button>
+            </Fragment>
         )
     })
     return (
         <>
-            {inline && menu !== undefined && choices.length > 0 && (
+            {menu !== undefined && (choices.length > 0 || !inline) && (
                 <EditorOptions editor={editor} label="Insert block">
                     {options}
+                    {!choices.length && <p className={optionGroup}>No matching blocks</p>}
                 </EditorOptions>
-            )}
-            {!inline && menu !== undefined && (
-                <div className={blockOptions} role="group" aria-label="Insert block">
-                    {options}
-                    {!choices.length && <span>No matching blocks</span>}
-                </div>
             )}
             {!source && found.length > 0 && (
                 <MentionOptions

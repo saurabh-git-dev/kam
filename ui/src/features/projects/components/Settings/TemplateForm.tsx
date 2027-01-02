@@ -81,6 +81,7 @@ export function TemplateForm({
             </label>
             <TextEditor
                 label="Description"
+                toolbar={false}
                 name="description"
                 defaultValue={template?.description}
             />

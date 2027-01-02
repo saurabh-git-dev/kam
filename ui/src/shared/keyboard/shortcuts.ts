@@ -2,7 +2,7 @@
 // the Keyboard settings read this list.
 
 /** Where a shortcut works. Two shortcuts clash when they share keys in the same scope, or one of them is "anywhere". */
-export type ShortcutScope = "anywhere" | "list" | "item"
+export type ShortcutScope = "anywhere" | "list" | "item" | "editor"
 
 export type Shortcut = {
     id: string
@@ -90,6 +90,9 @@ export const shortcuts = [
     },
     { id: "item-label", keys: "l", label: "Change the labels", group: "Item", scope: "item" },
     { id: "item-due-date", keys: "d", label: "Change the due date", group: "Item", scope: "item" },
+    { id: "editor-bold", keys: "mod+b", label: "Bold", group: "Editor", scope: "editor" },
+    { id: "editor-italic", keys: "mod+i", label: "Italic", group: "Editor", scope: "editor" },
+    { id: "editor-code", keys: "mod+e", label: "Inline code", group: "Editor", scope: "editor" },
 ] as const satisfies readonly Shortcut[]
 
 export type ShortcutId = (typeof shortcuts)[number]["id"]

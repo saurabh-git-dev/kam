@@ -215,6 +215,7 @@ export const EditorToolbar: StoryObj = {
                     tools={tools}
                     layout={layout}
                     shown={["bold", "italic", "code", "ul", "task", "link", "mention"]}
+                    pressed={["bold"]}
                     onRun={setLast}
                     end="/ for everything"
                 />

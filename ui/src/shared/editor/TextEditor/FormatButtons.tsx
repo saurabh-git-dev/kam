@@ -1,7 +1,9 @@
 import type { Editor } from "@tiptap/react"
 import { Heading2, Link2 } from "@kam/ui/icons"
-import { blocks, marks, type Block } from "./blockList"
+import { blockByType, blocks, marks, type Block } from "./blockList"
 import { iconButton } from "./chrome"
+
+const lists = [blockByType("bulletList"), blockByType("orderedList"), blockByType("taskList")]
 
 export function FormatButtons({
     editor,
@@ -47,7 +49,7 @@ export function FormatButtons({
             >
                 <Heading2 />
             </button>
-            {blocks.slice(3, 6).map((block) => {
+            {lists.map((block) => {
                 const [title, Icon, type] = block
                 return (
                     <button

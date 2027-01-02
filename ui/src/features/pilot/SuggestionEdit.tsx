@@ -191,7 +191,7 @@ function LongField({
                 className={
                     inline
                         ? "rounded-lg border border-input py-2 pr-3 pl-7 wrap-anywhere"
-                        : "[&_.format-bar]:gap-px [&_.format-bar_button]:p-1"
+                        : undefined
                 }
             >
                 <TextEditor
