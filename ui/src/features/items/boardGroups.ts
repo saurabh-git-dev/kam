@@ -131,6 +131,7 @@ export function groupItems(
                 ]
             })
         case "state":
+        case "custom":
             return states.map((state) => ({
                 ...column(state.id, state.name, (item) => item.stateId === state.id),
                 states: [state],

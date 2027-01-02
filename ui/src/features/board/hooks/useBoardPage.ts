@@ -132,7 +132,8 @@ export function useBoardPage(workspace: string, projectKey: string) {
         layout: arrangement.layout,
         display,
         filters,
-        setArrangement,
+        // A view sets the layout and the display; how moved items land stays the person's own.
+        setArrangement: (chosen) => setArrangement((current) => ({ ...current, ...chosen })),
         write,
     })
     return {
@@ -151,6 +152,8 @@ export function useBoardPage(workspace: string, projectKey: string) {
         display,
         setLayout,
         arrange,
+        landing: arrangement.landing,
+        setLanding: arrangement.setLanding,
         filters,
         unreadOnly,
         view,

@@ -67,11 +67,11 @@ export function boardView({
     })
     const shownFields = fields.filter((field) => display.fields?.includes(field.id))
     // A view with its own columns hides a status by hiding its column; otherwise cancelled ones hide by choice.
-    const ownColumns = !only && display.group === "state" && !!display.columns?.length
+    const ownColumns = !only && display.group === "custom"
     const hiddenStates = new Set(
         ownColumns
             ? [
-                  ...display.columns!.filter((c) => c.hidden).flatMap((c) => c.states),
+                  ...(display.columns ?? []).filter((c) => c.hidden).flatMap((c) => c.states),
                   ...(display.removed ?? []),
               ]
             : [],
@@ -125,7 +125,7 @@ export function boardView({
         display.sort,
     )
     const columns = ownColumns
-        ? viewColumns(visibleItems, display.columns!, states, display.sort, display.removed)
+        ? viewColumns(visibleItems, display.columns ?? [], states, display.sort, display.removed)
         : groupItems(visibleItems, display.group, {
               states: shownStates,
               people: assignable,

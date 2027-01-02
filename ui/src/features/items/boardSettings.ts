@@ -1,6 +1,7 @@
 export const groupNames = {
-    state: "Status",
     stateGroup: "Status group",
+    state: "Status",
+    custom: "Custom columns",
     priority: "Priority",
     assignee: "Assignee",
     label: "Label",
@@ -113,6 +114,7 @@ export function readDisplay(text: string | null | undefined): Display {
         /* Start from the usual arrangement. */
     }
     const { group, sort, hidden, fields, fieldFilters, states, columns } = stored
+    const ownColumns = Array.isArray(columns) ? columns.flatMap(readColumn) : []
     return {
         showCancelled: stored.showCancelled === true,
         labels: listOrOne(stored.labels, stored.label),
@@ -121,10 +123,13 @@ export function readDisplay(text: string | null | undefined): Display {
         cycle: typeof stored.cycle === "string" ? stored.cycle : "",
         module: typeof stored.module === "string" ? stored.module : "",
         snooze: stored.snooze === "snoozed" || stored.snooze === "all" ? stored.snooze : "active",
+        // An older version kept a view's own columns under the Status grouping.
         group:
-            typeof group === "string" && Object.hasOwn(groupNames, group)
-                ? (group as Group)
-                : "state",
+            (group ?? "state") === "state" && ownColumns.length
+                ? "custom"
+                : typeof group === "string" && Object.hasOwn(groupNames, group)
+                  ? (group as Group)
+                  : "state",
         sort:
             typeof sort === "string" && Object.hasOwn(sortNames, sort) ? (sort as Sort) : "manual",
         hidden: Array.isArray(hidden)
@@ -137,7 +142,7 @@ export function readDisplay(text: string | null | undefined): Display {
             ? fields.filter((id): id is string => typeof id === "string")
             : [],
         states: strings(states),
-        columns: Array.isArray(columns) ? columns.flatMap(readColumn) : [],
+        columns: ownColumns,
         removed: strings(stored.removed),
         fieldFilters:
             fieldFilters && typeof fieldFilters === "object"

@@ -149,7 +149,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                                 <InlineStatus item={item} />
                             ) : (
                                 (list ||
-                                    display.group !== "state" ||
+                                    !["state", "custom"].includes(display.group) ||
                                     (column.states?.length ?? 0) > 1) && (
                                     <Chip variant="meta">
                                         <StatusMark state={state} />

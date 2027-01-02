@@ -27,7 +27,7 @@ it("sorts one column by status, keeps the view's own columns", async () => {
     await userEvent.click(screen.getByRole("button", { name: "Menu of In Progress" }))
     await userEvent.click(await screen.findByText("Status"))
     expect(arrange).toHaveBeenCalledWith({
-        group: "state",
+        group: "custom",
         columns: [
             expect.objectContaining({ id: "t", sort: undefined }),
             expect.objectContaining({ id: "p", states: ["doing", "review"], sort: "status" }),
