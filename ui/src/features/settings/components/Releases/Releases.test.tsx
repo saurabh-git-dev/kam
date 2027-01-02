@@ -39,19 +39,27 @@ const showDialog = (state: ReleasesAnswer) =>
 describe("ReleaseDot", () => {
     it("is green and says so when a newer release exists", () => {
         showDot(stateOf({ newer: true, latest: release }))
-        const dot = screen.getByRole("button", { name: "A new version is available" })
+        const dot = screen.getByRole("button", { name: "Version 0.5.0 is available" })
         expect(dot.querySelector("[data-newer]")).not.toBeNull()
     })
 
     it("is grey when up to date", () => {
         showDot(stateOf())
-        const dot = screen.getByRole("button", { name: "Up to date" })
+        const dot = screen.getByRole("button", { name: "Version 0.4.0: up to date" })
         expect(dot.querySelector("[data-newer]")).toBeNull()
+    })
+
+    it("takes the warning colour and names the failure when the last check failed", () => {
+        showDot(stateOf({ failure: "unreachable", failureText: "GitHub could not be reached." }))
+        const dot = screen.getByRole("button", {
+            name: "Version 0.4.0: the last check failed. GitHub could not be reached.",
+        })
+        expect(dot.querySelector(".bg-warn")).not.toBeNull()
     })
 
     it("is grey and does not claim to be up to date when the check is switched off", () => {
         showDot(stateOf({ on: false, latest: undefined, checkedAt: undefined }))
-        expect(screen.getByRole("button", { name: "Version and updates" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Version 0.4.0" })).toBeTruthy()
     })
 
     it("is not there for someone who may not change the server's settings", () => {

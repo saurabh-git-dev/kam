@@ -23,11 +23,13 @@ function show(version?: string) {
 describe("PoweredBy", () => {
     it("shows the version of a release after the name", () => {
         show("0.4.0")
-        expect(screen.getByText(/Powered by/).textContent).toBe("Powered by kam v0.4.0")
+        expect(screen.getByRole("link", { name: "kam" })).toBeTruthy()
+        expect(screen.getByText(/Powered by/).textContent).toBe("Powered by  v0.4.0")
     })
 
     it("shows only the name for a build that is no release", () => {
         show("dev")
-        expect(screen.getByText(/Powered by/).textContent).toBe("Powered by kam")
+        expect(screen.getByRole("link", { name: "kam" })).toBeTruthy()
+        expect(screen.getByText(/Powered by/).textContent).toBe("Powered by ")
     })
 })

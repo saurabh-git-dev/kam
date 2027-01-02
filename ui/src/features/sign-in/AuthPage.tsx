@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react"
-import { Button, buttonVariants, Progress, Spinner, cn } from "@kam/ui"
+import { Button, buttonVariants, FieldError, Progress, Spinner, cn } from "@kam/ui"
 import { Eye, EyeOff } from "@kam/ui/icons"
 import { AppMark } from "../../shared/components/AppMark"
 import { PoweredBy } from "../../shared/components/PoweredBy"
@@ -103,6 +103,19 @@ export function PasswordField({
     )
 }
 
+/** What is wrong with a field the browser checked, in kam's words, or "" when nothing is. */
+function problemOf(field: HTMLInputElement) {
+    const name = (field.labels?.[0]?.textContent ?? "this field").trim().toLowerCase()
+    if (field.validity.valueMissing) return "Enter your " + name + "."
+    if (field.validity.tooShort) return "Use at least " + field.minLength + " characters."
+    if (field.validity.typeMismatch) return "Enter a valid " + name + "."
+    return field.validity.valid ? "" : field.validationMessage
+}
+
+const fieldsOf = (form: HTMLFormElement) =>
+    [...form.elements].filter((one) => one instanceof HTMLInputElement)
+
+/** A form of the sign-in pages. The browser checks the fields, and kam says what is missing under the form. */
 export function AuthForm({
     action,
     busy,
@@ -116,13 +129,35 @@ export function AuthForm({
     children: ReactNode
     onSubmit: (fields: Record<string, string>) => void
 }) {
+    const [problems, setProblems] = useState<string[]>([])
+    function check(form: HTMLFormElement) {
+        const wrong = fieldsOf(form).filter((field) => problemOf(field))
+        for (const field of fieldsOf(form))
+            field.toggleAttribute("aria-invalid", wrong.includes(field))
+        setProblems(wrong.map(problemOf))
+        return wrong
+    }
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        const wrong = check(event.currentTarget)
+        if (wrong.length) return wrong[0].focus()
         onSubmit(Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>)
     }
     return (
-        <form onSubmit={submit} className="grid gap-3.5">
+        <form
+            noValidate
+            onSubmit={submit}
+            onInput={(event) => problems.length && check(event.currentTarget)}
+            className="grid gap-3.5"
+        >
             {children}
+            {problems.length > 0 && (
+                <FieldError>
+                    {problems.map((problem) => (
+                        <p key={problem}>{problem}</p>
+                    ))}
+                </FieldError>
+            )}
             {error && (
                 <p role="alert" className="p-0">
                     {error}

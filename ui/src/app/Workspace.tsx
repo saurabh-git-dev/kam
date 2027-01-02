@@ -15,15 +15,17 @@ import {
     type SettingsSection,
 } from "../features/settings/settingsSections"
 import { AppLink } from "../shared/components/AppLink"
-import { CommandMenu, type ProjectCommand } from "../shared/components/CommandMenu"
+import { CommandMenu } from "../shared/components/CommandMenu"
 import { LoadingApp, LoadingRows } from "../shared/components/Loading"
 import * as Loading from "../shared/components/LoadingPages"
-import { can, useBrowserTimeZone, useMe } from "../shared/lib/me"
+import { useBrowserTimeZone, useMe } from "../shared/lib/me"
 import { Refused } from "../shared/lib/request"
 import { useSignOut } from "./useSignOut"
 import { Login } from "./Login"
 import { WorkspaceShell } from "./WorkspaceShell"
 import { Gate } from "./Gate"
+import { PageMissing } from "./PageMissing"
+import { headingOf, navigationOf, type WorkspacePage } from "./workspacePage"
 import {
     InboxFeed,
     PersonalSettings,
@@ -49,32 +51,18 @@ import { productName } from "../shared/lib/product"
 const pageIcons = { Inbox, Reminders: BellRing, "My work": ListChecks, Search: SearchIcon }
 
 export function Workspace({
-    wiki = false,
-    discussions = false,
-    docs = false,
-    pilot = false,
     projectKey,
     workspace = "default",
-    mine = false,
-    inbox = false,
-    reminders = false,
     section,
     provider,
-    search = false,
-}: {
-    wiki?: boolean
-    discussions?: boolean
-    docs?: boolean
-    pilot?: boolean
-    search?: boolean
+    ...page
+}: WorkspacePage & {
     projectKey?: string
     workspace?: string
-    mine?: boolean
-    inbox?: boolean
-    reminders?: boolean
     section?: string
     provider?: string
 }) {
+    const { wiki, discussions, docs, pilot, search, mine, inbox, reminders } = page
     const router = useRouter()
     useLocation({ select: (loc) => loc.href })
     const person = useMe()
@@ -122,60 +110,9 @@ export function Workspace({
                   (section !== "integrations" && isSettingsSection(section)
                       ? section
                       : "connections"))
-    const destinations = [
-        { label: "Projects", path: "/projects", current: !mine && !inbox && !settings && !search },
-        { label: "My work", path: "/my-work", current: mine },
-        { label: "Inbox", path: "/inbox", current: inbox },
-        { label: "Wiki", path: "/wiki", current: wiki },
-        { label: "Discussions", path: "/discussions", current: discussions },
-        { label: "Pilot chat", path: "/pilot", current: pilot },
-        ...(can(me, "reminders.read")
-            ? [{ label: "Reminders", path: "/reminders", current: reminders }]
-            : []),
-        { label: "Search", path: "/search", current: search },
-        { label: "Settings", path: "/settings/profile", current: !!settings },
-    ]
-    const navigation: ProjectCommand[] = [
-        ...[...destinations, { label: "Developer docs", path: "/docs" }].map((page) => ({
-            id: page.path,
-            label: page.label,
-            group: "Go to",
-            run: () => router.history.push(page.path),
-        })),
-        ...inMenu.map((project) => ({
-            id: "project-" + project.id,
-            label: project.key + " " + project.name,
-            group: "Projects",
-            run: () => router.history.push("/projects/" + encodeURIComponent(project.key)),
-        })),
-    ]
+    const navigation = navigationOf(me, inMenu, (path) => router.history.push(path))
     const area = projectArea()
-    const heading = wiki
-        ? "Wiki"
-        : discussions
-          ? "Discussions"
-          : docs
-            ? "Developer docs"
-            : pilot
-              ? "Pilot chat"
-              : search
-                ? "Search"
-                : settings
-                  ? "Settings"
-                  : inbox || reminders
-                    ? inbox
-                        ? "Inbox"
-                        : "Reminders"
-                    : mine
-                      ? "My work"
-                      : shownKey
-                        ? {
-                              items: "Work items",
-                              settings: "Project settings",
-                              cycles: "Cycles",
-                              modules: "Modules",
-                          }[area]
-                        : "Projects"
+    const heading = headingOf(page, !!settings, !!shownKey, area)
     const HeadingIcon = pageIcons[heading as keyof typeof pageIcons] ?? FolderKanban
     return (
         <WorkspaceShell
@@ -253,6 +190,8 @@ export function Workspace({
                 <Suspense fallback={<Loading.LoadingPilot />}>
                     <Pilot key={workspace} workspace={workspace} />
                 </Suspense>
+            ) : page.notFound ? (
+                <PageMissing />
             ) : (
                 <div className="slim-scrollbar min-h-0 flex-1 overflow-auto">
                     <section className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">

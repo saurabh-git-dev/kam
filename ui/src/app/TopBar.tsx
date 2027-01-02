@@ -1,8 +1,7 @@
-import { Button } from "@kam/ui"
 import { Suspense, type ReactNode } from "react"
 import { ChevronRight, PanelLeft } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
-import { keysText } from "../shared/keyboard/keys"
+import { FrameButton } from "../shared/components/FrameButton"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { PilotDot } from "./pages"
 
@@ -29,15 +28,9 @@ export function TopBar({
         <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 max-md:px-2">
             {!nav && (
                 <span className="relative inline-flex shrink-0">
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Show the side bar"
-                        title={"Show the side bar (" + keysText(keys) + ")"}
-                        onClick={toggleNav}
-                    >
+                    <FrameButton label="Show the sidebar" keys={keys} onClick={toggleNav}>
                         <PanelLeft />
-                    </Button>
+                    </FrameButton>
                     <Suspense fallback={null}>
                         <PilotDot
                             workspace={workspace}

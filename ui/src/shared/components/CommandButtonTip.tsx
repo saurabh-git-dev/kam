@@ -1,8 +1,8 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import type { ReactElement } from "react"
-import { Search } from "@kam/ui/icons"
-import { keysText } from "../keyboard/keys"
+import { Command } from "@kam/ui/icons"
 import { useShortcutKeys } from "../keyboard/keyMap"
+import { KeyCaps } from "./KeyCaps"
 
 /** The command menu's button with its tooltip. The code of tooltips loads after the first screen. */
 export function CommandButtonTip({ title, button }: { title: string; button: ReactElement }) {
@@ -10,10 +10,10 @@ export function CommandButtonTip({ title, button }: { title: string; button: Rea
     return (
         <Tooltip delay={250}>
             <TooltipTrigger render={button}>
-                <Search size={16} />
+                <Command size={16} />
             </TooltipTrigger>
             <TooltipContent>
-                {title} <kbd className="ml-1 opacity-70">{keysText(keys)}</kbd>
+                {title} <KeyCaps keys={keys} />
             </TooltipContent>
         </Tooltip>
     )

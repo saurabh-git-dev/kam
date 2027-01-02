@@ -4,7 +4,7 @@ import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
 import { Source } from "./Source"
 
-const starts = [
+export const starts = [
     ["/inbox", "Inbox"],
     ["/my-work", "My work"],
     ["/projects", "Projects"],
@@ -53,6 +53,7 @@ export function LayoutFields(form: PreferencesForm) {
             />
             <ChoiceRow
                 name="When a change moves an item"
+                about="Follow goes with it, Flash marks where it lands, On top puts it first in its new group, Hold keeps it in place for a moment."
                 options={moves}
                 value={layout.movedItem ?? "flash"}
                 disabled={form.disabled}

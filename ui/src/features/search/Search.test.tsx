@@ -51,7 +51,7 @@ describe("Search", () => {
         } as never)
         show()
         expect(await screen.findByRole("link", { name: "Plans" })).toBeTruthy()
-        expect(screen.getByRole("link", { name: "ATL-4 · Plan the week" })).toBeTruthy()
+        expect(screen.getByRole("link", { name: "ATL-4 Plan the week" })).toBeTruthy()
         expect(search.mock.calls[0][0]).toEqual({ q: "plan" })
         expect(
             (screen.getByLabelText("Search projects and the wiki") as HTMLInputElement).value,

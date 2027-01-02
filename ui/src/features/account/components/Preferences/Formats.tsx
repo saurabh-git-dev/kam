@@ -1,6 +1,7 @@
 import type { FormatsTimeEnum, FormatsTipsEnum, FormatsWeekStartEnum } from "@kam/api"
 import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
+import { exactFormat } from "../../../../shared/lib/dates"
 import { Source } from "./Source"
 
 const dates = [
@@ -19,11 +20,13 @@ const weekStarts = [
     ["saturday", "Saturday"],
 ] as const satisfies readonly (readonly [FormatsWeekStartEnum, string])[]
 const tips = [
-    ["iso8601", "ISO 8601", "2027-01-04T09:30:00+01:00"],
-    ["rfc3339", "RFC 3339", "2027-01-04T08:30:00Z"],
-    ["rfc2822", "RFC 2822", "Mon, 04 Jan 2027 09:30:00 +0100"],
-    ["utc", "UTC", "2027-01-04 08:30:00 UTC"],
-] as const satisfies readonly (readonly [FormatsTipsEnum, string, string])[]
+    ["iso8601", "ISO 8601"],
+    ["rfc3339", "RFC 3339"],
+    ["rfc2822", "RFC 2822"],
+    ["utc", "UTC"],
+] as const satisfies readonly (readonly [FormatsTipsEnum, string])[]
+/** The moment the examples show, written in the person's own time zone. */
+const sample = Date.UTC(2027, 0, 4, 8, 30)
 
 /** How dates and times are written, and the extra lines in the tooltip on a date. */
 export function FormatsFields(form: PreferencesForm) {
@@ -65,11 +68,11 @@ export function FormatsFields(form: PreferencesForm) {
                     A date's tooltip always shows the full date and time in your time zone.
                 </p>
                 <Rows>
-                    {tips.map(([id, name, example]) => (
+                    {tips.map(([id, name]) => (
                         <SwitchRow
                             key={id}
                             name={name}
-                            about={example}
+                            about={exactFormat(sample, id)}
                             checked={lines.includes(id)}
                             disabled={form.disabled}
                             onChange={(on) =>

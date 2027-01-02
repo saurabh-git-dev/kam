@@ -127,7 +127,8 @@ function KeyRecorder({
             />
             <button
                 type="button"
-                // The recorder takes every key while it has focus, so that Esc and Tab can be chosen too.
+                // The recorder takes every key while it has focus, so that Tab can be chosen too. Esc cancels, as it
+                // does everywhere else.
                 // oxlint-disable-next-line jsx-a11y/no-autofocus -- pressing Change moves straight to the keys
                 autoFocus
                 aria-label={"New keys for " + shortcut.label}
@@ -137,6 +138,7 @@ function KeyRecorder({
                     if (!chord) return
                     event.preventDefault()
                     event.stopPropagation()
+                    if (chord === "escape") return onDone()
                     const last = keys.split(" ").filter(Boolean)
                     setKeys(normalKeys([...(last.length === 1 ? last : []), chord].join(" ")))
                 }}

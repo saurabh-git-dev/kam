@@ -46,7 +46,10 @@ function SignInPage() {
     return <Login />
 }
 
-const root = createRootRoute({ component: Outlet })
+const root = createRootRoute({
+    component: Outlet,
+    notFoundComponent: () => <Workspace notFound />,
+})
 const home = createRoute({ getParentRoute: () => root, path: "/", component: Home })
 const login = createRoute({ getParentRoute: () => root, path: "/login", component: SignInPage })
 // A provider's sign-in that found an existing account comes here, to sign in to that account first.

@@ -75,6 +75,8 @@
     /* A dialog of steps keeps its top here, so its header doesn't move from step to step. */
     --k-dialog-top: 12dvh;
     --k-dialog-max-pinned: calc(100dvh - 12dvh - 16px);
+    /* The tallest a picker's list gets, so a long list stops well above the window's edge and scrolls. */
+    --k-picker-max: 360px;
 }
 
 :root.dark,
@@ -135,4 +137,9 @@
     --ctl: 36px;
     --pad: 14px;
     --gap: 12px;
+}
+
+/* Strong borders (R12): cards, panels and dividers take the strong line, in both themes. */
+:root[data-borders="strong"] {
+    --k-line: var(--k-line-strong);
 }

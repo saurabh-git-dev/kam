@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { AppLink } from "../shared/components/AppLink"
+import { ProjectTile } from "../shared/components/ProjectTile"
 import { useFeatureCheck } from "../shared/lib/features"
-import { Box, ChevronRight, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
+import { Box, ChevronRight, FolderCog, RefreshCw, Layers } from "@kam/ui/icons"
 import type { Area } from "../features/projects/projectArea"
 import { cn } from "@kam/ui"
 
@@ -18,7 +19,7 @@ export const sections = [
     ["items", "Items", Layers],
     ["cycles", "Cycles", RefreshCw],
     ["modules", "Modules", Box],
-    ["settings", "Settings", Settings2],
+    ["settings", "Settings", FolderCog],
 ] as const
 
 /** The project's sections, without the ones it has switched off. */
@@ -29,11 +30,6 @@ export function useProjectSections(projectKey: string | undefined) {
 
 export const sectionURL = (project: string, section: Area) =>
     project + (section === "items" ? "" : "?section=" + section)
-
-const dots = ["bg-dot-1", "bg-dot-2", "bg-dot-3", "bg-dot-4", "bg-dot-5", "bg-dot-6"]
-
-/** The same project keeps its colour wherever it is in the list. */
-const dotOf = (key: string) => dots[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 6]
 
 export function ProjectEntry({
     project,
@@ -56,15 +52,7 @@ export function ProjectEntry({
                     href={url}
                     aria-current={area && !(open && area !== "items") ? "page" : undefined}
                 >
-                    <span
-                        aria-hidden
-                        className={cn(
-                            "grid size-4 shrink-0 place-items-center rounded-sm text-xs leading-none font-semibold text-brand-face",
-                            dotOf(project.key),
-                        )}
-                    >
-                        {project.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    <ProjectTile project={project} />
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>
@@ -98,7 +86,8 @@ export function ProjectEntry({
                 </button>
             </div>
             {open && (
-                <div className="ml-4 border-l border-line pl-2">
+                // The tree line ends at the middle of the last page, as a tree does.
+                <div className="relative ml-4 pl-2 before:absolute before:top-0 before:bottom-3.5 before:left-0 before:w-px before:bg-line">
                     {shown.slice(1).map(([value, title, Icon]) => (
                         <AppLink
                             key={value}

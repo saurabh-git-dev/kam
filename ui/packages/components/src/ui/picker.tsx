@@ -96,7 +96,7 @@ function Picker({
                 container={container}
                 initialFocus="[data-autofocus]"
                 className={cn(
-                    "flex flex-col gap-0 p-0",
+                    "flex flex-col gap-0 p-0 *:data-[slot=option-list]:max-h-picker-max",
                     fit ? "w-(--anchor-width)" : wide ? "w-90" : "w-68",
                 )}
             >

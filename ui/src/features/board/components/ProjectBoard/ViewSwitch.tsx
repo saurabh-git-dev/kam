@@ -15,6 +15,10 @@ const shown = [
 
 const more = [["calendar", "Calendar", CalendarDays]] as const
 
+export const layoutIcons = Object.fromEntries(
+    [...shown, ...more].map(([mode, , Icon]) => [mode, Icon]),
+) as Record<Layout, typeof List>
+
 /** The views of the board in the top bar: the common ones side by side, the rest under More views, then Display. */
 export function ViewSwitch() {
     const { layout, setLayout, on } = useBoard()

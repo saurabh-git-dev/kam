@@ -57,6 +57,9 @@ export const ArchivedNotice = lazy(() =>
 export const FormerMentions = lazy(() =>
     import("../shared/components/People").then((m) => ({ default: m.FormerMentions })),
 )
+export const Faces = lazy(() =>
+    import("../shared/components/People").then((m) => ({ default: m.Faces })),
+)
 export const AuthPage = lazy(() =>
     import("../features/sign-in/SignIn").then((m) => ({ default: m.AuthPage })),
 )

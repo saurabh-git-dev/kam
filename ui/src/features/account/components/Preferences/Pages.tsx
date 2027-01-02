@@ -6,11 +6,11 @@ import { LoadingRows } from "../../../../shared/components/Loading"
 import type { Me } from "../../../../shared/lib/me"
 import { Section, Summary, type Fact } from "../../../settings/SettingsParts"
 import { TimeZone } from "../../TimeZone"
-import { AppearanceFields } from "./Appearance"
+import { AppearanceFields, borders, densities, sizes, themes } from "./Appearance"
 import type { PreferencesForm } from "./form"
 import { FormatsFields } from "./Formats"
-import { LayoutFields } from "./Layout"
-import { WritingFields } from "./Writing"
+import { LayoutFields, starts } from "./Layout"
+import { toolbars, WritingFields } from "./Writing"
 
 /** The person's own preferences as a form, or null while they load. */
 export function usePreferencesForm(): { form: PreferencesForm | null; state: ReactNode } {
@@ -34,7 +34,9 @@ export function usePreferencesForm(): { form: PreferencesForm | null; state: Rea
     }
 }
 
-const theme = { system: "System", light: "Light", dark: "Dark" }
+/** The label a list of options gives a value. */
+const labelOf = (options: readonly (readonly [string, string])[], value: string) =>
+    options.find(([one]) => one === value)?.[1] ?? value
 
 function PreferencesPage({
     title,
@@ -70,14 +72,10 @@ export const AppearancePage = () => (
         facts={({ value }) => {
             const a = value.appearance ?? {}
             return [
-                { label: "Theme", value: theme[a.theme ?? "system"] },
-                { label: "Density", value: a.density === "compact" ? "Compact" : "Comfortable" },
-                {
-                    label: "Text size",
-                    value: { small: "Small", medium: "Medium", large: "Large" }[
-                        a.textSize ?? "medium"
-                    ],
-                },
+                { label: "Theme", value: labelOf(themes, a.theme ?? "system") },
+                { label: "Density", value: labelOf(densities, a.density ?? "comfortable") },
+                { label: "Text size", value: labelOf(sizes, a.textSize ?? "medium") },
+                { label: "Borders", value: labelOf(borders, a.borders ?? "soft") },
             ]
         }}
     >
@@ -91,7 +89,7 @@ export const LayoutPage = () => (
         about={"Where things are, for you only. " + saved}
         facts={({ value }) => {
             const l = value.layout ?? {}
-            return [{ label: "Start page", value: l.startPage ?? "/projects" }]
+            return [{ label: "Start page", value: labelOf(starts, l.startPage ?? "/projects") }]
         }}
     >
         {(form) => <LayoutFields {...form} />}
@@ -103,7 +101,10 @@ export const WritingPage = () => (
         title="Writing"
         about={"How writing comments works for you. " + saved}
         facts={({ value }) => [
-            { label: "Comment toolbar", value: value.writing?.toolbar ?? "buttons" },
+            {
+                label: "Comment toolbar",
+                value: labelOf(toolbars, value.writing?.toolbar ?? "buttons"),
+            },
         ]}
     >
         {(form) => <WritingFields {...form} />}

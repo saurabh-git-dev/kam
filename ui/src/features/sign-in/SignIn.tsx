@@ -20,13 +20,15 @@ export function SignIn({
     onProvider?: () => void
     onDone: () => void | Promise<unknown>
 }) {
-    // A provider's sign-in that found an existing account waits until that account signs in.
-    const pending = useQuery(pendingLinkOptions())
+    // A provider's sign-in that found an existing account waits until that account signs in. The server sends it to
+    // /link-account, so nowhere else can a link be pending.
+    const linking = location.pathname === "/link-account"
+    const pending = useQuery({ ...pendingLinkOptions(), enabled: linking })
     const back = useMutation({
         ...cancelPendingLinkOptions(),
         onSettled: () => location.assign("/login"),
     })
-    if (pending.isPending)
+    if (linking && pending.isPending)
         return (
             <AuthPage title={title}>
                 <Skeleton className="h-28" />
@@ -50,7 +52,7 @@ export function SignIn({
                 }
             />
         )
-    if (location.pathname === "/link-account")
+    if (linking)
         return (
             <AuthPage
                 title="Link a sign-in"

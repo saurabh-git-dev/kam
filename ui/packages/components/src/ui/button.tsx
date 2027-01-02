@@ -9,7 +9,7 @@ const primary = "bg-primary text-primary-ink hover:brightness-110"
 const secondary =
     "border-line-strong bg-panel text-ink shadow-raised hover:bg-hover aria-expanded:bg-hover"
 
-const buttonVariants = cva(
+const buttonStyles = cva(
     "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent text-sm font-medium whitespace-nowrap focus-ring transition-[background-color,border-color,color,filter] duration-120 ease-out select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-bad motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
@@ -42,6 +42,9 @@ const buttonVariants = cva(
     },
 )
 
+/** A button's classes, merged so a variant's border or colour wins over the base's, also on a link or a label. */
+const buttonVariants = (...props: Parameters<typeof buttonStyles>) => cn(buttonStyles(...props))
+
 function Button({
     className,
     variant = "default",
@@ -53,7 +56,7 @@ function Button({
             data-slot="button"
             data-variant={variant}
             data-size={size}
-            className={cn(buttonVariants({ variant, size, className }))}
+            className={buttonVariants({ variant, size, className })}
             {...props}
         />
     )

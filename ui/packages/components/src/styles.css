@@ -73,6 +73,7 @@
     --spacing-dialog-max: var(--k-dialog-max);
     --spacing-dialog-top: var(--k-dialog-top);
     --spacing-dialog-max-pinned: var(--k-dialog-max-pinned);
+    --spacing-picker-max: var(--k-picker-max);
     --container-dialog-sm: var(--k-dialog-sm);
     --container-dialog-md: var(--k-dialog-md);
     --container-dialog-lg: var(--k-dialog-lg);

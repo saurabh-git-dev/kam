@@ -73,10 +73,7 @@ function DrawerOverlay({
 }: React.ComponentProps<typeof DrawerPrimitive.DrawerBackdrop>) {
     return (
         <DrawerPrimitive.DrawerBackdrop
-            className={cn(
-                "fixed inset-0 bg-black/10 select-none supports-backdrop-filter:backdrop-blur-xs",
-                className,
-            )}
+            className={cn("fixed inset-0 bg-(--k-overlay) select-none", className)}
             {...props}
         />
     )
