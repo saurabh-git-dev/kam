@@ -39,7 +39,7 @@ describe("the channels of the workspace", () => {
         expect(within(inbox).queryByRole("switch")).toBeNull()
         expect(within(email).getByText("Email is not configured.")).toBeTruthy()
         expect(within(email).getByRole("link", { name: "Set it up" }).getAttribute("href")).toBe(
-            "/settings/email",
+            "/settings/delivery?tab=email",
         )
         await userEvent.click(within(web).getByRole("switch", { name: "Use Web push" }))
         await waitFor(() =>

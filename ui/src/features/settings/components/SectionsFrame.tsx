@@ -18,6 +18,7 @@ export function SectionsFrame({
     heading,
     groups,
     current,
+    top,
     children,
 }: {
     label: string
@@ -25,6 +26,8 @@ export function SectionsFrame({
     heading: ReactNode
     groups: MenuGroup[]
     current: string
+    /** Above the list, such as the switch between the two halves of Settings. */
+    top?: ReactNode
     children: ReactNode
 }) {
     const [open, setOpen] = useState(() => !window.matchMedia("(min-width: 768px)").matches)
@@ -54,6 +57,7 @@ export function SectionsFrame({
                         <X />
                     </TipButton>
                 </div>
+                {top}
                 <nav aria-label={label} className={sidePanelList}>
                     {groups.map((group) => (
                         <SettingsGroup

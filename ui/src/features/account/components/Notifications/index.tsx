@@ -1,7 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kam/ui"
 import { LoadingRows } from "../../../../shared/components/Loading"
 import { useNotifications, type Tab } from "../../hooks/useNotifications"
-import { TimeZone } from "../../TimeZone"
 import { OpenPanel } from "./OpenPanel"
 import { PlacePanel } from "./PlacePanel"
 import { TabDot } from "./TabDot"
@@ -29,7 +28,6 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
                     isn't sent again.
                 </p>
             </div>
-            <TimeZone />
             <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
                 <TabsList
                     variant="line"

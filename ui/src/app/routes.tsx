@@ -15,6 +15,7 @@ import { atSetupStep, useMe } from "../shared/lib/me"
 import { currentWorkspace } from "../shared/lib/batch"
 import { LoadingApp } from "../shared/components/Loading"
 import { returnPage } from "../features/integrations/returnPage"
+import { movedSections } from "../features/settings/settingsSections"
 
 const Authorize = lazy(() =>
     import("../features/account/Authorize").then((m) => ({ default: m.Authorize })),
@@ -103,14 +104,14 @@ const searchRoute = createRoute({
     path: "/search",
     component: () => <Workspace search />,
 })
-// Everyone may open their notifications, so Settings starts there.
+// Everyone may open their own profile, so Settings starts there.
 const settingsHome = createRoute({
     getParentRoute: () => root,
     path: "/settings",
     beforeLoad: () => {
         throw redirect({
             to: "/settings/$section",
-            params: { section: "notifications" },
+            params: { section: "profile" },
             replace: true,
         })
     },
@@ -118,10 +119,20 @@ const settingsHome = createRoute({
 const settingsRoute = createRoute({
     getParentRoute: () => root,
     path: "/settings/$section",
-    // A return from GitHub or Slack to the list goes on to that integration's own page.
-    beforeLoad: () => {
+    // A return from GitHub or Slack to the list goes on to that integration's own page, and a page that became a
+    // tab of another goes to that tab.
+    beforeLoad: ({ params }) => {
         const page = returnPage(location.pathname, location.search, location.hash)
         if (page) throw redirect({ href: page, replace: true })
+        const moved = movedSections[params.section]
+        if (moved) {
+            const search = new URLSearchParams(location.search)
+            search.set("tab", moved[1])
+            throw redirect({
+                href: "/settings/" + moved[0] + "?" + search + location.hash,
+                replace: true,
+            })
+        }
     },
     component: () => <Workspace {...settingsRoute.useParams()} />,
 })

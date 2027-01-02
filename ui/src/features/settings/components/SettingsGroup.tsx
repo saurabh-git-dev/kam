@@ -5,7 +5,7 @@ import { AppLink } from "../../../shared/components/AppLink"
 import type { MenuGroup } from "./SectionsFrame"
 
 // Every group folds. Those rarely needed start folded, unless the open section is in one.
-const folded = new Set(["Connections", "Delivery", "Records"])
+const folded = new Set(["Connections", "Records"])
 
 /** One group of the Settings sections. */
 export function SettingsGroup({

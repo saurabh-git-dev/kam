@@ -74,7 +74,9 @@ export function NoChannels({ page, add }: { page: DiscussionsPage; add: () => vo
                                         size="sm"
                                         variant="outline"
                                         className="w-fit"
-                                        render={<AppLink href="/settings/accounts" />}
+                                        render={
+                                            <AppLink href="/settings/connections?tab=accounts" />
+                                        }
                                     >
                                         Linked accounts
                                     </Button>

@@ -136,7 +136,9 @@ export function Research({
                                     <p className="text-muted">
                                         There are repositories that you can only use with your own
                                         account.{" "}
-                                        <AppLink href="/settings/accounts">Link it</AppLink>
+                                        <AppLink href="/settings/connections?tab=accounts">
+                                            Link it
+                                        </AppLink>
                                     </p>
                                 )}
                                 {!found.length && !closed.length && !code.data.missing && (

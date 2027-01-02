@@ -116,7 +116,9 @@ export function Workspace({
             ? undefined
             : own ||
               (openSections(me).find(([id]) => id === section)?.[0] ??
-                  (section !== "integrations" && isSettingsSection(section) ? section : "accounts"))
+                  (section !== "integrations" && isSettingsSection(section)
+                      ? section
+                      : "connections"))
     const destinations = [
         { label: "Projects", path: "/projects", current: !mine && !inbox && !settings && !search },
         { label: "My work", path: "/my-work", current: mine },
@@ -128,7 +130,7 @@ export function Workspace({
             ? [{ label: "Reminders", path: "/reminders", current: reminders }]
             : []),
         { label: "Search", path: "/search", current: search },
-        { label: "Settings", path: "/settings/notifications", current: !!settings },
+        { label: "Settings", path: "/settings/profile", current: !!settings },
     ]
     const navigation: ProjectCommand[] = [
         ...[...destinations, { label: "Developer docs", path: "/docs" }].map((page) => ({
