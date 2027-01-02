@@ -145,7 +145,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     maxLength={10000}
                     value={text}
                     disabled={!enabled}
-                    className="m-0 block field-sizing-content max-h-[40dvh] min-h-13 w-full resize-none overflow-auto border-0 bg-transparent px-1.75 py-1.25 text-sm/normal outline-none focus-visible:outline-none max-md:text-base"
+                    className="m-0 block field-sizing-content max-h-[40dvh] min-h-13 w-full resize-none overflow-auto border-0 bg-transparent px-1.75 py-1.25 text-sm/normal shadow-none outline-none focus-visible:outline-none max-md:text-base"
                     {...pointing.aria}
                     onChange={(event) => {
                         type(event.target.value)
