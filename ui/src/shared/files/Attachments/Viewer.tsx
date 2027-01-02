@@ -47,7 +47,8 @@ export function Viewer({
             }}
         >
             <DialogContent
-                className="z-100 flex h-[92dvh] max-h-full w-[min(1180px,96vw)] max-w-full flex-col gap-0 overflow-hidden rounded-xl border bg-bg p-0 text-[13px] text-ink sm:max-w-full"
+                size="full"
+                className="z-100 gap-0 bg-bg text-[13px]"
                 overlayClassName="z-90 bg-black/60"
                 showCloseButton={false}
                 onKeyDown={(e) => {
