@@ -32,8 +32,11 @@ export function ViewEditBar() {
             <FilterChips />
             <span className="flex-1" />
             {canSave && (
+                // Raised on the bar's tint rather than filled, so the top bar's New item stays the one filled button.
                 <Button
                     size="sm"
+                    variant="secondary"
+                    className="text-primary-text"
                     title="Save"
                     disabled={write.isPending || !views.changed}
                     onClick={() => {
@@ -47,7 +50,7 @@ export function ViewEditBar() {
             )}
             <Button
                 size="sm"
-                variant={canSave ? "ghost" : "default"}
+                variant={canSave ? "ghost" : "secondary"}
                 title="Save as new view"
                 disabled={write.isPending}
                 onClick={() => setDialog({ kind: "saveAs" })}
