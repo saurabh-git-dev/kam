@@ -27,7 +27,7 @@ export function AnswerInfo({
             ["Used", tokens(used.tokens) + " · " + dollars(used.cost)],
             ["Took", took(used.durationMs)],
         )
-    if (place !== "Pilot Chat") facts.push(["Posted there", failed ? "No" : "Yes"])
+    if (place !== "Pilot chat") facts.push(["Posted there", failed ? "No" : "Yes"])
     return (
         <Tooltip>
             <TooltipTrigger

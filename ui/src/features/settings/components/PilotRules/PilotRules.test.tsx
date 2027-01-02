@@ -9,7 +9,7 @@ import { PilotRules } from "."
 const rules: Rules = {
     places: [
         { surface: "comment", place: "Comments", off: false },
-        { surface: "chat", place: "Pilot Chat", off: false },
+        { surface: "chat", place: "Pilot chat", off: false },
         { surface: "slack", place: "Slack", off: true },
     ],
     highestMode: "act",
@@ -44,7 +44,7 @@ describe("Pilot's places and limits", () => {
         vi.spyOn(pilotApi, "pilotRules").mockResolvedValue(rules)
         const save = vi.spyOn(pilotApi, "savePilotRules").mockResolvedValue()
         renderPage(<PilotRules />)
-        expect(await screen.findByText("Pilot Chat")).toBeTruthy()
+        expect(await screen.findByText("Pilot chat")).toBeTruthy()
         await userEvent.click(screen.getByRole("switch", { name: /Comments/ }))
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith({

@@ -125,7 +125,7 @@ export function Workspace({
         { label: "Inbox", path: "/inbox", current: inbox },
         { label: "Wiki", path: "/wiki", current: wiki },
         { label: "Discussions", path: "/discussions", current: discussions },
-        { label: "Pilot Chat", path: "/pilot", current: pilot },
+        { label: "Pilot chat", path: "/pilot", current: pilot },
         ...(can(me, "reminders.read")
             ? [{ label: "Reminders", path: "/reminders", current: reminders }]
             : []),
@@ -154,7 +154,7 @@ export function Workspace({
           : docs
             ? "Developer docs"
             : pilot
-              ? "Pilot Chat"
+              ? "Pilot chat"
               : search
                 ? "Search"
                 : settings

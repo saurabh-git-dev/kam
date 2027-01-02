@@ -136,7 +136,7 @@ export function Sidebar(props: SidebarProps) {
             <div className="mt-auto grid gap-px pt-3">
                 <AppLink
                     className={navLink}
-                    aria-current={heading === "Pilot Chat" ? "page" : undefined}
+                    aria-current={heading === "Pilot chat" ? "page" : undefined}
                     href="/pilot"
                 >
                     <Sparkles size={16} className="text-brand" />

@@ -55,7 +55,7 @@ export const sessionStatusOptions = (workspace: string) =>
         queryFn: ({ signal }) => pilotApi.sessionStatus({ signal }),
     })
 
-/** Pilot Chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
+/** Pilot chat in use, its archived chats, or Pilot Sessions: the sessions of every other place. */
 export type SessionFilter = {
     archived?: boolean
     sessions?: boolean
