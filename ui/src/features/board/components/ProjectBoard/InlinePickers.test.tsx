@@ -62,9 +62,10 @@ describe("the pickers on a card", () => {
     })
 
     it("sets the due day and keeps the title and priority", () => {
-        renderBoard(<InlineDates item={item} />, board())
-        fireEvent.click(screen.getByRole("button", { name: "Dates" }))
-        fireEvent.change(screen.getByLabelText("Due"), { target: { value: "2027-01-05" } })
+        renderBoard(<InlineDates item={{ ...item, dueDate: "2027-01-03" }} />, board())
+        fireEvent.click(screen.getByRole("button", { name: /^Dates/ }))
+        fireEvent.click(screen.getByLabelText("Due date, 2027-01-03"))
+        fireEvent.click(screen.getByRole("gridcell", { name: /January 5, 2027/, hidden: true }))
         expect(api.editItem).toHaveBeenCalledWith({
             key: "ATL",
             item: "i1",

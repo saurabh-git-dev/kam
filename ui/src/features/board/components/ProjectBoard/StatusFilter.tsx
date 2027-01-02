@@ -1,3 +1,4 @@
+import { Checkbox } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useBoard } from "../../hooks/useBoard"
 import { startColumns } from "./ColumnEditor"
@@ -29,16 +30,11 @@ export function StatusFilter() {
                     <div key={column.id} className="grid gap-0.5">
                         {several && (
                             <label className="flex items-center gap-2 font-medium">
-                                <input
-                                    type="checkbox"
-                                    className="w-auto"
-                                    checked={ticked === members.length}
-                                    ref={(box) => {
-                                        if (box)
-                                            box.indeterminate =
-                                                ticked > 0 && ticked < members.length
-                                    }}
-                                    onChange={(e) => pick(column.states, e.target.checked)}
+                                <Checkbox
+                                    checked={
+                                        ticked === members.length || (ticked > 0 && "indeterminate")
+                                    }
+                                    onCheckedChange={(on) => pick(column.states, on === true)}
                                 />
                                 <WorkflowIcon icon={column.icon} color={column.color} />
                                 {column.name}
@@ -50,11 +46,9 @@ export function StatusFilter() {
                                 key={state.id}
                                 className={"flex items-center gap-2" + (several ? " pl-5" : "")}
                             >
-                                <input
-                                    type="checkbox"
-                                    className="w-auto"
+                                <Checkbox
                                     checked={picked.has(state.id)}
-                                    onChange={(e) => pick([state.id], e.target.checked)}
+                                    onCheckedChange={(on) => pick([state.id], on === true)}
                                 />
                                 <WorkflowIcon icon={state.icon} color={state.color} />
                                 {state.name}

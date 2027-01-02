@@ -1,6 +1,6 @@
-import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
+import { Button, DateField, Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { isOverdue } from "../../../../shared/lib/dates"
+import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
 import {
     ItemPicker,
@@ -197,34 +197,26 @@ export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: str
                 <DueMark start={item.startDate} due={item.dueDate} />
             </PopoverTrigger>
             <PopoverContent align="start" className="grid w-60 gap-2 text-sm">
-                <label className="grid gap-1">
-                    Start
-                    <Input
-                        type="date"
-                        key={"start" + item.startDate}
-                        defaultValue={item.startDate}
-                        max={item.dueDate || "2199-12-31"}
-                        min="2000-01-01"
-                        disabled={write.isPending}
-                        onChange={(e) =>
-                            e.target.validity.valid && change.dates({ startDate: e.target.value })
-                        }
-                    />
-                </label>
-                <label className="grid gap-1">
-                    Due
-                    <Input
-                        type="date"
-                        key={"due" + item.dueDate}
-                        defaultValue={item.dueDate}
-                        min={item.startDate || "2000-01-01"}
-                        max="2199-12-31"
-                        disabled={write.isPending}
-                        onChange={(e) =>
-                            e.target.validity.valid && change.dates({ dueDate: e.target.value })
-                        }
-                    />
-                </label>
+                <span className="text-ink-faint">Start</span>
+                <DateField
+                    label="Start date"
+                    value={item.startDate}
+                    text={item.startDate && dayText(item.startDate)}
+                    min="2000-01-01"
+                    max={item.dueDate || "2199-12-31"}
+                    disabled={write.isPending}
+                    onValueChange={(startDate) => change.dates({ startDate })}
+                />
+                <span className="text-ink-faint">Due</span>
+                <DateField
+                    label="Due date"
+                    value={item.dueDate}
+                    text={item.dueDate && dayText(item.dueDate)}
+                    min={item.startDate || "2000-01-01"}
+                    max="2199-12-31"
+                    disabled={write.isPending}
+                    onValueChange={(dueDate) => change.dates({ dueDate })}
+                />
                 {(item.startDate || item.dueDate) && (
                     <Button
                         variant="outline"

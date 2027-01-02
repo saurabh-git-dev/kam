@@ -53,7 +53,7 @@ describe("BoardSurface", () => {
                 pick,
             }),
         )
-        expect((screen.getByLabelText("Select ATL-2") as HTMLInputElement).checked).toBe(true)
+        expect(screen.getByLabelText("Select ATL-2").getAttribute("aria-checked")).toBe("true")
         fireEvent.click(screen.getByLabelText("Select ATL-1"))
         expect(pick).toHaveBeenCalledWith("i1", false)
     })

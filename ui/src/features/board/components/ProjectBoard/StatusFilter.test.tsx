@@ -20,8 +20,8 @@ it("picks a whole column, or some of its statuses, which leaves it half ticked",
         <StatusFilter />,
         fakeBoard({ data: fakeData({ states }), arrange }, { columns, states: ["review"] }),
     )
-    const column = screen.getByRole("checkbox", { name: /Working/ }) as HTMLInputElement
-    expect(column.indeterminate).toBe(true)
+    const column = screen.getByRole("checkbox", { name: /Working/ })
+    expect(column.getAttribute("aria-checked")).toBe("mixed")
     fireEvent.click(column)
     expect(arrange).toHaveBeenCalledWith({ states: ["doing", "review"], state: "" })
     fireEvent.click(screen.getByRole("checkbox", { name: "Todo" }))

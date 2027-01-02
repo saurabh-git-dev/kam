@@ -1,4 +1,4 @@
-import { LabelChip, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { DateField, LabelChip, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { CalendarDays, CircleDot, Flag, SlidersHorizontal, Tag, UserRound } from "@kam/ui/icons"
 import { Fragment } from "react"
 import { itemsApi } from "../../../../shared/api/hooks/items"
@@ -171,32 +171,24 @@ function Dates() {
     return (
         <>
             <span className="text-sm text-ink-faint">Start date</span>
-            <input
-                aria-label="Start date"
-                type="date"
-                name="startDate"
-                key={"start" + item.startDate}
+            <DateField
+                label="Start date"
+                value={item.startDate}
+                text={item.startDate && dayText(item.startDate)}
                 min="2000-01-01"
                 max={item.dueDate || "2199-12-31"}
                 disabled={busy}
-                defaultValue={item.startDate}
-                onChange={(e) => {
-                    if (e.target.validity.valid) update({ startDate: e.target.value })
-                }}
+                onValueChange={(startDate) => update({ startDate })}
             />
             <span className="text-sm text-ink-faint">Due date</span>
-            <input
-                aria-label="Due date"
-                type="date"
-                name="dueDate"
-                key={"due" + item.dueDate}
+            <DateField
+                label="Due date"
+                value={item.dueDate}
+                text={item.dueDate && dayText(item.dueDate)}
                 min={item.startDate || "2000-01-01"}
                 max="2199-12-31"
                 disabled={busy}
-                defaultValue={item.dueDate}
-                onChange={(e) => {
-                    if (e.target.validity.valid) bulk({ dueDate: e.target.value })
-                }}
+                onValueChange={(dueDate) => bulk({ dueDate })}
             />
         </>
     )
