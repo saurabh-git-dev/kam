@@ -1,7 +1,9 @@
 import type { MyWorkRow } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import {
+    Button,
     Chip,
+    cn,
     Empty,
     EmptyContent,
     EmptyDescription,
@@ -10,7 +12,8 @@ import {
     EmptyTitle,
 } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import { ListChecks } from "@kam/ui/icons"
+import { ChevronDown, ListChecks } from "@kam/ui/icons"
+import { useState } from "react"
 import { AppLink } from "../../shared/components/AppLink"
 import { LoadingAssigned } from "../../shared/components/LoadingPages"
 import { myWorkOptions } from "../../shared/api/hooks/inbox"
@@ -19,6 +22,9 @@ import { DueDate } from "./DueDate"
 import { Priority } from "./Priority"
 
 type Assigned = MyWorkRow
+
+/** Finished items shown before Show all, the latest finished first as the server sends them. */
+const doneShown = 10
 
 const groups = ["Overdue", "Due this week", "Later", "No date", "Done"] as const
 
@@ -122,13 +128,11 @@ export function MyWork({ workspace }: { workspace: string }) {
             {groups.map((group) => {
                 const items = assigned.data.filter((item) => groupOf(item, end) === group)
                 if (!items.length) return null
+                if (group === "Done") return <DoneGroup key={group} items={items} />
                 return (
                     <div key={group} className="border-line not-first:border-t">
                         <h2
-                            className={
-                                "sticky top-0 z-1 flex h-row items-center gap-2 border-b border-line bg-sub px-4 text-sm font-semibold " +
-                                (group === "Overdue" ? "text-bad" : "text-ink")
-                            }
+                            className={cn(groupHead, group === "Overdue" ? "text-bad" : "text-ink")}
                         >
                             {group}
                             <span className="font-medium text-ink-faint">{items.length}</span>
@@ -142,5 +146,52 @@ export function MyWork({ workspace }: { workspace: string }) {
                 )
             })}
         </section>
+    )
+}
+
+const groupHead =
+    "sticky top-0 z-1 flex h-row items-center gap-2 border-b border-line bg-sub px-4 text-sm font-semibold"
+
+/** Finished work starts folded; opened, it shows the latest few and offers the rest. */
+function DoneGroup({ items }: { items: Assigned[] }) {
+    const [open, setOpen] = useState(false)
+    const [all, setAll] = useState(false)
+    const shown = all ? items : items.slice(0, doneShown)
+    return (
+        <div className="border-line not-first:border-t">
+            <h2 className={cn(groupHead, "px-0 text-ink", !open && "border-b-0")}>
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls="my-work-done"
+                    onClick={() => setOpen(!open)}
+                    className="flex h-full flex-1 items-center gap-2 px-4 text-left focus-ring hover:bg-hover"
+                >
+                    Done
+                    <span className="font-medium text-ink-faint">{items.length}</span>
+                    <ChevronDown
+                        size={16}
+                        aria-hidden
+                        className={"ml-auto text-ink-faint" + (open ? "" : " -rotate-90")}
+                    />
+                </button>
+            </h2>
+            {open && (
+                <div id="my-work-done">
+                    <ul>
+                        {shown.map((item) => (
+                            <AssignedRow key={item.id} item={item} />
+                        ))}
+                    </ul>
+                    {shown.length < items.length && (
+                        <div className="border-t border-line px-4 py-2">
+                            <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
+                                Show all ({items.length})
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
     )
 }

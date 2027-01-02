@@ -82,9 +82,10 @@ WITH allowed AS MATERIALIZED (
 DELETE FROM seen_changes s USING changes WHERE s.person_id=sqlc.arg(actor)::uuid AND s.activity_id=changes.id AND NOT sqlc.arg(seen)::boolean;
 
 -- name: MyWork :many
+-- The caller's assigned items; the finished ones last, the latest finished first.
 SELECT p.key AS project_key,p.name AS project_name,w.id,w.number,w.title,s.name AS state,s.state_group,w.priority,coalesce(w.due_date::text,'')::text AS due_date
 FROM work_items w JOIN projects p ON p.id=w.project_id JOIN project_states s ON s.id=w.state_id
 WHERE w.archived_at IS NULL AND p.archived_at IS NULL
  AND (EXISTS(SELECT 1 FROM item_assignees a WHERE a.item_id=w.id AND a.person_id=sqlc.arg(actor)::uuid))
 AND project_can(p.id,sqlc.arg(actor)::uuid,'project.read',false)
-ORDER BY (s.state_group IN ('completed','cancelled')),w.due_date NULLS LAST,p.key,w.number;
+ORDER BY (s.state_group IN ('completed','cancelled')),w.closed_at DESC NULLS LAST,w.due_date NULLS LAST,p.key,w.number;
