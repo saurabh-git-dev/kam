@@ -87,9 +87,9 @@ export function WriterText({ writer: w }: { writer: WriterChat }) {
                 />
             )}
             {!edit && text && (
-                // Focusable, so that a long text scrolls from the keyboard too.
+                // Focusable, so that it can be read from the keyboard too.
                 <div
-                    className="max-h-[50dvh] overflow-y-auto rounded-lg border p-4 text-[15px]"
+                    className="rounded-lg border p-4 text-[15px]"
                     tabIndex={0}
                     role="region"
                     aria-label="Text from Pilot"
