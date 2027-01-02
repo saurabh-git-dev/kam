@@ -43,13 +43,13 @@ export const timeline = cn(
 /**
  * A change, or what happened to the code or a comment: one line of text, 24px high, with its dot on the timeline
  * beside its first line. A run of them reads as one block; a comment card stands 8px off it. Faded, its colours are
- * softened; hovered, focused or tapped, it has them all back.
+ * softened, except a change of status (`loud`); hovered, focused or tapped, it has them all back.
  */
 export const lineLook = cn(
     "relative mb-0.5 ml-2 flex min-h-6 items-start rounded-md pr-1 pl-2 text-xs/6 text-ink-faint outline-none [li:not([data-event])+&]:-mt-1",
     "before:absolute before:top-1.75 before:-left-5.5 before:size-2.5 before:rounded-full before:bg-line-strong before:ring-2 before:ring-panel max-md:before:-left-5",
     "[&_strong]:font-semibold [&_strong]:text-ink-soft",
-    "in-data-faded:text-(--ink-fade) in-data-faded:before:bg-line in-data-faded:[&_.text-ink-soft]:text-ink-faint in-data-faded:[&_strong]:font-medium in-data-faded:[&_strong]:text-ink-faint in-data-faded:[&>div]:opacity-70 in-data-faded:[&>div]:saturate-20",
+    "in-data-faded:not-data-loud:text-(--ink-fade) in-data-faded:not-data-loud:before:bg-line in-data-faded:not-data-loud:[&_.text-ink-soft]:text-ink-faint in-data-faded:not-data-loud:[&_strong]:font-medium in-data-faded:not-data-loud:[&_strong]:text-ink-faint in-data-faded:not-data-loud:[&>div]:opacity-70 in-data-faded:not-data-loud:[&>div]:saturate-20",
     "focus-within:bg-hover focus-within:text-ink-faint focus-within:before:bg-primary focus-within:[&_.text-ink-soft]:text-ink-soft focus-within:[&_strong]:font-semibold focus-within:[&_strong]:text-ink focus-within:[&>div]:opacity-100 focus-within:[&>div]:saturate-100",
     "hover:bg-hover hover:text-ink-faint hover:before:bg-primary hover:[&_.text-ink-soft]:text-ink-soft hover:[&_strong]:font-semibold hover:[&_strong]:text-ink hover:[&>div]:opacity-100 hover:[&>div]:saturate-100",
 )

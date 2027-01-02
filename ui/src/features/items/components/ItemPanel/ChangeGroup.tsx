@@ -11,7 +11,7 @@ export function ChangeGroup({ entries, below }: { entries: Entry[]; below?: Reac
     const last = entries.at(-1)!
     const phrases = changePhrases(entries)
     return (
-        <EventRow>
+        <EventRow loud={entries.some((entry) => entry.field === "state")}>
             <strong>
                 <Name badge id={last.actorId} name={last.name} />
             </strong>
