@@ -3,7 +3,7 @@ import { useState } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { can, useMe } from "../../../../shared/lib/me"
-import { More, Popup, Section } from "../../../settings/SettingsParts"
+import { Advanced, Popup, Section } from "../../../settings/SettingsParts"
 import { useArchiveProject, type Project } from "../../useProjects"
 import { DeleteProject } from "./DeleteProject"
 
@@ -40,7 +40,7 @@ export function Archive({ workspace, project }: { workspace: string; project: Pr
                     </Button>
                 )}
                 {archived && can(me, "projects.delete") && (
-                    <More className="mt-6" title="Delete">
+                    <Advanced title="Delete">
                         <p className="text-sm text-ink-faint">
                             Removes the project with everything in it, for everyone. This can’t be
                             undone.
@@ -61,7 +61,7 @@ export function Archive({ workspace, project }: { workspace: string; project: Pr
                                 />
                             )}
                         </Popup>
-                    </More>
+                    </Advanced>
                 )}
             </div>
         </Section>

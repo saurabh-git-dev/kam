@@ -2,7 +2,7 @@ import { Button, Skeleton } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { BlockedSettings } from "../../../items/BlockedQuestion"
-import { More, PageOrCard } from "../../../settings/SettingsParts"
+import { Advanced, PageOrCard } from "../../../settings/SettingsParts"
 import { useWorkflowSettings } from "../../hooks/useWorkflowSettings"
 import { EntryForm } from "./EntryForm"
 import { EntryList } from "./EntryList"
@@ -70,13 +70,12 @@ export function WorkflowSettings({
                 </PageOrCard>
             )}
             {kind === "labels" && canManage && missing && (
-                <More className="mt-6">
+                <Advanced>
                     <p className="text-sm text-ink-faint">
                         {productName} starts every project with a few labels, such as triage and
                         bug. Bring back the ones that were deleted.
                     </p>
                     <Button
-                        size="sm"
                         variant="outline"
                         className="justify-self-start"
                         disabled={write.isPending}
@@ -84,7 +83,7 @@ export function WorkflowSettings({
                     >
                         Restore missing default labels
                     </Button>
-                </More>
+                </Advanced>
             )}
             {part === "blocked" && <BlockedSettings {...shared} rule={board.data.blockedRule} />}
             {part === "fields" && <FieldSettings {...shared} fields={board.data.fields} />}

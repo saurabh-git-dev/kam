@@ -11,7 +11,7 @@ import {
 import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Listed, More, Steps, EmptyNote } from "../../../settings/SettingsParts"
+import { Advanced, Listed, Steps, EmptyNote } from "../../../settings/SettingsParts"
 import { useRefresh } from "./Repositories"
 import { listBox } from "./styles"
 import { familyOf } from "../../../../providers/registry"
@@ -94,14 +94,14 @@ export function AddRepository({
             />
             <ErrorText error={add.error} />
             {chosen?.linked && !familyOf(chosen.kind)?.app && (
-                <More className="mt-6" title="How adding works">
+                <Advanced title="How adding works">
                     <p className="text-sm text-ink-faint">
                         {productName} adds a webhook to the repository with the account that
                         {productName} connected the host with, so that account must be an admin
                         there. The host must be able to reach {productName}. A repository that
                         several projects list has one webhook.
                     </p>
-                </More>
+                </Advanced>
             )}
         </section>
     )
