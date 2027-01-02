@@ -1,13 +1,5 @@
-import {
-    Button,
-    Popover,
-    PopoverContent,
-    PopoverTitle,
-    PopoverTrigger,
-    Segmented,
-    SegmentedItem,
-} from "@kam/ui"
-import { SlidersHorizontal } from "@kam/ui/icons"
+import { Button, Popover, PopoverContent, PopoverTitle, PopoverTrigger, Picker } from "@kam/ui"
+import { ChevronDown, SlidersHorizontal } from "@kam/ui/icons"
 import {
     groupNames,
     propertyNames,
@@ -33,17 +25,6 @@ export const landingNames: Record<Landing, { label: string; hint: string }> = {
     flash: { label: "Follow it and flash it", hint: "It keeps the group's order" },
     top: { label: "Put it on top of its group", hint: "Until you reload" },
     hold: { label: "Keep it in place until I move on", hint: "It shows where it will go" },
-}
-
-/** Shorter names than the sort menus use, so the order fits on one segmented track. */
-const sortShort: Record<Sort, string> = {
-    manual: "Manual",
-    priority: "Priority",
-    due: "Due",
-    created: "Newest",
-    oldest: "Oldest",
-    updated: "Updated",
-    title: "Title",
 }
 
 function groupNote(group: Group) {
@@ -99,17 +80,25 @@ export function DisplayMenu() {
                     )}
                     <ColumnToggles />
                     <DisplayHeading id="display-sort">Order in a group</DisplayHeading>
-                    <Segmented
-                        aria-labelledby="display-sort"
-                        value={[display.sort]}
-                        onValueChange={([sort]) => sort && arrange({ sort: sort as Sort })}
-                    >
-                        {(Object.keys(sortNames) as Sort[]).map((sort) => (
-                            <SegmentedItem key={sort} value={sort} title={sortNames[sort]}>
-                                {sortShort[sort]}
-                            </SegmentedItem>
-                        ))}
-                    </Segmented>
+                    <Picker
+                        label="Order in a group"
+                        options={Object.entries(sortNames).map(([value, label]) => ({
+                            value,
+                            label,
+                        }))}
+                        value={display.sort}
+                        onChange={(sort) => arrange({ sort: sort as Sort })}
+                        trigger={
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-labelledby="display-sort display-sort-value"
+                            >
+                                <span id="display-sort-value">{sortNames[display.sort]}</span>
+                                <ChevronDown />
+                            </Button>
+                        }
+                    />
                     {display.sort === "manual" && (
                         <p className="mt-2 text-xs text-ink-faint max-md:hidden">
                             Drag items, or focus a title and press Alt with an arrow key.
