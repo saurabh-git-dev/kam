@@ -1,20 +1,34 @@
 import { cn } from "@kam/ui"
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useState, type ReactNode, type RefObject } from "react"
+import type { SizeBounds } from "../EditorSize"
 
 /**
- * A comment box: one row to start, growing a row at a time with the text to eight, then scrolling. Its tools show only
- * while it has the focus, over its top edge, so neither the box nor what is above it moves. Its buttons sit in its
- * bottom corner, and the text flows around them.
+ * A comment box: three rows on a desktop and one on a touch screen to start, growing a row at a time with the text to
+ * eight, then scrolling. Its tools show only while it has the focus, over its top edge, so neither the box nor what is
+ * above it moves. Its buttons sit in its bottom corner, beside the last row. The heights, edges and the room kept for
+ * the buttons are in comment-box.css, under `comment-box`.
  */
-export const commentBox = cn(
-    "relative overflow-visible focus-within:border-primary data-open:rounded-t-none data-open:border-primary data-open:border-t-transparent",
-    // The text is not a box of its own, so it can flow around the corner's buttons.
-    "[&_.tiptap]:max-h-none! [&_.tiptap]:min-h-0! [&_.tiptap]:overflow-visible! [&_.tiptap]:pt-2! [&_.tiptap]:pr-2! [&_.tiptap]:pb-1.5! [&_.tiptap]:pl-3!",
-)
+// oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- the box's rules in comment-box.css find it by its name
+export const commentBox = cn("comment-box relative overflow-visible")
+
+/** The heights the drag handle may give the box's text: from its first rows to eight, as comment-box.css sets them. */
+export const commentBounds: SizeBounds = (root) => {
+    const text = root?.querySelector<HTMLElement>(".comment-text .tiptap")
+    const style = text && getComputedStyle(text)
+    const rows = Number(style?.getPropertyValue("--rows")) || 1
+    const padding = style ? parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) : NaN
+    const least = Math.round(rows * parseFloat(style?.lineHeight ?? "") + padding)
+    const most = Math.round(
+        parseFloat(getComputedStyle(text?.parentElement ?? document.body).maxHeight),
+    )
+    // Before it is laid out.
+    if (!(least > 0) || !(most >= least)) return { least: 60, most: 240 }
+    return { least, most }
+}
 
 /** The tools over the box's top edge, joined to it, with a soft edge over what lies above. */
 const barLook = cn(
-    "absolute inset-x-0 bottom-full z-20 -mx-px rounded-t-lg border border-b-0 border-primary bg-panel",
+    "absolute inset-x-0 bottom-full z-20 -mx-px rounded-t-lg border bg-panel",
     "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-linear-to-t before:from-line before:to-transparent",
     "*:[[role=toolbar]]:flex-nowrap *:[[role=toolbar]]:overflow-hidden",
 )
@@ -51,60 +65,27 @@ export function CommentBar({
 }) {
     if (!boxed) return children
     return (
-        <div className={barLook} hidden={!open}>
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- its edge takes the box's colour in comment-box.css
+        <div className={cn("comment-bar", barLook)} hidden={!open}>
             {children}
         </div>
     )
 }
 
-/** Eight rows of the prose's line, and the text's padding. */
-const most = "calc(" + 8 * 1.65 + "em + 3.5 * var(--spacing))"
-
 /**
- * The box's text, which scrolls past eight rows, with the `corner` buttons floating at the end of it: a spacer as
- * tall as the text above them pushes them down to its last row, so only the rows beside them are shorter.
+ * The box's text, which scrolls past eight rows, with the `corner` buttons at the end of it, beside its last row. The
+ * last row keeps clear of them; the rows above run to the edge.
  */
 export function CommentText({ corner, children }: { corner: ReactNode; children: ReactNode }) {
-    const text = useRef<HTMLDivElement>(null)
-    const buttons = useRef<HTMLDivElement>(null)
-    const words = useRef<HTMLDivElement>(null)
-    const [spacer, setSpacer] = useState(0)
-    useLayoutEffect(() => {
-        const area = text.current
-        const end = buttons.current
-        const content = words.current
-        if (!area || !end || !content || typeof ResizeObserver === "undefined") return
-        const place = () => {
-            // Moving the buttons down can change where the text wraps, so it settles in a few steps.
-            let next = 0
-            for (let step = 0; step < 4; step += 1) {
-                // The text's own height: the floats hang out of it, so they do not count.
-                const want = Math.max(0, Math.round(content.offsetHeight - end.offsetHeight - 4))
-                if (want === next) break
-                next = want
-                area.style.setProperty("--corner", next + "px")
-            }
-            setSpacer(next)
-        }
-        const sized = new ResizeObserver(place)
-        sized.observe(content)
-        place()
-        return () => sized.disconnect()
-    }, [])
     return (
-        <div
-            ref={text}
-            className="relative slim-scrollbar overflow-y-auto"
-            style={{ maxHeight: most, ["--corner" as string]: spacer + "px" }}
-        >
-            <span aria-hidden className="float-right h-(--corner) w-0" />
-            <div
-                ref={buttons}
-                className="float-right clear-right mt-0.5 mr-0.5 ml-2 flex items-center gap-1"
-            >
-                {corner}
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- comment-box.css sets its height in rows
+        <div className="comment-text relative slim-scrollbar overflow-y-auto">
+            <div className="relative">
+                {children}
+                <div data-corner className="absolute right-2 bottom-2 flex items-center gap-1">
+                    {corner}
+                </div>
             </div>
-            <div ref={words}>{children}</div>
         </div>
     )
 }

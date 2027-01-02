@@ -188,7 +188,8 @@ export function Composer({ added }: { added: () => void }) {
     return (
         <FileForm
             className={cn(
-                "flex-none border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&>div+div]:mt-2",
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- the editor finds it by its name: it stands at the bottom of the panel, so its box grows upwards
+                "composer flex-none border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&>div+div]:mt-2",
                 shortPlaceholder,
             )}
             itemURL={url}

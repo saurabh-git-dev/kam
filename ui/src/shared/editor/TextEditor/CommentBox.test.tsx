@@ -58,4 +58,17 @@ describe("comment box", () => {
         expect(attach).toHaveBeenCalled()
         expect(screen.getByRole("button", { name: "Send" })).toBeTruthy()
     })
+
+    // Its rows (three on a desktop, one on a touch screen) are CSS media rules, which jsdom does not apply; the
+    // browser test comment-box.spec.ts measures them.
+    it("has a drag handle for its height", () => {
+        open()
+        const grip = screen.getByRole("separator", { name: "Height of comment" })
+        fireEvent.keyDown(grip, { key: "ArrowDown" })
+        expect(Number(grip.getAttribute("aria-valuenow"))).toBeGreaterThan(
+            Number(grip.getAttribute("aria-valuemin")),
+        )
+        for (let step = 0; step < 20; step += 1) fireEvent.keyDown(grip, { key: "ArrowDown" })
+        expect(grip.getAttribute("aria-valuenow")).toBe(grip.getAttribute("aria-valuemax"))
+    })
 })

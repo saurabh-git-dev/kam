@@ -1,6 +1,7 @@
 /* The web app's colours and its base layer; the text the editor and the Markdown draw is in editor.css. The theme is @kam/ui/styles.css. */
 @import "@kam/ui/styles.css";
 @import "../shared/editor/editor.css";
+@import "../shared/editor/comment-box.css";
 
 @layer base {
     body {

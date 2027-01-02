@@ -19,7 +19,7 @@ import { useTextEditorFocus } from "./useTextEditorFocus"
 import { useTextEditorForm } from "./useTextEditorForm"
 import { useTextEditorMenus } from "./useTextEditorMenus"
 import { box, inlineBox } from "./chrome"
-import { CommentBar, CommentText, commentBox, useCommentBoxOpen } from "./CommentBox"
+import { CommentBar, CommentText, commentBounds, commentBox, useCommentBoxOpen } from "./CommentBox"
 import { cn } from "@kam/ui"
 
 export { needsMarkdown }
@@ -83,8 +83,8 @@ export function TextEditor({
     const [notice, setNotice] = useState("")
     const [assisting, setAssisting] = useState(false)
     const [, refresh] = useState(0)
-    const size = useEditorSize(root)
     const boxed = corner !== undefined
+    const size = useEditorSize(root, boxed ? commentBounds : undefined)
     const bar = useCommentBoxOpen(root)
     const files$ = useTextEditorFiles(upload, setNotice)
     const menus = useTextEditorMenus({
@@ -170,7 +170,8 @@ export function TextEditor({
                 onFocus={boxed ? bar.onFocus : undefined}
                 onBlur={boxed ? bar.onBlur : undefined}
                 onKeyDownCapture={(e) => menus.shortcut(editor, e)}
-                data-sized={size.height ? "" : undefined}
+                // A comment box keeps growing with its text from the chosen height, so its text is not sized.
+                data-sized={size.height && !boxed ? "" : undefined}
                 style={
                     {
                         "--editor-height": rows * 1.65 + "em",
@@ -257,7 +258,7 @@ export function TextEditor({
                         />
                     ))}
                 {content.asking && <MarkdownAsk format={content.format} keep={content.keepText} />}
-                {!inline && !boxed && <SizeGrip size={size} label={label} />}
+                {!inline && <SizeGrip size={size} label={label} />}
                 {(notice || value.length > limit * 0.95) && (
                     <small role="status" className="block px-2">
                         {notice || value.length + " / " + limit}

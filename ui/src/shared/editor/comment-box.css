@@ -1,0 +1,108 @@
+/*
+ * A comment box (CommentBox.tsx). Its text is --rows rows to start, one on a touch screen and three on a desktop, and
+ * grows to eight, then scrolls. A height chosen with the drag handle (--editor-size) keeps within the same eight. The
+ * 30px buttons stand 8px from the right and bottom edges, and the text's padding centres one row beside them.
+ */
+.comment-box {
+    --rows: 1;
+    --edge: color-mix(in oklab, var(--k-line-strong), var(--k-primary) 40%);
+    /* The corner's width: Send, or Cancel and Send. */
+    --corner: 30px;
+    --pad-y: calc(23px - 0.825em);
+    --least: calc(var(--rows) * 1.65em + 2 * var(--pad-y));
+    --most: calc(8 * 1.65em + 2 * var(--pad-y));
+}
+.comment-box:has([data-corner] > :nth-child(2)) {
+    --corner: 64px;
+}
+/* Its rows are counted in the text's size, which is larger on a phone, as editor.css sets it. */
+@media (max-width: 720px) and (pointer: coarse) {
+    .comment-box .comment-text {
+        font-size: 16px;
+    }
+}
+@media (min-width: 64rem) and (pointer: fine) {
+    .comment-box {
+        --rows: 3;
+    }
+}
+.comment-box:focus-within,
+.comment-box[data-open] {
+    border-color: var(--edge);
+}
+/* The tools join the box's top: one edge around both, and a line between them. */
+.comment-box[data-open] {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+/*
+ * The drag handle, on a desktop only, sits on the box's bottom edge, or on its top edge in the composer, which grows
+ * upwards: there it is on the line under the tools while they show.
+ */
+.comment-box > [role="separator"] {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 30;
+    width: 64px;
+    translate: -50% 50%;
+}
+.composer .comment-box > [role="separator"] {
+    top: 0;
+    bottom: auto;
+    translate: -50% -50%;
+}
+@media not ((min-width: 64rem) and (pointer: fine)) {
+    .comment-box > [role="separator"] {
+        display: none;
+    }
+}
+.comment-box .comment-bar {
+    border-color: var(--edge);
+    border-bottom-color: var(--k-line);
+}
+.comment-box .comment-text {
+    max-height: var(--most);
+}
+.kam-editor.comment-box .tiptap {
+    height: auto;
+    min-height: max(var(--least), min(var(--editor-size, 0px), var(--most)));
+    max-height: none;
+    overflow: visible;
+    padding: var(--pad-y) 12px;
+}
+/* The last row keeps clear of the corner. A row that ends in a line break is empty, so there is room already. */
+.comment-box .tiptap > :last-child::after,
+.comment-box .tiptap > :is(ul, ol):last-child > li:last-child p:last-child::after {
+    content: "";
+    display: inline-block;
+    width: calc(var(--corner) + 2px);
+}
+.comment-box .tiptap > :is(ul, ol):last-child::after,
+.comment-box .tiptap :has(> .ProseMirror-trailingBreak)::after {
+    display: none;
+}
+.comment-box .tiptap:is(:empty, :has(> p:only-child > br:only-child))::before {
+    max-width: calc(100% - var(--corner) - 2px);
+    height: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/*
+ * Send: white on the accent in both themes, and on a dark page the accent, which is light there, is taken darker. With
+ * nothing to send it is the grey plane alone.
+ */
+.send-button {
+    background: var(--k-primary);
+    color: var(--k-primary-ink);
+}
+:root:is(.dark, [data-theme="dark"]) .send-button:not(:disabled) {
+    background: oklch(from var(--k-primary) calc(l - 0.2) calc(c * 1.3) h);
+    color: white;
+}
+.send-button:disabled {
+    background: transparent;
+    color: var(--k-ink-faint);
+    opacity: 1;
+}

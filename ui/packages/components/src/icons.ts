@@ -142,3 +142,4 @@ export {
     FileQuestion,
     FolderCog,
 } from "lucide-react"
+export { SendPlane } from "./sendPlane"
