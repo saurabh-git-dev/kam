@@ -1,10 +1,10 @@
 import { Button, cn } from "@kam/ui"
 import { useEffect, useRef, useState } from "react"
-import type { DragEvent, KeyboardEvent } from "react"
+import type { CSSProperties, DragEvent, KeyboardEvent } from "react"
 import { ChevronLeft, ChevronRight } from "@kam/ui/icons"
 import { changeDays, dayAt, dayNumber, itemDays } from "../items/boardDisplay"
 import type { Item } from "../items/boardDisplay"
-import { today, countedDay as dayName } from "../../shared/lib/dates"
+import { isClosed, today, countedDay as dayName } from "../../shared/lib/dates"
 import { scrollWhileDragging } from "./dragScroll"
 import { CalendarWeek, fullName, type Span } from "./CalendarWeek"
 import {
@@ -51,7 +51,12 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
         const days = itemDays(item)
         return days ? [{ item, ...days }] : []
     })
-    const undated = items.filter((item) => !itemDays(item))
+    const closed = (item: Item) =>
+        isClosed(schedule.states.find((one) => one.id === item.stateId)?.stateGroup)
+    // Done work without dates goes last and quiet, so what is still to do leads the list.
+    const undated = items
+        .filter((item) => !itemDays(item))
+        .toSorted((a, b) => Number(closed(a)) - Number(closed(b)))
 
     function onKeyDown(event: KeyboardEvent, item: Item) {
         const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key]
@@ -231,6 +236,11 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
                                     <ScheduleItem
                                         item={item}
                                         schedule={schedule}
+                                        style={
+                                            closed(item)
+                                                ? ({ "--tone": "var(--k-line)" } as CSSProperties)
+                                                : undefined
+                                        }
                                         {...draggable(item)}
                                     />
                                 </li>
