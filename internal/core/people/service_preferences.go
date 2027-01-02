@@ -7,7 +7,8 @@ import (
 )
 
 // Preferences is how kam looks and behaves for one person. Every part may be left out: what a person hasn't chosen
-// comes from the workspace's defaults for new people, and then from the web app's own.
+// comes from the workspace's defaults for new people, and then from the web app's own. Lists are omitzero, not
+// omitempty, so that an empty list is kept: it is a choice, such as turning the last tooltip line off.
 type Preferences struct {
 	Appearance *Appearance                `json:"appearance,omitempty"`
 	Layout     *Layout                    `json:"layout,omitempty"`
@@ -30,15 +31,15 @@ type Layout struct {
 	StartPage string   `json:"startPage,omitempty" check:"max=200" doc:"The address that opens first, such as /my-work."`
 	SubItems  *bool    `json:"subItems,omitempty" doc:"Whether boards show sub-items as cards of their own."`
 	MovedItem string   `json:"movedItem,omitempty" enum:"follow,flash,top,hold" doc:"What happens when a change moves an item on the board."`
-	Fields    []string `json:"fields,omitempty" check:"max=30" doc:"The fields that cards and rows show."`
+	Fields    []string `json:"fields,omitzero" check:"max=30" doc:"The fields that cards and rows show."`
 	Sidebar   *Sidebar `json:"sidebar,omitempty"`
-	Feed      []string `json:"feed,omitempty" check:"max=30" doc:"The kinds of change the feed shows."`
+	Feed      []string `json:"feed,omitzero" check:"max=30" doc:"The kinds of change the feed shows."`
 }
 
 type Sidebar struct {
-	Hidden []string `json:"hidden,omitempty" check:"max=100"`
-	Pinned []string `json:"pinned,omitempty" check:"max=100"`
-	Order  []string `json:"order,omitempty" check:"max=200"`
+	Hidden []string `json:"hidden,omitzero" check:"max=100"`
+	Pinned []string `json:"pinned,omitzero" check:"max=100"`
+	Order  []string `json:"order,omitzero" check:"max=200"`
 	Counts *bool    `json:"counts,omitempty"`
 }
 
@@ -54,7 +55,7 @@ type Formats struct {
 	Date      string   `json:"date,omitempty" check:"max=40"`
 	Time      string   `json:"time,omitempty" enum:"12h,24h"`
 	WeekStart string   `json:"weekStart,omitempty" enum:"monday,sunday,saturday"`
-	Tips      []string `json:"tips,omitempty" check:"max=4" enum:"iso8601,rfc3339,rfc2822,utc" doc:"The extra lines of the tooltip on a date."`
+	Tips      []string `json:"tips,omitzero" check:"max=4" enum:"iso8601,rfc3339,rfc2822,utc" doc:"The extra lines of the tooltip on a date."`
 }
 
 type PilotChoice struct {

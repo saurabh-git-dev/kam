@@ -47,3 +47,23 @@ func TestReadPreferencesLeavesOutUnknownKeys(t *testing.T) {
 		t.Errorf("stored %s", document)
 	}
 }
+
+func TestEmptyListTurnsTheLastOneOff(t *testing.T) {
+	current := Preferences{Formats: &Formats{Tips: []string{"utc"}}, Layout: &Layout{Sidebar: &Sidebar{Pinned: []string{"p1"}}}}
+	var change Preferences
+	if err := json.Unmarshal([]byte(`{"formats":{"tips":[]},"layout":{"sidebar":{"pinned":[]}}}`), &change); err != nil {
+		t.Fatal(err)
+	}
+	merged, err := MergePreferences(current, change, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if merged.Formats.Tips == nil || len(merged.Formats.Tips) != 0 || len(merged.Layout.Sidebar.Pinned) != 0 {
+		t.Errorf("merged = %+v %+v, want both lists kept empty", *merged.Formats, *merged.Layout.Sidebar)
+	}
+	document, _ := json.Marshal(merged)
+	stored, _ := ReadPreferences(document)
+	if got := Effective(current, stored); len(got.Formats.Tips) != 0 {
+		t.Errorf("effective tips = %v, want the empty own list over the defaults", got.Formats.Tips)
+	}
+}
