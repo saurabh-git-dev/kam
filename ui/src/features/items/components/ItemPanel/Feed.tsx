@@ -20,7 +20,9 @@ function useCounts(): Partial<Record<FeedFilter, number>> {
     const { detail } = usePanel()
     if (!detail) return {}
     const { comments, changes, activities } = detail.counts
-    return { Activity: comments + changes, Events: activities }
+    // A count the answer lacks, such as from an older server, shows no number rather than NaN.
+    const known = (n: number) => (Number.isFinite(n) ? n : undefined)
+    return { Activity: known(comments + changes), Events: known(activities) }
 }
 
 /**

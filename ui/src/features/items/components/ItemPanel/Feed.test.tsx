@@ -61,6 +61,18 @@ describe("The feed of an item", () => {
         ])
     })
 
+    it("shows no Activity count while a part of it is missing", () => {
+        const counts = { ...detailOf().counts, comments: undefined as unknown as number }
+        renderPanel(<Feed feed={createRef()} />, {
+            filter: "Activity",
+            detail: detailOf({}, { counts }),
+        })
+        expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+            "Activity",
+            "Events0",
+        ])
+    })
+
     it("shows reactions only under Events, oldest first, and opens the comment", () => {
         const { unmount } = renderPanel(<Feed feed={createRef()} />, {
             filter: "Activity",
