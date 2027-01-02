@@ -19,7 +19,7 @@ const headCell = cn(
 )
 
 export function TableView() {
-    const { view, display } = useBoard()
+    const { view, display, data } = useBoard()
     const columnOlder = useColumnOlder()
     const shownColumns = tableProperties.filter((property) => !display.hidden.includes(property))
     const span = 2 + shownColumns.length + view.shownFields.length
@@ -28,7 +28,16 @@ export function TableView() {
             <table className="w-full min-w-190 text-left text-sm [&_tbody_tr:hover]:bg-hover [&_td]:h-row [&_td]:px-3 [&_td]:py-1">
                 <thead>
                     <tr>
-                        <th className={headCell}>Key</th>
+                        <th className={headCell}>
+                            {/* The rows keep a place for their box before the key. */}
+                            {data.canEdit && (
+                                <span
+                                    aria-hidden
+                                    className="mr-1.5 inline-block w-4 pointer-coarse:hidden"
+                                />
+                            )}
+                            Key
+                        </th>
                         <th className={headCell}>Title</th>
                         {shownColumns.map((property) => (
                             <th key={property} className={headCell}>
