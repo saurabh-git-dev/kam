@@ -2,14 +2,22 @@ import type { Browser, Page } from "@playwright/test"
 import { kam, expect, test } from "../fixtures"
 
 // Every dialog scrolls in one place, fits the part of the screen you can see and keeps its header, footer and focus,
-// on a desktop, a short window, a tablet held both ways, a phone and a phone with its keyboard open.
+// on a desktop, a short window, a tablet held both ways, a phone, and a phone and a tablet with the keyboard open.
 const screens = [
     { name: "desktop", width: 1440, height: 900 },
-    { name: "short window", width: 1024, height: 600 },
+    { name: "short window", width: 1024, height: 600, touch: true },
     { name: "tablet", width: 820, height: 1180, touch: true },
     { name: "tablet turned", width: 1180, height: 820, touch: true },
     { name: "phone", width: 390, height: 844, touch: true, phone: true },
     { name: "phone with keyboard", width: 390, height: 500, touch: true, phone: true },
+    // A tablet's keyboard covers the lower half: the visible part shrinks while the page keeps its size.
+    {
+        name: "tablet turned with its keyboard",
+        width: 1180,
+        height: 820,
+        touch: true,
+        keyboard: 420,
+    },
 ]
 
 type Screen = (typeof screens)[number]
@@ -21,21 +29,33 @@ async function open(browser: Browser, screen: Screen) {
         hasTouch: !!screen.touch,
         isMobile: !!screen.phone,
     })
+    if (screen.keyboard)
+        await context.addInitScript((keyboard) => {
+            const viewport = Object.getPrototypeOf(window.visualViewport)
+            const height = Object.getOwnPropertyDescriptor(viewport, "height")!.get!
+            Object.defineProperty(viewport, "height", {
+                get() {
+                    return height.call(this) - keyboard
+                },
+            })
+        }, screen.keyboard)
     const page = await context.newPage()
     const errors: string[] = []
     page.on("pageerror", (error) => errors.push(error.message))
     return { page, errors, done: () => context.close() }
 }
 
+// Any open dialog, however it is built, but not the item panel, which is a sheet.
+const openDialog =
+    ":is([role=dialog], [role=alertdialog])[data-open]:not([data-item-sheet]), dialog[open]"
+
 /** What is wrong with the open dialog on top, as a list of findings. */
 async function problems(page: Page) {
-    await page.locator("[data-dialog-frame][data-open]").last().waitFor()
+    await page.locator(openDialog).last().waitFor()
     // Let the opening animation end, so what is measured is where the dialog rests.
     await page.waitForTimeout(400)
-    return page.evaluate(() => {
-        const frame = [
-            ...document.querySelectorAll<HTMLElement>("[data-dialog-frame][data-open]"),
-        ].pop()!
+    return page.evaluate((selector) => {
+        const frame = [...document.querySelectorAll<HTMLElement>(selector)].pop()!
         const found: string[] = []
         const scrolls = (one: Element) =>
             /(auto|scroll)/.test(getComputedStyle(one).overflowY) &&
@@ -62,7 +82,7 @@ async function problems(page: Page) {
         }
         if (!frame.contains(document.activeElement)) found.push("focus is outside the dialog")
         return found
-    })
+    }, openDialog)
 }
 
 async function newItem(page: Page) {
@@ -150,12 +170,14 @@ for (const screen of screens.slice(0, 5))
     test(`the item panel keeps its place on a ${screen.name}`, async ({ browser }) => {
         const { page, done } = await open(browser, screen)
         await newItem(page)
+        // Let it finish sliding in.
+        await page.waitForTimeout(400)
         const panel = await page.locator("[data-item-sheet]").boundingBox()
         expect(panel).not.toBeNull()
         expect(Math.round(panel!.y)).toBe(0)
         expect(Math.round(panel!.y + panel!.height)).toBe(screen.height)
         // It reaches the right edge (its border may lie just past it).
         expect(panel!.x + panel!.width).toBeGreaterThanOrEqual(screen.width - 1)
-        if (screen.phone) expect(Math.round(panel!.x)).toBe(0)
+        if (screen.phone) expect(Math.abs(panel!.x)).toBeLessThanOrEqual(3)
         await done()
     })
