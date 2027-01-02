@@ -41,15 +41,16 @@ export function ReminderRow({ group, inbox }: RowProps) {
                 <div className="min-w-0 flex-1">
                     <AppLink
                         href={entry.link}
-                        className="block truncate text-sm font-semibold hover:underline"
+                        className="block truncate text-sm font-semibold hover:underline max-md:line-clamp-2 max-md:whitespace-normal"
                     >
                         {entry.title}
                     </AppLink>
+                    <EntryTime at={entry.at} className="block md:hidden" />
                     <LongText text={run.body || entry.text} chatId={run.sessionId} />
                     <ErrorText error={snooze.error} className="mt-1 text-xs text-bad" />
                 </div>
             </div>
-            <EntryTime at={entry.at} className="mt-3.5" />
+            <EntryTime at={entry.at} className="mt-3.5 max-md:hidden" />
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={

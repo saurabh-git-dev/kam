@@ -44,10 +44,14 @@ export function ItemRow({ group: entries, inbox }: RowProps) {
                     </span>
                     <span className="min-w-0 flex-1">
                         <ChangeLine n={asRun(n)} subject={itemKey(n)} title={n.title} />
-                        <ChangeDetail n={asRun(n)} place={n.projectName} />
+                        <ChangeDetail
+                            n={asRun(n)}
+                            place={n.projectName}
+                            time={<EntryTime at={n.at} className="md:hidden" />}
+                        />
                     </span>
                 </AppLink>
-                <EntryTime at={n.at} />
+                <EntryTime at={n.at} className="max-md:hidden" />
                 <SeenButton group={entries} inbox={inbox} name={itemKey(n)} />
             </div>
             {group.length > 1 && (

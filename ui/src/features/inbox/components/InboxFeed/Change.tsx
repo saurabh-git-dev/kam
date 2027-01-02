@@ -1,4 +1,5 @@
 import { ArrowRight } from "@kam/ui/icons"
+import type { ReactNode } from "react"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { describe, type Notice } from "../../noticeText"
 
@@ -20,22 +21,30 @@ function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
     )
 }
 
-/** The first line of a row: who did what, to which item, in one line that ends in an ellipsis. */
+/** The first line of a row: who did what, to which item, in one line that ends in an ellipsis, or two on a phone. */
 export function ChangeLine({ n, subject, title }: { n: Notice; subject: string; title: string }) {
     const { action } = describe(n)
     return (
-        <span className="block truncate text-sm" title={title}>
+        <span
+            className="block truncate text-sm max-md:line-clamp-2 max-md:whitespace-normal"
+            title={title}
+        >
             <strong className="font-semibold">{n.actorName}</strong>{" "}
-            <span className="text-ink-soft">{action}</span> <strong>{subject}</strong> {title}
+            <span className="text-ink-soft">{action}</span>{" "}
+            <strong className="whitespace-nowrap">{subject}</strong> {title}
         </span>
     )
 }
 
-/** The second line: the change of value, or the words of a comment, after the place it happened. */
-export function ChangeDetail({ n, place }: { n: Notice; place: string }) {
+/**
+ * The second line: the change of value, or the words of a comment, after the place it happened. On a phone it starts
+ * with the `time`, and a change of value may go on to a line of its own.
+ */
+export function ChangeDetail({ n, place, time }: { n: Notice; place: string; time?: ReactNode }) {
     const { before, after, excerpt } = describe(n)
     return (
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-faint">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-faint max-md:flex-wrap">
+            {time}
             <span className="shrink-0">{place}</span>
             {before && after && (
                 <>
@@ -47,8 +56,10 @@ export function ChangeDetail({ n, place }: { n: Notice; place: string }) {
             )}
             {excerpt && (
                 <>
-                    <span aria-hidden>·</span>
-                    <span className="min-w-0 truncate">{excerpt}</span>
+                    <span aria-hidden className="max-md:hidden">
+                        ·
+                    </span>
+                    <span className="min-w-0 truncate max-md:basis-full">{excerpt}</span>
                 </>
             )}
         </span>

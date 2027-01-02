@@ -38,7 +38,10 @@ export function SeenButton({
     )
 }
 
-/** The frame every kind of row shares: one line high where it can be, with the unread dot at its start. */
+/**
+ * The frame every kind of row shares: one line high where it can be, with the unread dot at its start. On a phone the
+ * time goes under the title, which may take two lines.
+ */
 export const entryLook =
     "group/entry flex items-center gap-2.5 border-b border-line pr-2 pl-3 hover:bg-hover sm:pl-4"
 
@@ -80,13 +83,16 @@ export function PlainRow({ group, inbox }: RowProps) {
                     <Bell aria-hidden />
                 </EntryMark>
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{entry.title}</span>
+                    <span className="block truncate text-sm font-semibold max-md:line-clamp-2 max-md:whitespace-normal">
+                        {entry.title}
+                    </span>
                     {entry.text && (
                         <span className="block truncate text-xs text-ink-faint">{entry.text}</span>
                     )}
+                    <EntryTime at={entry.at} className="block md:hidden" />
                 </span>
             </AppLink>
-            <EntryTime at={entry.at} />
+            <EntryTime at={entry.at} className="max-md:hidden" />
             <SeenButton group={group} inbox={inbox} name={entry.title} />
         </div>
     )
