@@ -1,4 +1,4 @@
-import { Button, Checkbox, Chip } from "@kam/ui"
+import { Button, Checkbox, Chip, Spinner } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
 import type { Column, Item, Label, Property } from "../../../items/boardDisplay"
@@ -97,12 +97,13 @@ export function OlderButton({ stateIds, name = "" }: { stateIds: string[]; name?
     return (
         <Button
             size="sm"
-            variant="ghost"
-            // A quiet button under the last card, at the cards' gap, not a bar across the column.
+            variant="outline"
+            // A button under the last card, at the cards' gap, not a bar across the column.
             className="mx-auto mt-2 flex"
             disabled={board.isFetching}
             onClick={() => filters.setOlder((current) => showOlder(current, view.left, stateIds))}
         >
+            {board.isFetching && <Spinner aria-hidden />}
             {board.isFetching
                 ? "Loading…"
                 : "Show older" + (name ? " " + name : "") + " (" + n.toLocaleString() + ")"}
