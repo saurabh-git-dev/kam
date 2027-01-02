@@ -127,11 +127,8 @@
     }
 }
 
-/* A comment box made large: most of the window's height, with its text filling it and scrolling inside. On a phone it
-   is the whole screen above the keyboard, the part the visual viewport measures. */
-.comment-expanded {
-    height: min(80dvh, var(--k-dialog-max));
-}
+/* A comment box made large: the dialog frame's editor kind sets its height; its text fills it and scrolls inside. On a
+   phone it is the whole screen above the keyboard, the part the visual viewport measures. */
 @media (max-width: 47.99rem) {
     .comment-expanded {
         top: var(--seen-top, 0px);

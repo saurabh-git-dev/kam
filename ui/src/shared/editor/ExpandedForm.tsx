@@ -104,7 +104,7 @@ export function ExpandedDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && collapse()}>
             <DialogContent
-                size="lg"
+                kind="editor"
                 showCloseButton={false}
                 // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- its height and the phone's whole screen are in comment-box.css
                 className="comment-expanded z-55 gap-0 overflow-hidden"
@@ -133,7 +133,7 @@ export function ExpandedHeader({ title, detail }: Expandable) {
 
 /** The text, filling the window and scrolling inside it, with its tools always shown over it. */
 export function ExpandedBody({ children }: { children: ReactNode }) {
-    return <DialogBody className="py-3 max-md:px-3">{children}</DialogBody>
+    return <DialogBody className="flex flex-col py-3 max-md:px-3">{children}</DialogBody>
 }
 
 /** Under the text: its files, what is happening, the keys that send, and the buttons. */
