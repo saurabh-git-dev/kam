@@ -187,7 +187,8 @@ const exactLabels: Record<ExactFormat, string> = {
     utc: "UTC",
 }
 
-function exactFormat(at: Moment, format: ExactFormat) {
+/** A moment in one of the exact formats, in the person's zone where the format has one. */
+export function exactFormat(at: Moment, format: ExactFormat) {
     const utc = asDate(at).toISOString()
     if (format === "rfc3339") return utc
     if (format === "utc") return utc.slice(0, 10) + " " + utc.slice(11, 19) + " UTC"
