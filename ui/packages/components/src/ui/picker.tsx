@@ -30,6 +30,8 @@ type PickerProps = {
     align?: React.ComponentProps<typeof PopoverContent>["align"]
     /** Show the search field; by default when there are more than 7 options. */
     search?: boolean
+    /** Runs as the search text changes, for a list that asks the server for what matches. */
+    onSearch?: (query: string) => void
     emptyText?: string
     footer?: React.ReactNode
     /** Passed to the popup, for a picker inside another popup or a sheet. */
@@ -55,6 +57,7 @@ function Picker({
     side = "bottom",
     align = "start",
     search,
+    onSearch,
     emptyText,
     footer,
     container,
@@ -99,6 +102,7 @@ function Picker({
                     emptyText={emptyText}
                     footer={footer}
                     onPick={pick}
+                    onSearch={onSearch}
                 />
             </PopoverContent>
         </Popover>
@@ -108,11 +112,22 @@ function Picker({
 function PickerBody({
     options,
     onPick,
+    onSearch,
     ...props
-}: Omit<React.ComponentProps<typeof OptionList>, "list"> & { options: ListOption[] }) {
+}: Omit<React.ComponentProps<typeof OptionList>, "list"> & {
+    options: ListOption[]
+    onSearch?: (query: string) => void
+}) {
     // Mounted only while open, so each opening starts with an empty search and every group as it was left.
     const list = useOptionList({ options, onPick })
-    return <OptionList {...props} list={list} onPick={onPick} />
+    const search = {
+        ...list,
+        setQuery: (text: string) => {
+            list.setQuery(text)
+            onSearch?.(text)
+        },
+    }
+    return <OptionList {...props} list={search} onPick={onPick} />
 }
 
 export { Picker, type PickerProps }
