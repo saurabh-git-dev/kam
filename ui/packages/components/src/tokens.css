@@ -135,3 +135,8 @@
     --pad: 14px;
     --gap: 12px;
 }
+
+/* Strong borders (R12): cards, panels and dividers take the strong line, in both themes. */
+:root[data-borders="strong"] {
+    --k-line: var(--k-line-strong);
+}
