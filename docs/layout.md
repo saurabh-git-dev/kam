@@ -27,7 +27,7 @@ addresses are in its own folder under `internal/integrations`.
 | `internal/libs/<name>` | Helpers for one outside service that know nothing of kam: `slack` (Block Kit, mrkdwn, the Web API, signatures), `gitea` (the Gitea and Forgejo API), `openaicompat` |
 | `internal/platform/<name>` | Technical blocks with no rules of kam: `config` (the only place that reads the environment), `email`, `objectstore`, `web` (the embedded UI) … |
 | `internal/core/migrations` | Core's migrations (`NNNN_<area>_<what>.sql`, tables, functions and triggers) |
-| `internal/database` | The runner in `migration`; `go generate ./internal/database/migrations` combines core's migrations and each integration's into the gitignored `migrations` folder, with `sqlc.yaml`; `go generate ./...` also runs sqlc. `docs/schema` describes the tables |
+| `internal/database` | The runner in `migration`; `go generate ./internal/database/migrations` combines core's migrations and each integration's into the gitignored `migrations` folder, with `sqlc.yaml`, and runs sqlc. It does nothing when nothing changed, and replaces files one by one, so a build can run beside it. `docs/schema` describes the tables |
 | `internal/core/app`, `internal/platform/support` | What everything shares, and small helpers |
 | `test/database`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |

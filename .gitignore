@@ -25,3 +25,5 @@
 /ui/packages/api/src/generated/
 # What kam commands write for you to look at, such as kam email-previews.
 /.kam/
+# The stamps and the lock of go generate (internal/database/migration/collect) and of scripts/check.sh.
+/.generate/

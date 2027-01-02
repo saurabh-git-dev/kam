@@ -1,7 +1,8 @@
-// Command collect combines every migration of kam into internal/database/migrations: core's, from
-// internal/core/migrations, and each integration's, from internal/integrations/<kind>/migrations. It checks them
-// first (package rules). It also writes what sqlc reads: the ways up in internal/database/schema and internal/database/sqlc.yaml.
-// Run it with go generate ./internal/database/migrations; what it writes is gitignored.
+// Command collect writes the code that git does not keep. It combines every migration of kam into
+// internal/database/migrations: core's, from internal/core/migrations, and each integration's, from
+// internal/integrations/<kind>/migrations, after checking them (package rules). Then it writes what sqlc reads, the
+// ways up in internal/database/schema and internal/database/sqlc.yaml, and runs sqlc for the Go code of every queries
+// folder. Run it with go generate ./internal/database/migrations; it does nothing when nothing changed.
 package main
 
 import (
@@ -36,7 +37,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := collect(root); err != nil {
+	if err := generate(root); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -58,19 +59,14 @@ func repository() (string, error) {
 	}
 }
 
-func collect(root string) error {
+// collect writes the combined migrations and what sqlc reads into the same folders below stage as they have in root.
+func collect(root, stage string) error {
 	owners, err := Providers(filepath.Join(root, "internal", "integrations"))
 	if err != nil {
 		return err
 	}
-	out := filepath.Join(root, "internal", "database", "migrations")
-	schema := filepath.Join(root, "internal", "database", "schema")
-	if err := clear(out, "files.go", "README.md"); err != nil {
-		return err
-	}
-	if err := os.RemoveAll(schema); err != nil {
-		return err
-	}
+	out := filepath.Join(stage, "internal", "database", "migrations")
+	schema := filepath.Join(stage, "internal", "database", "schema")
 	var manifest []Owner
 	core, err := copyOwner(rules.Core, filepath.Join(root, "internal", "core", "migrations"), out, schema, owners, nil)
 	if err != nil {
@@ -92,14 +88,14 @@ func collect(root string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(out, "manifest.json"), append(text, '\n'), 0o644); err != nil {
+	if err := write(filepath.Join(out, "manifest.json"), string(text)+"\n"); err != nil {
 		return err
 	}
 	shared, areas, err := coreAreas(filepath.Join(root, "internal", "core"))
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, "internal", "database", "sqlc.yaml"), []byte(sqlc(manifest, shared, areas)), 0o644)
+	return write(filepath.Join(stage, "internal", "database", "sqlc.yaml"), sqlc(manifest, shared, areas))
 }
 
 // coreAreas lists the folders of core with queries: areas keeps them in <area>/queries, and shared lists those that
@@ -231,21 +227,6 @@ func write(path, text string) error {
 		return err
 	}
 	return os.WriteFile(path, []byte(text), 0o644)
-}
-
-func clear(dir string, keep ...string) error {
-	list, err := os.ReadDir(dir)
-	if err != nil {
-		return err
-	}
-	for _, entry := range list {
-		if !slices.Contains(keep, entry.Name()) {
-			if err := os.RemoveAll(filepath.Join(dir, entry.Name())); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 // options name every file sqlc writes *.gen.go, so that git ignores them with one rule and they read as generated.
