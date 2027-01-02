@@ -3,7 +3,7 @@ import type { Editor } from "@tiptap/react"
 import { MessageSquare, Sparkles } from "@kam/ui/icons"
 import { CopyText } from "../../components/CopyLink"
 import { SelectionBar } from "../SelectionBar"
-import { markdown } from "../Markdown"
+import { markdown } from "../editorMarkdown"
 import { TableTools } from "./EditorBars"
 import { floatingToolbar, iconButton } from "./chrome"
 

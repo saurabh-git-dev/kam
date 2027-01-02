@@ -5,15 +5,10 @@ import {
     ReactNodeViewRenderer,
     type NodeViewProps,
 } from "@tiptap/react"
-import { firstMatch } from "./find"
+import { calloutNames, calloutSyntax } from "../syntax/blocks"
 
-export const calloutNames: Record<string, string> = {
-    note: "Note",
-    tip: "Tip",
-    important: "Important",
-    warning: "Warning",
-    caution: "Caution",
-}
+export { calloutNames }
+
 const kinds = Object.keys(calloutNames)
 
 function EditorCallout({ node, updateAttributes }: NodeViewProps) {
@@ -38,8 +33,6 @@ function EditorCallout({ node, updateAttributes }: NodeViewProps) {
     )
 }
 
-const first = /^ {0,3}> ?\[!(note|tip|important|warning|caution)\][ \t]*(?=\n|$)/i
-/** A highlighted note, written the way GitHub does: > [!NOTE] */
 export const Callout = Node.create({
     name: "callout",
     group: "block",
@@ -69,31 +62,8 @@ export const Callout = Node.create({
             },
         }
     },
-    markdownTokenizer: {
-        name: "callout",
-        level: "block",
-        start: (src) => firstMatch(src, /(?<=^|\n) {0,3}> ?\[!/g, first, true),
-        tokenize: (src, _, lexer) => {
-            const head = first.exec(src)
-            if (!head) return
-            const rest = /^(?:\n {0,3}>[^\n]*)*/.exec(src.slice(head[0].length))![0]
-            const end = src[head[0].length + rest.length] === "\n" ? "\n" : ""
-            return {
-                type: "callout",
-                raw: head[0] + rest + end,
-                kind: head[1].toLowerCase(),
-                tokens: lexer.blockTokens(rest.slice(1).replace(/^ {0,3}> ?/gm, "")),
-            }
-        },
-    },
-    parseMarkdown: (token, helpers) => {
-        const content = (helpers.parseBlockChildren ?? helpers.parseChildren)(token.tokens ?? [])
-        return {
-            type: "callout",
-            attrs: { kind: token.kind },
-            content: content.length ? content : [{ type: "paragraph" }],
-        }
-    },
+    markdownTokenizer: calloutSyntax.tokenizer,
+    parseMarkdown: calloutSyntax.parse,
     renderMarkdown: (node, helpers) => {
         const body = (node.content ?? [])
             .map((child) => helpers.renderChildren([child]))

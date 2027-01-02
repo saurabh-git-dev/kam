@@ -1,7 +1,7 @@
 import { Node, type Editor } from "@tiptap/core"
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react"
 import { File as FileIcon, X } from "@kam/ui/icons"
-import { safeLink } from "../lib/safeLink"
+import { textFileSyntax } from "../editor/syntax/inline"
 import { card, note, title, TextFile } from "./TextFile"
 
 export { TextFile }
@@ -38,9 +38,6 @@ function EditorFile({ node, selected, deleteNode }: NodeViewProps) {
     )
 }
 
-// Saved as ![name](file:id). An image from another website becomes a link: loading it would tell that website who reads.
-const saved =
-    /^!\[([^\]\n]*)\]\((?:file:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})|(https?:\/\/[^\s)]+)[^)\n]*)\)/
 export const TextFileNode = Node.create({
     name: "textFile",
     group: "inline",
@@ -61,33 +58,8 @@ export const TextFileNode = Node.create({
     ],
     renderText: ({ node }) => node.attrs.name,
     addNodeView: () => ReactNodeViewRenderer(EditorFile, { as: "span" }),
-    markdownTokenizer: {
-        name: "textFile",
-        level: "inline",
-        start: (src) => src.indexOf("!["),
-        tokenize: (src) => {
-            const match = saved.exec(src)
-            return match
-                ? {
-                      type: "textFile",
-                      raw: match[0],
-                      label: match[1],
-                      file: match[2],
-                      href: match[3],
-                  }
-                : undefined
-        },
-    },
-    parseMarkdown: (token) =>
-        token.file
-            ? { type: "textFile", attrs: { file: token.file, name: token.label } }
-            : {
-                  type: "text",
-                  text: token.label || token.href,
-                  ...(safeLink(token.href) && {
-                      marks: [{ type: "link", attrs: { href: token.href } }],
-                  }),
-              },
+    markdownTokenizer: textFileSyntax.tokenizer,
+    parseMarkdown: textFileSyntax.parse,
     renderMarkdown: (node) =>
         node.attrs?.file ? "![" + node.attrs.name + "](file:" + node.attrs.file + ")" : "",
 })

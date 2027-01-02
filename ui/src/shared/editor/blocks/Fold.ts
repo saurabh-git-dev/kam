@@ -1,43 +1,8 @@
 import { Node, type Editor } from "@tiptap/core"
 import { TextSelection } from "@tiptap/pm/state"
-import { firstMatch } from "./find"
+import { foldSyntax } from "../syntax/blocks"
 
 const escapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" }
-const signs: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" }
-const head =
-    /^ {0,3}<details( open)?>[ \t]*\n?(?:[ \t]*<summary>([^\n]*?)<\/summary>)?[ \t]*(?=\n|$)/i
-
-/** Reads one section up to its own end, past sections and code inside it. */
-function read(src: string) {
-    const found = head.exec(src)
-    if (!found || !src.includes("</details>")) return
-    let depth = 1
-    let fence = ""
-    let at = found[0].length + 1
-    while (at < src.length) {
-        const next = src.indexOf("\n", at)
-        const stop = next < 0 ? src.length : next
-        const line = src.slice(at, stop)
-        const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
-        if (fence) {
-            if (mark?.startsWith(fence) && line.trim() === mark) fence = ""
-        } else if (mark) fence = mark
-        else if (/^ {0,3}<details( open)?>/i.test(line)) {
-            // Many sections that never end would otherwise be read to the end of the page, each of them.
-            if (++depth > 20) return
-        } else if (/^ {0,3}<\/details>[ \t]*$/.test(line) && !--depth)
-            return {
-                raw: src.slice(0, next < 0 ? stop : stop + 1),
-                open: !!found[1],
-                title: (found[2] ?? "")
-                    .replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => signs[name])
-                    .trim(),
-                // Empty lines at both ends would become empty paragraphs.
-                body: src.slice(found[0].length + 1, at).replace(/^(?:[ \t]*\n)+|\s+$/g, ""),
-            }
-        at = stop + 1
-    }
-}
 
 export const Fold = Node.create({
     name: "fold",
@@ -89,31 +54,8 @@ export const Fold = Node.create({
             },
         }
     },
-    markdownTokenizer: {
-        name: "fold",
-        level: "block",
-        start: (src) => firstMatch(src, /(?<=^|\n) {0,3}<details/gi, read, true),
-        tokenize: (src, _, lexer) => {
-            const found = read(src)
-            if (!found) return
-            const { raw, open, title, body } = found
-            return { type: "fold", raw, open, title, tokens: lexer.blockTokens(body) }
-        },
-    },
-    parseMarkdown: (token, helpers) => {
-        const content = (helpers.parseBlockChildren ?? helpers.parseChildren)(token.tokens ?? [])
-        return {
-            type: "fold",
-            attrs: { open: token.open },
-            content: [
-                {
-                    type: "foldTitle",
-                    content: token.title ? [{ type: "text", text: token.title }] : [],
-                },
-                ...(content.length ? content : [{ type: "paragraph" }]),
-            ],
-        }
-    },
+    markdownTokenizer: foldSyntax.tokenizer,
+    parseMarkdown: foldSyntax.parse,
     renderMarkdown: (node, helpers) => {
         const [title, ...rest] = node.content ?? []
         const text = (title?.content ?? []).map((part) => part.text ?? "").join("")

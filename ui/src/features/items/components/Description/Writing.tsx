@@ -7,7 +7,7 @@ import type { Spot } from "../../../../shared/editor/EditorTools"
 import { uploadDraft } from "../../../../shared/editor/uploadFile"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import type { Mentionable } from "../../../../shared/editor/Mentions"
-import { TextEditor } from "../../../../shared/editor/TextEditor"
+import { TextEditor } from "../../../../shared/editor/LazyTextEditor"
 import { useWriting, type Draft } from "./useWriting"
 
 export function Writing({

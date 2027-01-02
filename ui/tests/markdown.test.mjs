@@ -16,9 +16,8 @@ const vite = await createServer({
     ssr: { noExternal: ["@kam/ui"] },
 })
 after(() => vite.close())
-const { Markdown, parseMarkdown, markdown } = await vite.ssrLoadModule(
-    "/src/shared/editor/Markdown.tsx",
-)
+const { Markdown, parseMarkdown } = await vite.ssrLoadModule("/src/shared/editor/Markdown.tsx")
+const { markdown } = await vite.ssrLoadModule("/src/shared/editor/editorMarkdown.ts")
 // Lines of code that links point to load through queries, so text renders inside a query client.
 const queries = new QueryClient()
 const shown = (props) =>

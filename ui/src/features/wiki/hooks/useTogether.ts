@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react"
 import { wikiApi, wikiPageAt } from "../../../shared/api/hooks/wiki"
-import { markdown } from "../../../shared/editor/Markdown"
+import { markdown } from "../../../shared/editor/editorMarkdown"
 import type { LiveDraft } from "../../../shared/editor/together/liveDraft"
 import { schema } from "../components/Together/fill"
 import { statusOf } from "../statusOf"

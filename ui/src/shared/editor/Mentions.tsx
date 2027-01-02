@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { Node, type Editor } from "@tiptap/core"
 import { Faces } from "../components/People"
 import { cn } from "@kam/ui"
+import { mentionSyntax } from "./syntax/inline"
 
 export type Mentionable = {
     id: string
@@ -10,8 +11,6 @@ export type Mentionable = {
     bot?: boolean
 }
 
-// Saved as [@Name](person:id). The server finds the same form to decide who is told.
-const saved = /^\[@([^\]\n]+)\]\(person:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\)/
 export const Mention = Node.create({
     name: "mention",
     group: "inline",
@@ -28,21 +27,8 @@ export const Mention = Node.create({
         "@" + node.attrs.name,
     ],
     renderText: ({ node }) => "@" + node.attrs.name,
-    markdownTokenizer: {
-        name: "mention",
-        level: "inline",
-        start: (src) => src.indexOf("[@"),
-        tokenize: (src) => {
-            const match = saved.exec(src)
-            return match
-                ? { type: "mention", raw: match[0], name: match[1], person: match[2] }
-                : undefined
-        },
-    },
-    parseMarkdown: (token) => ({
-        type: "mention",
-        attrs: { person: token.person, name: token.name },
-    }),
+    markdownTokenizer: mentionSyntax.tokenizer,
+    parseMarkdown: mentionSyntax.parse,
     renderMarkdown: (node) => "[@" + node.attrs?.name + "](person:" + node.attrs?.person + ")",
 })
 

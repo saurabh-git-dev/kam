@@ -9,6 +9,10 @@ import { ConfirmDialog } from "../../shared/components/Confirm"
 import { uploadDraft } from "../../shared/editor/uploadFile"
 import { SuggestionEdit } from "./SuggestionEdit"
 
+// The editor is there at once, as if writing had started.
+vi.mock("../../shared/editor/LazyTextEditor", async () => ({
+    TextEditor: (await import("../../shared/editor/TextEditor")).TextEditor,
+}))
 vi.mock("../../shared/editor/uploadFile", () => ({ uploadDraft: vi.fn() }))
 vi.mock("../../shared/api/hooks/wiki", async (original) => ({
     ...(await original<object>()),

@@ -12,7 +12,6 @@ const larger = new Map([
     ["src/shared/editor/editor.css", 521],
     ["packages/components/src/shadcn.css", 629],
     ["src/shared/editor/EditorTools.tsx", 336],
-    ["src/shared/editor/Markdown.tsx", 346],
     ["packages/components/src/work.tsx", 354],
 ])
 
