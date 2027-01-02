@@ -13,10 +13,10 @@ const baseline = JSON.parse(readFileSync(new URL("tokens.baseline.json", import.
 
 const rules = {
     // A colour written as #rgb or #rrggbb, or a Tailwind value in brackets such as w-[20rem]. Variants such as
-    // data-[side=top] only name a state.
+    // data-[side=top], not-[.sr-only] and transition-[color] only name a state or what animates.
     tokens: {
         pattern:
-            /(?<![\w&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?<!\b(?:data|aria|supports|nth))-\[[^\]\s]+\]/gi,
+            /(?<![\w&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?<!\b(?:data|aria|supports|nth|not|has|group-has|peer-has|in|transition))-\[[^\]\s]+\]/gi,
         skip: (file) => file.endsWith("/tokens.css"),
     },
     // The browser's own controls, which the components package wraps.
