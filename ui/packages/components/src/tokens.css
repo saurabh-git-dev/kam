@@ -72,6 +72,8 @@
     --k-dialog-md: 600px;
     --k-dialog-lg: 800px;
     --k-dialog-max: calc(100dvh - 32px);
+    /* The tallest a picker's list gets, so a long list stops well above the window's edge and scrolls. */
+    --k-picker-max: 360px;
 }
 
 :root.dark,

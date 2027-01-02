@@ -71,6 +71,7 @@
     --spacing-ctl-sm: var(--ctl-sm);
     --spacing-ctl-lg: var(--ctl-lg);
     --spacing-dialog-max: var(--k-dialog-max);
+    --spacing-picker-max: var(--k-picker-max);
     --container-dialog-sm: var(--k-dialog-sm);
     --container-dialog-md: var(--k-dialog-md);
     --container-dialog-lg: var(--k-dialog-lg);
