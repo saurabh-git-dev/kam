@@ -62,7 +62,7 @@ export const postHead = cn(
 export const postBody = "px-3 py-2.5 [&_.kam-prose]:my-0"
 
 export const repliesLook = cn(
-    "mt-2 ml-5 grid gap-2 border-l-2 border-line pl-3 [&>form]:mt-1 [&>ol]:grid [&>ol]:gap-2 [&>ol>li]:mb-0",
+    "mt-2 ml-5 grid grid-cols-1 gap-2 border-l-2 border-line pl-3 [&>ol]:grid [&>ol]:grid-cols-1 [&>ol]:gap-2 [&>ol>li]:mb-0",
 )
 
 export const propertyGrid = cn(

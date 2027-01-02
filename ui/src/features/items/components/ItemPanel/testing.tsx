@@ -196,6 +196,8 @@ export const panelDefaults = (): Value => ({
         setReading: vi.fn(),
         replying: null,
         setReplying: vi.fn(),
+        sent: null,
+        glow: vi.fn(),
         openThreads: new Set(),
         toggleThread: vi.fn(),
         openThread: vi.fn(),

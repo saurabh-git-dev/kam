@@ -1,19 +1,26 @@
-import { Button, Spinner } from "@kam/ui"
+import { cn } from "@kam/ui"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Paperclip, X } from "@kam/ui/icons"
 import type { Attachment } from "../files/Attachments"
 import type { Written } from "../lib/outbox"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./LazyTextEditor"
 import { CancelButton, FilePicker, FormRow, SendButton } from "./FormButtons"
-import { PickedFile, PickedFiles } from "./PickedFile"
+import { FormFiles } from "./PickedFile"
 import { mayHandOver, saveWithFiles } from "./unavailableFiles"
 import { useAttachedFiles } from "./useAttachedFiles"
 import { useFormText } from "./useFormText"
 import { usePastedImages } from "./usePastedImages"
+import { useDroppedFiles } from "./useDroppedFiles"
+import {
+    ExpandedBody,
+    ExpandedDialog,
+    ExpandedFooter,
+    ExpandedHeader,
+    useExpanded,
+    type Expandable,
+} from "./ExpandedForm"
 
-const overText = (target: EventTarget) => target instanceof Element && !!target.closest(".tiptap")
 type Saving =
     | {
           /** Files are uploaded first, and the form waits for this to end. */
@@ -43,8 +50,13 @@ export function FileForm({
     markdown,
     note,
     draft,
+    draftFields,
     more,
     submit,
+    sendIcon,
+    top,
+    escape,
+    expandable,
     save,
     handOver,
     cancel,
@@ -66,19 +78,30 @@ export function FileForm({
     note?: ReactNode
     /** Where text that was not sent is kept in this browser for a few minutes, so that looking at another page does not lose it. */
     draft?: string
+    /** What the draft remembers besides the text, such as the comment a reply answers. */
+    draftFields?: Record<string, unknown>
     /** Text and files to add to what the form holds, once for each object given. */
     more?: Written
     submit: ReactNode
+    /** The icon of a comment box's button that sends, instead of kam's paper plane. */
+    sendIcon?: ReactNode
+    /** What shows at the top of a comment box, over its text, such as whom it answers. */
+    top?: ReactNode
+    /** What Esc does in the form, when no menu in it takes the key first. */
+    escape?: () => void
+    /** The comment box can be made large, in a window that says this at its top. */
+    expandable?: Expandable
     cancel?: () => void
 }) {
     const [removed, setRemoved] = useState<string[]>([])
-    const [drag, setDrag] = useState(false)
     const input = useRef<HTMLInputElement>(null)
     const [sent, setSent] = useState(0)
     // The button stays off while there is nothing to send, instead of answering that there is nothing.
-    const { text, setText, opened, restored, keep, append, ...copy } = useFormText(
+    const form = useRef<HTMLFormElement>(null)
+    const { text, setText, opened, restored, keep, append, reopen, ...copy } = useFormText(
         draft,
         defaultValue,
+        draftFields,
     )
     const images = usePastedImages()
     const kept = existing.filter((file) => !removed.includes(file.id))
@@ -137,6 +160,8 @@ export function FileForm({
     // The editor puts files in the text itself. Elsewhere in the form they are attached below it.
     const accepts = (data: DataTransfer) =>
         canAttach && !post.isPending && data.types.includes("Files")
+    const dropped = useDroppedFiles(accepts, add)
+    const wide = useExpanded(form, opened.turn, reopen, !!expandable && !markdown, escape)
     const empty = post.isPending || (required && !files.length && !kept.length && !text.trim())
     const stop = () => (copy.forget(), cancel!())
     const status =
@@ -146,154 +171,118 @@ export function FileForm({
     const picker = (button: boolean) => (
         <FilePicker input={input} label={label} busy={post.isPending} button={button} add={add} />
     )
-    return (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- files pasted or dropped anywhere on the form
-        <form
-            hidden={hidden}
-            className={className}
-            data-dragging={drag || undefined}
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
-                event.preventDefault()
-                if (!post.isPending)
-                    post.mutate(String(new FormData(event.currentTarget).get("body")))
-            }}
-            onPasteCapture={(event) => {
-                // Spreadsheets and documents put a picture next to their text. Only a picture on its own is a file.
-                if (
-                    overText(event.target) ||
-                    !accepts(event.clipboardData) ||
-                    event.clipboardData.types.includes("text/plain")
-                )
-                    return
-                event.preventDefault()
-                event.stopPropagation()
-                add(event.clipboardData.files)
-            }}
-            onDragOver={(event) => {
-                if (!accepts(event.dataTransfer)) return
-                event.preventDefault()
-                setDrag(true)
-            }}
-            onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-                    setDrag(false)
-            }}
-            onDropCapture={(event) => {
-                setDrag(false)
-                if (overText(event.target) || !accepts(event.dataTransfer)) return
-                event.preventDefault()
-                event.stopPropagation()
-                add(event.dataTransfer.files)
-            }}
+    const send = (
+        <SendButton
+            label={typeof submit === "string" ? submit : label}
+            icon={sendIcon}
+            busy={post.isPending}
+            disabled={empty}
+        />
+    )
+    const editor = (
+        <div
+            inert={post.isPending}
+            className={cn("inert:opacity-60", wide.expanded && "flex min-h-0 flex-1 flex-col")}
         >
-            <div inert={post.isPending} className="inert:opacity-60">
-                <TextEditor
-                    key={opened.turn}
-                    label={label}
-                    name="body"
-                    defaultValue={opened.text}
-                    onChange={(next) => {
-                        setText(next)
-                        if (draft && !post.isPending)
-                            keep(next.trim() && next !== defaultValue ? next : undefined)
-                    }}
-                    rows={rows}
-                    required={required && !files.length && !kept.length}
-                    autoFocus={autoFocus || opened.turn > 0}
-                    people={people}
-                    upload={canAttach ? images.upload : undefined}
-                    files={available}
-                    markdown={markdown}
-                    attach={canAttach && !markdown ? () => input.current?.click() : undefined}
-                    corner={
-                        markdown ? undefined : (
-                            <>
-                                {cancel && <CancelButton busy={post.isPending} cancel={stop} />}
-                                <SendButton
-                                    label={typeof submit === "string" ? submit : label}
-                                    busy={post.isPending}
-                                    disabled={empty}
-                                />
-                            </>
-                        )
-                    }
-                />
-            </div>
-            {kept.length + files.length > 0 && (
-                <PickedFiles>
-                    {kept.map((file) => (
-                        <li key={file.id} title={file.fileName}>
-                            <Paperclip size={14} />
-                            <span>{file.fileName}</span>
-                            <button
-                                type="button"
-                                aria-label={"Remove " + file.fileName}
-                                disabled={post.isPending}
-                                onClick={() => setRemoved([...removed, file.id])}
-                            >
-                                <X size={13} />
-                            </button>
-                        </li>
-                    ))}
-                    {files.map((one, index) => (
-                        <PickedFile
-                            key={index + one.name}
-                            name={one.name}
-                            file={one.file}
-                            busy={post.isPending}
-                            remove={() => attached.remove(one)}
-                        />
-                    ))}
-                </PickedFiles>
-            )}
+            <TextEditor
+                key={opened.turn}
+                label={label}
+                name="body"
+                defaultValue={opened.text}
+                onChange={(next) => {
+                    setText(next)
+                    if (draft && !post.isPending)
+                        keep(next.trim() && next !== defaultValue ? next : undefined)
+                }}
+                rows={rows}
+                required={required && !files.length && !kept.length}
+                autoFocus={wide.caret ?? (autoFocus || opened.turn > 0)}
+                people={people}
+                upload={canAttach ? images.upload : undefined}
+                files={available}
+                markdown={markdown}
+                top={wide.expanded ? undefined : top}
+                tools={
+                    markdown
+                        ? undefined
+                        : {
+                              attach: canAttach ? () => input.current?.click() : undefined,
+                              expand: expandable && !wide.expanded ? wide.toggle : undefined,
+                          }
+                }
+                corner={
+                    markdown || wide.expanded ? undefined : (
+                        <>
+                            {cancel && <CancelButton busy={post.isPending} cancel={stop} />}
+                            {send}
+                        </>
+                    )
+                }
+            />
+        </div>
+    )
+    const notes = (
+        <>
+            <FormFiles
+                kept={kept}
+                files={files}
+                busy={post.isPending}
+                removeKept={(id) => setRemoved([...removed, id])}
+                remove={attached.remove}
+            />
             {removed.length > 0 && (
                 <small role="status">Removed files are deleted when you save.</small>
             )}
             {attached.notice && <small role="status">{attached.notice}</small>}
             {note}
             {post.error && <p role="alert">{post.error.message}</p>}
-            {markdown ? (
+            {status && !markdown && (
+                <small className="mt-1 block text-ink-faint" role="status">
+                    {status}
+                </small>
+            )}
+        </>
+    )
+    const shown = wide.expanded ? (
+        <>
+            <ExpandedHeader {...expandable!} />
+            <ExpandedBody>{editor}</ExpandedBody>
+            <ExpandedFooter files={notes} collapse={wide.toggle} send={send} />
+        </>
+    ) : (
+        <>
+            {editor}
+            {notes}
+            {markdown && (
                 <FormRow
                     picker={canAttach && picker(true)}
-                    status={
-                        <small className="text-ink-faint" role="status">
-                            {status || (
-                                <span className="not-can-hover:hidden max-md:hidden">
-                                    Ctrl + Enter
-                                </span>
-                            )}
-                        </small>
-                    }
-                    cancel={
-                        cancel && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={post.isPending}
-                                onClick={stop}
-                            >
-                                Cancel
-                            </Button>
-                        )
-                    }
-                    submit={
-                        <Button type="submit" disabled={empty} size="sm" aria-busy={post.isPending}>
-                            {post.isPending && <Spinner className="size-3.5" />}
-                            {submit}
-                        </Button>
-                    }
+                    status={status}
+                    busy={post.isPending}
+                    disabled={empty}
+                    cancel={cancel && stop}
+                    submit={submit}
                 />
-            ) : (
-                <>
-                    {canAttach && picker(false)}
-                    {status && (
-                        <small className="mt-1 block text-ink-faint" role="status">
-                            {status}
-                        </small>
-                    )}
-                </>
             )}
+        </>
+    )
+    const whole = (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- files pasted or dropped anywhere on the form
+        <form
+            ref={form}
+            hidden={hidden}
+            className={wide.expanded ? "flex min-h-0 flex-1 flex-col" : className}
+            data-slot={wide.expanded ? "expanded-form" : undefined}
+            {...dropped}
+            onKeyDown={wide.onKeyDown}
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                event.preventDefault()
+                if (!post.isPending)
+                    post.mutate(String(new FormData(event.currentTarget).get("body")))
+            }}
+        >
+            {shown}
+            {canAttach && !markdown && picker(false)}
         </form>
     )
+    return wide.expanded ? <ExpandedDialog collapse={wide.toggle}>{whole}</ExpandedDialog> : whole
 }

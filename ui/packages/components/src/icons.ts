@@ -147,3 +147,4 @@ export {
     Pin,
     PinOff,
 } from "lucide-react"
+export { SendPlane } from "./sendPlane"

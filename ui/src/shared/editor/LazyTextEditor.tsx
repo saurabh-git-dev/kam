@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentProps, type CSSPrope
 import type { TextEditor as Loaded } from "./TextEditor"
 import { cn } from "@kam/ui"
 import { box, inlineBox, topBar } from "./TextEditor/chrome"
-import { commentBox } from "./TextEditor/CommentBox"
+import { CommentBar, CommentText, commentBox } from "./TextEditor/CommentBox"
 
 type Props = ComponentProps<typeof Loaded>
 
@@ -49,41 +49,47 @@ function Waiting({
     markdown = false,
     people,
     corner,
+    top,
     start,
 }: Props & { start: () => void }) {
     const boxed = corner !== undefined
+    const text = (
+        <div
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- the editor's own class gives the box its height and placeholder
+            className="tiptap kam-prose"
+            role="textbox"
+            tabIndex={0}
+            aria-label={label}
+            aria-multiline="true"
+            data-placeholder={
+                people
+                    ? "Type @ to mention someone, # for a work item, / for blocks…"
+                    : "Type # for a work item, / for blocks…"
+            }
+            // After the tap's click: a panel that closes on a touch outside it takes a box swapped before it as outside.
+            onFocus={() => setTimeout(start)}
+            onPointerDown={() => void load()}
+        />
+    )
     return (
         <div
             className={inline ? inlineBox : cn(box, boxed && commentBox)}
+            data-top={(boxed && !!top) || undefined}
             style={{ "--editor-height": rows * 1.65 + "em" } as CSSProperties}
             onPointerEnter={() => void load()}
         >
             <input type="hidden" name={name} value={defaultValue} />
-            {boxed && (
-                <div className="float-right mt-0.5 mr-0.5 ml-2 flex items-center gap-1">
-                    {corner}
-                </div>
-            )}
             {!inline && !boxed && toolbar && !markdown && (
                 <div className={topBar} aria-hidden>
                     <span className="h-7" />
                 </div>
             )}
-            <div
-                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- the editor's own class gives the box its height and placeholder
-                className="tiptap kam-prose"
-                role="textbox"
-                tabIndex={0}
-                aria-label={label}
-                aria-multiline="true"
-                data-placeholder={
-                    people
-                        ? "Type @ to mention someone, # for a work item, / for blocks…"
-                        : "Type # for a work item, / for blocks…"
-                }
-                onFocus={start}
-                onPointerDown={start}
-            />
+            {boxed && (
+                <CommentBar boxed open={false} top={top}>
+                    {null}
+                </CommentBar>
+            )}
+            {boxed ? <CommentText corner={corner}>{text}</CommentText> : text}
         </div>
     )
 }

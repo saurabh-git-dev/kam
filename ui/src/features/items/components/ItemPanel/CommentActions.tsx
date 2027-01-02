@@ -23,6 +23,7 @@ import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoa
 import { useNarrowPanel } from "../../hooks/useNarrowPanel"
 import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
+import { startEdit, startReply } from "./ComposerModes"
 import { ReactButton } from "./Reactions"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
@@ -39,7 +40,7 @@ export function CommentActions({ entry: h }: { entry: Entry }) {
                     <IconButton
                         label={"Reply to " + h.name}
                         tip="Reply"
-                        onClick={() => commenting.setReplying(h.id)}
+                        onClick={() => startReply(commenting, h.id)}
                     >
                         <Reply size={14} />
                     </IconButton>
@@ -74,7 +75,7 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
             : []),
         { label: "Open in a large view", icon: Maximize2, run: () => commenting.setReading(h.id) },
         ...(canComment && h.mine
-            ? [{ label: "Edit", icon: Pencil, run: () => commenting.setEditing(h.id) }]
+            ? [{ label: "Edit", icon: Pencil, run: () => startEdit(commenting, h.id) }]
             : []),
         ...(history.revised.includes(h.id)
             ? [{ label: "Versions", icon: History, run: () => setVersions(true) }]

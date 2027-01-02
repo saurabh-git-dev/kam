@@ -107,6 +107,13 @@ export const shortcuts = [
     { id: "editor-bold", keys: "mod+b", label: "Bold", group: "Editor", scope: "editor" },
     { id: "editor-italic", keys: "mod+i", label: "Italic", group: "Editor", scope: "editor" },
     { id: "editor-code", keys: "mod+e", label: "Inline code", group: "Editor", scope: "editor" },
+    {
+        id: "editor-expand",
+        keys: "mod+shift+e",
+        label: "Make a comment box large, or small again",
+        group: "Editor",
+        scope: "editor",
+    },
 ] as const satisfies readonly Shortcut[]
 
 export type ShortcutId = (typeof shortcuts)[number]["id"]

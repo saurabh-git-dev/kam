@@ -10,7 +10,7 @@ import type { LiveDraft } from "../together/liveDraft"
 import { needsMarkdown } from "./blockList"
 import { LinkForm, MarkdownAsk, SourceBar, TableTools } from "./EditorBars"
 import { EditorLists } from "./EditorLists"
-import { FormatBar } from "./FormatBar"
+import { FormatBar, type BoxTools } from "./FormatBar"
 import { FormatButtons } from "./FormatButtons"
 import { InlineTools } from "./InlineTools"
 import { useTextEditorContent } from "./useTextEditorContent"
@@ -19,7 +19,7 @@ import { useTextEditorFocus } from "./useTextEditorFocus"
 import { useTextEditorForm } from "./useTextEditorForm"
 import { useTextEditorMenus } from "./useTextEditorMenus"
 import { box, inlineBox } from "./chrome"
-import { CommentBar, CommentText, commentBox, useCommentBoxOpen } from "./CommentBox"
+import { CommentBar, CommentText, commentBounds, commentBox, useCommentBoxOpen } from "./CommentBox"
 import { cn } from "@kam/ui"
 
 export { needsMarkdown }
@@ -44,14 +44,15 @@ export function TextEditor({
     onChange,
     limit = 10_000,
     corner,
-    attach,
+    top,
+    tools,
 }: {
     label: string
     name: string
     defaultValue?: string
     required?: boolean
     rows?: number
-    autoFocus?: boolean
+    autoFocus?: boolean | number
     /** Who can be mentioned with @. Leave it out where nobody would be told. */
     people?: Mentionable[]
     /** Stores a file and returns its ID. `replaces` is the file it is a new version of. Leave it out where text has no place to keep files. */
@@ -73,8 +74,10 @@ export function TextEditor({
     limit?: number
     /** Makes it a comment box (CommentBox), with these buttons, such as Send, in its bottom corner. */
     corner?: ReactNode
-    /** Attaches files below the text, from the tools. */
-    attach?: () => void
+    /** What a comment box shows over its text. */
+    top?: ReactNode
+    /** Tools of a comment box: attaching files below the text, and making the box large. */
+    tools?: BoxTools
 }) {
     const root = useRef<HTMLDivElement>(null)
     const picker = useRef<HTMLInputElement>(null)
@@ -83,8 +86,8 @@ export function TextEditor({
     const [notice, setNotice] = useState("")
     const [assisting, setAssisting] = useState(false)
     const [, refresh] = useState(0)
-    const size = useEditorSize(root)
     const boxed = corner !== undefined
+    const size = useEditorSize(root, boxed ? commentBounds : undefined)
     const bar = useCommentBoxOpen(root)
     const files$ = useTextEditorFiles(upload, setNotice)
     const menus = useTextEditorMenus({
@@ -167,10 +170,12 @@ export function TextEditor({
                 className={inline ? inlineBox : cn(box, boxed && commentBox)}
                 ref={root}
                 data-open={(boxed && bar.open) || undefined}
+                data-top={(boxed && !!top) || undefined}
                 onFocus={boxed ? bar.onFocus : undefined}
                 onBlur={boxed ? bar.onBlur : undefined}
                 onKeyDownCapture={(e) => menus.shortcut(editor, e)}
-                data-sized={size.height ? "" : undefined}
+                // A comment box keeps growing with its text from the chosen height, so its text is not sized.
+                data-sized={size.height && !boxed ? "" : undefined}
                 style={
                     {
                         "--editor-height": rows * 1.65 + "em",
@@ -188,14 +193,14 @@ export function TextEditor({
                     />
                 )}
                 {!source && !inline && toolbar && (
-                    <CommentBar boxed={boxed} open={bar.open}>
+                    <CommentBar boxed={boxed} open={bar.open} top={top}>
                         <FormatBar
                             editor={editor}
                             label={label}
                             value={value}
                             mentions={!!people}
                             upload={!!upload}
-                            attach={attach}
+                            {...tools}
                             insert={(block) => menus.insert(editor, block)}
                             toggleBlocks={menus.toggleMenu}
                         />
@@ -257,7 +262,7 @@ export function TextEditor({
                         />
                     ))}
                 {content.asking && <MarkdownAsk format={content.format} keep={content.keepText} />}
-                {!inline && !boxed && <SizeGrip size={size} label={label} />}
+                {!inline && <SizeGrip size={size} label={label} />}
                 {(notice || value.length > limit * 0.95) && (
                     <small role="status" className="block px-2">
                         {notice || value.length + " / " + limit}

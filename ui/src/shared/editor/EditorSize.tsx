@@ -2,17 +2,29 @@ import { useRef, useState, type RefObject } from "react"
 
 const smallest = 60
 const largest = () => Math.round(innerHeight * 0.55)
-const fit = (height: number) => Math.round(Math.min(largest(), Math.max(smallest, height)))
 
-/** The height someone chose for an editor, or 0 while it grows with its text. */
-export function useEditorSize(root: RefObject<HTMLDivElement | null>) {
+/** The heights an editor may be given, in pixels. */
+export type SizeBounds = (root: HTMLElement | null) => { least: number; most: number }
+const anyHeight: SizeBounds = () => ({ least: smallest, most: largest() })
+
+/**
+ * The height someone chose for an editor, or 0 while it grows with its text. `bounds` keeps it within a box's own
+ * smallest and largest heights.
+ */
+export function useEditorSize(root: RefObject<HTMLDivElement | null>, bounds = anyHeight) {
     const [height, setHeight] = useState(0)
     const field = () => root.current?.querySelector<HTMLElement>("textarea, .tiptap")
+    const limits = () => bounds(root.current)
+    const fit = (next: number) => {
+        const { least, most } = limits()
+        return Math.round(Math.min(most, Math.max(least, next)))
+    }
     return {
         height,
-        now: () => height || field()?.offsetHeight || smallest,
+        bounds: limits,
+        now: () => height || field()?.offsetHeight || limits().least,
         set: (next: number) => setHeight(fit(next)),
-        toggle: () => setHeight(height ? 0 : largest()),
+        toggle: () => setHeight(height ? 0 : limits().most),
         /** A new comment stands at the bottom of its panel, so it grows upwards. */
         upwards: () => !!root.current?.closest(".composer"),
     }
@@ -34,9 +46,9 @@ export function SizeGrip({
             tabIndex={0}
             aria-orientation="horizontal"
             aria-label={"Height of " + label.toLowerCase()}
-            aria-valuemin={smallest}
-            aria-valuemax={largest()}
-            aria-valuenow={size.height || smallest}
+            aria-valuemin={size.bounds().least}
+            aria-valuemax={size.bounds().most}
+            aria-valuenow={size.height || size.bounds().least}
             title="Drag to make the box bigger or smaller. Double-click to make it as big as it goes, or back."
             onDoubleClick={size.toggle}
             onKeyDown={(event) => {

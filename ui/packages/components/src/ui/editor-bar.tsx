@@ -25,6 +25,8 @@ type EditorBarProps = {
     onRun: (id: string) => void
     /** Quiet text at the right end, such as a hint that / lists everything. Hidden on a phone, where the tools need the row. */
     end?: React.ReactNode
+    /** A button at the very end, on a phone too, kept in sight when the tools need more room than the row has. */
+    last?: React.ReactNode
     label?: string
 }
 
@@ -99,6 +101,7 @@ function EditorBar({
     pressed,
     onRun,
     end,
+    last,
     label = "Formatting",
 }: EditorBarProps) {
     const groups = [...new Set(tools.map((tool) => tool.group))]
@@ -158,6 +161,11 @@ function EditorBar({
             {end && (
                 <span className="ml-auto inline-flex items-center gap-1 px-1 text-xs text-ink-faint max-md:hidden">
                     {end}
+                </span>
+            )}
+            {last && (
+                <span className="sticky right-0 ml-auto inline-flex flex-none bg-panel md:ml-0">
+                    {last}
                 </span>
             )}
         </div>

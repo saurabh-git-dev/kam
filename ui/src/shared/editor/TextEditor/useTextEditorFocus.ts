@@ -21,7 +21,7 @@ function selectWord(editor: Editor, at: { clientX: number; clientY: number }) {
  */
 export function useTextEditorFocus(
     editor: Editor | null,
-    opening: { inline: boolean; at?: Spot; autoFocus: boolean; live: boolean },
+    opening: { inline: boolean; at?: Spot; autoFocus: boolean | number; live: boolean },
 ) {
     const [selecting, setSelecting] = useState(false)
     const [shown] = useState(() => performance.now())
