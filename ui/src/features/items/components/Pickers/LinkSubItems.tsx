@@ -134,7 +134,7 @@ function Choose<R extends Row>({
                 />
                 <ErrorText error={failed} className="text-sm text-bad" />
             </DialogHeader>
-            <DialogBody className="h-80 gap-0 px-3">
+            <DialogBody className="h-96 flex-none gap-0 px-3">
                 <div
                     ref={box}
                     id={list}
