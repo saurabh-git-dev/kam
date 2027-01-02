@@ -18,6 +18,9 @@ func TestMain(m *testing.M) {
 	if names := testsToSplit(); names != nil {
 		os.Exit(runSplit(names))
 	}
+	if os.Getenv(oneTestVariable) != "" {
+		go endWithParent()
+	}
 	spec.Checking = true
 	code := m.Run()
 	if mismatches := spec.Mismatches(); len(mismatches) > 0 {

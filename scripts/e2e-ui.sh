@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
 # Runs the browser tests in ui/e2e against one kam from the Go harness, with the web app built into it. Run in Git
 # Bash from the repo root. Arguments go to playwright test, such as: --project board
+# E2E_UI_SKIP_BUILD=1 uses the web app that is already built.
 set -e
-name=kam-e2e-ui-pg-$$
-docker run -d --rm --name "$name" -e POSTGRES_PASSWORD=x -p 127.0.0.1::5432 postgres:16 >/dev/null
+. scripts/test-postgres.sh
+. scripts/heavy-run.sh
 info="$(mktemp -u)-kam-e2e-ui.json"
-cleanup() { rm -f "$info"; sleep 1; docker stop "$name" >/dev/null; }
+cleanup() {
+	# kam stops when the file is gone.
+	rm -f "$info"
+	[ -z "$server" ] || wait "$server" || true
+	end_heavy_run
+	[ -z "$KAM_TEST_RUN" ] || drop_run_databases
+}
 trap cleanup EXIT
-port=$(docker port "$name" 5432/tcp | head -1 | sed 's/.*://')
-for _ in $(seq 30); do docker exec "$name" psql -h 127.0.0.1 -U postgres -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+begin_heavy_run
+bash scripts/generate.sh
+use_test_postgres
 [ -n "$E2E_UI_SKIP_BUILD" ] || pnpm --dir ui build
-export GIN_MODE=release KAM_TEST_DATABASE_URL="postgres://postgres:x@127.0.0.1:$port/postgres" E2E_UI_INFO="$info"
+export GIN_MODE=release E2E_UI_INFO="$info"
 go test -tags e2e -count=1 -timeout 0 -run TestServe ./test/harness/serve > "$info.log" 2>&1 &
-for _ in $(seq 120); do [ -f "$info" ] && break; sleep 1; done
+server=$!
+for _ in $(seq 120); do [ -f "$info" ] && break; kill -0 "$server" 2>/dev/null || break; sleep 1; done
 [ -f "$info" ] || { cat "$info.log"; echo "kam did not start"; exit 1; }
-cd ui && pnpm exec playwright test "$@"
+# Not by cd: cleanup needs this folder.
+(cd ui && pnpm exec playwright test "$@")

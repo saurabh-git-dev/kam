@@ -74,7 +74,7 @@ Answers to people say what happened and what they can do, in plain words.
 you touched (`go test ./internal/core/<area>/...`). Run everything, and a test stack, only when the change is significantly
 bigger or changes several things at once: a migration, a permission, more than one area, or how surfaces talk to each other.
 
-- `bash scripts/test-db.sh` runs everything with an empty Postgres in Docker. Without it, database tests are skipped.
+- `bash scripts/test-db.sh` runs everything with a Postgres in Docker. Without it, database tests are skipped.
   [run-tests](../run-tests/SKILL.md) says which run a change needs and when.
 - Put a unit test beside its code, a test that needs the database and covers several areas in `test/database`,
   and an end-to-end test of an area in `test/core/<area>` ([add-test](../add-test/SKILL.md)).

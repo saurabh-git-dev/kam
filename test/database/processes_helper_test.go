@@ -81,7 +81,12 @@ func runEach(names []string, folder string, out io.Writer) bool {
 			defer func() { <-free }()
 			command := exec.Command(os.Args[0], append([]string{"-test.run=^" + name + "$"}, args...)...)
 			command.Env = append(os.Environ(), oneTestVariable+"="+folder)
-			output, err := command.CombinedOutput()
+			// Open as long as this process runs: endWithParent reads it.
+			_, err := command.StdinPipe()
+			var output []byte
+			if err == nil {
+				output, err = command.CombinedOutput()
+			}
 			mu.Lock()
 			defer mu.Unlock()
 			// The line that ends a process belongs to the whole package, which says it once.
@@ -97,6 +102,12 @@ func runEach(names []string, folder string, out io.Writer) bool {
 	}
 	running.Wait()
 	return passed
+}
+
+// endWithParent ends this process when the one that started it is gone, so an interrupted run leaves none behind.
+func endWithParent() {
+	_, _ = io.Copy(io.Discard, os.Stdin)
+	os.Exit(1)
 }
 
 // writeAnswered leaves the routes this process got an answer of for readAnswered.
