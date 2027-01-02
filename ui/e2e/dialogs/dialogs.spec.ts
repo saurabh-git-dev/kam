@@ -57,6 +57,7 @@ async function problems(page: Page) {
     return page.evaluate((selector) => {
         const frame = [...document.querySelectorAll<HTMLElement>(selector)].pop()!
         const found: string[] = []
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- it runs in the page, so it is written here
         const scrolls = (one: Element) =>
             /(auto|scroll)/.test(getComputedStyle(one).overflowY) &&
             one.scrollHeight > one.clientHeight + 1
