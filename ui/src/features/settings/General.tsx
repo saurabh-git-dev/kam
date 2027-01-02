@@ -15,14 +15,19 @@ export function General() {
     return (
         <Section title="General" about={`The name, logo and brand colour of this ${productName}.`}>
             <form
-                className="mb-5 flex max-w-md items-end gap-2"
+                className="mb-5 grid max-w-md gap-3"
                 onSubmit={(event) => rename.mutate({ name: fieldsOf(event).name })}
             >
-                <label className="flex-1">
+                <label>
                     Name
                     <input name="name" maxLength={120} defaultValue={me.data?.instance} required />
                 </label>
-                <Button type="submit" variant="outline" disabled={rename.isPending}>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    className="w-fit"
+                    disabled={rename.isPending}
+                >
                     Save
                 </Button>
             </form>

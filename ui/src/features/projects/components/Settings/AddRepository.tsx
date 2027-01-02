@@ -44,7 +44,7 @@ export function AddRepository({
                         title: "Choose the code host",
                         children: (
                             <PickField
-                                className="max-w-sm"
+                                className="max-w-md"
                                 label="Code host"
                                 value={host}
                                 placeholder="Choose a host"
@@ -131,7 +131,7 @@ function Choices({
                 <>
                     {found.length > 8 && (
                         <SearchInput
-                            className="max-w-sm"
+                            className="max-w-md"
                             aria-label="Find a repository"
                             placeholder="Find a repository"
                             value={filter}

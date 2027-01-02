@@ -25,7 +25,7 @@ export function StartImport({ projectKey, last }: { projectKey: string; last?: R
         start.mutate(form)
     }
     return (
-        <form className="grid max-w-xl gap-4" onSubmit={submit} onChange={() => start.reset()}>
+        <form className="grid max-w-md gap-4" onSubmit={submit} onChange={() => start.reset()}>
             <Steps
                 className=""
                 steps={[

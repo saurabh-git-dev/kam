@@ -27,7 +27,7 @@ export function General({ workspace, project }: { workspace: string; project: Pr
             about="The name and a short description, shown on the Projects list."
         >
             <form
-                className="grid max-w-xl gap-4"
+                className="grid max-w-md gap-4"
                 onSubmit={submit}
                 onChange={() => setSaved(false)}
             >
