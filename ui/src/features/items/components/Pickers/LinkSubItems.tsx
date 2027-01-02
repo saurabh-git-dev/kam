@@ -200,9 +200,11 @@ function Choose<R extends Row>({
                     <Button disabled={!chosen.length || sending} onClick={() => void send()}>
                         {sending
                             ? "Adding…"
-                            : "Add " +
-                              chosen.length +
-                              (chosen.length === 1 ? " sub-item" : " sub-items")}
+                            : !chosen.length
+                              ? "Add sub-items"
+                              : "Add " +
+                                chosen.length +
+                                (chosen.length === 1 ? " sub-item" : " sub-items")}
                     </Button>
                 </span>
             </DialogFooter>
