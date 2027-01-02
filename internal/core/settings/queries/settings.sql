@@ -122,7 +122,8 @@ FROM instance_settings;
 UPDATE instance_settings SET onboarding=sqlc.arg(step)::text WHERE onboarding<>'done';
 
 -- name: Features :one
-SELECT cycles,modules,wiki,schedule_views,templates,custom_fields,decisions,brand_color FROM instance_settings;
+SELECT cycles,modules,wiki,schedule_views,templates,custom_fields,decisions,brand_color,
+ EXISTS(SELECT 1 FROM workspace_logos)::boolean AS own_logo FROM instance_settings;
 
 -- name: SetFeatures :exec
 UPDATE instance_settings SET cycles=coalesce(sqlc.narg(cycles)::boolean,cycles),modules=coalesce(sqlc.narg(modules)::boolean,modules),

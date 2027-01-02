@@ -9,6 +9,7 @@
         ".": "./src/index.ts",
         "./icons": "./src/icons.ts",
         "./workflow": "./src/workflow.tsx",
+        "./kam-character": "./src/kam-mark/index.ts",
         "./styles.css": "./src/styles.css"
     },
     "scripts": {

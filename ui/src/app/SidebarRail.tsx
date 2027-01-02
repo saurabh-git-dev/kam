@@ -11,6 +11,7 @@ import { AccountButton } from "./AccountButton"
 import { Faces } from "./pages"
 import { unreadBadge } from "./ProjectEntry"
 import { useSidebarLinks } from "./sidebarLinks"
+import { SidebarLogo } from "./SidebarLogo"
 import { useShownProjects, type SidebarProject } from "./SidebarProjects"
 
 const place = "relative size-ctl shrink-0 aria-[current]:bg-active aria-[current]:text-ink"
@@ -45,6 +46,9 @@ export function SidebarRail(props: {
             aria-label="Workspace"
             className="flex w-11 shrink-0 flex-col items-center gap-1 border-r border-line bg-sub py-2.5"
         >
+            <span className="grid size-ctl shrink-0 place-items-center">
+                <SidebarLogo unread={props.unread} />
+            </span>
             <FrameButton
                 label="Search"
                 keys={searchKeys}
