@@ -33,18 +33,25 @@ function kept(key: QueryKey) {
 
 const storageKey = (me: Me) => prefix + me.instance + ":" + me.id + ":" + version
 
-// Dates from the API are Date objects, which JSON turns into text; they are marked so that they come back as dates.
+// JSON turns dates into text and maps and sets into empty objects, so they are marked and come back as they were.
 function write(value: unknown) {
     return JSON.stringify(value, function (this: Record<string, unknown>, key, plain: unknown) {
-        return this[key] instanceof Date ? { $date: plain } : plain
+        const value = this[key]
+        if (value instanceof Date) return { $date: plain }
+        if (value instanceof Map) return { $map: [...value] }
+        if (value instanceof Set) return { $set: [...value] }
+        return plain
     })
 }
+const only = (value: unknown, mark: string): value is Record<string, unknown> =>
+    !!value && typeof value === "object" && mark in value && Object.keys(value).length === 1
 const read = (text: string) =>
-    JSON.parse(text, (_, value: unknown) =>
-        value && typeof value === "object" && "$date" in value && Object.keys(value).length === 1
-            ? new Date((value as { $date: string }).$date)
-            : value,
-    ) as unknown
+    JSON.parse(text, (_, value: unknown) => {
+        if (only(value, "$date")) return new Date(value.$date as string)
+        if (only(value, "$map")) return new Map(value.$map as [unknown, unknown][])
+        if (only(value, "$set")) return new Set(value.$set as unknown[])
+        return value
+    }) as unknown
 
 /** Removes every copy in this browser. With the client, also what the page drew from it, but the person. */
 export function forgetCopy(client?: QueryClient) {

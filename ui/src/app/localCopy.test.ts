@@ -32,6 +32,30 @@ describe("the local copy", () => {
         expect(Object.keys(localStorage).some((key) => key.includes("p1"))).toBe(true)
     })
 
+    it("brings maps and sets back as they were, and asks for them again", () => {
+        const { client, stop } = signedIn()
+        const counts = { byProject: new Map([["ATL", 2]]), seen: new Set(["i1"]) }
+        client.setQueryData(["unread-changes", "default", "/counts"], counts)
+        vi.advanceTimersByTime(1000)
+        stop()
+        const next = new QueryClient()
+        restoreCopy(next)
+        expect(next.getQueryData(["unread-changes", "default", "/counts"])).toEqual(counts)
+        expect(next.getQueryState(["unread-changes", "default", "/counts"])?.isInvalidated).toBe(
+            true,
+        )
+    })
+
+    it("keeps a change made just before the page closes", () => {
+        const { client, stop } = signedIn()
+        client.setQueryData(["projects", "default"], [{ key: "WEB" }])
+        window.dispatchEvent(new Event("pagehide"))
+        stop()
+        const next = new QueryClient()
+        restoreCopy(next)
+        expect(next.getQueryData(["projects", "default"])).toEqual([{ key: "WEB" }])
+    })
+
     it("keeps only the last three boards", () => {
         const { client, stop } = signedIn()
         for (const key of ["A", "B", "C", "D"]) {
