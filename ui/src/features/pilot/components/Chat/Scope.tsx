@@ -3,6 +3,8 @@ import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@kam/ui"
@@ -12,6 +14,28 @@ function named(names?: string[]) {
     if (!names) return "All projects"
     if (names.length === 1) return names[0]
     return names.length + " projects"
+}
+
+type Project = { key: string; name: string; archived: boolean }
+
+/** One project to tick, with its key, since two projects may share a name. */
+function ProjectChoice({
+    project,
+    on,
+    toggle,
+}: {
+    project: Project
+    on: boolean
+    toggle: (key: string) => void
+}) {
+    return (
+        <DropdownMenuCheckboxItem checked={on} onCheckedChange={() => toggle(project.key)}>
+            <span className="truncate">{project.name}</span>
+            <span className="ml-auto shrink-0 text-xs text-ink-faint tabular-nums">
+                {project.key}
+            </span>
+        </DropdownMenuCheckboxItem>
+    )
 }
 
 /** `null` is every project this person can read. */
@@ -26,9 +50,16 @@ export function Scope({
     change: (next: string[] | null) => void
     readOnly: boolean
     setReadOnly: (next: boolean) => void
-    projects: { key: string; name: string }[]
+    projects: Project[]
 }) {
     const names = value?.map((key) => projects.find((p) => p.key === key)?.name ?? key)
+    const toggle = (key: string) => {
+        const next = value?.includes(key)
+            ? value.filter((each) => each !== key)
+            : [...(value ?? []), key]
+        change(next.length ? next : null)
+    }
+    const archived = projects.filter((p) => p.archived)
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
@@ -55,23 +86,30 @@ export function Scope({
                 <DropdownMenuCheckboxItem checked={!value} onCheckedChange={() => change(null)}>
                     All projects I can open
                 </DropdownMenuCheckboxItem>
-                {projects.map((project) => {
-                    const on = !!value?.includes(project.key)
-                    return (
-                        <DropdownMenuCheckboxItem
+                {projects
+                    .filter((p) => !p.archived)
+                    .map((project) => (
+                        <ProjectChoice
                             key={project.key}
-                            checked={on}
-                            onCheckedChange={() => {
-                                const next = on
-                                    ? value!.filter((key) => key !== project.key)
-                                    : [...(value ?? []), project.key]
-                                change(next.length ? next : null)
-                            }}
-                        >
-                            <span className="truncate">{project.name}</span>
-                        </DropdownMenuCheckboxItem>
-                    )
-                })}
+                            project={project}
+                            on={!!value?.includes(project.key)}
+                            toggle={toggle}
+                        />
+                    ))}
+                {archived.length > 0 && (
+                    <DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel>Archived</DropdownMenuLabel>
+                        {archived.map((project) => (
+                            <ProjectChoice
+                                key={project.key}
+                                project={project}
+                                on={!!value?.includes(project.key)}
+                                toggle={toggle}
+                            />
+                        ))}
+                    </DropdownMenuGroup>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuCheckboxItem
                     checked={!readOnly}
