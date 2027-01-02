@@ -26,7 +26,7 @@ type Props = {
 /** Links an issue, a pull request, a branch or a commit to the item by its URL. */
 export function LinkCode({ open, close, ...props }: Props) {
     return (
-        <Popup value={open || null} onClose={close}>
+        <Popup value={open || null} wide onClose={close}>
             {() => <LinkForm close={close} {...props} />}
         </Popup>
     )

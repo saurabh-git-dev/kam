@@ -20,7 +20,7 @@ export function RelationDialog({ search }: { search: RelationSearch }) {
     const { relationEditor } = usePanel()
     const close = () => relationEditor.setEditing(null)
     return (
-        <Popup value={relationEditor.editing} onClose={close}>
+        <Popup value={relationEditor.editing} wide onClose={close}>
             {() => <RelationForm search={search} close={close} />}
         </Popup>
     )
