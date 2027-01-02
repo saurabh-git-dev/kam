@@ -14,15 +14,15 @@ function PatternHelp({ at }: { at: number }) {
             <PopoverTrigger render={<IconButton label="How to write a pattern" />}>
                 <CircleHelp />
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
+            <PopoverContent align="end" className="w-96">
                 <p>
                     Each token writes one part of the moment, in your time zone. Text in [brackets]
                     is written as it is.
                 </p>
-                <dl className="grid gap-y-0.5 font-mono text-xs">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono text-xs">
                     {patternTokens.map(([token, example]) => (
                         <div key={token} className="flex gap-4">
-                            <dt className="w-10 text-ink">{token}</dt>
+                            <dt className="w-9 text-ink">{token}</dt>
                             <dd className="text-ink-faint">{example}</dd>
                         </div>
                     ))}
