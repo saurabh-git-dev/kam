@@ -60,8 +60,8 @@ export function insertMention(editor: Editor, person: Mentionable) {
         .run()
 }
 
-const optionList = cn(
-    "fixed inset-auto m-0 max-h-[45dvh] w-64 max-w-full overflow-y-auto rounded-lg border border-line bg-panel p-1 text-ink shadow-float",
+const optionBox = cn(
+    "fixed inset-auto m-0 flex max-h-[45dvh] w-64 max-w-full flex-col rounded-lg border border-line bg-panel text-ink shadow-float",
 )
 export const option = cn(
     "flex min-h-row w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm text-ink not-last:mb-0.5 hover:bg-hover aria-selected:bg-hover [&_svg]:text-ink-faint",
@@ -88,9 +88,7 @@ export function EditorOptions({
         <div
             ref={list}
             popover="manual"
-            className={optionList}
-            role="listbox"
-            aria-label={label}
+            className={optionBox}
             style={{
                 left: Math.max(
                     6,
@@ -99,7 +97,14 @@ export function EditorOptions({
                 ...(above ? { bottom: innerHeight - at.top + 6 } : { top: at.bottom + 6 }),
             }}
         >
-            {children}
+            {/* The edges fade while there is more to scroll to. */}
+            <div
+                role="listbox"
+                aria-label={label}
+                className="min-h-0 scroll-fade-y overflow-y-auto p-1"
+            >
+                {children}
+            </div>
         </div>
     )
 }
