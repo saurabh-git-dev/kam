@@ -1,13 +1,11 @@
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui"
-import { ChevronRight } from "@kam/ui/icons"
+import { Button } from "@kam/ui"
+import { Plus } from "@kam/ui/icons"
+import { useState } from "react"
+import { confirm } from "../../../../shared/lib/confirm"
+import { EmptyNote, List, Row, RowText, Section } from "../../../settings/SettingsParts"
 import type { Template, TemplateChange } from "../../Templates"
-import { TemplateForm } from "./TemplateForm"
-import { emptyBox, listBox } from "./styles"
-
-const trigger = cn(
-    "group flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium hover:bg-hover",
-)
-const chevron = cn("text-ink-faint transition-transform group-aria-expanded:rotate-90")
+import { RowActions } from "../Workflow/RowActions"
+import { TemplateForm, type TemplateLabel } from "./TemplateForm"
 
 export function Templates({
     templates,
@@ -16,44 +14,65 @@ export function Templates({
     save,
 }: {
     templates: Template[]
-    labels: { id: string; name: string }[]
+    labels: TemplateLabel[]
     pending: boolean
     save: (change: TemplateChange, onSuccess?: () => void) => void
 }) {
-    const form = { labels, pending, save }
+    // undefined: no dialog; null: a new template.
+    const [editing, setEditing] = useState<Template | null>()
+    const remove = (template: Template) =>
+        confirm(
+            { title: "Remove the template " + template.name + "?", action: "Remove", danger: true },
+            () => save({ id: template.id }),
+        )
     return (
-        <div className="grid gap-6">
+        <Section
+            title="Templates"
+            about="Work items that start with a title, a text and labels."
+            action={
+                <Button variant="secondary" onClick={() => setEditing(null)}>
+                    <Plus /> New template
+                </Button>
+            }
+        >
             {templates.length ? (
-                <ul className={listBox}>
+                <List label="Templates">
                     {templates.map((template) => (
-                        <li key={template.id}>
-                            <Collapsible>
-                                <CollapsibleTrigger className={trigger}>
-                                    <ChevronRight size={14} className={chevron} />
-                                    {template.name}
-                                </CollapsibleTrigger>
-                                <CollapsibleContent className="px-4">
-                                    <TemplateForm template={template} {...form} />
-                                </CollapsibleContent>
-                            </Collapsible>
-                        </li>
+                        <Row key={template.id}>
+                            <RowText title={template.name} about={template.title || undefined} />
+                            <RowActions
+                                name={template.name}
+                                actions={[
+                                    {
+                                        kind: "edit",
+                                        disabled: pending,
+                                        run: () => setEditing(template),
+                                    },
+                                    {
+                                        kind: "delete",
+                                        disabled: pending,
+                                        run: () => remove(template),
+                                    },
+                                ]}
+                            />
+                        </Row>
                     ))}
-                </ul>
+                </List>
             ) : (
-                <p className={emptyBox}>No templates yet. Add the first one below.</p>
+                <EmptyNote>
+                    <p>No templates yet.</p>
+                </EmptyNote>
             )}
-            <Collapsible
-                className="rounded-xl border border-line bg-panel"
-                defaultOpen={!templates.length}
-            >
-                <CollapsibleTrigger className={trigger}>
-                    <ChevronRight size={14} className={chevron} />
-                    New template
-                </CollapsibleTrigger>
-                <CollapsibleContent className="px-4">
-                    <TemplateForm {...form} />
-                </CollapsibleContent>
-            </Collapsible>
-        </div>
+            {editing !== undefined && (
+                <TemplateForm
+                    key={editing?.id ?? "new"}
+                    template={editing ?? undefined}
+                    labels={labels}
+                    pending={pending}
+                    save={save}
+                    close={() => setEditing(undefined)}
+                />
+            )}
+        </Section>
     )
 }

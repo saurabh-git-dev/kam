@@ -25,6 +25,9 @@ const (
 
 var Tasks = []string{TaskChat, TaskMain, TaskCollector, TaskAdvisor}
 
+// taskNames are the tasks' names as the Models tab says them, for the settings history.
+var taskNames = map[string]string{TaskChat: "Chat", TaskMain: "Main models", TaskCollector: "Collector models", TaskAdvisor: "Advisor models"}
+
 // TaskModel is a model a task may use, with how hard it thinks there.
 type TaskModel struct {
 	ai.Available

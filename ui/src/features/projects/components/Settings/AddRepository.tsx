@@ -11,9 +11,9 @@ import {
 import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Listed, More, Steps } from "../../../settings/SettingsParts"
+import { Advanced, Listed, Steps, EmptyNote } from "../../../settings/SettingsParts"
 import { useRefresh } from "./Repositories"
-import { emptyBox, listBox } from "./styles"
+import { listBox } from "./styles"
 import { familyOf } from "../../../../providers/registry"
 import { productName } from "../../../../shared/lib/product"
 
@@ -44,7 +44,7 @@ export function AddRepository({
                         title: "Choose the code host",
                         children: (
                             <PickField
-                                className="max-w-sm"
+                                className="max-w-md"
                                 label="Code host"
                                 value={host}
                                 placeholder="Choose a host"
@@ -65,9 +65,14 @@ export function AddRepository({
                                 {chosen.name}.
                             </p>
                         ) : (
-                            <p className="text-sm">
+                            <p className="text-sm text-ink-faint">
                                 {productName} lists only what your own account can open there.{" "}
-                                <AppLink href="/settings/connections?tab=accounts">Link it</AppLink>
+                                <AppLink
+                                    className="text-primary-text underline-offset-4 hover:underline"
+                                    href="/settings/connections?tab=accounts"
+                                >
+                                    Link it
+                                </AppLink>
                             </p>
                         ),
                     },
@@ -89,14 +94,14 @@ export function AddRepository({
             />
             <ErrorText error={add.error} />
             {chosen?.linked && !familyOf(chosen.kind)?.app && (
-                <More className="mt-6" title="How adding works">
+                <Advanced title="How adding works">
                     <p className="text-sm text-ink-faint">
                         {productName} adds a webhook to the repository with the account that
                         {productName} connected the host with, so that account must be an admin
                         there. The host must be able to reach {productName}. A repository that
                         several projects list has one webhook.
                     </p>
-                </More>
+                </Advanced>
             )}
         </section>
     )
@@ -126,7 +131,7 @@ function Choices({
                 <>
                     {found.length > 8 && (
                         <SearchInput
-                            className="max-w-sm"
+                            className="max-w-md"
                             aria-label="Find a repository"
                             placeholder="Find a repository"
                             value={filter}
@@ -163,11 +168,13 @@ function Choices({
                             ))}
                         </ul>
                     ) : (
-                        <p className={emptyBox}>
-                            {filter
-                                ? "No repository matches."
-                                : "Your account can open no other repository there."}
-                        </p>
+                        <EmptyNote>
+                            <p>
+                                {filter
+                                    ? "No repository matches."
+                                    : "Your account can open no other repository there."}
+                            </p>
+                        </EmptyNote>
                     )}
                 </>
             )}

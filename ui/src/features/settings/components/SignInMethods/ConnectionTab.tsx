@@ -2,7 +2,7 @@ import type { SignInProvider } from "@kam/api"
 import type { ReactNode } from "react"
 import { CopyText } from "../../../../shared/components/CopyLink"
 import type { ProviderForm } from "../../hooks/useEditProvider"
-import { Advanced, Steps } from "../Kit/Layout"
+import { Advanced } from "../Kit/Layout"
 import { SwitchRow } from "../Kit/Inputs"
 import { signIn } from "../../../../providers/registry"
 import { Group } from "./providerKinds"
@@ -29,6 +29,16 @@ const Labelled = ({ children }: { children: ReactNode }) => (
     <div className="grid gap-3 sm:grid-cols-2 sm:items-start">{children}</div>
 )
 
+// Plain headings, not numbers: the dialog's stepper already numbers the steps, and this is one of them.
+function SetUpPart({ title, children }: { title: string; children?: ReactNode }) {
+    return (
+        <div className="grid gap-0.5">
+            <h4 className="font-medium">{title}</h4>
+            {children && <div className="text-ink-faint">{children}</div>}
+        </div>
+    )
+}
+
 export function ConnectionTab({
     provider,
     redirectUrl,
@@ -42,34 +52,27 @@ export function ConnectionTab({
     const { open } = form
     return (
         <Group tab="connection" form={form}>
-            <Steps
-                label="Connect the provider"
-                className=""
-                steps={[
-                    { title: "Create an app at the provider", about: kind.setUp },
-                    {
-                        title: "Give it these addresses",
-                        about: (
-                            <dl className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border p-3 text-sm text-ink">
-                                <Address name={kind.returnName} value={redirectUrl} />
-                                {open && (
-                                    <>
-                                        <Address
-                                            name="Post-logout redirect URI"
-                                            value={location.origin + "/login"}
-                                        />
-                                        <Address
-                                            name="Back-channel logout URL"
-                                            value={provider.backChannelUrl}
-                                        />
-                                    </>
-                                )}
-                            </dl>
-                        ),
-                    },
-                    { title: "Copy its client ID and secret here" },
-                ]}
-            />
+            <section aria-label="Connect the provider" className="grid gap-3">
+                <SetUpPart title="Create an app at the provider">{kind.setUp}</SetUpPart>
+                <SetUpPart title="Give it these addresses">
+                    <dl className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border p-3 text-sm text-ink">
+                        <Address name={kind.returnName} value={redirectUrl} />
+                        {open && (
+                            <>
+                                <Address
+                                    name="Post-logout redirect URI"
+                                    value={location.origin + "/login"}
+                                />
+                                <Address
+                                    name="Back-channel logout URL"
+                                    value={provider.backChannelUrl}
+                                />
+                            </>
+                        )}
+                    </dl>
+                </SetUpPart>
+                <SetUpPart title="Copy its client ID and secret here" />
+            </section>
             <Labelled>
                 <label>
                     Name

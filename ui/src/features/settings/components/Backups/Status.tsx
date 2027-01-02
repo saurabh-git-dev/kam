@@ -5,6 +5,7 @@ import { ErrorText } from "../../../../shared/components/ErrorText"
 import { dayOf, fullText, timeText, today } from "../../../../shared/lib/dates"
 import { when } from "../../RestoreSteps"
 import { useSettingsChange } from "../../hooks/useSettingsChange"
+import { Failure } from "../Kit/Failure"
 import { List, Row } from "../Kit/Lists"
 import { failing, running, runState, type Run } from "./runs"
 
@@ -67,9 +68,11 @@ export function Status({ runs, settings }: { runs: Run[]; settings: Settings }) 
                                 {lines(run, settings, on[run.kind], every[run.kind])}
                             </small>
                             {failing(run) && (
-                                <small className="block text-xs wrap-break-word text-bad">
-                                    Failed {when(run.finishedAt!)}: {run.error}
-                                </small>
+                                <Failure
+                                    doing={"Backing up the " + names[run.kind].toLowerCase()}
+                                    at={run.finishedAt}
+                                    error={run.error}
+                                />
                             )}
                         </span>
                         <Badge variant={failing(run) ? "destructive" : "secondary"}>

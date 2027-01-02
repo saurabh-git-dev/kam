@@ -1,6 +1,5 @@
 import type { Connection } from "@kam/api"
-import { IconButton, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
-import { Bot, Info, Key, KeyRound, LockOpen, LogIn } from "@kam/ui/icons"
+import { Bot, Key, KeyRound, LockOpen, LogIn } from "@kam/ui/icons"
 import { useId, type ReactNode } from "react"
 import { PickField } from "../../../../shared/components/PickField"
 import { signInLines, signIns, signInSteps } from "./signIns"
@@ -23,8 +22,8 @@ const options = (Object.keys(signIns) as SignIn[]).map((one) => ({
 }))
 
 /**
- * How Pilot signs in to a service: a picker whose rows say what each way does, one line about the chosen way under it,
- * and an info button with the whole explanation. The choice goes into the form as signIn.
+ * How Pilot signs in to a service: a picker whose rows say in one line what each way does, and under it what the
+ * chosen way means and what to do next. The choice goes into the form as signIn.
  */
 export function SignInField({ value, change }: { value: SignIn; change: (next: SignIn) => void }) {
     const id = useId()
@@ -41,28 +40,9 @@ export function SignInField({ value, change }: { value: SignIn; change: (next: S
                 value={value}
                 onChange={(next) => change(next as SignIn)}
             />
-            <div className="flex items-center gap-1 text-xs text-ink-faint">
-                <span>{signInLines[value]}</span>
-                <Popover>
-                    <PopoverTrigger
-                        render={
-                            <IconButton
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                label={`About ${signIns[value][0]}`}
-                            />
-                        }
-                    >
-                        <Info />
-                    </PopoverTrigger>
-                    <PopoverContent align="start" className="grid w-80 gap-2 text-sm">
-                        <p className="font-medium text-ink">{signIns[value][0]}</p>
-                        <p className="text-ink-soft">{signIns[value][1]}</p>
-                        <p className="text-ink-soft">{signInSteps[value]}</p>
-                    </PopoverContent>
-                </Popover>
-            </div>
+            <p className="text-xs text-ink-faint">
+                {signIns[value][1]} {signInSteps[value]}
+            </p>
         </div>
     )
 }

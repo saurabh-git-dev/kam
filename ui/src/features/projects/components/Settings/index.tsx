@@ -21,6 +21,7 @@ import { usePilotStatus } from "../../../pilot/usePilotStatus"
 import { SectionsFrame } from "../../../settings/components/SectionsFrame"
 import { Section } from "../../../settings/SettingsParts"
 import type { Template, TemplateChange } from "../../Templates"
+import type { TemplateLabel } from "./TemplateForm"
 import { useProjects } from "../../useProjects"
 import { ProjectImport } from "../Import"
 import { WorkflowSettings } from "../Workflow"
@@ -49,7 +50,7 @@ export function ProjectSettings({
     canManageMembers: boolean
     canManageRepositories: boolean
     templates: Template[]
-    labels: { id: string; name: string }[]
+    labels: TemplateLabel[]
     pending: boolean
     save: (change: TemplateChange, onSuccess?: () => void) => void
 }) {
@@ -137,12 +138,7 @@ export function ProjectSettings({
         blocked: workflow("blocked"),
         fields: workflow("fields"),
         templates: (
-            <Section
-                title="Templates"
-                about="Work items that start with a title, a text and labels."
-            >
-                <Templates templates={templates} labels={labels} pending={pending} save={save} />
-            </Section>
+            <Templates templates={templates} labels={labels} pending={pending} save={save} />
         ),
         features: project && <Features workspace={workspace} project={project} />,
         repositories: <Repositories projectKey={projectKey} />,

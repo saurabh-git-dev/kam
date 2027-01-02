@@ -113,7 +113,7 @@ export function EditProvider({
             <DialogFooter>
                 {id ? (
                     <Button type="button" variant="secondary" onClick={onClose}>
-                        Close
+                        Cancel
                     </Button>
                 ) : at > 0 ? (
                     <Button

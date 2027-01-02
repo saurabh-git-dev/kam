@@ -26,7 +26,7 @@ export const signIns = {
     none: ["None", "For services that are open to everyone."],
 } as const
 
-/** One line for each way, under its name in the menu and under the field. */
+/** One line for each way, under its name in the menu. */
 export const signInLines: Record<Connection["signIn"], string> = {
     personal: "Each person signs in on the service’s page.",
     own_key: "Each person enters a key of their own.",

@@ -6,7 +6,7 @@ import { useState } from "react"
 import { projectsApi } from "../../../../shared/api/hooks/projects"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fieldKinds, type Field } from "../../../items/Fields"
-import { More, PageOrCard } from "../../../settings/SettingsParts"
+import { Advanced, PageOrCard } from "../../../settings/SettingsParts"
 import { FieldForm, type FieldBody } from "./FieldForm"
 import { RowActions } from "./RowActions"
 import { itemCount, RowName } from "./RowName"
@@ -78,10 +78,11 @@ export function FieldSettings({
             <PageOrCard
                 page={page}
                 title="Fields"
+                empty={!shown.length && "No fields of your own yet."}
                 about="Your own details on the work items of this project. They are never required."
                 action={
                     canManage && (
-                        <Button size="sm" onClick={() => start(() => setEditing({}))}>
+                        <Button variant="secondary" onClick={() => start(() => setEditing({}))}>
                             <Plus /> New field
                         </Button>
                     )
@@ -128,11 +129,11 @@ export function FieldSettings({
                 </ul>
             </PageOrCard>
             {archived.length > 0 && (
-                <More className="mt-6" title={"Archived fields (" + archived.length + ")"}>
+                <Advanced title={"Archived fields (" + archived.length + ")"}>
                     <p className="text-sm text-ink-faint">
                         They are hidden, and items keep what was filled in.
                     </p>
-                    <ul className="overflow-hidden rounded-xl border bg-panel">
+                    <ul className="-mx-4 -mb-4 border-t">
                         {archived.map((field) => (
                             <li key={field.id} className={row}>
                                 <RowName name={field.name} about={about(field)} />
@@ -153,7 +154,7 @@ export function FieldSettings({
                             </li>
                         ))}
                     </ul>
-                </More>
+                </Advanced>
             )}
             {editing && (
                 <FieldForm

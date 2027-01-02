@@ -8,18 +8,8 @@ import { useSettingsChange } from "./hooks/useSettingsChange"
 import { Section, Summary } from "./components/Kit/Layout"
 import { IconAction, List, Listed, Row } from "./components/Kit/Lists"
 import { productName } from "../../shared/lib/product"
-
-const kinds: Record<string, string> = {
-    inbox: "Inbox: turns changes into notifications",
-    email: "Email notifications",
-    push: "Web push",
-    webhooks: "Webhooks",
-    slack: "Slack messages",
-    files: "Files: fetched from Slack and removed when deleted",
-    cleanup: "Cleanup: old chats, sign-ins and errors, every hour",
-    reminders: "Reminders: work due soon or overdue, every 5 minutes",
-    backups: "Backups: the database and files to S3, as set under Backups",
-}
+import { Failure } from "./components/Kit/Failure"
+import { jobName } from "./jobNames"
 
 export function BackgroundWork() {
     const work = useQuery(backgroundWorkOptions())
@@ -48,17 +38,19 @@ export function BackgroundWork() {
                         {rows.map((one) => (
                             <Row key={one.name}>
                                 <span className="min-w-0 flex-1">
-                                    {kinds[one.name] ?? one.name}
+                                    {jobName(one.name)}
                                     <small className="block text-xs text-ink-faint">
                                         Ran {fullText(one.ranAt)}
                                         {one.okAt
                                             ? ` · last went well ${fullText(one.okAt)}`
                                             : " · has not gone well yet"}
                                     </small>
-                                    {one.error && one.errorAt && (
-                                        <small className="block text-xs wrap-break-word text-ink-faint">
-                                            {one.doing} · {fullText(one.errorAt)}: {one.error}
-                                        </small>
+                                    {one.failures > 0 && one.error && (
+                                        <Failure
+                                            doing={one.doing}
+                                            at={one.errorAt}
+                                            error={one.error}
+                                        />
                                     )}
                                 </span>
                                 <Badge variant={one.failures > 0 ? "destructive" : "secondary"}>
@@ -66,7 +58,7 @@ export function BackgroundWork() {
                                         ? `Failing, ${one.failures} in a row`
                                         : "Working"}
                                 </Badge>
-                                {one.error && (
+                                {one.failures > 0 && one.error && (
                                     <IconAction
                                         label="Clear error"
                                         disabled={clear.isPending}

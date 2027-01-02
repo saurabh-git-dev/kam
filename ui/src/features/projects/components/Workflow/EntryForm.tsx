@@ -9,7 +9,7 @@ import {
     DialogTitle,
     Input,
 } from "@kam/ui"
-import { useId, useState, type FormEvent } from "react"
+import { useId, useRef, useState, type FormEvent } from "react"
 import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { IconColorButton } from "../../../../shared/components/IconColorButton"
@@ -17,6 +17,8 @@ import { workflowGroups } from "../../../items/boardDisplay"
 import { form } from "./styles"
 import { colors, words, type Entry, type Kind } from "./words"
 import { productName } from "../../../../shared/lib/product"
+
+const groupIcon = (key: string) => workflowGroups.find((one) => one.key === key)?.icon
 
 export function EntryForm({
     kind,
@@ -36,8 +38,13 @@ export function EntryForm({
     const id = useId()
     const [name, setName] = useState(entry?.name ?? "")
     const [color, setColor] = useState(entry?.color || colors[1])
-    const [icon, setIcon] = useState(entry?.icon || (kind === "labels" ? "tag" : "circle"))
     const [group, setGroup] = useState(entry?.stateGroup ?? "started")
+    const [icon, setIcon] = useState(
+        entry?.icon || (kind === "labels" ? "tag" : (groupIcon(group) ?? "circle")),
+    )
+    // A new status takes its group's icon until someone picks one.
+    const [picked, setPicked] = useState(!!entry)
+    const nameField = useRef<HTMLInputElement>(null)
     const one = words[kind].one
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -61,7 +68,7 @@ export function EntryForm({
     else if (entry) action = "Save"
     return (
         <Dialog open onOpenChange={(open) => !open && !busy && close()}>
-            <DialogContent size="sm">
+            <DialogContent size="sm" initialFocus={() => nameField.current}>
                 <DialogHeader>
                     <DialogTitle>{(entry ? "Edit " : "New ") + one}</DialogTitle>
                 </DialogHeader>
@@ -75,14 +82,17 @@ export function EntryForm({
                                     color={color}
                                     colors={colors}
                                     custom
-                                    onIcon={setIcon}
+                                    onIcon={(next) => {
+                                        setPicked(true)
+                                        setIcon(next)
+                                    }}
                                     onColor={setColor}
                                 />
                                 <Input
+                                    ref={nameField}
                                     className="mt-0"
                                     id={id + "name"}
                                     required
-                                    autoFocus
                                     maxLength={120}
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
@@ -103,7 +113,10 @@ export function EntryForm({
                                         value: choice.key,
                                         label: choice.name,
                                     }))}
-                                    onChange={setGroup}
+                                    onChange={(next) => {
+                                        setGroup(next)
+                                        if (!picked) setIcon(groupIcon(next) ?? icon)
+                                    }}
                                 />
                                 <small>
                                     {entry

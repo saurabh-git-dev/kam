@@ -1,5 +1,14 @@
 import { useState } from "react"
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+    buttonVariants,
+} from "@kam/ui"
 import { Lock, Plus } from "@kam/ui/icons"
 import { count } from "../../count"
 import { useRoles, type Role } from "../../hooks/useRoles"
@@ -13,6 +22,7 @@ const kinds = [
     {
         kind: "instance",
         title: `Roles in ${productName}`,
+        adds: `A role in ${productName}`,
         about: "Everyone has one of these. It counts everywhere.",
         one: "person",
         many: "people",
@@ -20,6 +30,7 @@ const kinds = [
     {
         kind: "project",
         title: "Roles in a project",
+        adds: "A role in a project",
         about: "What someone may do in a project they were added to.",
         one: "membership",
         many: "memberships",
@@ -47,11 +58,7 @@ export function Roles() {
                     <Section
                         title={title}
                         about={about}
-                        action={
-                            <Button onClick={() => setOpen(newRole(kind))}>
-                                <Plus size={15} /> Add role
-                            </Button>
-                        }
+                        action={!i && <AddRole onAdd={(chosen) => setOpen(newRole(chosen))} />}
                     >
                         <Listed list={roles}>
                             {() => (
@@ -73,6 +80,24 @@ export function Roles() {
                 {(role) => <EditRole role={role} onClose={() => setOpen(null)} />}
             </Popup>
         </>
+    )
+}
+
+// One Add role for both lists, so only one primary button is in view.
+function AddRole({ onAdd }: { onAdd: (kind: string) => void }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger className={buttonVariants()}>
+                <Plus size={15} /> Add role
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+                {kinds.map((one) => (
+                    <DropdownMenuItem key={one.kind} onClick={() => onAdd(one.kind)}>
+                        {one.adds}
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 }
 

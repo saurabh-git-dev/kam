@@ -10,7 +10,7 @@ export function ExternalApps() {
     return (
         <Section
             title="External apps"
-            about={`What people may connect to ${productName}. Each person connects and changes their own apps under Linked apps in their settings.`}
+            about={`What people may connect to ${productName}. Each person connects and changes their own apps in their settings, under Connections → Apps and AI tools.`}
         >
             <Listed list={apps}>
                 {(now) => (

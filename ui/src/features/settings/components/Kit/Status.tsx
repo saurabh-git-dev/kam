@@ -2,13 +2,25 @@ import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { CircleAlert, CircleCheck, CircleDot, Clock } from "@kam/ui/icons"
 
-export type Tone = "ok" | "off" | "failed" | "waiting"
+export type Tone = "ok" | "off" | "failed" | "waiting" | "warn"
 
 const looks = {
     ok: { Icon: CircleCheck, color: "text-ok" },
     off: { Icon: CircleDot, color: "text-ink-faint" },
     failed: { Icon: CircleAlert, color: "text-bad" },
     waiting: { Icon: Clock, color: "text-warn" },
+    warn: { Icon: CircleAlert, color: "text-warn" },
+}
+
+// A state said in a word beside its icon, for a list where states must be told apart at a glance.
+export function StatusWord({ tone, children }: { tone: Tone; children: ReactNode }) {
+    const { Icon, color } = looks[tone]
+    return (
+        <span className={"inline-flex flex-none items-center gap-1.5 text-xs " + color}>
+            <Icon size={14} aria-hidden />
+            {children}
+        </span>
+    )
 }
 
 export function StatusIcon({

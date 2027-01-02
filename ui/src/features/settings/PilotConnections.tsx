@@ -10,13 +10,10 @@ export function PilotConnections() {
     return (
         <>
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-                <TabsList variant="line" className="mb-3 w-full justify-start border-b border-line">
-                    <TabsTrigger value="services" className="flex-none px-3">
-                        Services
-                    </TabsTrigger>
-                    <TabsTrigger value="activity" className="flex-none px-3">
-                        Activity
-                    </TabsTrigger>
+                {/* Pills, not a second underline bar under the page's tabs. */}
+                <TabsList variant="pill" aria-label="Services or their activity" className="mb-4">
+                    <TabsTrigger value="services">Services</TabsTrigger>
+                    <TabsTrigger value="activity">Activity</TabsTrigger>
                 </TabsList>
             </Tabs>
             {tab === "services" ? <Services /> : <Activity />}

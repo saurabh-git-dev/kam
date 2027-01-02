@@ -38,6 +38,11 @@ export function Fields({
     change: (next: Partial<Choices>) => void
 }) {
     const projects = useQuery(listProjectsOptions())
+    // Archived projects send nothing, so they are left out, except one the webhook already has.
+    const shown = (projects.data ?? []).filter(
+        (project) => !project.archivedAt || value.projects.includes(project.key),
+    )
+    const twice = (name: string) => shown.filter((project) => project.name === name).length > 1
     return (
         <>
             <fieldset>
@@ -74,10 +79,14 @@ export function Fields({
                         onCheckedChange={(checked) => change({ allProjects: checked })}
                     />
                     {!value.allProjects &&
-                        projects.data?.map((project) => (
+                        shown.map((project) => (
                             <CheckboxField
                                 key={project.key}
-                                label={project.name}
+                                label={
+                                    project.name +
+                                    (twice(project.name) ? " (" + project.key + ")" : "") +
+                                    (project.archivedAt ? ", archived" : "")
+                                }
                                 className="font-normal"
                                 checked={value.projects.includes(project.key)}
                                 onCheckedChange={(checked) =>

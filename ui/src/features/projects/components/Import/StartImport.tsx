@@ -1,5 +1,5 @@
 import { Button } from "@kam/ui"
-import { Upload } from "@kam/ui/icons"
+import { Search } from "@kam/ui/icons"
 import { useState, type FormEvent } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useStartImport } from "../../hooks/useImports"
@@ -25,7 +25,7 @@ export function StartImport({ projectKey, last }: { projectKey: string; last?: R
         start.mutate(form)
     }
     return (
-        <form className="grid max-w-xl gap-4" onSubmit={submit} onChange={() => start.reset()}>
+        <form className="grid max-w-md gap-4" onSubmit={submit} onChange={() => start.reset()}>
             <Steps
                 className=""
                 steps={[
@@ -88,7 +88,7 @@ export function StartImport({ projectKey, last }: { projectKey: string; last?: R
                                 </p>
                                 <ErrorText error={start.error} />
                                 <Button type="submit" className="w-fit" disabled={start.isPending}>
-                                    <Upload size={15} aria-hidden />
+                                    <Search size={15} aria-hidden />
                                     {start.isPending ? "Starting…" : "Find items"}
                                 </Button>
                             </>

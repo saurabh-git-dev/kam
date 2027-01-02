@@ -82,7 +82,8 @@ function Limits({
             }}
         >
             <h3 className="font-semibold">Allowances</h3>
-            <div className="flex flex-wrap gap-4">
+            {/* One width for the three, not each its label's. */}
+            <div className="flex flex-wrap gap-4 *:w-44">
                 <Money
                     name="personDay"
                     label="Per person, per day"

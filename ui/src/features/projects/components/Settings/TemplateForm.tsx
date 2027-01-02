@@ -1,10 +1,23 @@
 import type { SaveTemplateInput } from "@kam/api"
-import { Button, Input, cn } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogBody,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Input,
+    LabelChip,
+} from "@kam/ui"
 import { useId, useState } from "react"
 import { PickField } from "../../../../shared/components/PickField"
-import { confirm } from "../../../../shared/lib/confirm"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
+import { ItemPicker, labelOption } from "../../../items/ItemPickers"
 import type { Template, TemplateChange } from "../../Templates"
+import { form } from "../Workflow/styles"
+
+export type TemplateLabel = { id: string; name: string; color: string; icon?: string }
 
 const priorities = [
     ["none", "No priority"],
@@ -13,116 +26,132 @@ const priorities = [
     ["high", "High"],
     ["urgent", "Urgent"],
 ]
-const field = cn("grid gap-1.5 text-sm font-medium")
 
+// New template and Edit template: the same dialog as New status and New label.
 export function TemplateForm({
     template,
     labels,
     pending,
     save,
+    close,
 }: {
     template?: Template
-    labels: { id: string; name: string }[]
+    labels: TemplateLabel[]
     pending: boolean
     save: (change: TemplateChange, onSuccess?: () => void) => void
+    close: () => void
 }) {
     const id = useId()
     const [priority, setPriority] = useState(template?.priority ?? "none")
+    const [chosen, setChosen] = useState(template?.labelIds ?? [])
+    const toggle = (label: string) =>
+        setChosen((now) =>
+            now.includes(label) ? now.filter((one) => one !== label) : [...now, label],
+        )
+    let action = template ? "Save" : "Create template"
+    if (pending) action = "Saving…"
     return (
-        <form
-            className="grid max-w-xl gap-3 py-3"
-            onSubmit={(event) => {
-                event.preventDefault()
-                const form = event.currentTarget
-                const fields = new FormData(form)
-                const text = (name: string) => String(fields.get(name) ?? "")
-                const body: SaveTemplateInput = {
-                    name: text("name"),
-                    title: text("title"),
-                    priority: text("priority") as SaveTemplateInput["priority"],
-                    description: text("description"),
-                    labelIds: fields.getAll("labelIds").map(String),
-                }
-                save({ id: template?.id, body }, () => {
-                    if (!template) form.reset()
-                })
-            }}
-        >
-            <label className={field} htmlFor={id + "name"}>
-                Template name
-                <Input
-                    id={id + "name"}
-                    name="name"
-                    required
-                    maxLength={120}
-                    defaultValue={template?.name}
-                />
-            </label>
-            <label className={field} htmlFor={id + "title"}>
-                Title to start with
-                <Input
-                    id={id + "title"}
-                    name="title"
-                    maxLength={250}
-                    defaultValue={template?.title}
-                />
-            </label>
-            <div className={field + " w-fit"}>
-                Priority
-                <PickField
-                    label="Priority"
-                    name="priority"
-                    value={priority}
-                    options={priorities.map(([value, label]) => ({ value, label }))}
-                    onChange={setPriority}
-                />
-            </div>
-            <TextEditor
-                label="Description"
-                toolbar={false}
-                name="description"
-                defaultValue={template?.description}
-            />
-            {labels.length > 0 && (
-                <fieldset className="text-sm">
-                    <legend className="mb-1.5 font-medium">Labels</legend>
-                    {labels.map((label) => (
-                        <label key={label.id} className="mr-3 inline-flex items-center gap-1">
-                            <input
-                                type="checkbox"
-                                className="w-auto"
-                                name="labelIds"
-                                value={label.id}
-                                defaultChecked={template?.labelIds.includes(label.id)}
-                            />
-                            {label.name}
-                        </label>
-                    ))}
-                </fieldset>
-            )}
-            <div className="flex gap-2">
-                <Button type="submit" variant="outline" disabled={pending}>
-                    {template ? "Save template" : "Add template"}
-                </Button>
-                {template && (
-                    <Button
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={() =>
-                            confirm(
-                                {
-                                    title: "Remove the template " + template.name + "?",
-                                    action: "Remove",
-                                    danger: true,
-                                },
-                                () => save({ id: template.id }),
-                            )
+        <Dialog open onOpenChange={(open) => !open && !pending && close()}>
+            <DialogContent size="md">
+                <DialogHeader>
+                    <DialogTitle>{template ? "Edit template" : "New template"}</DialogTitle>
+                </DialogHeader>
+                <form
+                    className="contents"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        const fields = new FormData(event.currentTarget)
+                        const text = (name: string) => String(fields.get(name) ?? "")
+                        const body: SaveTemplateInput = {
+                            name: text("name"),
+                            title: text("title"),
+                            priority: priority as SaveTemplateInput["priority"],
+                            description: text("description"),
+                            labelIds: chosen,
                         }
-                    >
-                        Remove
-                    </Button>
-                )}
-            </div>
-        </form>
+                        save({ id: template?.id, body }, close)
+                    }}
+                >
+                    <DialogBody className={form}>
+                        <div>
+                            <label htmlFor={id + "name"}>Template name</label>
+                            <Input
+                                id={id + "name"}
+                                name="name"
+                                required
+                                autoFocus
+                                maxLength={120}
+                                defaultValue={template?.name}
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor={id + "title"}>Title to start with</label>
+                            <Input
+                                id={id + "title"}
+                                name="title"
+                                maxLength={250}
+                                defaultValue={template?.title}
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor={id + "priority"}>Priority</label>
+                            <PickField
+                                id={id + "priority"}
+                                label="Priority"
+                                value={priority}
+                                options={priorities.map(([value, label]) => ({ value, label }))}
+                                onChange={setPriority}
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <span className="text-sm font-medium text-ink-soft">Description</span>
+                            <TextEditor
+                                label="Description"
+                                toolbar={false}
+                                name="description"
+                                defaultValue={template?.description}
+                            />
+                        </div>
+                        {labels.length > 0 && (
+                            <div className="grid justify-items-start gap-1.5">
+                                <ItemPicker
+                                    title="Labels"
+                                    name="labels"
+                                    fieldId={id + "labels"}
+                                    multiple
+                                    busy={pending}
+                                    disabled={pending}
+                                    options={labels.map((one) =>
+                                        labelOption(one, chosen.includes(one.id)),
+                                    )}
+                                    onChoose={toggle}
+                                >
+                                    {chosen.length ? (
+                                        labels
+                                            .filter((one) => chosen.includes(one.id))
+                                            .map((one) => <LabelChip key={one.id} label={one} />)
+                                    ) : (
+                                        <span className="text-ink-faint">No labels</span>
+                                    )}
+                                </ItemPicker>
+                            </div>
+                        )}
+                    </DialogBody>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={pending}
+                            onClick={close}
+                        >
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={pending}>
+                            {action}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     )
 }

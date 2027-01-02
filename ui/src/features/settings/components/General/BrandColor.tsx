@@ -1,4 +1,12 @@
-import { Button, Input } from "@kam/ui"
+import {
+    Button,
+    ColorSwatches,
+    IconButton,
+    Input,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@kam/ui"
 import { TriangleAlert } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -10,6 +18,7 @@ import {
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { brandPalette, darkPage, type BrandClash } from "../../../../shared/lib/brand"
+import { colors } from "../../../projects/components/Workflow/words"
 import { productName } from "../../../../shared/lib/product"
 
 const clashWords: Record<BrandClash, string> = {
@@ -47,9 +56,26 @@ export function BrandColor() {
                     save.mutate(color)
                 }}
             >
+                <Popover>
+                    <PopoverTrigger
+                        render={
+                            <IconButton
+                                type="button"
+                                variant="secondary"
+                                size="md"
+                                label="Pick a brand colour"
+                            />
+                        }
+                    >
+                        <Swatch color={palette ? color : undefined} />
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="w-auto">
+                        <ColorSwatches colors={colors} value={color} custom onChange={setTyped} />
+                    </PopoverContent>
+                </Popover>
                 <Input
                     aria-label="Brand colour as #rrggbb"
-                    className="w-32"
+                    className="mt-0 w-32"
                     placeholder="#rrggbb"
                     maxLength={7}
                     value={typed ?? stored}
@@ -102,6 +128,16 @@ export function BrandColor() {
 }
 
 // The colours come from the brand colour itself, so they are set inline rather than as tokens.
+function Swatch({ color }: { color?: string }) {
+    return (
+        <span
+            aria-hidden
+            className="size-4 rounded-full border border-line-strong bg-primary"
+            style={color ? { background: color } : undefined}
+        />
+    )
+}
+
 function Preview({
     name,
     page,
