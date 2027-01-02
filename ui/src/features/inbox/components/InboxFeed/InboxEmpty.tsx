@@ -28,7 +28,7 @@ function words(inbox: Inbox) {
 export function InboxEmpty({ inbox }: { inbox: Inbox }) {
     const { title, about } = words(inbox)
     return (
-        <Empty className="mt-6 border border-line">
+        <Empty className="mt-6">
             <EmptyHeader>
                 <EmptyMedia variant="icon">
                     <InboxIcon />

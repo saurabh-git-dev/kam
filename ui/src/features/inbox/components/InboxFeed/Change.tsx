@@ -23,6 +23,41 @@ function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
     )
 }
 
+/** The first line of a row: who did what, to which item, in one line that ends in an ellipsis. */
+export function ChangeLine({ n, subject, title }: { n: Notice; subject: string; title: string }) {
+    const { action } = describe(n)
+    return (
+        <span className="block truncate text-sm" title={title}>
+            <strong className="font-semibold">{n.actorName}</strong>{" "}
+            <span className="text-ink-soft">{action}</span> <strong>{subject}</strong> {title}
+        </span>
+    )
+}
+
+/** The second line: the change of value, or the words of a comment, after the place it happened. */
+export function ChangeDetail({ n, place }: { n: Notice; place: string }) {
+    const { before, after, excerpt } = describe(n)
+    return (
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-faint">
+            <span className="shrink-0">{place}</span>
+            {before && after && (
+                <>
+                    <span aria-hidden>·</span>
+                    <Value n={n} name={before} old />
+                    <ArrowRight size={12} className="shrink-0" />
+                    <Value n={n} name={after} old={false} />
+                </>
+            )}
+            {excerpt && (
+                <>
+                    <span aria-hidden>·</span>
+                    <span className="min-w-0 truncate">{excerpt}</span>
+                </>
+            )}
+        </span>
+    )
+}
+
 export function Change({ n }: { n: Notice }) {
     const { action, before, after, excerpt } = describe(n)
     return (

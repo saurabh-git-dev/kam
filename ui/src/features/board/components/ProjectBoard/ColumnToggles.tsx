@@ -1,27 +1,10 @@
-import { Button, Checkbox } from "@kam/ui"
+import { Button } from "@kam/ui"
 import { ArrowRight, Columns3 } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
-import type { ReactNode } from "react"
 import type { State, ViewColumn } from "../../../items/boardDisplay"
 import { useBoard } from "../../hooks/useBoard"
 import { leftOut, ownColumn, startColumns, useColumnEditor } from "./ColumnEditor"
-
-function Toggle({
-    checked,
-    toggle,
-    children,
-}: {
-    checked: boolean
-    toggle: () => void
-    children: ReactNode
-}) {
-    return (
-        <label className="flex min-w-0 items-center gap-2 text-sm">
-            <Checkbox checked={checked} onCheckedChange={toggle} />
-            {children}
-        </label>
-    )
-}
+import { DisplayHeading, SwitchRow } from "./DisplayParts"
 
 /** A column's statuses, with an arrow at the one a card dropped into it gets. */
 function Statuses({ column, states }: { column: ViewColumn; states: State[] }) {
@@ -46,25 +29,27 @@ export function ColumnToggles() {
     const editor = useColumnEditor()
     if (!view.ownColumns)
         return (
-            <Toggle
-                checked={!!display.showCancelled}
-                toggle={() => arrange({ showCancelled: !display.showCancelled })}
-            >
-                Show cancelled
-            </Toggle>
+            <div className="mt-2">
+                <SwitchRow
+                    checked={!!display.showCancelled}
+                    onChange={() => arrange({ showCancelled: !display.showCancelled })}
+                >
+                    Show cancelled
+                </SwitchRow>
+            </div>
         )
     const columns = startColumns(display, data.states)
     const notShown = leftOut(columns, data.states)
     const save = (next: typeof columns) =>
         arrange({ columns: next, removed: leftOut(next, data.states).map((state) => state.id) })
     return (
-        <fieldset className="grid gap-2">
-            <legend className="sr-only">Columns</legend>
+        <div role="group" aria-labelledby="display-columns" className="grid gap-px">
+            <DisplayHeading id="display-columns">Columns</DisplayHeading>
             {columns.map((column, at) => (
-                <Toggle
+                <SwitchRow
                     key={column.id}
                     checked={!column.hidden}
-                    toggle={() =>
+                    onChange={() =>
                         save(
                             columns.map((one, i) =>
                                 i === at ? { ...one, hidden: !one.hidden } : one,
@@ -74,25 +59,25 @@ export function ColumnToggles() {
                 >
                     <span className="min-w-0 truncate">{column.name}</span>
                     <Statuses column={column} states={data.states} />
-                </Toggle>
+                </SwitchRow>
             ))}
             {notShown.map((state) => (
-                <Toggle
+                <SwitchRow
                     key={state.id}
                     checked={false}
-                    toggle={() => save([...columns, ownColumn(state)])}
+                    onChange={() => save([...columns, ownColumn(state)])}
                 >
                     <WorkflowIcon icon={state.icon} color={state.color} size={14} />
                     <span className="min-w-0 truncate text-ink-faint">
                         {state.name} (no column, hidden)
                     </span>
-                </Toggle>
+                </SwitchRow>
             ))}
-            <Button variant="outline" size="sm" onClick={editor.open}>
+            <Button variant="outline" size="sm" className="mt-1.5" onClick={editor.open}>
                 <Columns3 />
                 Edit columns
             </Button>
             {editor.dialog}
-        </fieldset>
+        </div>
     )
 }
