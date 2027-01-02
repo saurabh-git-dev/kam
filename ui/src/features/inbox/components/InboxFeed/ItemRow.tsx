@@ -5,7 +5,7 @@ import { fullText } from "../../../../shared/lib/dates"
 import { events } from "../../../account/Notifications"
 import { asRun, groupPath, itemKey, noticeOf, type Notice } from "../../noticeText"
 import { Change, ChangeDetail, ChangeLine } from "./Change"
-import { entryLook, EntryTime, SeenButton, UnreadDot, type RowProps } from "./PlainRow"
+import { entryLook, EntryTime, SeenButton, SpareAction, UnreadDot, type RowProps } from "./PlainRow"
 
 function markOf(n: Notice) {
     if (["assignee", "also assigned"].includes(n.field))
@@ -48,6 +48,7 @@ export function ItemRow({ group: entries, inbox }: RowProps) {
                     </span>
                 </AppLink>
                 <EntryTime at={n.at} />
+                <SpareAction />
                 <SeenButton group={entries} inbox={inbox} name={itemKey(n)} />
             </div>
             {group.length > 1 && (

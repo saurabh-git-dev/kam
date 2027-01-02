@@ -38,6 +38,11 @@ export function SeenButton({
     )
 }
 
+/** The room of the second row action that only reminders have, so every row's time ends at one edge. */
+export function SpareAction() {
+    return <span aria-hidden className="size-ctl-sm shrink-0" />
+}
+
 /** The frame every kind of row shares: one line high where it can be, with the unread dot at its start. */
 export const entryLook =
     "group/entry flex items-center gap-2.5 border-b border-line pr-2 pl-3 hover:bg-hover sm:pl-4"
@@ -87,6 +92,7 @@ export function PlainRow({ group, inbox }: RowProps) {
                 </span>
             </AppLink>
             <EntryTime at={entry.at} />
+            <SpareAction />
             <SeenButton group={group} inbox={inbox} name={entry.title} />
         </div>
     )
