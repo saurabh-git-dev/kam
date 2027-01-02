@@ -147,8 +147,7 @@ export function SummaryPopup({
                         </span>
                         {chat && (
                             <Button
-                                size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => {
                                     setOpen(false)
                                     router.history.push("/pilot?chat=" + chat)

@@ -55,7 +55,7 @@ export function ReminderDialog({
             <DialogContent size="md">
                 <DialogHeader>
                     <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
-                    <ol aria-label="Steps" className="flex gap-1.5 text-xs">
+                    <ol aria-label="Steps" className="mt-1 flex gap-1.5 text-sm">
                         {steps.map((name, i) => (
                             <li key={name}>
                                 <button
@@ -83,8 +83,11 @@ export function ReminderDialog({
                     <ErrorText error={add.error ?? edit.error} />
                 </DialogBody>
                 <DialogFooter>
+                    <Button variant="secondary" onClick={close}>
+                        Cancel
+                    </Button>
                     {step > 0 && (
-                        <Button variant="outline" onClick={() => setStep(step - 1)}>
+                        <Button variant="secondary" onClick={() => setStep(step - 1)}>
                             Back
                         </Button>
                     )}

@@ -135,7 +135,6 @@ function ColumnEditor({ close }: { close: () => void }) {
             <DialogFooter className="flex-row flex-wrap items-center">
                 <Button
                     variant="ghost"
-                    size="sm"
                     onClick={() => {
                         const id = crypto.randomUUID()
                         setColumns((all) => [

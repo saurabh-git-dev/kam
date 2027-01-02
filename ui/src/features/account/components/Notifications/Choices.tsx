@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { Toggle } from "@kam/ui"
 import { toggle } from "../../notificationRules"
 
 export function Choices<T extends string>({
@@ -52,19 +53,14 @@ export function Pill({
     children: ReactNode
 }) {
     return (
-        <button
-            type="button"
-            aria-pressed={on}
+        <Toggle
+            variant="outline"
+            size="sm"
+            pressed={on}
             disabled={disabled}
-            onClick={onClick}
-            className={
-                "rounded-md border px-2 py-0.5 text-xs " +
-                (on
-                    ? "border-primary bg-primary/15 text-ink"
-                    : "border-line text-ink-faint hover:bg-hover")
-            }
+            onPressedChange={onClick}
         >
             {children}
-        </button>
+        </Toggle>
     )
 }
