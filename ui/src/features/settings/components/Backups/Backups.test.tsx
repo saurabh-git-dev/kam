@@ -136,7 +136,7 @@ describe("Backups", () => {
         const status = within(screen.getByRole("list", { name: "Backups now" }))
         expect(screen.getByText(/Backup files are not encrypted/)).toBeTruthy()
         expect(status.getByText("Failing")).toBeTruthy()
-        expect(screen.getByText(/is not in the backups/)).toBeTruthy()
+        expect(screen.getByText(/is not in them/)).toBeTruthy()
         expect(status.getByText(/Failed while backing up the database/)).toBeTruthy()
         await userEvent.click(status.getByRole("button", { name: "Details" }))
         expect(status.getByText(/Access denied/)).toBeTruthy()
