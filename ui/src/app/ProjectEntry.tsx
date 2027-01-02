@@ -8,7 +8,7 @@ import { cn } from "@kam/ui"
 
 // A link in the side bar. A <summary> drops its marker.
 export const navLink = cn(
-    "flex h-ctl-sm w-full min-w-0 list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-ink-soft focus-ring transition-colors duration-120 ease-out not-last:mb-px hover:bg-hover aria-[current]:bg-active aria-[current]:text-ink motion-reduce:transition-none [&::-webkit-details-marker]:hidden",
+    "flex h-ctl w-full min-w-0 list-none items-center gap-2.5 rounded-md px-2 text-sm font-medium text-ink-soft focus-ring transition-colors duration-120 ease-out not-last:mb-0.5 hover:bg-hover aria-[current]:bg-active aria-[current]:text-ink motion-reduce:transition-none [&::-webkit-details-marker]:hidden",
 )
 
 /** A count of unread entries, after a link in the side bar. */
@@ -100,7 +100,7 @@ export function ProjectEntry({
                     {shown.slice(1).map(([value, title, Icon]) => (
                         <AppLink
                             key={value}
-                            className={navLink}
+                            className={cn(navLink, "h-ctl-sm")}
                             aria-current={area === value ? "page" : undefined}
                             href={sectionURL(url, value)}
                         >
