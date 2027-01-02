@@ -36,6 +36,17 @@ const keys = (filter: Parameters<typeof feedRows>[0]) =>
         row.kind === "change" ? row.entries.map((one) => one.id).join("+") : row.key,
     )
 
+const gone = (id: number, minute: number) => ({
+    id,
+    replyTo: null,
+    createdAt: at(minute),
+    deletedAt: at(minute + 1),
+    author: "Ada",
+    deletedBy: "Ada",
+    fromPilot: false,
+    mine: true,
+})
+
 describe("The item's feed", () => {
     it("groups one person's changes within ten minutes, oldest first, and leaves out the noise", () => {
         expect(keys("Activity")).toEqual(["1+2", "thread-20", "3+4", "5", "7", "9", "thread-21"])
@@ -65,16 +76,6 @@ describe("The item's feed", () => {
     })
 
     it("leaves out a deleted comment under Activity, unless its replies need it", () => {
-        const gone = (id: number, minute: number) => ({
-            id,
-            replyTo: null,
-            createdAt: at(minute),
-            deletedAt: at(minute + 1),
-            author: "Ada",
-            deletedBy: "Ada",
-            fromPilot: false,
-            mine: true,
-        })
         const withGone = threadsOf(
             [entry(32, "comment", 8, { replyTo: 31 })],
             [gone(30, 6), gone(31, 7)],
