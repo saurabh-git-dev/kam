@@ -16,7 +16,7 @@ import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Advanced, CopyField } from "../../SettingsParts"
 import { AppFields, HeaderRows, KeyFields, WaySelect, type Row } from "./KeyFields"
-import { SignInCards } from "./SignInCards"
+import { SignInField } from "./SignInField"
 import { readOnlyKey, type Way } from "./signIns"
 import { productName } from "../../../../shared/lib/product"
 
@@ -93,7 +93,7 @@ export function AddService({
                         </small>
                     </label>
                 </div>
-                <SignInCards value={signIn} change={setSignIn} />
+                <SignInField value={signIn} change={setSignIn} />
                 {(keyed || signIn === "app") && (
                     <div className="grid gap-4 rounded-lg border border-line bg-sub p-4">
                         {keyed && <WaySelect way={way} change={setWay} />}

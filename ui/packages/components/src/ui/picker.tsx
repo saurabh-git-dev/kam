@@ -38,6 +38,8 @@ type PickerProps = {
     container?: HTMLElement | null
     disabled?: boolean
     wide?: boolean
+    /** Exactly as wide as the trigger, as under a full-width field. */
+    fit?: boolean
 }
 
 /**
@@ -63,6 +65,7 @@ function Picker({
     container,
     disabled,
     wide,
+    fit,
 }: PickerProps) {
     const [openOwn, setOpenOwn] = React.useState(false)
     const open = openProp ?? openOwn
@@ -92,7 +95,10 @@ function Picker({
                 align={align}
                 container={container}
                 initialFocus="[data-autofocus]"
-                className={cn("flex flex-col gap-0 p-0", wide ? "w-90" : "w-68")}
+                className={cn(
+                    "flex flex-col gap-0 p-0",
+                    fit ? "w-(--anchor-width)" : wide ? "w-90" : "w-68",
+                )}
             >
                 <PickerBody
                     label={label}

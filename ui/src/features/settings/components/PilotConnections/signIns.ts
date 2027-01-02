@@ -26,6 +26,26 @@ export const signIns = {
     none: ["None", "For services that are open to everyone."],
 } as const
 
+/** One line for each way, under its name in the menu and under the field. */
+export const signInLines: Record<Connection["signIn"], string> = {
+    personal: "Each person signs in on the service’s page.",
+    own_key: "Each person enters a key of their own.",
+    key: "One key that everyone shares.",
+    app: `${productName} signs in as itself.`,
+    none: "The service is open to everyone.",
+}
+
+/** What the person adding the service does next, for each way. */
+export const signInSteps: Record<Connection["signIn"], string> = {
+    personal:
+        "Nothing more to fill in, unless the service asks for a registered app: then open Advanced.",
+    own_key:
+        "Say below which headers each person’s key goes in. After adding, each person enters theirs.",
+    key: "Enter the key below.",
+    app: `Register ${productName} in the service, then enter its client ID and secret below.`,
+    none: "Nothing more to fill in.",
+}
+
 export const perPerson = (signIn: Connection["signIn"]) =>
     signIn === "personal" || signIn === "own_key"
 

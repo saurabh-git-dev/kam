@@ -135,7 +135,7 @@ export function ItemPicker({
                 onOpenChange={(open) => !open && onSearch?.("")}
                 container={container}
                 disabled={disabled}
-                wide={!!fieldId}
+                fit={!!fieldId}
                 onChange={(id) => {
                     if (!busy) onChoose(id)
                 }}

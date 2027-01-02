@@ -38,6 +38,7 @@ export function PickField({
                 value={value}
                 onChange={onChange}
                 disabled={disabled}
+                fit
                 trigger={
                     <button
                         id={id}
@@ -46,7 +47,7 @@ export function PickField({
                         aria-label={label}
                         disabled={disabled}
                         className={cn(
-                            "flex h-ctl w-full min-w-0 items-center gap-2 rounded-lg border border-line-strong bg-panel px-2.5 text-left text-sm font-normal text-ink focus-ring transition-shadow duration-120 ease-out disabled:cursor-not-allowed disabled:bg-sub disabled:opacity-50 aria-invalid:border-bad motion-reduce:transition-none [&_svg]:shrink-0",
+                            "flex h-ctl w-full min-w-0 items-center gap-2 rounded-lg border border-line-strong bg-panel px-2.5 text-left text-sm font-normal text-ink focus-ring transition-shadow duration-120 ease-out disabled:cursor-not-allowed disabled:bg-sub disabled:opacity-50 aria-invalid:border-bad motion-reduce:transition-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
                             className,
                         )}
                     >
@@ -54,7 +55,7 @@ export function PickField({
                         <span className={cn("min-w-0 truncate", !chosen && "text-ink-faint")}>
                             {chosen?.label ?? placeholder}
                         </span>
-                        <ChevronDown size={14} className="ml-auto text-ink-faint" />
+                        <ChevronDown className="ml-auto size-3.5 text-ink-faint" />
                     </button>
                 }
             />
