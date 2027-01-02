@@ -660,6 +660,9 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	t.Run("archived projects", func(t *testing.T) {
 		testArchivedProject(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check})
 	})
+	t.Run("my work order", func(t *testing.T) {
+		testMyWorkOrder(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check})
+	})
 	t.Run("rename projects", func(t *testing.T) {
 		testRenameProject(t, suggestionTest{db: db, server: s, owner: owner, member: member, exec: exec, number: number, call: call, check: check})
 	})
