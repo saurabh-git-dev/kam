@@ -71,7 +71,7 @@ export function TextBar({
         <div
             ref={bar}
             popover="manual"
-            className="fixed inset-auto m-0 max-w-[calc(100vw-16px)] rounded-[8px] border border-line bg-popover p-0 text-foreground shadow-[0_8px_24px_#0003]"
+            className="fixed inset-auto m-0 max-w-[calc(100vw-16px)] rounded-lg border border-line bg-popover p-0 text-foreground shadow-[0_8px_24px_#0003]"
         >
             {children}
         </div>

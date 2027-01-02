@@ -1,0 +1,111 @@
+/*
+ * kam's design tokens: the only place that holds raw colours, sizes and shadows (styling rules R1–R5).
+ * Components and pages use the Tailwind names in styles.css (bg-panel, text-ink-soft, border-line, h-ctl, …).
+ * The accent (--k-primary) is the workspace's brand colour: brand.ts derives both themes from one seed and sets it on
+ * <html>. kam's own marks use --k-brand, which is fixed royal blue and never follows the accent.
+ */
+
+:root {
+    color-scheme: light;
+
+    /* Surfaces, from the page back to the raised panel. */
+    --k-bg: #ffffff;
+    --k-sub: #fafafa;
+    --k-panel: #ffffff;
+    --k-hover: #f4f4f5;
+    --k-active: #ececee;
+
+    /* Lines and text. */
+    --k-line: #e6e6e8;
+    --k-line-strong: #d4d4d8;
+    --k-ink: #18181b;
+    --k-ink-soft: #3f3f46;
+    --k-ink-faint: #6b6b73;
+
+    /* The accent: actions, focus and selection. */
+    --k-primary: #2f54d8;
+    --k-primary-ink: #ffffff;
+    --k-primary-soft: color-mix(in oklab, var(--k-bg), var(--k-primary) 11%);
+    --k-primary-text: color-mix(in oklab, var(--k-primary), #000000 18%);
+
+    /* States. */
+    --k-ok: #137a3f;
+    --k-warn: #b45f06;
+    --k-bad: #c2261b;
+    --k-ok-soft: color-mix(in oklab, var(--k-bg), var(--k-ok) 11%);
+    --k-warn-soft: color-mix(in oklab, var(--k-bg), var(--k-warn) 11%);
+    --k-bad-soft: color-mix(in oklab, var(--k-bg), var(--k-bad) 11%);
+
+    /* kam's own marks: helmet, wordmark, favicon, Pilot and the mascot. */
+    --k-brand: #2f54d8;
+
+    --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06);
+    --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.08);
+    --k-overlay: rgb(15 15 20 / 0.28);
+
+    /* Size: the base text size and the density of rows and controls. */
+    --fs: 13px;
+    --row: 36px;
+    --ctl: 32px;
+    --pad: 10px;
+    --gap: 8px;
+}
+
+:root.dark,
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --k-bg: #111214;
+    --k-sub: #17181b;
+    --k-panel: #1c1d21;
+    --k-hover: #24262b;
+    --k-active: #2c2e34;
+
+    --k-line: #2e3036;
+    --k-line-strong: #3d4048;
+    --k-ink: #f4f4f5;
+    --k-ink-soft: #d4d4d8;
+    --k-ink-faint: #a1a1aa;
+
+    --k-primary: #7a95ff;
+    --k-primary-ink: #111214;
+    --k-primary-soft: color-mix(in oklab, var(--k-bg), var(--k-primary) 20%);
+    --k-primary-text: color-mix(in oklab, var(--k-primary), #ffffff 35%);
+
+    --k-ok: #4cc47f;
+    --k-warn: #f0b04a;
+    --k-bad: #ff6b5e;
+    --k-ok-soft: color-mix(in oklab, var(--k-bg), var(--k-ok) 18%);
+    --k-warn-soft: color-mix(in oklab, var(--k-bg), var(--k-warn) 18%);
+    --k-bad-soft: color-mix(in oklab, var(--k-bg), var(--k-bad) 18%);
+
+    --k-brand: #7a95ff;
+
+    --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3);
+    --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.08);
+    --k-overlay: rgb(0 0 0 / 0.55);
+}
+
+/* The workspace's accent, set by brand.ts as --k-accent-light and --k-accent-dark, wins over the default blue. */
+:root[data-accent] {
+    --k-primary: var(--k-accent-light);
+    --k-primary-ink: var(--k-accent-light-ink);
+}
+:root[data-accent].dark,
+:root[data-accent][data-theme="dark"] {
+    --k-primary: var(--k-accent-dark);
+    --k-primary-ink: var(--k-accent-dark-ink);
+}
+
+:root[data-density="compact"] {
+    --row: 30px;
+    --ctl: 28px;
+    --pad: 8px;
+    --gap: 6px;
+}
+:root[data-density="roomy"] {
+    --row: 42px;
+    --ctl: 36px;
+    --pad: 14px;
+    --gap: 12px;
+}

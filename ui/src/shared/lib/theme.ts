@@ -29,7 +29,10 @@ export function themeChoice(): ThemeChoice {
 }
 
 let stopFollowing: (() => void) | undefined
-const set = (dark: boolean) => void document.documentElement.classList.toggle("dark", dark)
+const set = (dark: boolean) => {
+    document.documentElement.classList.toggle("dark", dark)
+    document.documentElement.dataset.theme = dark ? "dark" : "light"
+}
 
 /** Puts the theme on the page. System keeps following the device as it switches. */
 export function applyTheme(choice: ThemeChoice) {

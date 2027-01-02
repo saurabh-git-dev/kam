@@ -279,7 +279,7 @@ export function BlockHandle({
                 <div
                     ref={menu}
                     popover="manual"
-                    className="fixed inset-auto m-0 max-h-[80dvh] w-45 max-w-[calc(100vw-12px)] overflow-y-auto rounded-[8px] border border-line bg-popover p-1 text-foreground shadow-[0_8px_24px_#0003]"
+                    className="fixed inset-auto m-0 max-h-[80dvh] w-45 max-w-[calc(100vw-12px)] overflow-y-auto rounded-lg border border-line bg-popover p-1 text-foreground shadow-[0_8px_24px_#0003]"
                     role="menu"
                     tabIndex={-1}
                     aria-label="Block options"

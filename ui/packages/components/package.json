@@ -17,6 +17,7 @@
     },
     "dependencies": {
         "@fontsource-variable/inter": "5.3.1",
+        "@fontsource-variable/manrope": "6.0.0",
         "@kam/api": "workspace:*",
         "@ui-sdk/react": "0.1.0-beta.25",
         "class-variance-authority": "^0.7.1",
