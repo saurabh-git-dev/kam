@@ -2,6 +2,10 @@
 # Java (pnpm generate in ui/). Set up Go, Node and pnpm, and install the web app's packages, first.
 name: API client
 description: Generates the API description and the web app's client from it.
+inputs:
+    generate:
+        description: Set to false to only set up Java and the generator, when a later step generates.
+        default: "true"
 runs:
     using: composite
     steps:
@@ -29,6 +33,7 @@ runs:
           shell: bash
           working-directory: ${{ github.workspace }}
         # From the repository's top, whatever folder the job works in.
-        - run: pnpm --dir ui generate
+        - if: inputs.generate == 'true'
+          run: pnpm --dir ui generate
           shell: bash
           working-directory: ${{ github.workspace }}
