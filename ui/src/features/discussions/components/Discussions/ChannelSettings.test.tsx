@@ -107,6 +107,14 @@ describe("Managing a channel", () => {
         expect(screen.queryByText(/no longer get new messages/)).toBeNull()
     })
 
+    it("names the chat service and offers only Close when there is no channel to add", async () => {
+        vi.spyOn(discussionsApi, "listDiscussionPlaces").mockResolvedValue({ items: [], next: "" })
+        show(<AddChannel open close={vi.fn()} />)
+        expect(await screen.findByText(/to a channel in Slack first/)).toBeTruthy()
+        expect(screen.queryByRole("button", { hidden: true, name: "Cancel" })).toBeNull()
+        expect(screen.queryByRole("button", { hidden: true, name: "Add channel" })).toBeNull()
+    })
+
     it("adds a channel the chat service reaches, with what to keep of it", async () => {
         vi.spyOn(discussionsApi, "listDiscussionPlaces").mockResolvedValue({
             items: [

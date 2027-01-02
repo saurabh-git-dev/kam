@@ -1,6 +1,7 @@
 import type { DiscussionsPlace as Place } from "@kam/api"
 import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
+import { conversationServices } from "../../../../providers/registry"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { useState, type FormEvent } from "react"
@@ -63,6 +64,8 @@ function Form({ close }: { close: () => void }) {
         close()
         router.history.push(channelPath(added.id))
     })
+    const services = conversationServices.map((one) => one.name).join(" or ")
+    const none = places.data?.length === 0
     const chosen = places.data?.find((one) => one.source + " " + one.key === place)
     const submit = (event: FormEvent) => {
         event.preventDefault()
@@ -77,8 +80,8 @@ function Form({ close }: { close: () => void }) {
                 <Listed
                     list={places}
                     empty={
-                        places.data?.length === 0 &&
-                        `There is no channel to add. Invite ${productName}'s app to a channel in the chat service first.`
+                        none &&
+                        `There is no channel to add. Invite ${productName}'s app to a channel in ${services} first.`
                     }
                 >
                     {(found) => (
@@ -118,11 +121,13 @@ function Form({ close }: { close: () => void }) {
             </DialogBody>
             <DialogFooter>
                 <Button variant="outline" type="button" onClick={close}>
-                    Cancel
+                    {none ? "Close" : "Cancel"}
                 </Button>
-                <Button type="submit" disabled={!chosen || add.isPending}>
-                    Add channel
-                </Button>
+                {!none && (
+                    <Button type="submit" disabled={!chosen || add.isPending}>
+                        Add channel
+                    </Button>
+                )}
             </DialogFooter>
         </form>
     )

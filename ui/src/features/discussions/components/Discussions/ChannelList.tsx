@@ -35,9 +35,7 @@ function Links({ channels, current }: { channels: Channel[]; current?: string })
                         <span className="min-w-0 flex-1 truncate">
                             {one.name || "A channel without a name"}
                         </span>
-                        <Badge variant={kept(one) === "Sync" ? "secondary" : "outline"}>
-                            {kept(one)}
-                        </Badge>
+                        <Badge variant="outline">{kept(one)}</Badge>
                     </AppLink>
                 </li>
             ))}
@@ -58,9 +56,7 @@ export function ChannelList({ page, add }: { page: DiscussionsPage; add: () => v
     return (
         <nav aria-label="Channels" className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-2 px-2">
-                <h2 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">
-                    Channels
-                </h2>
+                <h2 className="text-sm font-semibold">Channels</h2>
                 {manages && page.connected.length > 0 && (
                     <Button variant="ghost" size="xs" onClick={add}>
                         <Plus />
