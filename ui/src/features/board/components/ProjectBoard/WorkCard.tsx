@@ -175,12 +175,15 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 (held ? "border-dashed opacity-80" : "")
             }
             // A click anywhere on the card opens it, and the keyboard with the title. Ctrl/⌘ or Shift with a click
-            // picks it instead, and so does a tap once a long press started selecting on a phone.
+            // picks it instead, and so does a tap once a long press started selecting on a phone. A picker's popup
+            // opens inside the card, so a choice made in it is not a click on the card.
             onClick={(e) => {
                 if (
                     press.wasPress() ||
                     !e.currentTarget.contains(e.target as Node) ||
-                    (e.target as HTMLElement).closest("a,button,input,label,select")
+                    (e.target as HTMLElement).closest(
+                        "a,button,input,label,select,[role=dialog],[role=listbox],[role=menu]",
+                    )
                 )
                     return
                 const touch = selecting && matchMedia("(pointer: coarse)").matches
