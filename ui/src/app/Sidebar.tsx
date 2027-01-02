@@ -24,7 +24,7 @@ import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
-import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
+import { PilotDot, ReleaseDot } from "./pages"
 import { navLink, ProjectEntry, unreadBadge } from "./ProjectEntry"
 import { openShortcutSheet } from "./WorkspaceKeys"
 
@@ -160,9 +160,6 @@ export function Sidebar(props: SidebarProps) {
                     <Settings2 size={16} />
                     Settings
                 </AppLink>
-                <Suspense fallback={<span className={navLink}>Theme</span>}>
-                    <ThemeMenu />
-                </Suspense>
                 <div className="mt-1 flex items-center gap-2 border-t border-line px-2 pt-2">
                     <AppLink
                         className="flex min-w-0 items-center gap-2 rounded-sm text-ink-soft focus-ring hover:text-ink"
