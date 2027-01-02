@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { ItemPicker } from "./ItemPicker"
-import { ParentPicker } from "./ParentPicker"
+import { ParentDialog } from "./ParentDialog"
 import { LinkSubItems } from "./LinkSubItems"
 
 const options = [
@@ -159,20 +159,98 @@ describe("Items of another project", () => {
     it("are not offered as the parent, but the old one can be taken off", async () => {
         const save = vi.fn()
         render(
-            <ParentPicker
+            <ParentDialog
                 id="p"
                 items={items}
                 projectKey="ATL"
                 canEdit
                 busy={false}
                 parentLink="WEB-4"
+                stateOf={() => undefined}
                 save={save}
             />,
         )
-        await userEvent.click(screen.getByRole("button", { name: "Change parent" }))
-        expect(screen.getByRole("option", { name: /Near/, hidden: true })).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Change parent" }))
+        expect(option(/Near/)).toBeTruthy()
         expect(screen.queryByRole("option", { name: /Far/, hidden: true })).toBeNull()
-        await userEvent.click(screen.getByRole("option", { name: "Unlink parent", hidden: true }))
+        expect(option(/Old parent/).getAttribute("aria-selected")).toBe("true")
+        fireEvent.click(screen.getByRole("button", { name: "Remove parent", hidden: true }))
         expect(save.mock.calls[0][0]).toBe("")
+    })
+})
+
+describe("The Set parent dialog", () => {
+    const items = [
+        { id: "p", parentId: "a", archivedAt: null, title: "This one", number: 1 },
+        { id: "a", parentId: null, archivedAt: null, title: "Alpha", number: 2 },
+        { id: "b", parentId: null, archivedAt: null, title: "Beta", number: 3 },
+        { id: "kid", parentId: "p", archivedAt: null, title: "Kid", number: 4 },
+        { id: "grandkid", parentId: "kid", archivedAt: null, title: "Grandkid", number: 5 },
+        { id: "gone", parentId: null, archivedAt: "2026-01-01", title: "Gone", number: 6 },
+    ]
+    type Save = (id: string, done: () => void, fail: (message: string) => void) => void
+
+    const open = (save: Save, list = items) => {
+        render(
+            <ParentDialog
+                id="p"
+                items={list}
+                projectKey="ATL"
+                canEdit
+                busy={false}
+                parentLink={null}
+                stateOf={() => undefined}
+                save={save}
+            />,
+        )
+        fireEvent.click(
+            screen.getByRole("button", { name: list[0].parentId ? "Change parent" : "Set parent" }),
+        )
+        const dialog = within(screen.getByRole("dialog", { hidden: true }))
+        return dialog.getByRole("button", { name: "Set parent", hidden: true }) as HTMLButtonElement
+    }
+
+    it("offers neither the item nor what is under it, nor an archived one", () => {
+        open(vi.fn())
+        const shown = screen.getAllByRole("option", { hidden: true }).map((one) => one.textContent)
+        expect(shown).toEqual(["ATL-2Alpha", "ATL-3Beta"])
+    })
+
+    it("sets another parent once it is chosen, and closes", async () => {
+        const save = vi.fn<Save>((_id, done) => done())
+        const set = open(save)
+        expect(set.disabled).toBe(true)
+        fireEvent.click(option(/Beta/))
+        expect(set.disabled).toBe(false)
+        fireEvent.click(set)
+        expect(save.mock.calls[0][0]).toBe("b")
+        await waitFor(() => expect(screen.queryByRole("listbox", { hidden: true })).toBeNull())
+    })
+
+    it("moves with the arrows and sets with Enter", () => {
+        const save = vi.fn<Save>()
+        open(save)
+        const search = screen.getByRole("searchbox", { name: "Find items", hidden: true })
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expect(option(/Beta/).getAttribute("aria-selected")).toBe("true")
+        fireEvent.keyDown(search, { key: "Enter" })
+        expect(save.mock.calls[0][0]).toBe("b")
+    })
+
+    it("shows why it was refused, and stays open", async () => {
+        const set = open((_id, _done, fail) =>
+            fail("Choose a parent outside this item’s sub-items."),
+        )
+        fireEvent.click(option(/Beta/))
+        fireEvent.click(set)
+        expect(
+            await screen.findByText("Choose a parent outside this item’s sub-items."),
+        ).toBeTruthy()
+        expect(screen.getByRole("listbox", { hidden: true })).toBeTruthy()
+    })
+
+    it("offers no Remove parent when there is none", () => {
+        open(vi.fn(), [{ ...items[0], parentId: null }, ...items.slice(1)])
+        expect(screen.queryByRole("button", { name: "Remove parent", hidden: true })).toBeNull()
     })
 })
