@@ -127,7 +127,12 @@ export function FileForm({
         if (!(await mayHandOver(body, { item: itemURL.split("/").at(-1) }, own.length))) return
         copy.forget()
         attached.setSending(true)
-        await handOver!({ body, files, images: own })
+        try {
+            await handOver!({ body, files, images: own })
+        } catch (problem) {
+            attached.setSending(false)
+            throw problem
+        }
     }
     // The editor puts files in the text itself. Elsewhere in the form they are attached below it.
     const accepts = (data: DataTransfer) =>
