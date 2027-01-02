@@ -1,8 +1,8 @@
-import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { Button, Input } from "@kam/ui"
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Trash2 } from "@kam/ui/icons"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import type { ReactNode } from "react"
-import { IconPicker } from "../../../../shared/components/IconPicker"
+import { IconColorButton } from "../../../../shared/components/IconColorButton"
 import type { State, ViewColumn } from "../../../items/boardDisplay"
 import { colors } from "../../../projects/components/Workflow/words"
 import { AddStatus, DefaultStatus, StateChip } from "./ColumnStatuses"
@@ -15,40 +15,14 @@ function Look({
     change: (change: Partial<ViewColumn>) => void
 }) {
     return (
-        <Popover>
-            <PopoverTrigger
-                render={
-                    <button
-                        type="button"
-                        aria-label={"Icon and colour of " + column.name}
-                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line hover:border-primary"
-                        style={{ background: (column.color ?? "#64748b") + "1f" }}
-                    />
-                }
-            >
-                <WorkflowIcon icon={column.icon} color={column.color} size={16} />
-            </PopoverTrigger>
-            <PopoverContent align="start" className="grid w-80 gap-3">
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Colour">
-                    {colors.map((value) => (
-                        <button
-                            type="button"
-                            key={value}
-                            className="size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--k-panel),0_0_0_4px_var(--k-primary)]"
-                            style={{ background: value }}
-                            aria-label={"Colour " + value}
-                            aria-pressed={column.color?.toLowerCase() === value}
-                            onClick={() => change({ color: value })}
-                        />
-                    ))}
-                </div>
-                <IconPicker
-                    value={column.icon ?? ""}
-                    color={column.color}
-                    choose={(icon) => change({ icon })}
-                />
-            </PopoverContent>
-        </Popover>
+        <IconColorButton
+            icon={column.icon}
+            color={column.color}
+            colors={colors}
+            label={"Icon and colour of " + column.name}
+            onIcon={(icon) => change({ icon })}
+            onColor={(color) => change({ color })}
+        />
     )
 }
 

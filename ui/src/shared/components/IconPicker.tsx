@@ -35,7 +35,7 @@ export function IconPicker({
                 onChange={(e) => setSearch(e.target.value)}
             />
             <ErrorText error={icons.error} />
-            <div className="grid max-h-64 gap-2 overflow-y-auto pr-1">
+            <div className="slim-scrollbar grid max-h-80 gap-2 overflow-y-auto pr-1">
                 {groups.map((group) => (
                     <section key={group} aria-label={group}>
                         <h3 className="mb-1 text-xs font-medium text-ink-faint">{group}</h3>

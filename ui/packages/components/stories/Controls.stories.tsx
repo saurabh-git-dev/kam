@@ -6,6 +6,7 @@ import {
     Button,
     Checkbox,
     CheckboxField,
+    ColorSwatches,
     Chip,
     IconButton,
     Input,
@@ -145,6 +146,14 @@ export const Choices: StoryObj = {
                 <Checkbox aria-label="On" defaultChecked />
                 <Checkbox aria-label="Disabled" disabled />
                 <Checkbox aria-label="Invalid" aria-invalid />
+            </Line>
+            <Line name="colour swatches">
+                <ColorSwatches
+                    colors={["#64748b", "#2563eb", "#16a34a", "#dc2626"]}
+                    value="#2563eb"
+                    custom
+                    onChange={() => {}}
+                />
             </Line>
             <Line name="checkbox field">
                 <CheckboxField
