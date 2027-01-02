@@ -37,7 +37,7 @@ export function DateText({ at, day, form = "ago", className }: DateTextProps) {
             <TooltipTrigger render={<time dateTime={day ?? at} className={className} />}>
                 {text}
             </TooltipTrigger>
-            <TooltipContent className="flex-col items-start gap-0.5">
+            <TooltipContent container={document.body} className="flex-col items-start gap-0.5">
                 {lines.map((line) => (
                     <span key={line}>{line}</span>
                 ))}
