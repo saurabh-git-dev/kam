@@ -1,4 +1,4 @@
-import { fullText } from "../../shared/lib/dates"
+import { DateText } from "../../shared/components/DateText"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
 import {
@@ -46,6 +46,10 @@ export function LastError({ of }: { of: string }) {
 export function LastErrorNote({ of }: { of: string[] }) {
     const found = useIntegrationErrors().data?.filter((one) => of.includes(one.integration)) ?? []
     if (!found.length) return null
-    const last = Math.max(...found.map((one) => Date.parse(one.at)))
-    return <Aside>Last error {fullText(last)}</Aside>
+    const last = found.reduce((latest, one) => (one.at > latest.at ? one : latest))
+    return (
+        <Aside>
+            Last error <DateText at={last.at} />
+        </Aside>
+    )
 }

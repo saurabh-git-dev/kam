@@ -1,14 +1,10 @@
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
-import { KeyRound, Smartphone } from "@kam/ui/icons"
 import { Faces } from "../../../../shared/components/People"
 import { signInMark } from "../../../../providers/registry"
-import { dayOnly } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import type { Person } from "../../hooks/useEditPerson"
 import { roleName, type Role } from "../../hooks/useRoles"
 import { Aside, RowButton } from "../Kit/Lists"
-
-// Roles that can change everyone's access, so their chips stand out in the list.
-const strongRoles = new Set(["root", "admin"])
 
 export function PersonRow({
     person,
@@ -21,7 +17,6 @@ export function PersonRow({
     you: boolean
     onOpen: () => void
 }) {
-    const strong = strongRoles.has(person.role)
     return (
         <RowButton onClick={onOpen} dim={!person.active}>
             <span className="flex min-w-0 flex-1 items-center gap-3.5 max-md:basis-full">
@@ -40,18 +35,17 @@ export function PersonRow({
                 <State person={person} />
                 {!person.deleted && (
                     <>
-                        <Badge
-                            variant={strong ? "outline" : "secondary"}
-                            className={
-                                strong
-                                    ? "w-24 justify-center border-primary text-primary-text"
-                                    : "w-24 justify-center"
-                            }
-                        >
+                        <Badge variant="secondary" className="w-24 justify-center">
                             {person.role ? roleName(roles, person.role) : "No access"}
                         </Badge>
                         <Aside className="w-36 text-right max-md:ml-auto max-md:w-auto">
-                            {person.seenAt ? "Active " + dayOnly(person.seenAt) : "Not signed in"}
+                            {person.seenAt ? (
+                                <>
+                                    Active <DateText at={person.seenAt} />
+                                </>
+                            ) : (
+                                "Not signed in"
+                            )}
                         </Aside>
                     </>
                 )}
@@ -66,11 +60,12 @@ function State({ person }: { person: Person }) {
     return <WaysIn person={person} />
 }
 
+// The ways in, in words, so the row says them without a tooltip: the providers' marks and names, then the rest.
 function WaysIn({ person }: { person: Person }) {
     const ways = [
-        ...person.providers.map((one) => one.name + (one.account ? " as " + one.account : "")),
+        ...person.providers.map((one) => one.name),
         person.hasPassword && person.passwordAllowed ? "Password" : "",
-        person.twoStep ? "Two-step sign-in" : "",
+        person.twoStep ? "2FA" : "",
     ].filter(Boolean)
     if (!ways.length)
         return (
@@ -78,21 +73,24 @@ function WaysIn({ person }: { person: Person }) {
                 {person.passwordAllowed ? "No password yet" : "No way to sign in"}
             </Badge>
         )
+    const full = [
+        ...person.providers.map((one) => one.name + (one.account ? " as " + one.account : "")),
+        person.hasPassword && person.passwordAllowed ? "Password" : "",
+        person.twoStep ? "Two-step sign-in" : "",
+    ].filter(Boolean)
     return (
         <Tooltip>
             <TooltipTrigger
                 render={<span />}
-                className="flex items-center gap-1.5 text-ink-faint"
-                aria-label={ways.join(", ")}
+                className="flex max-w-44 min-w-0 items-center gap-1.5 text-xs text-ink-faint"
             >
                 {person.providers.map((one) => {
                     const Mark = signInMark(one.kind)
                     return <Mark key={one.id} size={14} />
                 })}
-                {person.hasPassword && person.passwordAllowed && <KeyRound size={14} aria-hidden />}
-                {person.twoStep && <Smartphone size={14} aria-hidden />}
+                <span className="truncate">{ways.join(" · ")}</span>
             </TooltipTrigger>
-            <TooltipContent>{ways.join(", ")}</TooltipContent>
+            <TooltipContent>{full.join(", ")}</TooltipContent>
         </Tooltip>
     )
 }

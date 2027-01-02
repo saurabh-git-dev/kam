@@ -1,7 +1,7 @@
 import type { Session } from "@kam/api"
 import { Badge, Button } from "@kam/ui"
 import { useState } from "react"
-import { agoText, dayOnly } from "../../../shared/lib/dates"
+import { DateText } from "../../../shared/components/DateText"
 import { confirm } from "../../../shared/lib/confirm"
 import { Aside, List, Row, RowText } from "../../settings/components/Kit/Lists"
 
@@ -47,9 +47,21 @@ function SessionGroup({
                         {count > 1 && <Badge variant="secondary">{count} sessions</Badge>}
                     </span>
                 }
-                about={group.provider + " · Signed in " + dayOnly(latest.createdAt)}
+                about={
+                    <>
+                        {group.provider} · Signed in <DateText at={latest.createdAt} />
+                    </>
+                }
             />
-            <Aside>{latest.current ? "Active now" : "Active " + agoText(latest.usedAt)}</Aside>
+            <Aside>
+                {latest.current ? (
+                    "Active now"
+                ) : (
+                    <>
+                        Active <DateText at={latest.usedAt} />
+                    </>
+                )}
+            </Aside>
             {!latest.current && (
                 <Button
                     type="button"
