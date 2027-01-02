@@ -10,9 +10,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
     Button,
-    NativeSelect,
-    NativeSelectOption,
 } from "@kam/ui"
+import { PickField } from "../../shared/components/PickField"
 import { AppLink } from "../../shared/components/AppLink"
 import { Refused } from "../../shared/lib/request"
 import { setBlockedRuleOptions } from "../../shared/api/hooks/projects"
@@ -148,20 +147,15 @@ export function BlockedSettings({
             title="Blocked work"
             about="What happens when someone completes an item that other open work blocks."
             action={
-                <NativeSelect
+                <PickField
                     // Its own width: beside the long description it would be squeezed until "Warn first" is cut.
                     className="shrink-0"
-                    aria-label="Completing blocked work"
+                    label="Completing blocked work"
                     value={rule}
                     disabled={!canManage || save.isPending}
-                    onChange={(event) => save.mutate(event.target.value as BlockedRule)}
-                >
-                    {Object.entries(rules).map(([id, [name]]) => (
-                        <NativeSelectOption key={id} value={id}>
-                            {name}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
+                    options={Object.entries(rules).map(([value, [label]]) => ({ value, label }))}
+                    onChange={(next) => save.mutate(next as BlockedRule)}
+                />
             }
         >
             <footer>

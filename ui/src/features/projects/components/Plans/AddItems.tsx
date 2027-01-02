@@ -1,4 +1,5 @@
-import { Button, Input, NativeSelect, NativeSelectOption } from "@kam/ui"
+import { Button, Input } from "@kam/ui"
+import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import type { Item } from "../../../items/boardDisplay"
 import { footer, form, label } from "./styles"
@@ -51,25 +52,23 @@ export function AddItems({
             }}
         >
             {cycles.length > 1 && (
-                <label className={label}>
+                <div className={label}>
                     From
-                    <NativeSelect
+                    <PickField
+                        label="From"
                         value={source}
-                        onChange={(event) => {
-                            setSource(event.target.value)
+                        options={[
+                            { value: "", label: "Items without a cycle" },
+                            ...cycles
+                                .filter((cycle) => cycle.id !== plan.id)
+                                .map((cycle) => ({ value: cycle.id, label: cycle.name })),
+                        ]}
+                        onChange={(next) => {
+                            setSource(next)
                             setChosen([])
                         }}
-                    >
-                        <NativeSelectOption value="">Items without a cycle</NativeSelectOption>
-                        {cycles
-                            .filter((cycle) => cycle.id !== plan.id)
-                            .map((cycle) => (
-                                <NativeSelectOption key={cycle.id} value={cycle.id}>
-                                    {cycle.name}
-                                </NativeSelectOption>
-                            ))}
-                    </NativeSelect>
-                </label>
+                    />
+                </div>
             )}
             <Input
                 type="search"

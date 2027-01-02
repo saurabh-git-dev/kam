@@ -173,7 +173,10 @@ describe("People", () => {
         )
         await userEvent.click(button("Deactivate…"))
         const ask = screen.getByRole("form", { name: "Deactivate Grace?", hidden: true })
-        await userEvent.selectOptions(within(ask).getByRole("combobox", { hidden: true }), "p5")
+        await userEvent.click(
+            within(ask).getByRole("button", { name: "Give their open items to", hidden: true }),
+        )
+        await userEvent.click(screen.getByRole("option", { name: "Ada", hidden: true }))
         await userEvent.click(within(ask).getByRole("button", { name: "Deactivate", hidden: true }))
         await waitFor(() =>
             expect(deactivate).toHaveBeenCalledWith({ person: "p2", body: { handTo: "p5" } }),

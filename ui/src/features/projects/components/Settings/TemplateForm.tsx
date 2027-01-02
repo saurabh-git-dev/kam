@@ -1,6 +1,7 @@
 import type { SaveTemplateInput } from "@kam/api"
-import { Button, Input, NativeSelect, NativeSelectOption, cn } from "@kam/ui"
-import { useId } from "react"
+import { Button, Input, cn } from "@kam/ui"
+import { useId, useState } from "react"
+import { PickField } from "../../../../shared/components/PickField"
 import { confirm } from "../../../../shared/lib/confirm"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
 import type { Template, TemplateChange } from "../../Templates"
@@ -26,6 +27,7 @@ export function TemplateForm({
     save: (change: TemplateChange, onSuccess?: () => void) => void
 }) {
     const id = useId()
+    const [priority, setPriority] = useState(template?.priority ?? "none")
     return (
         <form
             className="grid max-w-xl gap-3 py-3"
@@ -65,20 +67,16 @@ export function TemplateForm({
                     defaultValue={template?.title}
                 />
             </label>
-            <label className={field + " w-fit"} htmlFor={id + "priority"}>
+            <div className={field + " w-fit"}>
                 Priority
-                <NativeSelect
-                    id={id + "priority"}
+                <PickField
+                    label="Priority"
                     name="priority"
-                    defaultValue={template?.priority ?? "none"}
-                >
-                    {priorities.map(([value, label]) => (
-                        <NativeSelectOption key={value} value={value}>
-                            {label}
-                        </NativeSelectOption>
-                    ))}
-                </NativeSelect>
-            </label>
+                    value={priority}
+                    options={priorities.map(([value, label]) => ({ value, label }))}
+                    onChange={setPriority}
+                />
+            </div>
             <TextEditor
                 label="Description"
                 name="description"

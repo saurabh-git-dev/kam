@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import { Button } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { ways, type Way } from "./signIns"
@@ -104,17 +105,16 @@ const wayAbout: Record<Way, string> = {
 
 export function WaySelect({ way, change }: { way: Way; change: (way: Way) => void }) {
     return (
-        <label>
+        <div className="grid gap-1">
             Kind of key
-            <select value={way} onChange={(event) => change(event.target.value as Way)}>
-                {Object.entries(ways).map(([id, label]) => (
-                    <option key={id} value={id}>
-                        {label}
-                    </option>
-                ))}
-            </select>
+            <PickField
+                label="Kind of key"
+                value={way}
+                options={Object.entries(ways).map(([value, label]) => ({ value, label }))}
+                onChange={(next) => change(next as Way)}
+            />
             <small className="text-xs text-muted">{wayAbout[way]}</small>
-        </label>
+        </div>
     )
 }
 

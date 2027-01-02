@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import type { ReactNode } from "react"
 import { buttonVariants, Switch } from "@kam/ui"
 import { CopyText } from "../../../../shared/components/CopyLink"
@@ -108,23 +109,16 @@ export function RoleSelect({
             (one.id === value || (covers(me.data, one.permissions) && (root || one.id !== "root"))),
     )
     return (
-        <select
-            aria-label={label}
+        <PickField
+            label={label}
             value={value}
-            className="mt-0"
+            placeholder="Choose a role"
             disabled={disabled || !roles.data}
-            onChange={(event) => onChange(event.target.value)}
-        >
-            {(none || !value) && (
-                <option value="" disabled={!none}>
-                    {none ?? "Choose a role"}
-                </option>
-            )}
-            {shown.map((one) => (
-                <option key={one.id} value={one.id}>
-                    {one.name}
-                </option>
-            ))}
-        </select>
+            options={[
+                ...(none ? [{ value: "", label: none }] : []),
+                ...shown.map((one) => ({ value: one.id, label: one.name })),
+            ]}
+            onChange={onChange}
+        />
     )
 }

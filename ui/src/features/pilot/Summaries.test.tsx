@@ -162,7 +162,7 @@ describe("Pilot's settings of a project", () => {
 
     it("show the access and what Pilot may also read", () => {
         withClient(<ProjectPilotAccess workspace="kam" projectKey="ATL" />, status(true))
-        expect((screen.getByLabelText("Access") as HTMLSelectElement).value).toBe("read")
+        expect(screen.getByRole("button", { name: "Access" }).textContent).toBe("Read only")
         expect(
             (screen.getByRole("checkbox", { name: /Attached files/ }) as HTMLInputElement).checked,
         ).toBe(true)

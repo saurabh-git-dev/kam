@@ -8,6 +8,7 @@ import {
     type Property,
     type Sort,
 } from "../../../items/boardDisplay"
+import { PickField } from "../../../../shared/components/PickField"
 import { ColumnToggles } from "./ColumnToggles"
 import { useBoard } from "../../hooks/useBoard"
 import { useShows } from "./CardParts"
@@ -24,39 +25,35 @@ export function DisplayMenu() {
                 <span className="hidden sm:inline">Display</span>
             </PopoverTrigger>
             <PopoverContent align="end">
-                <label>
+                <div className="grid gap-1">
                     Group by
-                    <select
-                        className="block"
+                    <PickField
+                        label="Group by"
                         value={display.group}
-                        onChange={(event) => arrange({ group: event.target.value as Group })}
-                    >
-                        {Object.entries(groupNames).map(([value, name]) => (
-                            <option key={value} value={value}>
-                                {name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label>
+                        options={Object.entries(groupNames).map(([value, label]) => ({
+                            value,
+                            label,
+                        }))}
+                        onChange={(group) => arrange({ group: group as Group })}
+                    />
+                </div>
+                <div className="grid gap-1">
                     Default sort
-                    <select
-                        className="block"
+                    <PickField
+                        label="Default sort"
                         value={display.sort}
-                        onChange={(event) => arrange({ sort: event.target.value as Sort })}
-                    >
-                        {Object.entries(sortNames).map(([value, name]) => (
-                            <option key={value} value={value}>
-                                {name}
-                            </option>
-                        ))}
-                    </select>
+                        options={Object.entries(sortNames).map(([value, label]) => ({
+                            value,
+                            label,
+                        }))}
+                        onChange={(sort) => arrange({ sort: sort as Sort })}
+                    />
                     {display.sort === "manual" && (
                         <small className="mt-1 block font-normal text-muted max-md:hidden">
                             Drag items, or focus a title and press Alt with an arrow key.
                         </small>
                     )}
-                </label>
+                </div>
                 <details>
                     <summary>Visible properties</summary>
                     <div className="mt-2 flex flex-wrap gap-3">

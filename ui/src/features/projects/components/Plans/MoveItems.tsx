@@ -1,4 +1,6 @@
-import { Button, NativeSelect, NativeSelectOption } from "@kam/ui"
+import { Button } from "@kam/ui"
+import { useState } from "react"
+import { PickField } from "../../../../shared/components/PickField"
 import type { Item } from "../../../items/boardDisplay"
 import { footer, form, label } from "./styles"
 import { count, maxItems, type Plan, type Save } from "./words"
@@ -19,17 +21,17 @@ export function MoveItems({
     close: () => void
 }) {
     const batch = items.slice(0, maxItems)
+    const [to, setTo] = useState(others[0]?.id ?? "")
     return (
         <form
             className={form}
             onSubmit={(event) => {
                 event.preventDefault()
-                const to = new FormData(event.currentTarget).get("to")
                 save({
                     cycleItems: {
                         itemIds: batch.map((item) => item.id),
                         sourceId: plan.id,
-                        destinationId: typeof to === "string" && to ? to : null,
+                        destinationId: to || null,
                     },
                 })
             }}
@@ -37,17 +39,18 @@ export function MoveItems({
             <p>
                 {count(batch.length, "open item")} will leave {plan.name}. Finished items stay.
             </p>
-            <label className={label}>
+            <div className={label}>
                 Move to
-                <NativeSelect name="to">
-                    {others.map((cycle) => (
-                        <NativeSelectOption key={cycle.id} value={cycle.id}>
-                            {cycle.name}
-                        </NativeSelectOption>
-                    ))}
-                    <NativeSelectOption value="">No cycle</NativeSelectOption>
-                </NativeSelect>
-            </label>
+                <PickField
+                    label="Move to"
+                    value={to}
+                    options={[
+                        ...others.map((cycle) => ({ value: cycle.id, label: cycle.name })),
+                        { value: "", label: "No cycle" },
+                    ]}
+                    onChange={setTo}
+                />
+            </div>
             <footer className={footer}>
                 <Button type="button" variant="outline" onClick={close}>
                     Cancel

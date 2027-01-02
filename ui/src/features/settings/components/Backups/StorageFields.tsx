@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import type { StorageInput } from "@kam/api"
 import { More } from "../Kit/Layout"
 
@@ -69,13 +70,18 @@ export function StorageFields({
                                 spellCheck={false}
                             />
                         </label>
-                        <label>
+                        <div className="grid gap-1">
                             Addressing
-                            <select {...field("addressing")}>
-                                <option value="path">Path (MinIO, R2, most others)</option>
-                                <option value="virtual">Virtual host (AWS)</option>
-                            </select>
-                        </label>
+                            <PickField
+                                label="Addressing"
+                                value={field("addressing").value}
+                                options={[
+                                    { value: "path", label: "Path (MinIO, R2, most others)" },
+                                    { value: "virtual", label: "Virtual host (AWS)" },
+                                ]}
+                                onChange={(addressing) => onChange({ ...value, addressing })}
+                            />
+                        </div>
                     </div>
                 </More>
             </div>

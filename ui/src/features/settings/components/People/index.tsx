@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@kam/ui"
@@ -60,22 +61,18 @@ export function People() {
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                 />
-                <select
-                    aria-label="Role"
-                    className="mt-0 w-auto"
+                <PickField
+                    label="Role"
                     value={role}
-                    onChange={(event) => setRole(event.target.value)}
-                >
-                    <option value="">All roles</option>
-                    {(roles.data ?? [])
-                        .filter((one) => one.kind === "instance")
-                        .map((one) => (
-                            <option key={one.id} value={one.id}>
-                                {one.name}
-                            </option>
-                        ))}
-                    <option value="none">No access</option>
-                </select>
+                    options={[
+                        { value: "", label: "All roles" },
+                        ...(roles.data ?? [])
+                            .filter((one) => one.kind === "instance")
+                            .map((one) => ({ value: one.id, label: one.name })),
+                        { value: "none", label: "No access" },
+                    ]}
+                    onChange={setRole}
+                />
                 {people.data?.some((one) => one.deleted) && (
                     <label className="flex items-center gap-2 font-normal">
                         <input
