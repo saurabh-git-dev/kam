@@ -20,7 +20,7 @@ import {
     type LucideIcon,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { cn } from "cn"
+import { cn } from "./lib/utils"
 import { Button } from "./ui/button"
 import { Chip } from "./ui/chip"
 import { Progress } from "./ui/progress"

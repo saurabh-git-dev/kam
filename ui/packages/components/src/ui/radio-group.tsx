@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Radio, RadioGroup as RadioGroupPrimitive, RadioIndicator } from "@ui-sdk/react/radio"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function RadioGroup({ className, ...props }: React.ComponentProps<typeof RadioGroupPrimitive>) {
     return <RadioGroupPrimitive className={cn("grid w-full gap-2", className)} {...props} />

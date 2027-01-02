@@ -1,6 +1,6 @@
 import * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {

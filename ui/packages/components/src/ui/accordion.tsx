@@ -6,7 +6,7 @@ import {
     Accordion as AccordionPrimitive,
     AccordionTrigger as AccordionTriggerPrimitive,
 } from "@ui-sdk/react/accordion"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
 function Accordion({

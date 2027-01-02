@@ -1,6 +1,6 @@
 import * as React from "react"
 import * as SheetPrimitive from "@ui-sdk/react/dialog"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Button } from "./button"
 import { XIcon } from "lucide-react"

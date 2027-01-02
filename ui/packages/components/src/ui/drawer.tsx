@@ -1,6 +1,6 @@
 import * as React from "react"
 import * as DrawerPrimitive from "@ui-sdk/react/drawer"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 type SwipeDirection = "up" | "down" | "left" | "right"
 

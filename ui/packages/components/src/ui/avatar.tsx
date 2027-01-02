@@ -4,7 +4,7 @@ import {
     AvatarImage as AvatarImagePrimitive,
     Avatar as AvatarRoot,
 } from "@ui-sdk/react/avatar"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function Avatar({
     className,

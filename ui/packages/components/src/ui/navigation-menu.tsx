@@ -3,7 +3,7 @@
 import * as React from "react"
 import * as NavigationMenuPrimitive from "@ui-sdk/react/navigation-menu"
 import { cva } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 
 function NavigationMenu({

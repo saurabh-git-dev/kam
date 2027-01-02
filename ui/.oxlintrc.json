@@ -11,6 +11,7 @@
     },
     "ignorePatterns": [
         "packages/api/**",
+        "packages/components/src/lib/cnTables.ts",
         "**/node_modules/**",
         "**/storybook-static/**",
         "test-results/**",

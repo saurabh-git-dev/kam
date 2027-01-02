@@ -3,7 +3,7 @@ import { ChevronRight, FileText, Search, X } from "lucide-react"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible"
-import { cn } from "cn"
+import { cn } from "./lib/utils"
 
 export type PageNode = { id: string; title: string; children?: PageNode[] }
 

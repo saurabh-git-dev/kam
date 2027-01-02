@@ -6,7 +6,7 @@ import {
     PopoverTitle as PopoverTitlePrimitive,
     PopoverTrigger as PopoverTriggerPrimitive,
 } from "@ui-sdk/react/popover"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 /** The look every anchored surface shares: the Popover, the Menu, the Picker and their submenus (R8, R13, R14). */
 const popoverSurface =

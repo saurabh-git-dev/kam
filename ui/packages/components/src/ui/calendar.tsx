@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import * as CalendarPrimitive from "@ui-sdk/react/calendar"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { buttonVariants, type Button } from "./button"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"

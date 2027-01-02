@@ -6,7 +6,7 @@ import {
     ProgressTrack as ProgressTrackPrimitive,
     ProgressValue as ProgressValuePrimitive,
 } from "@ui-sdk/react/progress"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function Progress({
     className,

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import * as TooltipPrimitive from "@ui-sdk/react/tooltip"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function Tooltip({ delay = 0, ...props }: React.ComponentProps<typeof TooltipPrimitive.Tooltip>) {
     return <TooltipPrimitive.Tooltip delay={delay} {...props} />

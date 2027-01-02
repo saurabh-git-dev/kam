@@ -1,7 +1,7 @@
 import type * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 // One size for the same thing everywhere (R18): 22 tall, 13 text, 14 icon. Labels are the only pills (R19).
 const chipVariants = cva(

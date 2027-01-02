@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 // primary, secondary, ghost and danger are kam's looks. default, outline and destructive are their older names, kept
 // while the screens move over: default is primary, outline is secondary, destructive is a soft danger.

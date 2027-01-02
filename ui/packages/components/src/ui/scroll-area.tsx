@@ -6,7 +6,7 @@ import {
     ScrollAreaThumb,
     ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function ScrollArea({
     className,

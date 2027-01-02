@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 

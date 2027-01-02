@@ -3,7 +3,7 @@
 import * as React from "react"
 import * as TabsPrimitive from "@ui-sdk/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function Tabs({
     className,
