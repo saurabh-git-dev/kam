@@ -2,7 +2,6 @@ import type { SignInProvider } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
-    Badge,
     buttonVariants,
     DropdownMenu,
     DropdownMenuContent,
@@ -24,6 +23,7 @@ import { EditProvider } from "./EditProvider"
 import { signIn, signIns } from "../../../../providers/registry"
 import { newProvider } from "./providerKinds"
 import { SecondSteps } from "./SecondSteps"
+import { StatusWord } from "../Kit/Status"
 import { productName } from "../../../../shared/lib/product"
 
 export function SignInMethods() {
@@ -89,9 +89,9 @@ export function SignInMethods() {
                                             />
                                             <LastErrorNote of={["sign-in:" + one.id]} />
                                             <Aside>{count(one.people, "person", "people")}</Aside>
-                                            <Badge variant={one.enabled ? "secondary" : "outline"}>
+                                            <StatusWord tone={one.enabled ? "ok" : "off"}>
                                                 {one.enabled ? "On" : "Off"}
-                                            </Badge>
+                                            </StatusWord>
                                         </RowButton>
                                     ))}
                                 </List>
@@ -114,7 +114,7 @@ export function SignInMethods() {
                     )}
                 </Popup>
             </Section>
-            <div className="mt-10">
+            <div className="mt-8">
                 <SecondSteps {...rulesState} />
             </div>
         </>
