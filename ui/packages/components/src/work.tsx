@@ -113,10 +113,10 @@ export function LabelStack({ labels, limit = 2 }: { labels: WorkLabel[]; limit?:
 
 const statusIcons = {
     backlog: [CircleDashed, "text-ink-faint"],
-    todo: [Circle, "text-slate-400"],
-    active: [CircleFadingArrowUp, "text-amber-500"],
-    done: [CircleCheck, "text-emerald-600 dark:text-emerald-400"],
-    cancelled: [CircleX, "text-rose-500"],
+    todo: [Circle, "text-ink-faint"],
+    active: [CircleFadingArrowUp, "text-warn"],
+    done: [CircleCheck, "text-ok"],
+    cancelled: [CircleX, "text-bad"],
 } as const
 export function StatusBadge({ state }: { state: WorkState }) {
     const [icon, tone] = statusIcons[state.kind]
@@ -138,10 +138,10 @@ export function PriorityBadge({ priority }: Pick<Work, "priority">) {
 
 export function PersonAvatar({ name }: { name?: string }) {
     const colors = [
-        "bg-violet-100 text-violet-800",
-        "bg-sky-100 text-sky-800",
-        "bg-amber-100 text-amber-900",
-        "bg-teal-100 text-teal-800",
+        "bg-dot-2/15 text-dot-2",
+        "bg-dot-1/15 text-dot-1",
+        "bg-dot-4/15 text-dot-4",
+        "bg-dot-3/15 text-dot-3",
     ]
     return (
         <span
@@ -198,9 +198,9 @@ export function WorkProperties({
             {show("Due date") && item.due && (
                 <PropertyChip
                     icon={item.overdue ? CalendarClock : CalendarDays}
-                    tone={item.overdue ? "text-rose-500" : "text-ink-faint"}
+                    tone={item.overdue ? "text-bad" : "text-ink-faint"}
                 >
-                    <span className={item.overdue ? "text-rose-700 dark:text-rose-300" : ""}>
+                    <span className={item.overdue ? "text-bad" : ""}>
                         {item.overdue && <span className="sr-only">Overdue </span>}
                         {item.due}
                     </span>
@@ -209,7 +209,7 @@ export function WorkProperties({
             {show("Assignee") && <PersonAvatar name={item.owner} />}
             {show("Labels") && item.labels && <LabelStack labels={item.labels} limit={limit} />}
             {show("Cycle") && item.cycle && (
-                <PropertyChip icon={Repeat2} tone="text-indigo-500">
+                <PropertyChip icon={Repeat2} tone="text-dot-1">
                     {item.cycle}
                 </PropertyChip>
             )}
@@ -230,10 +230,10 @@ export function WorkProperties({
 }
 
 const types = {
-    Task: [SquareCheck, "text-sky-500"],
-    Feature: [Layers, "text-violet-500"],
-    Document: [FileText, "text-teal-600"],
-    Bug: [Bug, "text-rose-500"],
+    Task: [SquareCheck, "text-dot-1"],
+    Feature: [Layers, "text-dot-2"],
+    Document: [FileText, "text-dot-3"],
+    Bug: [Bug, "text-bad"],
 } as const
 export function WorkIdentifier({ item }: { item: Work }) {
     const [Icon, tone] = types[item.type ?? "Task"]

@@ -40,7 +40,7 @@ function Demo({ comment = false }) {
                     required={comment}
                 />
                 <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-ink-faint">
                         Local preview only · Ctrl + Enter
                     </span>
                     <Button type="submit" size="sm">

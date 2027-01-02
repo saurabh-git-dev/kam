@@ -65,7 +65,7 @@ export function ActivityChange({
     if (field === "created")
         return (
             <span className={chipLook}>
-                <CirclePlus size={12} className="text-emerald-500" />
+                <CirclePlus size={12} className="text-ok" />
                 Created
             </span>
         )
@@ -136,7 +136,7 @@ export function ActivityChange({
                     <span className="inline-flex items-center gap-2">
                         Unassigned{" "}
                         <span className={chipLook}>
-                            <UserRoundMinus size={13} className="text-red-500" />
+                            <UserRoundMinus size={13} className="text-bad" />
                             <Name id={oldPerson} name={oldValue} />
                         </span>
                     </span>
@@ -145,7 +145,7 @@ export function ActivityChange({
                     <span className="inline-flex items-center gap-2">
                         Assigned{" "}
                         <span className={chipLook}>
-                            <UserRoundPlus size={13} className="text-emerald-500" />
+                            <UserRoundPlus size={13} className="text-ok" />
                             <Name id={newPerson} name={newValue} />
                         </span>
                     </span>

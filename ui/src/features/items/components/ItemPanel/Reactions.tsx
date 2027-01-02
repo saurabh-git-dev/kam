@@ -45,7 +45,7 @@ export function Reactions({ entry: h }: { entry: Entry }) {
                 </Tooltip>
             ))}
             <ReactionPicker label={"React to the comment by " + h.name} onPick={toggle} />
-            <ErrorText error={error} className="text-xs text-red-600" />
+            <ErrorText error={error} className="text-xs text-bad" />
         </div>
     )
 }

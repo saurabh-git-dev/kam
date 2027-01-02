@@ -5,7 +5,7 @@ export function DueDate({ dueDate, stateGroup }: { dueDate: string; stateGroup?:
     if (!dueDate) return null
     const late = isOverdue(dueDate, stateGroup)
     return (
-        <span className={late ? "font-medium text-red-300" : ""}>
+        <span className={late ? "font-medium text-bad" : ""}>
             Due <DateText day={dueDate} />
             {late && " · Overdue"}
         </span>

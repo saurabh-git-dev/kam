@@ -39,7 +39,7 @@ export function Change({ n }: { n: Notice }) {
                 )}
             </span>
             {excerpt && (
-                <span className="mt-1.5 line-clamp-2 border-l-2 border-violet-400/60 pl-2 text-[13px] text-ink-faint">
+                <span className="mt-1.5 line-clamp-2 border-l-2 border-dot-2/60 pl-2 text-[13px] text-ink-faint">
                     {excerpt}
                 </span>
             )}

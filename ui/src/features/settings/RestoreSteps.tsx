@@ -33,14 +33,14 @@ function KeyCheck({ checked, otherKey, onOtherKey }: { checked: Checked } & Othe
     if (checked.sameKey)
         return (
             <p className="flex gap-2 text-sm">
-                <Check size={16} className="mt-0.5 shrink-0 text-emerald-500" />
+                <Check size={16} className="mt-0.5 shrink-0 text-ok" />
                 This server has the same key as the backup, so its saved keys and tokens work here.
             </p>
         )
     return (
         <div className="grid gap-3 rounded-lg border bg-hover p-3 text-sm">
             <div className="flex gap-2">
-                <TriangleAlert size={16} className="mt-0.5 shrink-0 text-red-500" />
+                <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
                 <div className="grid min-w-0 gap-2">
                     <strong>This server has another key than the backup.</strong>
                     <span>
@@ -87,8 +87,7 @@ export function RestoreCheck({ checked, ...key }: { checked: Checked } & OtherKe
                             <TriangleAlert
                                 size={16}
                                 className={
-                                    "mt-0.5 shrink-0 " +
-                                    (w.blocks ? "text-red-500" : "text-amber-500")
+                                    "mt-0.5 shrink-0 " + (w.blocks ? "text-bad" : "text-warn")
                                 }
                             />
                             <span className="min-w-0">

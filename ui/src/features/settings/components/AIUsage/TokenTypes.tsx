@@ -6,9 +6,9 @@ import { count as amount, dollars } from "../PilotSettings/providers"
 export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
     const rows: [string, number, number, string][] = [
         ["Input", t.freshTokens, t.freshCost, "bg-primary"],
-        ["Read from the cache", t.cacheReadTokens, t.cacheReadCost, "bg-emerald-500"],
-        ["Written to the cache", t.cacheWriteTokens, t.cacheWriteCost, "bg-amber-500"],
-        ["Output", t.outputTokens, t.outputCost, "bg-sky-500"],
+        ["Read from the cache", t.cacheReadTokens, t.cacheReadCost, "bg-ok"],
+        ["Written to the cache", t.cacheWriteTokens, t.cacheWriteCost, "bg-warn"],
+        ["Output", t.outputTokens, t.outputCost, "bg-dot-1"],
     ]
     const all = rows.reduce((sum, [, count]) => sum + count, 0)
     return (

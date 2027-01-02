@@ -57,7 +57,7 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
                 hasRole &&
                 !form.from.trim() &&
                 !!form.fallback && (
-                    <p role="status" className="text-sm text-amber-600 dark:text-amber-400">
+                    <p role="status" className="text-sm text-warn">
                         Anyone with a {kind.name} account can get in with the default role. Enter{" "}
                         {kind.from.toLowerCase()} to limit it.
                     </p>

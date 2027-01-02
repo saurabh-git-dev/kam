@@ -114,7 +114,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
                 <Note>No preview is available for this page.</Note>
             )}
             {warnings(url, target.text).map((text) => (
-                <p key={text} className="flex gap-1.5 text-amber-700 dark:text-amber-400">
+                <p key={text} className="flex gap-1.5 text-warn">
                     <TriangleAlert size={14} className="shrink-0" /> {text}
                 </p>
             ))}

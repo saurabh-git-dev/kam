@@ -45,11 +45,11 @@ function Wiki() {
         .filter((p) => p.title.toLowerCase().includes(query.trim().toLowerCase()))
         .map((p) => ({ id: p.id, title: p.title }))
     return (
-        <div className="grid min-h-96 overflow-hidden rounded-xl border bg-background md:grid-cols-[230px_1fr]">
-            <aside className="space-y-3 border-b bg-sidebar p-4 md:border-r md:border-b-0">
+        <div className="grid min-h-96 overflow-hidden rounded-xl border bg-bg md:grid-cols-[230px_1fr]">
+            <aside className="space-y-3 border-b bg-sub p-4 md:border-r md:border-b-0">
                 <SearchField label="Search pages" value={query} onChange={search} />
                 <PageTree pages={query ? results : pages} current={id} onSelect={select} />
-                {!results.length && <p className="text-sm text-muted-foreground">No matches</p>}
+                {!results.length && <p className="text-sm text-ink-faint">No matches</p>}
             </aside>
             <article className="min-w-0 space-y-5 p-6">
                 <Badge variant="secondary">Workspace wiki</Badge>

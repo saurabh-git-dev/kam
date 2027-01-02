@@ -26,13 +26,11 @@ function Workflow() {
     const closed = ["Cancelled", "Done"].includes(state)
     return (
         <div className="grid items-start gap-5 lg:grid-cols-2">
-            <section className="rounded-xl border bg-background p-5">
+            <section className="rounded-xl border bg-bg p-5">
                 <h2 className="mb-4 text-base font-semibold">Workflow groups</h2>
                 {groups.map(([group, ...states]) => (
                     <div key={group} className="flex flex-wrap items-center gap-2 border-t py-3">
-                        <span className="w-24 text-xs font-medium text-muted-foreground">
-                            {group}
-                        </span>
+                        <span className="w-24 text-xs font-medium text-ink-faint">{group}</span>
                         {states.map(([name, icon, color]) => (
                             <Button
                                 key={name}
@@ -52,15 +50,15 @@ function Workflow() {
                     </div>
                 ))}
             </section>
-            <section className="space-y-4 rounded-xl border bg-background p-5">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <section className="space-y-4 rounded-xl border bg-bg p-5">
+                <div className="flex items-center justify-between text-xs text-ink-faint">
                     <span>UI-42</span>
                     <span>{state}</span>
                 </div>
                 <h2 className="font-semibold">Review the release checklist</h2>
                 {!closed && <SnoozeControl until={until} change={setUntil} pending={false} />}
                 <div className="space-y-2 border-t pt-3">
-                    <h3 className="text-xs font-medium text-muted-foreground">Labels</h3>
+                    <h3 className="text-xs font-medium text-ink-faint">Labels</h3>
                     <div className="flex flex-wrap gap-1.5">
                         {labels.map(([name, icon, color]) => (
                             <Button

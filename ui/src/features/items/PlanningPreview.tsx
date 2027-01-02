@@ -75,7 +75,7 @@ export function PlanningPreview({
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-hover">
                         <div
-                            className="h-full rounded-full bg-emerald-500"
+                            className="h-full rounded-full bg-ok"
                             style={{ width: percent + "%" }}
                         />
                     </div>

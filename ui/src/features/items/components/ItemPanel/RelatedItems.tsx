@@ -88,7 +88,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-ink-faint hover:text-red-500"
+                                    className="text-ink-faint hover:text-bad"
                                     title="Remove relationship"
                                     aria-label={"Remove relationship with " + other}
                                     disabled={write.isPending}

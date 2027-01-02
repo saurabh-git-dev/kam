@@ -149,7 +149,7 @@ function DateControl({
     const anchor = value || min || max
     return (
         <>
-            <span className="flex items-center gap-2 text-muted-foreground">
+            <span className="flex items-center gap-2 text-ink-faint">
                 <CalendarDays size={15} />
                 {label}
             </span>
@@ -158,14 +158,14 @@ function DateControl({
                     render={
                         <button
                             aria-label={"Edit " + label.toLowerCase()}
-                            className="flex w-fit items-center gap-2 rounded-md p-1 hover:bg-muted"
+                            className="flex w-fit items-center gap-2 rounded-md p-1 hover:bg-hover"
                         />
                     }
                 >
-                    <span className={value ? "" : "text-muted-foreground"}>
+                    <span className={value ? "" : "text-ink-faint"}>
                         {formatDate(value, true) || "Set date"}
                     </span>
-                    <ChevronDown size={13} className="text-muted-foreground" />
+                    <ChevronDown size={13} className="text-ink-faint" />
                 </PopoverTrigger>
                 <PopoverContent
                     align="start"
@@ -283,7 +283,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
     const overview = (
         <div className="space-y-5 p-5 sm:p-6">
             <div className="grid grid-cols-[104px_1fr] items-center gap-y-2 text-[13px]">
-                <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="flex items-center gap-2 text-ink-faint">
                     <CircleDot size={15} />
                     Status
                 </span>
@@ -291,7 +291,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                     <PopoverTrigger
                         render={
                             <button
-                                className="flex h-8 w-fit items-center gap-1.5 rounded-md border px-2 text-xs font-medium hover:bg-muted"
+                                className="flex h-8 w-fit items-center gap-1.5 rounded-md border px-2 text-xs font-medium hover:bg-hover"
                                 aria-label="Change status"
                             />
                         }
@@ -304,7 +304,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         {states.map((m, i) => (
                             <button
                                 key={i}
-                                className="flex items-center justify-between rounded-md p-1 hover:bg-muted"
+                                className="flex items-center justify-between rounded-md p-1 hover:bg-hover"
                                 onClick={() => {
                                     if (i !== item.state)
                                         record(
@@ -319,7 +319,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         ))}
                     </PopoverContent>
                 </Popover>
-                <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="flex items-center gap-2 text-ink-faint">
                     <Flag size={15} />
                     Priority
                 </span>
@@ -328,7 +328,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         render={
                             <button
                                 aria-label="Change priority"
-                                className="flex h-8 w-fit items-center gap-1.5 rounded-md border px-2 text-xs hover:bg-muted"
+                                className="flex h-8 w-fit items-center gap-1.5 rounded-md border px-2 text-xs hover:bg-hover"
                             />
                         }
                     >
@@ -344,7 +344,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         {Object.entries(priorities).map(([name, color]) => (
                             <button
                                 key={name}
-                                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+                                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover"
                                 aria-pressed={item.priority === name}
                                 onClick={() => {
                                     if (item.priority !== name)
@@ -370,7 +370,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         ))}
                     </PopoverContent>
                 </Popover>
-                <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="flex items-center gap-2 text-ink-faint">
                     <UserRound size={15} />
                     Assignees
                 </span>
@@ -384,16 +384,16 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                             render={
                                 <PopoverTrigger
                                     aria-label="Edit assignees"
-                                    className="flex w-fit items-center gap-2 rounded-md py-0.5 text-left hover:bg-muted"
+                                    className="flex w-fit items-center gap-2 rounded-md py-0.5 text-left hover:bg-hover"
                                 />
                             }
                         >
                             {item.assignees.length === 0 ? (
-                                <span className="text-muted-foreground">Unassigned</span>
+                                <span className="text-ink-faint">Unassigned</span>
                             ) : (
                                 <AssigneeStack ids={item.assignees} />
                             )}
-                            <span className="grid size-6 place-items-center rounded-full border border-dashed border-muted-foreground/60 text-muted-foreground">
+                            <span className="grid size-6 place-items-center rounded-full border border-dashed border-ink-faint/60 text-ink-faint">
                                 <Plus size={14} />
                             </span>
                         </TooltipTrigger>
@@ -420,7 +420,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         />
                         {!names.some((name) =>
                             name.toLowerCase().includes(search.toLowerCase()),
-                        ) && <p className="text-muted-foreground">No people found</p>}
+                        ) && <p className="text-ink-faint">No people found</p>}
                         {names.map((name, id) => {
                             if (!name.toLowerCase().includes(search.toLowerCase())) return null
                             const selected = item.assignees.includes(id)
@@ -429,7 +429,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                     key={id}
                                     aria-pressed={selected}
                                     aria-label={name}
-                                    className="flex items-center gap-2 rounded-md p-1 hover:bg-muted"
+                                    className="flex items-center gap-2 rounded-md p-1 hover:bg-hover"
                                     onClick={() =>
                                         record(
                                             {
@@ -478,7 +478,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                             })
                     }}
                 />
-                <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="flex items-center gap-2 text-ink-faint">
                     <Tag size={15} />
                     Labels
                 </span>
@@ -500,7 +500,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                 return (
                                     <button
                                         key={i}
-                                        className="flex items-center justify-between rounded-md p-1 hover:bg-muted"
+                                        className="flex items-center justify-between rounded-md p-1 hover:bg-hover"
                                         aria-pressed={chosen}
                                         onClick={() =>
                                             record(
@@ -575,11 +575,11 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                         </div>
                     </form>
                 ) : notes.description ? (
-                    <p className="text-[13px] leading-[1.65] whitespace-pre-wrap text-foreground/85">
+                    <p className="text-[13px] leading-[1.65] whitespace-pre-wrap text-ink/85">
                         {notes.description}
                     </p>
                 ) : (
-                    <button className="text-muted-foreground" onClick={() => setEditing(true)}>
+                    <button className="text-ink-faint" onClick={() => setEditing(true)}>
                         Add a description…
                     </button>
                 )}
@@ -587,15 +587,15 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
             {example && (
                 <section className="border-t pt-4">
                     <div className="mb-3 flex items-center gap-2">
-                        <ListChecks size={16} className="text-muted-foreground" />
+                        <ListChecks size={16} className="text-ink-faint" />
                         <h3 className="font-semibold">Checklist</h3>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-ink-faint">
                             {notes.done.length} / {tasks.length}
                         </span>
                         <progress
                             max={tasks.length}
                             value={notes.done.length}
-                            className="ml-auto h-1.5 w-20 accent-emerald-500"
+                            className="ml-auto h-1.5 w-20 accent-ok"
                         />
                     </div>
                     {tasks.map((title, i) => {
@@ -607,7 +607,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                             >
                                 <input
                                     type="checkbox"
-                                    className="accent-emerald-600"
+                                    className="accent-ok"
                                     checked={done}
                                     onChange={() =>
                                         record(
@@ -621,7 +621,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                         )
                                     }
                                 />
-                                <span className={done ? "text-muted-foreground line-through" : ""}>
+                                <span className={done ? "text-ink-faint line-through" : ""}>
                                     {title}
                                 </span>
                             </label>
@@ -634,7 +634,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                     <ChevronRight size={15} className="group-open:rotate-90" />
                     More properties
                 </summary>
-                <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-muted/50 p-3">
+                <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-hover/50 p-3">
                     <span>Project</span>
                     <span>{project}</span>
                     <span>Type</span>
@@ -657,14 +657,14 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
         <div className="p-5 sm:p-6">
             {active === "Comments" ? (
                 <>
-                    <div className="mb-5 flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="mb-5 flex items-center justify-between text-xs text-ink-faint">
                         <span>Item comments</span>
                         <span>
                             {posts.length} {posts.length === 1 ? "comment" : "comments"}
                         </span>
                     </div>
                     {posts.length === 0 && (
-                        <p className="py-8 text-center text-muted-foreground">
+                        <p className="py-8 text-center text-ink-faint">
                             No comments yet. Add the first one below.
                         </p>
                     )}
@@ -675,11 +675,9 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2 text-[13px]">
                                         <b className="font-semibold">{names[post.author]}</b>
-                                        <span className="text-xs text-muted-foreground">
-                                            {post.time}
-                                        </span>
+                                        <span className="text-xs text-ink-faint">{post.time}</span>
                                     </div>
-                                    <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/90">
+                                    <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-ink/90">
                                         {post.body}
                                     </p>
                                 </div>
@@ -689,7 +687,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                 </>
             ) : (
                 <>
-                    <p className="mb-5 text-xs text-muted-foreground">Timeline · Newest first</p>
+                    <p className="mb-5 text-xs text-ink-faint">Timeline · Newest first</p>
                     <ol>
                         {notes.timeline
                             .toReversed()
@@ -698,7 +696,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                     key={i}
                                     className="relative ml-3 border-l pb-6 pl-6 last:border-transparent"
                                 >
-                                    <span className="absolute -left-3 grid size-6 place-items-center rounded-full border bg-card text-muted-foreground">
+                                    <span className="absolute -left-3 grid size-6 place-items-center rounded-full border bg-panel text-ink-faint">
                                         {comment ? (
                                             <MessageSquare size={12} className="text-primary" />
                                         ) : (
@@ -709,34 +707,32 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                         <strong className="font-semibold">
                                             {names[author]}
                                             {comment && (
-                                                <span className="ml-1 font-normal text-muted-foreground">
+                                                <span className="ml-1 font-normal text-ink-faint">
                                                     commented
                                                 </span>
                                             )}
                                         </strong>
-                                        <span className="text-xs text-muted-foreground">
-                                            {time}
-                                        </span>
+                                        <span className="text-xs text-ink-faint">{time}</span>
                                     </div>
                                     <p
                                         className={
-                                            "mt-1 text-[13px] whitespace-pre-wrap text-foreground/85 " +
+                                            "mt-1 text-[13px] whitespace-pre-wrap text-ink/85 " +
                                             (comment
-                                                ? "rounded-lg border bg-card p-3"
-                                                : "flex flex-wrap items-center gap-2 text-muted-foreground")
+                                                ? "rounded-lg border bg-panel p-3"
+                                                : "flex flex-wrap items-center gap-2 text-ink-faint")
                                         }
                                     >
                                         {body}
                                         {marks?.map((mark, index) => (
                                             <span
-                                                className="inline-flex items-center gap-2 text-foreground"
+                                                className="inline-flex items-center gap-2 text-ink"
                                                 key={index}
                                             >
                                                 {index > 0 && (
                                                     <>
                                                         <ArrowRight
                                                             size={13}
-                                                            className="text-muted-foreground"
+                                                            className="text-ink-faint"
                                                         />
                                                         <span className="sr-only">to</span>
                                                     </>
@@ -755,15 +751,14 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
     return (
         <SheetContent
             className={
-                "item-preview gap-0 overflow-hidden bg-background text-foreground " +
-                (split ? "item-split" : "")
+                "item-preview gap-0 overflow-hidden bg-bg text-ink " + (split ? "item-split" : "")
             }
         >
-            <div className="flex h-13 shrink-0 items-center gap-2 border-b px-5 pr-12 text-xs text-muted-foreground">
+            <div className="flex h-13 shrink-0 items-center gap-2 border-b px-5 pr-12 text-xs text-ink-faint">
                 <Layers size={15} className="text-primary" />
                 <span className="truncate">{project}</span>
                 <ChevronRight size={13} />
-                <span className="shrink-0 font-medium text-foreground">
+                <span className="shrink-0 font-medium text-ink">
                     {item.code}-{item.id}
                 </span>
                 {large && (
@@ -825,7 +820,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                             <Button
                                 variant="ghost"
                                 size="icon-xs"
-                                className="text-muted-foreground"
+                                className="text-ink-faint"
                                 aria-label="Rename item"
                                 onClick={() => setRenaming(true)}
                             >
@@ -862,7 +857,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                             <TabsTrigger value="Comments" className="text-[13px]">
                                 <MessageSquare />
                                 Comments{" "}
-                                <span className="rounded-sm bg-muted px-1.5 text-[11px]">
+                                <span className="rounded-sm bg-hover px-1.5 text-[11px]">
                                     {posts.length}
                                 </span>
                             </TabsTrigger>
@@ -881,9 +876,9 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                     >
                         {active === "Overview" ? overview : feed}
                     </div>
-                    <footer className="shrink-0 border-t bg-background p-3 sm:p-4">
+                    <footer className="shrink-0 border-t bg-bg p-3 sm:p-4">
                         <form
-                            className="rounded-xl border bg-card p-2.5 shadow-xs focus-within:border-primary"
+                            className="rounded-xl border bg-panel p-2.5 shadow-xs focus-within:border-primary"
                             onSubmit={(e) => {
                                 e.preventDefault()
                                 submit()
@@ -905,7 +900,7 @@ export function ItemPreview({ item, project, notes, save, start }: Props) {
                                 className="block max-h-28 min-h-10 w-full resize-none px-1 text-[13px] outline-none"
                             />
                             <div className="flex items-center justify-between gap-2">
-                                <span className="px-1 text-[11px] text-muted-foreground">
+                                <span className="px-1 text-[11px] text-ink-faint">
                                     Preview only · Ctrl + Enter
                                 </span>
                                 <Button type="submit" size="sm" disabled={!notes.draft.trim()}>

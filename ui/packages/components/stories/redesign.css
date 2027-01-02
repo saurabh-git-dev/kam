@@ -19,13 +19,13 @@ html.dark:has(.kam-preview) .dark {
     --popover: #202632;
     --popover-foreground: #eef2f8;
 }
-html.dark .kam-preview button.bg-card {
+html.dark .kam-preview button.bg-panel {
     color: var(--card-foreground);
 }
-html.dark .kam-preview button.bg-card:hover {
+html.dark .kam-preview button.bg-panel:hover {
     background-color: #242b36;
 }
-html.dark .kam-preview button.bg-card svg {
+html.dark .kam-preview button.bg-panel svg {
     filter: brightness(1.2);
 }
 

@@ -41,7 +41,7 @@ export function TwoStepSettings() {
                 <ErrorText error={prefer.error} />
                 {on && (
                     <div className="grid gap-2">
-                        <p className={recoveryLeft < 3 ? "text-amber-600 dark:text-amber-400" : ""}>
+                        <p className={recoveryLeft < 3 ? "text-warn" : ""}>
                             {recoveryLeft === 1
                                 ? "1 recovery code left."
                                 : recoveryLeft + " recovery codes left."}{" "}

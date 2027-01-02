@@ -21,7 +21,7 @@
         "packages/components/src/workflow.tsx": 6,
         "packages/components/src/workflowDrawings.ts": 8,
         "src/app/Workspace.tsx": 1,
-        "src/app/style.css": 3,
+        "src/app/style.css": 2,
         "src/features/account/Authorize.tsx": 2,
         "src/features/account/Calendar.tsx": 1,
         "src/features/account/components/Notifications/PlacePanel.tsx": 1,

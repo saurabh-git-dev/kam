@@ -37,7 +37,7 @@ export function ReleaseDot() {
                     data-newer={releases.data?.newer || undefined}
                     className={cn(
                         "size-2 rounded-full",
-                        releases.data?.newer ? "bg-emerald-500" : "bg-ink-faint/50",
+                        releases.data?.newer ? "bg-ok" : "bg-ink-faint/50",
                     )}
                 />
             </Button>

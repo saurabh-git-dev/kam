@@ -31,7 +31,7 @@ export function SeenButton({
             {seen ? (
                 <Check size={15} className="text-ink-faint" />
             ) : (
-                <span className="size-2 rounded-full bg-blue-500" />
+                <span className="size-2 rounded-full bg-primary" />
             )}
         </Button>
     )
@@ -51,7 +51,7 @@ export function PlainRow({ group, inbox }: RowProps) {
             <div
                 className={
                     "flex items-center gap-2 px-2 py-1 hover:bg-hover sm:px-4 " +
-                    (group.every((one) => one.seen) ? "" : "bg-blue-500/4.5")
+                    (group.every((one) => one.seen) ? "" : "bg-primary/4.5")
                 }
             >
                 <AppLink

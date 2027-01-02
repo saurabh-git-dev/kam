@@ -36,8 +36,8 @@ export function lineChanges(before: string, after: string): Line[] {
 
 const lineLooks = {
     same: "text-ink-faint",
-    added: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-    removed: "bg-rose-500/10 text-rose-800 line-through dark:text-rose-300",
+    added: "bg-ok/10 text-ok",
+    removed: "bg-bad/10 text-bad line-through",
 }
 const marks = { same: " ", added: "+", removed: "−" }
 

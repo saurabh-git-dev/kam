@@ -41,7 +41,7 @@ export function PageTree({
                                     <ChevronRight />
                                 </CollapsibleTrigger>
                             ) : (
-                                <FileText size={15} className="mx-1 shrink-0 text-sky-500" />
+                                <FileText size={15} className="mx-1 shrink-0 text-dot-1" />
                             )}
                             <button
                                 className="flex-1 cursor-pointer truncate py-2 text-left"

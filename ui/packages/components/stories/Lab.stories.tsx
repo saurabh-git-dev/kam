@@ -17,7 +17,7 @@ export default { title: "Lab/kam" } satisfies Meta
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section className="rounded-xl border bg-background p-5 shadow-xs">
+        <section className="rounded-xl border bg-bg p-5 shadow-xs">
             <h2 className="mb-4 text-base font-semibold tracking-tight">{title}</h2>
             {children}
         </section>
@@ -39,7 +39,7 @@ function Collection({ pages = false }: { pages?: boolean }) {
         <>
             <div className="flex gap-3">
                 <label className="relative min-w-0 flex-1">
-                    <Search className="absolute top-2 left-3 size-4 text-muted-foreground" />
+                    <Search className="absolute top-2 left-3 size-4 text-ink-faint" />
                     <Input
                         type="search"
                         aria-label={"Search " + noun + "s"}
@@ -103,7 +103,7 @@ function Collection({ pages = false }: { pages?: boolean }) {
                     </li>
                 ))}
                 {!filtered.length && (
-                    <li className="p-5 text-center text-muted-foreground">
+                    <li className="p-5 text-center text-ink-faint">
                         No matching {noun}s.{" "}
                         <Button variant="link" onClick={() => setQuery("")}>
                             Clear search
@@ -120,12 +120,12 @@ function Overview() {
     return (
         <div className="space-y-5">
             <header className="flex items-center gap-4 py-3">
-                <div className="rounded-xl bg-primary p-3 text-primary-foreground">
+                <div className="rounded-xl bg-primary p-3 text-primary-ink">
                     <Layers />
                 </div>
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">kam component lab</h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-ink-faint">
                         Shared controls for the wiki and workspace
                     </p>
                 </div>
@@ -156,7 +156,7 @@ function Overview() {
                         },
                     ]}
                 />
-                <p className="mt-4 text-xs text-muted-foreground">
+                <p className="mt-4 text-xs text-ink-faint">
                     Use the arrow keys on a tab to switch views. Sample changes reset when you leave
                     this story.
                 </p>

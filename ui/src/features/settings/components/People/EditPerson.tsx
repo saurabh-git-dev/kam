@@ -130,7 +130,7 @@ export function EditPerson({
                                 </div>
                                 {person.providers.some((one) => one.syncs) &&
                                     person.role !== "root" && (
-                                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                                        <p className="text-xs text-warn">
                                             {person.providers
                                                 .filter((one) => one.syncs)
                                                 .map((one) => one.name)

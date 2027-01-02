@@ -33,7 +33,7 @@ export function ReminderRow({ group, inbox }: RowProps) {
             <div
                 className={
                     "flex items-start gap-2 px-2 py-1 hover:bg-hover sm:px-4 " +
-                    (entry.seen ? "" : "bg-blue-500/4.5")
+                    (entry.seen ? "" : "bg-primary/4.5")
                 }
             >
                 <div className="flex min-w-0 flex-1 items-start gap-3 py-3">
@@ -48,7 +48,7 @@ export function ReminderRow({ group, inbox }: RowProps) {
                             {entry.title}
                         </AppLink>
                         <LongText text={run.body || entry.text} chatId={run.sessionId} />
-                        <ErrorText error={snooze.error} className="mt-1 text-xs text-red-500" />
+                        <ErrorText error={snooze.error} className="mt-1 text-xs text-bad" />
                     </div>
                 </div>
                 <EntryTime at={entry.at} className="mt-4" />

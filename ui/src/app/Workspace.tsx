@@ -191,7 +191,7 @@ export function Workspace({
                 <BlockedQuestion />
             </Suspense>
             {logoutError && (
-                <p className="px-6 pt-4 text-sm text-red-300" role="alert">
+                <p className="px-6 pt-4 text-sm text-bad" role="alert">
                     Sign-out failed. Try again.
                 </p>
             )}

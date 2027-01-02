@@ -23,7 +23,7 @@ function Tools({ inbox }: { inbox: Inbox }) {
                     >
                         {label}
                         {label === "Unread" && (
-                            <span className="rounded-sm bg-blue-500/10 px-1 text-primary-text">
+                            <span className="rounded-sm bg-primary/10 px-1 text-primary-text">
                                 {inbox.unread}
                             </span>
                         )}
@@ -91,8 +91,8 @@ export function InboxFeed({ workspace }: { workspace: string }) {
     return (
         <div>
             <Tools inbox={inbox} />
-            <ErrorText error={inbox.update.error} className="mt-3 text-red-500" />
-            <ErrorText error={inbox.readAll.error} className="mt-3 text-red-500" />
+            <ErrorText error={inbox.update.error} className="mt-3 text-bad" />
+            <ErrorText error={inbox.readAll.error} className="mt-3 text-bad" />
             <RootNotices />
             {entries.error && <p role="alert">{entries.error.message}</p>}
             {entries.isPending && (

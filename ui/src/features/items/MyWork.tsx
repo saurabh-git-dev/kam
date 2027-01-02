@@ -66,7 +66,7 @@ export function MyWork({ workspace }: { workspace: string }) {
                         <h2
                             className={
                                 "text-xs font-semibold " +
-                                (group === "Overdue" ? "text-red-300" : "text-ink-faint")
+                                (group === "Overdue" ? "text-bad" : "text-ink-faint")
                             }
                         >
                             {group} <span className="font-normal">{items.length}</span>

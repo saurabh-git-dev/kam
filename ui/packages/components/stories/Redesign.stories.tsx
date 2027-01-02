@@ -202,14 +202,14 @@ const phases = [
     ],
 ]
 const row =
-    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:text-primary dark:aria-pressed:text-sky-300"
-const heading = "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+    "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-hover aria-pressed:bg-primary/10 aria-pressed:text-primary dark:aria-pressed:text-dot-1"
+const heading = "text-[11px] font-semibold uppercase tracking-wider text-ink-faint"
 function Roadmap() {
     return (
         <article className="mx-auto max-w-4xl p-5 sm:p-10">
             <p className={heading}>kam / Design proposal</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">Put the work in view</h1>
-            <p className="mt-3 max-w-2xl text-sm/6 text-muted-foreground">
+            <p className="mt-3 max-w-2xl text-sm/6 text-ink-faint">
                 The previous board began 749 px down a 720 px screen. The latest fix brought it to
                 493 px. Aim for the first card within 200 px on desktop. Give every secondary
                 control a predictable home.
@@ -220,21 +220,21 @@ function Roadmap() {
                     ["On demand", "Filters, display, quick create and details"],
                     ["Dedicated screens", "Planning, wiki, members and workflow"],
                 ].map(([a, b]) => (
-                    <div key={a} className="rounded-xl border bg-sidebar p-4">
+                    <div key={a} className="rounded-xl border bg-sub p-4">
                         <b>{a}</b>
-                        <p className="mt-2 leading-5 text-muted-foreground">{b}</p>
+                        <p className="mt-2 leading-5 text-ink-faint">{b}</p>
                     </div>
                 ))}
             </div>
             <h2 className="mb-2 text-lg font-semibold">Delivery order</h2>
             {phases.map(([n, title, desc, test]) => (
                 <section key={n} className="flex gap-4 border-t py-5">
-                    <span className="font-mono text-muted-foreground">{n}</span>
+                    <span className="font-mono text-ink-faint">{n}</span>
                     <div>
                         <h3 className="font-semibold">{title}</h3>
                         <p className="my-1.5 leading-5">{desc}</p>
-                        <p className="flex gap-2 leading-5 text-muted-foreground">
-                            <Check size={15} className="mt-0.5 shrink-0 text-emerald-500" />
+                        <p className="flex gap-2 leading-5 text-ink-faint">
+                            <Check size={15} className="mt-0.5 shrink-0 text-ok" />
                             {test}
                         </p>
                     </div>
@@ -328,12 +328,12 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                 onClick={() => setFocus(i)}
                 className={
                     grid
-                        ? "block w-full rounded-lg border bg-card p-3 text-left shadow-xs transition-colors hover:border-primary/60"
-                        : "flex w-full min-w-152.5 items-center gap-3 border-b px-4 py-2.5 text-left hover:bg-muted/60"
+                        ? "block w-full rounded-lg border bg-panel p-3 text-left shadow-xs transition-colors hover:border-primary/60"
+                        : "flex w-full min-w-152.5 items-center gap-3 border-b px-4 py-2.5 text-left hover:bg-hover/60"
                 }
             >
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                    <ListChecks size={14} className="text-sky-500" /> {i.code}-{i.id}
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-ink-faint">
+                    <ListChecks size={14} className="text-dot-1" /> {i.code}-{i.id}
                     {i.priority !== "No priority" && (
                         <Flag
                             size={13}
@@ -359,7 +359,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                     ))}
                     {details && (
                         <>
-                            <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-ink-faint">
                                 {(i.due || i.startDate) && <CalendarDays size={12} />}
                                 {i.due
                                     ? formatDate(i.due)
@@ -376,7 +376,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
     }
     return (
         <div className="kam-preview">
-            <div className="fixed inset-0 flex bg-background font-sans text-[13px] text-foreground [&_button]:cursor-pointer">
+            <div className="fixed inset-0 flex bg-bg font-sans text-[13px] text-ink [&_button]:cursor-pointer">
                 {nav && (
                     <>
                         <button
@@ -384,19 +384,19 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                             className="absolute inset-0 z-10 bg-black/30 lg:hidden"
                             onClick={() => setNav(false)}
                         />
-                        <aside className="absolute inset-y-0 z-20 flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sidebar p-3 lg:static">
+                        <aside className="absolute inset-y-0 z-20 flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-r bg-sub p-3 lg:static">
                             <div className="mb-1 flex items-center gap-2 p-1 text-sm font-semibold tracking-tight">
-                                <span className="rounded-lg bg-primary p-1.5 text-primary-foreground">
+                                <span className="rounded-lg bg-primary p-1.5 text-primary-ink">
                                     <Aperture size={17} />
                                 </span>
                                 kam{" "}
-                                <span className="ml-auto rounded-sm border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                                <span className="ml-auto rounded-sm border px-1.5 py-0.5 text-[10px] font-normal text-ink-faint">
                                     Preview
                                 </span>
                             </div>
                             <DropdownMenu>
                                 <DropdownMenuTrigger
-                                    className="mb-2 flex w-full items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-left font-medium hover:bg-muted"
+                                    className="mb-2 flex w-full items-center gap-2 rounded-lg border bg-bg px-2 py-1.5 text-left font-medium hover:bg-hover"
                                     aria-label={"Workspace: " + workspace.name}
                                 >
                                     <span
@@ -408,7 +408,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                     <span className="truncate">{workspace.name}</span>
                                     <ChevronsUpDown
                                         size={14}
-                                        className="ml-auto shrink-0 text-muted-foreground"
+                                        className="ml-auto shrink-0 text-ink-faint"
                                     />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start" className="z-50 w-56">
@@ -468,7 +468,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                             >
                                 <Inbox size={16} />
                                 Inbox
-                                <span className="ml-auto text-xs text-muted-foreground">2</span>
+                                <span className="ml-auto text-xs text-ink-faint">2</span>
                             </button>
                             <button
                                 className={row}
@@ -496,7 +496,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                         <section key={p.code} aria-label={p.project}>
                                             <div className="flex items-center">
                                                 <button
-                                                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-2 text-left font-medium hover:bg-muted"
+                                                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-2 text-left font-medium hover:bg-hover"
                                                     aria-expanded={open}
                                                     onClick={() =>
                                                         setExpanded(
@@ -519,7 +519,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                                     <span className="truncate">{p.project}</span>
                                                 </button>
                                                 <button
-                                                    className="rounded-sm p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                    className="rounded-sm p-1.5 text-ink-faint hover:bg-hover hover:text-ink"
                                                     aria-label={p.project + " settings"}
                                                     onClick={() => select("Settings")}
                                                 >
@@ -572,7 +572,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                         >
                             <PanelLeft />
                         </Button>
-                        <span className="hidden items-center gap-2 text-muted-foreground sm:flex">
+                        <span className="hidden items-center gap-2 text-ink-faint sm:flex">
                             {page === "Settings" || sections.some(([n]) => n === page)
                                 ? project
                                 : workspace.name}
@@ -580,14 +580,14 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                         </span>
                         <strong className="font-semibold">{page}</strong>
                         {board && (
-                            <span className="rounded-sm bg-muted px-1.5 text-xs tabular-nums">
+                            <span className="rounded-sm bg-hover px-1.5 text-xs tabular-nums">
                                 {visible.length}
                             </span>
                         )}
                         {board && hiddenCount > 0 && (
                             <button
                                 onClick={() => setShowCancelled(true)}
-                                className="hidden text-xs text-muted-foreground hover:underline sm:block"
+                                className="hidden text-xs text-ink-faint hover:underline sm:block"
                             >
                                 {hiddenCount} cancelled hidden
                             </button>
@@ -619,7 +619,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                     {board && (
                         <>
                             <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-5">
-                                <div className="flex rounded-lg border bg-muted/60 p-0.5">
+                                <div className="flex rounded-lg border bg-hover/60 p-0.5">
                                     {layouts.map(([n, Icon]) => (
                                         <button
                                             key={n}
@@ -627,13 +627,13 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                             title={n}
                                             aria-pressed={layout === n}
                                             onClick={() => setLayout(n)}
-                                            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs"
+                                            className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-faint aria-pressed:bg-bg aria-pressed:text-ink aria-pressed:shadow-xs"
                                         >
                                             <Icon size={15} />
                                         </button>
                                     ))}
                                 </div>
-                                <label className="ml-auto flex items-center gap-2 text-muted-foreground">
+                                <label className="ml-auto flex items-center gap-2 text-ink-faint">
                                     <Search size={15} />
                                     <input
                                         aria-label="Search items"
@@ -727,7 +727,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                 </div>
                             ) : layout === "Table" ? (
                                 <div className="overflow-auto">
-                                    <div className="flex min-w-152.5 gap-3 border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+                                    <div className="flex min-w-152.5 gap-3 border-b bg-hover/50 px-4 py-2 text-xs text-ink-faint">
                                         <span className="w-16">ID</span>
                                         <span className="flex-1">Title</span>
                                         <span className="w-20">Status</span>
@@ -739,7 +739,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                 <div
                                     className={
                                         layout === "Board"
-                                            ? "flex flex-1 gap-3 overflow-auto bg-muted/40 px-4 pb-4 dark:bg-[#101318]"
+                                            ? "flex flex-1 gap-3 overflow-auto bg-hover/40 px-4 pb-4 dark:bg-[#101318]"
                                             : "flex-1 overflow-auto"
                                     }
                                 >
@@ -760,12 +760,12 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                                         "flex h-11 items-center gap-2 font-semibold " +
                                                         (layout === "Board"
                                                             ? "px-1"
-                                                            : "border-b bg-muted/40 px-4")
+                                                            : "border-b bg-hover/40 px-4")
                                                     }
                                                 >
                                                     <Icon size={16} color={c} />
                                                     {n}
-                                                    <span className="text-xs font-normal text-muted-foreground">
+                                                    <span className="text-xs font-normal text-ink-faint">
                                                         {group.length}
                                                     </span>
                                                     <Button
@@ -811,7 +811,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                                 open={i === 0}
                                                 className="mb-4 overflow-x-auto rounded-xl border"
                                             >
-                                                <summary className="cursor-pointer bg-sidebar p-4 font-semibold">
+                                                <summary className="cursor-pointer bg-sub p-4 font-semibold">
                                                     {n}
                                                     <span className="float-right text-xs font-normal">
                                                         {done} of {scoped.length} done
@@ -852,7 +852,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                             )}
                             {page === "Wiki" && (
                                 <div className="flex min-h-full flex-col md:flex-row">
-                                    <div className="w-full shrink-0 border-r bg-sidebar p-4 md:w-56">
+                                    <div className="w-full shrink-0 border-r bg-sub p-4 md:w-56">
                                         <h3 className={heading + " mb-3"}>Workspace pages</h3>
                                         {docs.map((n, i) => (
                                             <button
@@ -867,7 +867,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                         ))}
                                     </div>
                                     <article className="mx-auto w-full max-w-3xl px-6 py-10 text-[15px]/7 sm:px-12">
-                                        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                                        <span className="flex items-center gap-2 text-xs text-ink-faint">
                                             <Lock size={13} />
                                             Workspace members · Reading preview
                                         </span>
@@ -931,7 +931,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                             {page === "Workspace settings" && (
                                 <article key={workspace.code} className="mx-auto max-w-2xl p-6">
                                     <h1 className="text-xl font-semibold">Workspace settings</h1>
-                                    <p className="mt-2 text-sm text-muted-foreground">
+                                    <p className="mt-2 text-sm text-ink-faint">
                                         Changes to {workspace.name} only apply in this preview.
                                     </p>
                                     <form
@@ -979,7 +979,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                             {page === "Settings" && (
                                 <article className="mx-auto max-w-2xl p-6">
                                     <h1 className="text-xl font-semibold">Project workflow</h1>
-                                    <p className="mt-2 mb-6 text-muted-foreground">
+                                    <p className="mt-2 mb-6 text-ink-faint">
                                         Preview of defaults for new projects
                                     </p>
                                     {[states, labels].map((set, i) => (
@@ -993,7 +993,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                                     key={m[0]}
                                                 >
                                                     <Chip mark={m} />
-                                                    <span className="text-xs text-muted-foreground">
+                                                    <span className="text-xs text-ink-faint">
                                                         {i
                                                             ? j
                                                                 ? "Optional"
@@ -1088,7 +1088,7 @@ function Preview({ start, dark, toggle }: { start: string; dark: boolean; toggle
                                         <label className="grid gap-2 text-sm">
                                             Status
                                             <select
-                                                className="rounded-md border bg-background p-2"
+                                                className="rounded-md border bg-bg p-2"
                                                 value={focus.state}
                                                 onChange={(e) =>
                                                     setFocus({

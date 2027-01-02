@@ -93,7 +93,7 @@ function State({ state }: { state: ReleasesAnswer }) {
                 </p>
             )}
             {state.failure && (
-                <p role="status" className="text-red-600 dark:text-red-400">
+                <p role="status" className="text-bad">
                     The last check failed: {state.failureText}
                 </p>
             )}

@@ -2,12 +2,6 @@
 @import "@kam/ui/styles.css";
 @import "../shared/editor/editor.css";
 
-html:not(.dark) :is(.text-white:not(.bg-blue-600), .hover\:text-white:hover) {
-    color: var(--k-ink);
-}
-html:not(.dark) .text-red-300 {
-    color: #b3293a;
-}
 @layer base {
     body {
         font-size: 13px;

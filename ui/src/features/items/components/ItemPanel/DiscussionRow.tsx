@@ -65,7 +65,7 @@ function Halt({ place, canEdit, actions, service }: Shown & { service: string })
         )
     if (!place.paused) return null
     return (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-warn">
             {place.subscribedBy} turned the updates on and may no longer edit this item, so nothing
             is posted.{" "}
             {canEdit && place.subscriptionId && (
@@ -190,9 +190,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                             <Badge variant="destructive">Stopped</Badge>
                         )}
                         {!place.archived && !place.stoppedAt && place.updates && place.paused && (
-                            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                                Paused
-                            </Badge>
+                            <Badge className="bg-warn/15 text-warn">Paused</Badge>
                         )}
                     </strong>
                     {(place.url || canEdit) && (

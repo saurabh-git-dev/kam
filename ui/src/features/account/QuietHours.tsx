@@ -156,7 +156,7 @@ export function QuietHours({
                         </span>
                     )}
                 </div>
-                <ErrorText error={snooze.error} className="text-xs text-rose-500" />
+                <ErrorText error={snooze.error} className="text-xs text-bad" />
             </div>
         </section>
     )

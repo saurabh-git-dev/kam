@@ -77,7 +77,7 @@ export function Repositories({ projectKey }: { projectKey: string }) {
                                                         "text-xs " +
                                                         (repo.state === "connected"
                                                             ? "text-ink-faint"
-                                                            : "text-red-600 dark:text-red-400")
+                                                            : "text-bad")
                                                     }
                                                 >
                                                     {repo.hostName} · {states[repo.state]}

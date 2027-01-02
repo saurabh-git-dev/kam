@@ -107,7 +107,7 @@ function Replaced({ removed, added }: { removed: string[]; added: string[] }) {
 }
 
 function Line({ sign, parts }: { sign: " " | "+" | "-"; parts: Change[] }) {
-    const tone = { " ": "", "+": "bg-green-500/10", "-": "bg-red-500/10" }[sign]
+    const tone = { " ": "", "+": "bg-ok/10", "-": "bg-bad/10" }[sign]
     return (
         <div className={"flex gap-2 px-3 py-0.5 " + tone}>
             <span className="w-3 shrink-0 text-ink-faint select-none" aria-hidden>
@@ -125,7 +125,7 @@ function Line({ sign, parts }: { sign: " " | "+" | "-"; parts: Change[] }) {
                             <mark
                                 className={
                                     "rounded-sm px-px text-inherit " +
-                                    (part.kind === "added" ? "bg-green-500/30" : "bg-red-500/30")
+                                    (part.kind === "added" ? "bg-ok/30" : "bg-bad/30")
                                 }
                             >
                                 {part.items.join("")}

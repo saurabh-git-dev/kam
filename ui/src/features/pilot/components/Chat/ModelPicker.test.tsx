@@ -82,7 +82,7 @@ describe("the model of a chat", () => {
         expect(meter.getAttribute("aria-valuenow")).toBe("70")
         // It says where the model has the chat summarised, and shows that the chat is past it.
         expect(meter.getAttribute("aria-valuetext")).toContain("Summarised at 600")
-        expect(meter.querySelector(".stroke-amber-500")).toBeTruthy()
+        expect(meter.querySelector(".stroke-warn")).toBeTruthy()
 
         render(
             <QueryClientProvider client={new QueryClient()}>

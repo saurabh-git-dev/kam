@@ -87,7 +87,7 @@ export function SubItems({ search }: { search: RelationSearch }) {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-ink-faint hover:text-red-500"
+                                    className="text-ink-faint hover:text-bad"
                                     aria-label={
                                         "Unlink sub-item " +
                                         (child.projectKey ?? projectKey) +

@@ -26,22 +26,14 @@ const badge =
 
 /** Done in green, stopped in grey, failed in red; a failure opens what is known of it. */
 function Outcome({ call, open }: { call: AIUsageCallsRow; open: () => void }) {
-    if (call.status === "done")
-        return (
-            <span className={cn(badge, "bg-green-500/10 text-green-700 dark:text-green-400")}>
-                Done
-            </span>
-        )
+    if (call.status === "done") return <span className={cn(badge, "bg-ok/10 text-ok")}>Done</span>
     if (call.status === "stopped")
         return <span className={cn(badge, "bg-hover text-ink-faint")}>Stopped</span>
     return (
         <button
             type="button"
             onClick={open}
-            className={cn(
-                badge,
-                "bg-red-500/10 text-red-700 hover:bg-red-500/20 dark:text-red-400",
-            )}
+            className={cn(badge, "bg-bad/10 text-bad hover:bg-bad/20")}
         >
             Failed
         </button>

@@ -72,9 +72,9 @@ export type Fact = {
 }
 
 const dots = {
-    good: cn("bg-emerald-500"),
+    good: cn("bg-ok"),
     bad: cn("bg-bad"),
-    warn: cn("bg-amber-500"),
+    warn: cn("bg-warn"),
     off: cn("bg-ink-faint/40"),
 }
 
@@ -167,9 +167,7 @@ export function Step({
                 aria-hidden
                 className={
                     "flex size-7 items-center justify-center rounded-full " +
-                    (done
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                        : "bg-hover text-sm font-semibold")
+                    (done ? "bg-ok/15 text-ok" : "bg-hover text-sm font-semibold")
                 }
             >
                 {done ? <Check size={15} /> : number}

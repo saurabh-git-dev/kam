@@ -28,7 +28,7 @@ export function SaveBar({
                     </span>
                 )}
             </div>
-            <ErrorText error={error} className="text-rose-500" />
+            <ErrorText error={error} className="text-bad" />
         </div>
     )
 }

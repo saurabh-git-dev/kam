@@ -60,7 +60,7 @@ export function AddRepository({
                         title: "Link your own account there",
                         children: chosen?.linked ? (
                             <p className="flex items-center gap-1.5 text-sm text-ink-faint">
-                                <Check size={14} className="text-emerald-600" aria-hidden />
+                                <Check size={14} className="text-ok" aria-hidden />
                                 Linked, so {productName} lists only what you can open at{" "}
                                 {chosen.name}.
                             </p>

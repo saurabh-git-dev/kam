@@ -11,7 +11,7 @@ function markOf(n: Notice) {
     if (["assignee", "also assigned"].includes(n.field))
         return n.newValue
             ? { Icon: UserRoundPlus, tone: "text-primary-text" }
-            : { Icon: UserRoundMinus, tone: "text-rose-500" }
+            : { Icon: UserRoundMinus, tone: "text-bad" }
     const event = events.find((e) => e[0] === (n.mentioned ? "mention" : n.field))
     return { Icon: event?.[2] ?? CircleDot, tone: event?.[3] ?? "text-primary-text" }
 }
@@ -27,7 +27,7 @@ export function ItemRow({ group: entries, inbox }: RowProps) {
             <div
                 className={
                     "group flex items-center gap-2 px-2 py-1 hover:bg-hover sm:px-4 " +
-                    (seen ? "" : "bg-blue-500/4.5")
+                    (seen ? "" : "bg-primary/4.5")
                 }
             >
                 <AppLink

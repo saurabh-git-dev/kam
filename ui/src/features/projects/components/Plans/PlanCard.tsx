@@ -75,16 +75,16 @@ export function PlanCard({
                         aria-valuemin={0}
                         aria-valuemax={100}
                     >
-                        <i className="bg-green-500" style={{ width: percent + "%" }} />
+                        <i className="bg-ok" style={{ width: percent + "%" }} />
                         <i
-                            className="bg-amber-500"
+                            className="bg-warn"
                             style={{ width: (total ? (100 * started) / total : 0) + "%" }}
                         />
                     </span>
                 </span>
             </button>
             {unfinished > 0 && (
-                <div className="flex items-center justify-between gap-3 border-t border-line bg-amber-500/10 py-2 pr-4.5 pl-12 text-[13px] max-[600px]:px-3">
+                <div className="flex items-center justify-between gap-3 border-t border-line bg-warn/10 py-2 pr-4.5 pl-12 text-[13px] max-[600px]:px-3">
                     <span>{count(unfinished, "item")} not finished</span>
                     {canEdit && (
                         <Button

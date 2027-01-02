@@ -67,7 +67,7 @@ export function Status({ runs, settings }: { runs: Run[]; settings: Settings }) 
                                 {lines(run, settings, on[run.kind], every[run.kind])}
                             </small>
                             {failing(run) && (
-                                <small className="block text-xs wrap-break-word text-red-600 dark:text-red-400">
+                                <small className="block text-xs wrap-break-word text-bad">
                                     Failed {when(run.finishedAt!)}: {run.error}
                                 </small>
                             )}
