@@ -3,18 +3,18 @@ import { itemsApi } from "../../../../shared/api/hooks/items"
 import { isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
 import { ItemPicker, StatusPicker, labelOption, personOption } from "../../../items/ItemPickers"
-import { Chip } from "../../../items/Chip"
 import { Priority } from "../../../items/Priority"
 import { Tag } from "@kam/ui/icons"
 import { useBoard } from "../../hooks/useBoard"
 import { DueMark, PeopleMark } from "./InlineMarks"
+import { LabelPill } from "./CardParts"
 
 export const inlineLook =
-    "inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-md px-0.75 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground disabled:hover:bg-transparent"
+    "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5"
 const labelsLook =
-    "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md p-0.5 text-left hover:bg-muted aria-expanded:bg-muted disabled:hover:bg-transparent"
+    "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md p-0.5 text-left text-ink-faint hover:bg-hover aria-expanded:bg-hover disabled:hover:bg-transparent"
 const chipLook =
-    "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-md border border-line px-1.5 text-[11px] font-medium text-foreground hover:bg-muted aria-expanded:bg-muted"
+    "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover [&_svg]:size-3.5"
 
 const priorities = ["urgent", "high", "medium", "low", "none"]
 const priorityName = (value: string) =>
@@ -147,9 +147,9 @@ export function InlineLabels({ item }: { item: Item }) {
             onChoose={change.label}
         >
             {chosen.map((label) => (
-                <Chip key={label.id} entry={label} />
+                <LabelPill key={label.id} label={label} />
             ))}
-            <Tag size={13} aria-hidden className="mx-0.5 text-muted-foreground" />
+            <Tag size={14} aria-hidden className="mx-0.5" />
         </ItemPicker>
     )
 }
@@ -167,7 +167,7 @@ export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: str
                     (item.startDate ? ", starts " + item.startDate : "") +
                     (item.dueDate ? ", due " + item.dueDate : "")
                 }
-                className={inlineLook + (late ? " text-rose-600 dark:text-rose-400" : "")}
+                className={inlineLook + (late ? " text-bad" : "")}
             >
                 <DueMark start={item.startDate} due={item.dueDate} />
             </PopoverTrigger>

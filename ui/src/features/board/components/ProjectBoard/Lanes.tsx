@@ -23,11 +23,11 @@ export function ColumnCards({ column, list = false }: { column: Column; list?: b
                         <li
                             key={"status-" + state.id}
                             className={
-                                "flex items-center gap-1.5 pt-1 text-xs font-medium text-muted " +
-                                (list ? "px-4.5 pb-1" : "px-1")
+                                "flex items-center gap-1.5 pt-1 text-sm font-medium text-ink-faint " +
+                                (list ? "px-4 pb-1" : "px-1")
                             }
                         >
-                            <WorkflowIcon icon={state.icon} color={state.color} size={12} />
+                            <WorkflowIcon icon={state.icon} color={state.color} size={14} />
                             {state.name} ·{" "}
                             {column.items.filter((one) => one.stateId === state.id).length}
                         </li>
@@ -43,15 +43,15 @@ export function ColumnCards({ column, list = false }: { column: Column; list?: b
 export function Lanes() {
     const { view, moves } = useBoard()
     return (
-        <div className="flex min-h-full gap-3 pb-6">
+        <div className="flex min-h-full gap-2 pt-3 pb-6">
             {view.columns.map((column) => (
                 <section
                     key={column.id}
                     aria-label={column.name}
                     {...moves.dropTarget(column)}
                     className={
-                        "min-w-51.5 flex-1 max-[721px]:min-w-[75vw]" +
-                        (moves.over === column.id ? " rounded-[9px] outline outline-(--link)" : "")
+                        "min-w-64 flex-1 rounded-lg p-0.5" +
+                        (moves.over === column.id ? " bg-primary-soft" : "")
                     }
                 >
                     <ColumnHeader column={column} menu={<ColumnMenu column={column} />} />

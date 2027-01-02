@@ -1,6 +1,5 @@
 import { CardDates, CardDetails } from "../../../items/CardDetails"
 import { fieldText } from "../../../items/Fields"
-import { Chip } from "../../../items/Chip"
 import { CopyKey } from "../../../items/KeyButton"
 import { Priority } from "../../../items/Priority"
 import type { Column, Item } from "../../../items/boardDisplay"
@@ -8,6 +7,7 @@ import { cardLine } from "../../liveChanges"
 import { useBoard } from "../../hooks/useBoard"
 import { useLongPress } from "../../hooks/useBoardSelection"
 import { ChangeDot } from "./ChangeDot"
+import { StatusMark } from "./InlineMarks"
 import { UpdateMark } from "./ColumnUpdates"
 import { ItemFaces, ItemTitle, LabelChips, SelectBox, useShows } from "./CardParts"
 import {
@@ -17,20 +17,17 @@ import {
     InlinePriority,
     InlineStatus,
 } from "./InlinePickers"
-import { cn } from "@kam/ui"
+import { Chip, cn } from "@kam/ui"
 
+// One look for a card on the board and a row of the list, at the same sizes as in the item panel (R18).
 const looks = {
     card: cn(
-        "grid grid-cols-[minmax(0,1fr)] items-start gap-2.5 rounded-[9px] border border-line bg-card p-3 shadow-[0_1px_2px_#00000007]",
+        "grid grid-cols-1 items-start gap-1.5 rounded-lg border border-line bg-panel p-pad transition-[border-color,box-shadow] duration-120 ease-out hover:border-line-strong hover:shadow-raised motion-reduce:transition-none",
     ),
     row: cn(
-        "flex items-center gap-2.5 border-b border-line bg-background px-4.5 py-2.5 hover:bg-soft max-2xl:flex-wrap [&>button]:flex-1 max-[721px]:[&>button]:basis-full max-2xl:[&>button]:flex-[1_1_280px] max-[721px]:[&>div]:w-full",
+        "flex min-h-row items-center gap-2.5 border-b border-line bg-panel px-4 py-1 hover:bg-hover max-2xl:flex-wrap [&>button]:flex-1 max-2xl:[&>button]:basis-70 max-md:[&>button]:basis-full max-md:[&>div]:w-full",
     ),
 }
-
-const chip = cn(
-    "inline-flex max-w-full items-center gap-1 rounded-md border border-line px-1.5 py-0.5 align-middle text-[11px] font-medium wrap-anywhere text-foreground [&_svg]:size-3",
-)
 
 export function WorkCard({ column, item }: { column: Column; item: Item }) {
     const {
@@ -65,7 +62,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             className={
                 "flex min-w-0 items-center " +
                 (data.canEdit ? "gap-1.5" : "gap-2") +
-                (list ? " shrink-0 text-xs text-muted" : " ml-auto")
+                (list ? " shrink-0" : " ml-auto")
             }
         >
             {data.canEdit ? (
@@ -95,8 +92,8 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             // Off screen, the browser skips laying out and painting the card; a long column stays cheap to change.
             className={
                 (list ? looks.row : looks.card) +
-                " group/card min-w-0 cursor-pointer wrap-anywhere [contain-intrinsic-size:auto_120px] [content-visibility:auto] hover:border-[color-mix(in_srgb,var(--primary)_50%,var(--border))] data-selected:border-primary data-selected:bg-primary/6 [&>button]:leading-[1.55] " +
-                (moves.over === column.id + "/" + item.id ? "outline outline-(--link) " : "") +
+                " group/card min-w-0 cursor-pointer wrap-anywhere [contain-intrinsic-size:auto_120px] [content-visibility:auto] data-selected:border-primary data-selected:bg-primary-soft [&>button]:leading-snug " +
+                (moves.over === column.id + "/" + item.id ? "border-primary " : "") +
                 (lit ? "relative" : "")
             }
             // A click anywhere on the card opens it, and the keyboard with the title. Ctrl/⌘ or Shift with a click
@@ -118,8 +115,8 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             <div
                 data-slot="card-id"
                 className={
-                    "flex flex-wrap items-center gap-1.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground" +
-                    (list ? " min-w-22.5 shrink-0 sm:min-w-32" : "")
+                    "flex flex-wrap items-center gap-1.5 text-sm whitespace-nowrap text-ink-faint" +
+                    (list ? " min-w-22 shrink-0 sm:min-w-32" : "")
                 }
             >
                 <SelectBox item={item} />
@@ -153,7 +150,11 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                             ) : (
                                 (list ||
                                     display.group !== "state" ||
-                                    (column.states?.length ?? 0) > 1) && <Chip entry={state} />
+                                    (column.states?.length ?? 0) > 1) && (
+                                    <Chip variant="meta">
+                                        <StatusMark state={state} />
+                                    </Chip>
+                                )
                             ))}
                         {!list && dates}
                         {shows("labels") &&
@@ -170,15 +171,15 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                             )
                             return (
                                 text && (
-                                    <span
+                                    <Chip
                                         key={field.id}
-                                        className={chip}
+                                        variant="meta"
                                         title={field.name + ": " + text}
                                     >
                                         <span className="truncate">
                                             {field.name}: {text}
                                         </span>
-                                    </span>
+                                    </Chip>
                                 )
                             )
                         })}
@@ -191,7 +192,8 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
                     <UpdateMark column={column} item={item} />
                     <span
                         className={
-                            "block text-xs font-medium text-accent" + (list ? " shrink-0" : "")
+                            "block text-sm font-medium text-primary-text" +
+                            (list ? " shrink-0" : "")
                         }
                     >
                         {cardLine(lit)}

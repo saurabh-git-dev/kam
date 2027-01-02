@@ -20,15 +20,15 @@ export function ListView() {
                             <h2
                                 {...moves.headingTarget(column)}
                                 className={
-                                    "sticky top-0 z-1 mb-2 flex h-11 items-center gap-1.75 bg-(--board) px-4 font-medium" +
-                                    (moves.over === column.id ? " text-accent" : "")
+                                    "sticky top-0 z-1 flex h-row items-center gap-2 border-b border-line bg-sub px-4 font-semibold" +
+                                    (moves.over === column.id ? " text-primary-text" : "")
                                 }
                             >
                                 {column.states && (
                                     <WorkflowIcon icon={column.icon} color={column.color} />
                                 )}
                                 {column.name}{" "}
-                                <span className="text-muted">
+                                <span className="font-medium text-ink-faint tabular-nums">
                                     {column.items.length + columnOlder(column)}
                                 </span>
                                 <ColumnDot column={column} />

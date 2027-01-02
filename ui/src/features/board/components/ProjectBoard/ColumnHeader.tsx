@@ -19,19 +19,19 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
             ? column.states!.find((state) => state.id === column.viewColumn?.defaultState)
             : undefined
     return (
-        <div className="sticky top-0 z-1 bg-(--board)">
+        <div className="sticky top-0 z-1 bg-sub">
             <h2
                 {...moves.headingTarget(column)}
-                className="flex h-11 items-center gap-1.75 px-1 font-semibold"
+                className="flex h-row items-center gap-2 px-1 font-semibold"
             >
                 {column.states && <WorkflowIcon icon={column.icon} color={column.color} />}{" "}
                 {column.name}{" "}
-                <span className="text-xs font-normal text-muted">
+                <span className="font-medium text-ink-faint tabular-nums">
                     {column.items.length + columnOlder(column)}
                 </span>
                 <ColumnDot column={column} />
                 {column.isNew && (
-                    <span className="rounded-sm bg-primary/12 px-1 text-[10px] font-medium text-primary">
+                    <span className="rounded-sm bg-primary-soft px-1 text-xs font-medium text-primary-text">
                         New
                     </span>
                 )}
@@ -50,7 +50,9 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
                 </span>
             </h2>
             {sorted && (
-                <p className="px-1 pb-1 text-xs text-muted">Sorted by {sortLabel(column.sort!)}</p>
+                <p className="px-1 pb-1 text-sm text-ink-faint">
+                    Sorted by {sortLabel(column.sort!)}
+                </p>
             )}
         </div>
     )

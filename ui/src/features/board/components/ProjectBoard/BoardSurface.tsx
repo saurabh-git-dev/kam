@@ -67,7 +67,7 @@ export function BoardSurface() {
             data-board-surface
             className={
                 "min-h-0 flex-1 overflow-auto" +
-                (layout === "board" ? " bg-(--board) px-4" : layout === "table" ? " block" : "") +
+                (layout === "board" ? " bg-sub px-4" : layout === "table" ? " block" : "") +
                 (layout === "calendar" || layout === "timeline" ? " " + scheduleSurface : "")
             }
         >
@@ -75,7 +75,7 @@ export function BoardSurface() {
                 !unreadOnly &&
                 visibleItems.length === 0 &&
                 (allItems.length > 0 || filtered) && (
-                    <p role="status" className="my-3 text-sm text-muted">
+                    <p role="status" className="my-3 px-4 text-sm text-ink-faint">
                         No work items match this view. Choose Show all items to clear filters.
                     </p>
                 )}

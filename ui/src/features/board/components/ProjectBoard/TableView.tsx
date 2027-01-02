@@ -48,7 +48,7 @@ function Value({ property, item }: { property: Property; item: Item }) {
     if (property === "state") return states.find((state) => state.id === item.stateId)?.name
     if (property === "priority")
         return item.priority === "none" ? (
-            <span className="text-muted" title="No priority">
+            <span className="text-ink-faint" title="No priority">
                 –
             </span>
         ) : (
@@ -77,7 +77,9 @@ function Value({ property, item }: { property: Property; item: Item }) {
     return null
 }
 
-const headCell = cn("sticky top-0 z-1 h-11 bg-(--board) px-3 py-2.5 font-semibold")
+const headCell = cn(
+    "sticky top-0 z-1 h-row border-b border-line bg-sub px-3 text-sm font-medium whitespace-nowrap text-ink-faint",
+)
 
 export function TableView() {
     const { view, display, moves, live, projectKey, data, selection } = useBoard()
@@ -86,7 +88,7 @@ export function TableView() {
     const span = 2 + shownColumns.length + view.shownFields.length
     return (
         <div className="overflow-x-auto">
-            <table className="w-full min-w-212.5 text-left text-xs [&_tbody_tr:hover]:bg-muted [&_td]:px-3 [&_td]:py-2.5">
+            <table className="w-full min-w-190 text-left text-sm [&_tbody_tr:hover]:bg-hover [&_td]:h-row [&_td]:px-3 [&_td]:py-1">
                 <thead>
                     <tr>
                         <th className={headCell}>Work item</th>
@@ -113,12 +115,12 @@ export function TableView() {
                                         colSpan={span}
                                         scope="rowgroup"
                                         className={
-                                            "sticky top-0 z-1 h-11 bg-(--board) px-3 pt-4 pb-2.5 font-medium" +
-                                            (moves.over === column.id ? " text-accent" : "")
+                                            "h-row border-b border-line bg-sub px-3 font-semibold" +
+                                            (moves.over === column.id ? " text-primary-text" : "")
                                         }
                                     >
                                         {column.name}{" "}
-                                        <span className="text-muted">
+                                        <span className="font-medium text-ink-faint tabular-nums">
                                             {column.items.length + columnOlder(column)}
                                         </span>{" "}
                                         <ColumnDot column={column} />
@@ -131,14 +133,14 @@ export function TableView() {
                                     {...moves.draggable(column, item)}
                                     data-selected={selection?.has(item.id) || undefined}
                                     className={
-                                        "group/card border-t data-selected:bg-primary/6 " +
+                                        "group/card border-b data-selected:bg-primary-soft " +
                                         (moves.over === column.id + "/" + item.id
-                                            ? "border-accent"
+                                            ? "border-primary"
                                             : "border-line") +
                                         (live.highlights.has(item.id) ? " relative" : "")
                                     }
                                 >
-                                    <td className="pr-3 whitespace-nowrap">
+                                    <td className="pr-3 whitespace-nowrap text-ink-faint">
                                         {live.highlights.has(item.id) && (
                                             <UpdateMark column={column} item={item} />
                                         )}
@@ -146,15 +148,15 @@ export function TableView() {
                                         <CopyKey itemKey={projectKey + "-" + item.number} />{" "}
                                         <ChangeDot item={item} />
                                     </td>
-                                    <td className="pr-3 max-xl:min-w-56">
+                                    <td className="pr-3 font-medium max-xl:min-w-56">
                                         <ItemTitle column={column} item={item} />
                                         {item.archivedAt && (
-                                            <span className="text-xs text-muted">
+                                            <span className="text-sm font-normal text-ink-faint">
                                                 {" Archived"}
                                             </span>
                                         )}
                                         {live.highlights.has(item.id) && (
-                                            <span className="block text-xs font-medium text-accent">
+                                            <span className="block text-sm font-medium text-primary-text">
                                                 {cardLine(live.highlights.get(item.id)!)}
                                             </span>
                                         )}
