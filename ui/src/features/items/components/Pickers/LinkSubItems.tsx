@@ -1,21 +1,18 @@
 import {
     Button,
-    Checkbox,
     Dialog,
-    DialogBody,
     DialogContent,
     DialogFooter,
     DialogHeader,
     DialogTitle,
     SearchInput,
-    cn,
 } from "@kam/ui"
 import { Link2 } from "@kam/ui/icons"
-import { WorkflowIcon } from "@kam/ui/workflow"
 import { useId, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { State } from "../../boardDisplay"
 import { addDialogSize } from "../ItemPanel/styles"
+import { ItemOptions, matching } from "./ItemOptions"
 import { candidates, rowKey, type Row } from "./rows"
 
 type Props<R extends Row> = {
@@ -64,10 +61,7 @@ function Choose<R extends Row>({
     const [sending, setSending] = useState(false)
     const [failed, setFailed] = useState<Error | null>(null)
     const key = (row: Row) => rowKey(row, projectKey)
-    const words = search.trim().toLowerCase()
-    const rows = candidates(items, projectKey, id).filter(
-        (row) => !words || (key(row) + " " + row.title).toLowerCase().includes(words),
-    )
+    const rows = matching(candidates(items, projectKey, id), projectKey, search)
     const toggle = (childId: string) =>
         setChosen((all) =>
             all.includes(childId) ? all.filter((one) => one !== childId) : [...all, childId],
@@ -113,7 +107,6 @@ function Choose<R extends Row>({
         }
         event.preventDefault()
     }
-    const shown = rows[active] ? rows[active].id : ""
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrows, Space and Enter for the list below
         <div className="contents" onKeyDown={keys}>
@@ -135,60 +128,20 @@ function Choose<R extends Row>({
                 />
                 <ErrorText error={failed} className="text-sm text-bad" />
             </DialogHeader>
-            <DialogBody className="max-h-90 gap-0 px-3">
-                <div
-                    ref={box}
-                    id={list}
-                    aria-activedescendant={shown && list + "-" + shown}
-                    role="listbox"
-                    aria-label="Items"
-                    aria-multiselectable
-                    tabIndex={-1}
-                    className="grid content-start rounded-md outline-none"
-                >
-                    {rows.map((row, at) => (
-                        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the list's keys are on the dialog: arrows, Space and Enter
-                        <div
-                            key={row.id}
-                            id={list + "-" + row.id}
-                            role="option"
-                            tabIndex={-1}
-                            aria-selected={chosen.includes(row.id)}
-                            className={cn(
-                                "flex h-row min-w-0 cursor-default items-center gap-2.5 rounded-md px-2 text-sm hover:bg-hover",
-                                at === active &&
-                                    "in-focus:bg-hover in-focus:ring-1 in-focus:ring-primary",
-                            )}
-                            onPointerMove={() => setActive(at)}
-                            onClick={() => toggle(row.id)}
-                        >
-                            <Checkbox
-                                checked={chosen.includes(row.id)}
-                                tabIndex={-1}
-                                aria-hidden
-                                className="pointer-events-none"
-                            />
-                            <WorkflowIcon {...stateOf(row)} />
-                            <span className="shrink-0 text-xs text-ink-faint tabular-nums">
-                                {key(row)}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate" title={row.title}>
-                                {row.title}
-                            </span>
-                            {row.parentId && (
-                                <span className="shrink-0 text-xs text-ink-faint">
-                                    Moves from its parent
-                                </span>
-                            )}
-                        </div>
-                    ))}
-                </div>
-                {!rows.length && (
-                    <p className="px-2 py-3 text-sm text-ink-faint">
-                        No item of this project can become a sub-item here.
-                    </p>
-                )}
-            </DialogBody>
+            <ItemOptions
+                id={list}
+                boxRef={box}
+                rows={rows}
+                projectKey={projectKey}
+                active={active}
+                multiple
+                selected={(row) => chosen.includes(row.id)}
+                pick={(row) => toggle(row.id)}
+                stateOf={stateOf}
+                empty="No item of this project can become a sub-item here."
+                onPoint={setActive}
+                note={(row) => (row.parentId ? "Moves from its parent" : undefined)}
+            />
             <DialogFooter className="sm:justify-between">
                 <span className="text-sm text-ink-faint" aria-live="polite">
                     {chosen.length} selected

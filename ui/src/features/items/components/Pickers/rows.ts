@@ -34,3 +34,27 @@ export function candidates<R extends Row>(items: R[], projectKey: string, id: st
             !excluded.has(row.id),
     )
 }
+
+/**
+ * The items that may become the parent: not the item, nor anything under it, nor one that is in another project or
+ * can't change. The current parent stays, to be shown as chosen.
+ */
+export function parentCandidates<R extends Row>(items: R[], projectKey: string, id: string) {
+    const parentId = items.find((row) => row.id === id)?.parentId
+    const children = new Map<string, string[]>()
+    for (const row of items) {
+        if (!row.parentId) continue
+        const under = children.get(row.parentId) ?? []
+        under.push(row.id)
+        children.set(row.parentId, under)
+    }
+    const excluded = new Set([id])
+    for (const ancestor of excluded)
+        for (const child of children.get(ancestor) ?? []) excluded.add(child)
+    return items.filter(
+        (row) =>
+            !excluded.has(row.id) &&
+            (row.id === parentId ||
+                (inProject(row, projectKey) && row.writable !== false && !row.archivedAt)),
+    )
+}
