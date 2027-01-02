@@ -1,4 +1,4 @@
-import { Switch } from "@kam/ui"
+import { CheckboxField, Switch } from "@kam/ui"
 import { CopyPlus, Trash2 } from "@kam/ui/icons"
 import {
     eventGroups,
@@ -90,20 +90,16 @@ export function RuleCard({
                             {list.map(([id, label]) => {
                                 const on = rule.events.includes(id)
                                 return (
-                                    <label key={id} className="flex items-center gap-2 py-0.5">
-                                        <input
-                                            type="checkbox"
-                                            checked={on}
-                                            disabled={disabled || (on && rule.events.length === 1)}
-                                            onChange={() =>
-                                                onChange({
-                                                    ...rule,
-                                                    events: toggle(rule.events, id),
-                                                })
-                                            }
-                                        />
-                                        {label}
-                                    </label>
+                                    <CheckboxField
+                                        key={id}
+                                        label={label}
+                                        className="font-normal"
+                                        checked={on}
+                                        disabled={disabled || (on && rule.events.length === 1)}
+                                        onCheckedChange={() =>
+                                            onChange({ ...rule, events: toggle(rule.events, id) })
+                                        }
+                                    />
                                 )
                             })}
                         </fieldset>

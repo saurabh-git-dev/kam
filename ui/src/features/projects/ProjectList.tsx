@@ -41,15 +41,11 @@ function NewProject({
                     <DialogHeader>
                         <DialogTitle>New project</DialogTitle>
                     </DialogHeader>
-                    <ProjectForm
-                        workspace={workspace}
-                        className="contents"
-                        onDone={() => setOpen(false)}
-                    >
+                    <ProjectForm workspace={workspace} dialog onDone={() => setOpen(false)}>
                         {(saving) => (
                             <DialogFooter>
                                 <Button
-                                    variant="outline"
+                                    variant="secondary"
                                     type="button"
                                     disabled={saving}
                                     onClick={() => setOpen(false)}

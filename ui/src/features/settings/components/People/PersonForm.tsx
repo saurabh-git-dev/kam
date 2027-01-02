@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { useState, type ReactNode } from "react"
-import { DialogBody, cn } from "@kam/ui"
+import { CheckboxField, DialogBody } from "@kam/ui"
 import { signInOptionsOptions } from "../../../../shared/api/hooks/auth"
 import { addPersonOptions } from "../../../../shared/api/hooks/settings"
 import { productName } from "../../../../shared/lib/product"
@@ -9,8 +9,6 @@ import { fieldsOf } from "../../fieldsOf"
 import { useSettingsChange } from "../../hooks/useSettingsChange"
 import { LinkToGive, RoleSelect } from "../Kit/Inputs"
 import { AccountFields } from "./Ask"
-
-export const roleRow = cn("grid grid-cols-[minmax(0,1fr)_150px] items-center gap-3")
 
 export type MadePerson = { link: string; name: string; email: string; failed: boolean }
 
@@ -58,8 +56,8 @@ export function PersonForm({
             {title}
             <Body dialog={!!title}>
                 <AccountFields short={short} />
-                <div className={roleRow}>
-                    <span>Role</span>
+                <label>
+                    Role
                     <RoleSelect
                         root
                         label="Role"
@@ -67,22 +65,14 @@ export function PersonForm({
                         none="No access yet"
                         onChange={setRole}
                     />
-                </div>
-                <label className="flex items-start gap-2.5">
-                    <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        checked={invite}
-                        disabled={!canEmail}
-                        onChange={(event) => setWanted(event.target.checked)}
-                    />
-                    <span>
-                        Send invitation email to the user
-                        <small className="block">
-                            {about(options.isPending, canEmail, invite)}
-                        </small>
-                    </span>
                 </label>
+                <CheckboxField
+                    label="Send invitation email to the user"
+                    hint={about(options.isPending, canEmail, invite)}
+                    checked={invite}
+                    disabled={!canEmail}
+                    onCheckedChange={setWanted}
+                />
                 <ErrorText error={add.error} />
             </Body>
             {children(add.isPending)}

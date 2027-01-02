@@ -13,9 +13,11 @@ import { productName } from "../../../../shared/lib/product"
 export function AddService({
     callback,
     onDone,
+    onCancel,
 }: {
     callback: string
     onDone: (id: string) => void
+    onCancel: () => void
 }) {
     const [signIn, setSignIn] = useState<Connection["signIn"]>("personal")
     const [way, setWay] = useState<Way>("bearer")
@@ -158,6 +160,9 @@ export function AddService({
                 <ErrorText error={add.error} />
             </DialogBody>
             <DialogFooter>
+                <Button type="button" variant="secondary" onClick={onCancel}>
+                    Cancel
+                </Button>
                 <Button type="submit" disabled={add.isPending}>
                     Add
                 </Button>

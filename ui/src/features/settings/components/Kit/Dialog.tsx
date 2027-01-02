@@ -38,5 +38,5 @@ export function Popup<T>({
 
 /** Fields that belong together, inside a dialog's body. */
 export const Fields = ({ children }: { children: ReactNode }) => (
-    <div className="grid gap-3">{children}</div>
+    <div className="grid gap-4">{children}</div>
 )

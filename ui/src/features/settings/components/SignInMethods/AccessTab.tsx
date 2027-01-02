@@ -1,3 +1,4 @@
+import { CheckboxField } from "@kam/ui"
 import type { SignInProvider } from "@kam/api"
 import type { ProviderForm } from "../../hooks/useEditProvider"
 import { useRoles } from "../../hooks/useRoles"
@@ -34,21 +35,19 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
                     {(allRoles.data ?? [])
                         .filter((one) => one.kind === "instance" && one.id !== "root")
                         .map((one) => (
-                            <label key={one.id} className="flex items-center gap-2 font-normal">
-                                <input
-                                    type="checkbox"
-                                    className="m-0 w-auto"
-                                    checked={requiredRoles.includes(one.id)}
-                                    onChange={(event) =>
-                                        setRequiredRoles(
-                                            event.target.checked
-                                                ? [...requiredRoles, one.id]
-                                                : requiredRoles.filter((id) => id !== one.id),
-                                        )
-                                    }
-                                />
-                                {one.name}
-                            </label>
+                            <CheckboxField
+                                key={one.id}
+                                label={one.name}
+                                className="font-normal"
+                                checked={requiredRoles.includes(one.id)}
+                                onCheckedChange={(checked) =>
+                                    setRequiredRoles(
+                                        checked
+                                            ? [...requiredRoles, one.id]
+                                            : requiredRoles.filter((id) => id !== one.id),
+                                    )
+                                }
+                            />
                         ))}
                 </div>
             </div>

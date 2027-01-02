@@ -1,7 +1,7 @@
 import { cn } from "@kam/ui"
 
 export const form = cn(
-    "mt-1.5 grid gap-4.5 **:data-[slot=native-select-wrapper]:w-full [&_:is(label,legend)]:text-[13px] [&_:is(label,legend)]:font-medium [&_small]:mt-1.5 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-ink-faint",
+    "grid gap-4 **:data-[slot=native-select-wrapper]:w-full [&_:is(label,legend)]:text-sm [&_:is(label,legend)]:font-medium [&_:is(label,legend)]:text-ink-soft [&_label+[data-slot=pick-field]]:mt-1.5 [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-ink-faint",
 )
 
 export const row = cn(

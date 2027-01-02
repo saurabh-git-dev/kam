@@ -1,5 +1,5 @@
 import type { Connection, ConnectionChoice, ConnectionTool } from "@kam/api"
-import { Button } from "@kam/ui"
+import { Button, CheckboxField } from "@kam/ui"
 import { RefreshCw } from "@kam/ui/icons"
 import {
     allowConnectionToolOptions,
@@ -145,14 +145,13 @@ function ToolRoles({
                 <legend className="sr-only">Roles that may use {tool.title}</legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                     {roles.map((role) => (
-                        <label key={role.id} className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                checked={tool.roles.includes(role.id)}
-                                onChange={(event) => set(role.id, event.target.checked)}
-                            />
-                            {role.name}
-                        </label>
+                        <CheckboxField
+                            key={role.id}
+                            label={role.name}
+                            className="font-normal"
+                            checked={tool.roles.includes(role.id)}
+                            onCheckedChange={(checked) => set(role.id, checked)}
+                        />
                     ))}
                 </div>
                 <small className="text-ink-faint">

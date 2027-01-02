@@ -7,6 +7,7 @@ import {
     AlertDialog,
     AlertDialogContent,
     AlertDialogDescription,
+    AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
     Button,
@@ -68,7 +69,7 @@ export function BlockedQuestion() {
     const strict = rule === "strict"
     return (
         <AlertDialog open onOpenChange={(stays) => !stays && open.answer(false)}>
-            <AlertDialogContent className="max-h-[90dvh] overflow-y-auto">
+            <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {items.length === 1
@@ -81,7 +82,7 @@ export function BlockedQuestion() {
                             : "The work below is still open. You can complete it anyway."}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                <ul className="grid max-h-[40dvh] gap-2 overflow-auto text-sm">
+                <ul className="slim-scrollbar grid max-h-[40dvh] gap-2 overflow-auto text-sm">
                     {items.map((item) => (
                         <li key={item.key} className="min-w-0">
                             {items.length > 1 && <strong>{item.key} waits for</strong>}
@@ -110,12 +111,12 @@ export function BlockedQuestion() {
                         </li>
                     ))}
                 </ul>
-                <footer className="flex justify-end gap-2">
-                    <Button autoFocus variant="outline" onClick={() => open.answer(false)}>
+                <AlertDialogFooter>
+                    <Button autoFocus variant="secondary" onClick={() => open.answer(false)}>
                         {strict ? "Close" : "Cancel"}
                     </Button>
                     {!strict && <Button onClick={() => open.answer(true)}>Complete anyway</Button>}
-                </footer>
+                </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
     )

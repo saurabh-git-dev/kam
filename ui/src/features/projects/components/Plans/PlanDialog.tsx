@@ -73,7 +73,7 @@ export function PlanDialog({
                             <Button type="button" variant="outline" autoFocus onClick={close}>
                                 Cancel
                             </Button>
-                            <Button type="submit" variant="destructive" disabled={busy}>
+                            <Button type="submit" variant="danger" disabled={busy}>
                                 Delete {kind}
                             </Button>
                         </DialogFooter>

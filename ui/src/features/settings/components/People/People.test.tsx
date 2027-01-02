@@ -148,8 +148,12 @@ describe("People", () => {
 
     it("offers no invitation without email, and says why", () => {
         renderSettings(inPopup(<NewPerson onClose={vi.fn()} />), withEmail(false))
-        const box = screen.getByRole<HTMLInputElement>("checkbox", { hidden: true })
-        expect([box.checked, box.disabled]).toEqual([false, true])
+        // The first is kam's checkbox; the second the hidden input it sends with the form.
+        const [box] = screen.getAllByRole("checkbox", { hidden: true })
+        expect([box.getAttribute("aria-checked"), box.getAttribute("aria-disabled")]).toEqual([
+            "false",
+            "true",
+        ])
         expect(screen.getByText(/Email is not set up/)).toBeTruthy()
     })
 

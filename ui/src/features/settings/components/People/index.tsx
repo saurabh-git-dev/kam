@@ -1,7 +1,7 @@
 import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button } from "@kam/ui"
+import { Button, CheckboxField } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { listPeopleOptions } from "../../../../shared/api/hooks/settings"
 import { useMe } from "../../../../shared/lib/me"
@@ -63,6 +63,7 @@ export function People() {
                 />
                 <PickField
                     label="Role"
+                    className="w-auto"
                     value={role}
                     options={[
                         { value: "", label: "All roles" },
@@ -74,15 +75,12 @@ export function People() {
                     onChange={setRole}
                 />
                 {people.data?.some((one) => one.deleted) && (
-                    <label className="flex items-center gap-2 font-normal">
-                        <input
-                            type="checkbox"
-                            className="m-0 w-auto"
-                            checked={deleted}
-                            onChange={(event) => setDeleted(event.target.checked)}
-                        />
-                        Show deleted accounts
-                    </label>
+                    <CheckboxField
+                        label="Show deleted accounts"
+                        className="font-normal"
+                        checked={deleted}
+                        onCheckedChange={setDeleted}
+                    />
                 )}
                 {(words || role) && people.data && (
                     <small className="ml-auto text-ink-faint">

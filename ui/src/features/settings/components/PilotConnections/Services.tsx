@@ -101,6 +101,7 @@ export function Services() {
                 {({ callback }) => (
                     <AddService
                         callback={callback}
+                        onCancel={() => setAdding(false)}
                         onDone={(id) => {
                             setAdding(false)
                             setOpen(id)

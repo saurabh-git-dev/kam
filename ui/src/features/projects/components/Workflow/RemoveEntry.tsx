@@ -8,11 +8,10 @@ import {
     AlertDialogTitle,
     Button,
 } from "@kam/ui"
-import { useId, useState } from "react"
+import { useState } from "react"
 import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { itemCount } from "./RowName"
-import { form } from "./styles"
 import type { Entry, Kind } from "./words"
 
 function whatHappens(kind: Kind, used: number) {
@@ -44,7 +43,6 @@ export function RemoveEntry({
     remove: (moveTo: string) => void
     close: () => void
 }) {
-    const id = useId()
     const [target, setTarget] = useState(
         (others.find((other) => other.stateGroup === entry.stateGroup) ?? others[0])?.id ?? "",
     )
@@ -53,7 +51,7 @@ export function RemoveEntry({
     if (busy) action = "Deleting…"
     return (
         <AlertDialog open onOpenChange={(open) => !open && !busy && close()}>
-            <AlertDialogContent className={form}>
+            <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Delete “{entry.name}”?</AlertDialogTitle>
                     <AlertDialogDescription>
@@ -61,10 +59,9 @@ export function RemoveEntry({
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 {moving && (
-                    <div>
-                        <label htmlFor={id}>Move items to</label>
+                    <label>
+                        Move items to
                         <PickField
-                            id={id}
                             label="Move items to"
                             value={target}
                             disabled={busy}
@@ -74,13 +71,13 @@ export function RemoveEntry({
                             }))}
                             onChange={setTarget}
                         />
-                    </div>
+                    </label>
                 )}
                 <ErrorText error={error} />
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
                     <Button
-                        variant="destructive"
+                        variant="danger"
                         disabled={busy}
                         onClick={() => remove(moving ? target : "")}
                     >

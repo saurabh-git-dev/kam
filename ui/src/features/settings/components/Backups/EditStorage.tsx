@@ -1,7 +1,7 @@
 import type { Settings, StorageInput } from "@kam/api"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
+import { Button, CheckboxField, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { saveBackupsOptions, testBackupStorageOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useSettingsChange } from "../../hooks/useSettingsChange"
@@ -50,14 +50,12 @@ export function EditStorage({ saved, onClose }: { saved: Settings; onClose: () =
             <DialogBody>
                 <Fields>
                     <StorageFields value={database} onChange={changed(setDatabase)} />
-                    <label className="flex items-center gap-2 text-sm font-normal [&>input]:m-0 [&>input]:w-auto">
-                        <input
-                            type="checkbox"
-                            checked={same}
-                            onChange={(event) => changed(setSame)(event.target.checked)}
-                        />
-                        File backups go here too, in the folder files/
-                    </label>
+                    <CheckboxField
+                        label="File backups go here too, in the folder files/"
+                        className="font-normal"
+                        checked={same}
+                        onCheckedChange={changed(setSame)}
+                    />
                     {!same && (
                         <fieldset>
                             <legend className="mb-1">Storage for file backups</legend>

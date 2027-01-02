@@ -42,7 +42,9 @@ export function PresetField({
             >
                 {chosen?.name ?? "No preset"}
             </ItemPicker>
-            {chosen?.about && <p className="text-xs font-normal text-ink-faint">{chosen.about}</p>}
+            {chosen?.about && (
+                <p className="-mt-0.5 text-xs font-normal text-ink-faint">{chosen.about}</p>
+            )}
         </div>
     )
 }

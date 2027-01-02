@@ -23,7 +23,7 @@ import { productName } from "../../../../shared/lib/product"
 const swatch = cn(
     "size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--k-panel),0_0_0_4px_var(--k-primary)]",
 )
-const choices = cn("mt-2 flex flex-wrap items-center gap-2")
+const choices = cn("mt-1.5 flex flex-wrap items-center gap-2")
 
 export function EntryForm({
     kind,
@@ -76,9 +76,10 @@ export function EntryForm({
                     <DialogBody className={form}>
                         <div>
                             <label htmlFor={id + "name"}>Name</label>
-                            <span className="flex items-center gap-2.5">
+                            <span className="mt-1.5 flex items-center gap-2.5">
                                 <WorkflowIcon icon={icon} color={color} />
                                 <Input
+                                    className="mt-0"
                                     id={id + "name"}
                                     required
                                     autoFocus
@@ -158,7 +159,7 @@ export function EntryForm({
                         <ErrorText error={error} />
                     </DialogBody>
                     <DialogFooter>
-                        <Button type="button" variant="outline" disabled={busy} onClick={close}>
+                        <Button type="button" variant="secondary" disabled={busy} onClick={close}>
                             Cancel
                         </Button>
                         <Button type="submit" disabled={busy || !name.trim()}>

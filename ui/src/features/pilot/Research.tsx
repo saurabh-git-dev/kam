@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button } from "@kam/ui"
+import { Button, CheckboxField } from "@kam/ui"
 import { Bug, ListChecks } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
 import { LoadingRows } from "../../shared/components/Loading"
@@ -100,29 +100,21 @@ export function Research({
                         ) : (
                             <div className="space-y-2">
                                 {found.map((one) => (
-                                    <label key={one.name} className="flex items-start gap-2">
-                                        <input
-                                            type="checkbox"
-                                            className="mt-1"
-                                            disabled={!!one.problem}
-                                            checked={chosen.includes(one.name)}
-                                            onChange={(event) =>
-                                                setLeft(
-                                                    event.target.checked
-                                                        ? left.filter((name) => name !== one.name)
-                                                        : [...left, one.name],
-                                                )
-                                            }
-                                        />
-                                        <span className="min-w-0 wrap-break-word">
-                                            {one.name}
-                                            {one.problem && (
-                                                <span className="block text-ink-faint">
-                                                    {one.problem}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </label>
+                                    <CheckboxField
+                                        key={one.name}
+                                        label={<span className="wrap-break-word">{one.name}</span>}
+                                        hint={one.problem}
+                                        className="font-normal"
+                                        checked={chosen.includes(one.name)}
+                                        disabled={!!one.problem}
+                                        onCheckedChange={(checked) =>
+                                            setLeft(
+                                                checked
+                                                    ? left.filter((name) => name !== one.name)
+                                                    : [...left, one.name],
+                                            )
+                                        }
+                                    />
                                 ))}
                                 {closed.map((one) => (
                                     <p key={one.key} className="text-ink-faint">

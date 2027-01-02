@@ -39,7 +39,7 @@ export function AskDeactivate({
                 again.
             </p>
             {person.openItems > 0 && (
-                <div className="grid gap-1">
+                <label>
                     Give their {count(person.openItems, "open item", "open items")} to
                     <PickField
                         label="Give their open items to"
@@ -50,8 +50,10 @@ export function AskDeactivate({
                         ]}
                         onChange={setHandTo}
                     />
-                    <small>Only items in projects that the other person was added to move.</small>
-                </div>
+                    <small className="mt-1 block">
+                        Only items in projects that the other person was added to move.
+                    </small>
+                </label>
             )}
         </Ask>
     )

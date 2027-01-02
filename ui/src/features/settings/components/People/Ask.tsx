@@ -25,12 +25,12 @@ export function Ask({
         >
             <strong>{title}</strong>
             {children}
-            <div className="flex gap-2">
-                <Button type="submit" variant="destructive" disabled={busy}>
-                    {action}
-                </Button>
-                <Button type="button" variant="outline" autoFocus onClick={onCancel}>
+            <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" autoFocus onClick={onCancel}>
                     Cancel
+                </Button>
+                <Button type="submit" variant="danger" disabled={busy}>
+                    {action}
                 </Button>
             </div>
         </form>

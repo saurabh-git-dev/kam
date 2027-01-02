@@ -164,7 +164,9 @@ describe("Pilot's settings of a project", () => {
         withClient(<ProjectPilotAccess workspace="kam" projectKey="ATL" />, status(true))
         expect(screen.getByRole("button", { name: "Access" }).textContent).toBe("Read only")
         expect(
-            (screen.getByRole("checkbox", { name: /Attached files/ }) as HTMLInputElement).checked,
+            screen
+                .getByRole("checkbox", { name: /Attached files/ })
+                .getAttribute("aria-checked") === "true",
         ).toBe(true)
         expect(screen.getByText("Linked issues and pull requests on GitHub")).toBeTruthy()
     })

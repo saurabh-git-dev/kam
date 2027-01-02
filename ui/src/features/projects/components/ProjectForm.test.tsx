@@ -48,7 +48,7 @@ function show(projects: Project[], pilotManaged: string[] = []) {
 
 const picker = () => screen.queryByRole("button", { name: "Copy settings from" })
 
-const ticked = (name: string) => screen.getByLabelText<HTMLInputElement>(name).checked
+const ticked = (name: string) => screen.getByLabelText(name).getAttribute("aria-checked") === "true"
 
 async function chooseSource(option: string) {
     await userEvent.click(picker()!)
@@ -132,8 +132,8 @@ describe("The New project form", () => {
         const { create } = show([project("ATL", "Atlas")])
         await chooseSource("Atlas")
         await userEvent.click(screen.getByRole("button", { name: "What to copy" }))
-        for (const box of screen.getAllByRole<HTMLInputElement>("checkbox"))
-            if (box.checked) await userEvent.click(box)
+        for (const box of screen.getAllByRole("checkbox"))
+            if (box.getAttribute("aria-checked") === "true") await userEvent.click(box)
         await save()
         expect(create).toHaveBeenCalledWith({ body: { key: "NEW", name: "New work" } })
     })

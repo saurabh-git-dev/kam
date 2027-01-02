@@ -3,6 +3,7 @@ import {
     AlertDialog,
     AlertDialogContent,
     AlertDialogDescription,
+    AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
     Button,
@@ -35,7 +36,7 @@ export function ConfirmDialog() {
     }
     return (
         <AlertDialog open container={inside} onOpenChange={(stays) => !stays && back()}>
-            <AlertDialogContent className="z-120 sm:max-w-md" overlayClassName="z-110">
+            <AlertDialogContent className="z-120" overlayClassName="z-110">
                 <AlertDialogHeader>
                     <AlertDialogTitle>{question.title}</AlertDialogTitle>
                     <AlertDialogDescription className={question.about ? undefined : "sr-only"}>
@@ -51,13 +52,13 @@ export function ConfirmDialog() {
                         ))}
                     </ul>
                 )}
-                <footer className="flex flex-wrap justify-end gap-2">
-                    <Button autoFocus variant="outline" onClick={back}>
+                <AlertDialogFooter>
+                    <Button autoFocus variant="secondary" onClick={back}>
                         {question.cancel ?? "Cancel"}
                     </Button>
                     {question.other && (
                         <Button
-                            variant="outline"
+                            variant="secondary"
                             onClick={() => {
                                 setOpen(undefined)
                                 question.other?.go()
@@ -67,7 +68,7 @@ export function ConfirmDialog() {
                         </Button>
                     )}
                     <Button
-                        variant={question.danger ? "destructive" : "default"}
+                        variant={question.danger ? "danger" : "primary"}
                         onClick={() => {
                             setOpen(undefined)
                             go()
@@ -75,7 +76,7 @@ export function ConfirmDialog() {
                     >
                         {question.action}
                     </Button>
-                </footer>
+                </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
     )

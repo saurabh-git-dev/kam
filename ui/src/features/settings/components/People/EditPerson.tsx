@@ -21,7 +21,6 @@ import { fieldsOf } from "../../fieldsOf"
 import { LinkToGive, RoleSelect } from "../Kit/Inputs"
 import { AccountFields, Part } from "./Ask"
 import { AskDeactivate, AskDelete } from "./AskPerson"
-import { roleRow } from "./PersonForm"
 import { PersonSessions } from "./PersonSessions"
 import { PersonSignIn } from "./PersonSignIn"
 
@@ -101,7 +100,7 @@ export function EditPerson({
                                 >
                                     <fieldset
                                         disabled={strong}
-                                        className="m-0 grid gap-2 border-0! p-0!"
+                                        className="m-0 grid gap-4 border-0! p-0!"
                                     >
                                         <AccountFields person={person} />
                                     </fieldset>
@@ -110,15 +109,8 @@ export function EditPerson({
                         </TabsContent>
                         <TabsContent value="access">
                             <Part title="Access">
-                                <div className={roleRow}>
-                                    <span>
-                                        Role
-                                        <small className="block">
-                                            {person.fromProvider
-                                                ? "Given by a sign-in provider"
-                                                : "What they can see and do"}
-                                        </small>
-                                    </span>
+                                <label>
+                                    Role
                                     <RoleSelect
                                         root
                                         label="Role"
@@ -127,7 +119,12 @@ export function EditPerson({
                                         disabled={edit.busy || strong}
                                         onChange={edit.giveRole}
                                     />
-                                </div>
+                                    <small className="mt-1 block">
+                                        {person.fromProvider
+                                            ? "Given by a sign-in provider"
+                                            : "What they can see and do"}
+                                    </small>
+                                </label>
                                 {person.providers.some((one) => one.syncs) &&
                                     person.role !== "root" && (
                                         <p className="text-xs text-warn">
@@ -206,17 +203,18 @@ export function EditPerson({
                         )}
                     </span>
                 )}
-                {tab === "details" && !strong && (
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        form={"person-" + person.id}
-                        disabled={edit.busy}
-                    >
-                        Save
-                    </Button>
+                {tab === "details" && !strong ? (
+                    <>
+                        <Button variant="secondary" onClick={onClose}>
+                            Close
+                        </Button>
+                        <Button type="submit" form={"person-" + person.id} disabled={edit.busy}>
+                            Save
+                        </Button>
+                    </>
+                ) : (
+                    <Button onClick={onClose}>Close</Button>
                 )}
-                <Button onClick={onClose}>Close</Button>
             </DialogFooter>
         </>
     )
