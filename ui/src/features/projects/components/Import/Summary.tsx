@@ -1,4 +1,4 @@
-import { dateText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { SkippedNotes } from "./SkippedNotes"
 import { plural, type Run } from "./types"
 
@@ -20,10 +20,7 @@ export function Summary({ run }: { run: Run }) {
             <p className="text-sm">
                 {outcome(run, run.label || "another tracker")}{" "}
                 <span className="text-muted">
-                    {run.startedBy},{" "}
-                    <time dateTime={at} title={fullText(at)}>
-                        {dateText(at)}
-                    </time>
+                    {run.startedBy}, <DateText at={at} form="date" />
                 </span>
             </p>
             {run.error && (

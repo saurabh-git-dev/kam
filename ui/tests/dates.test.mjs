@@ -6,8 +6,11 @@ import {
     dayOf,
     dayOnly,
     dayText,
+    exactDayLines,
+    exactLines,
     fullText,
     setDateLocale,
+    setDateSettings,
     setDateZone,
     timeText,
     today,
@@ -58,4 +61,44 @@ test("recent moments read as time ago, older ones as dates", () => {
     assert.equal(agoText(now - 3 * 3600_000, now), "3 hours ago")
     assert.equal(agoText(now - 24 * 3600_000, now), "yesterday")
     assert.equal(agoText(now - 8 * 24 * 3600_000, now), dateText(now - 8 * 24 * 3600_000))
+})
+
+test("each person picks the format of days, times and recent moments", () => {
+    setDateZone("UTC")
+    setDateSettings({ dateFormat: "dmy" })
+    assert.equal(dayText("2020-01-04"), "04/01/2020")
+    setDateSettings({ dateFormat: "mdy" })
+    assert.equal(dayText("2020-01-04"), "01/04/2020")
+    setDateSettings({ dateFormat: "iso" })
+    assert.equal(dayText("2020-01-04"), "2020-01-04")
+    setDateSettings({ dateFormat: "weekday" })
+    assert.equal(dayText("2020-01-04"), "Sat 4 Jan 2020")
+    setDateSettings({ timeFormat: "12h" })
+    assert.match(timeText("2025-12-14T20:16:55Z"), /^08:16\s?pm$/i)
+    setDateSettings({ timeFormat: "24h" })
+    assert.equal(fullText("2025-12-14T20:16:55Z"), "14 Dec 2025, 20:16")
+    setDateSettings({ relative: false })
+    const now = Date.now()
+    assert.equal(agoText(now - 60_000, now), dateText(now - 60_000))
+    setDateSettings({})
+})
+
+test("the tooltip is exact to the second in the person zone, with the extra formats", () => {
+    setDateZone("Asia/Kolkata")
+    const at = "2025-12-14T20:16:55.250Z"
+    assert.deepEqual(exactLines(at, ["iso8601", "rfc3339", "rfc2822", "utc"]), [
+        "Monday, 15 December 2025, 01:46:55 Asia/Kolkata",
+        "ISO 8601: 2025-12-15T01:46:55+05:30",
+        "RFC 3339: 2025-12-14T20:16:55.250Z",
+        "RFC 2822: Mon, 15 Dec 2025 01:46:55 +0530",
+        "UTC: 2025-12-14 20:16:55 UTC",
+    ])
+    setDateZone("America/New_York")
+    assert.equal(exactLines(at, ["rfc2822"])[1], "RFC 2822: Sun, 14 Dec 2025 15:16:55 -0500")
+    assert.deepEqual(exactLines("not a date"), [])
+    assert.deepEqual(exactDayLines("2020-01-04", ["iso8601"]), [
+        "Saturday, 4 January 2020",
+        "ISO 8601: 2020-01-04",
+    ])
+    setDateZone("UTC")
 })

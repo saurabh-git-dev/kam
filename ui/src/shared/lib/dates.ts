@@ -1,17 +1,34 @@
-// Every date the web app shows is written here, in the person's own time zone (Settings → Notifications), so pages
-// agree with each other and with Pilot. The forms:
+// Every date the web app shows is written here, in the person's own time zone and formats, so pages agree with each
+// other and with Pilot. Three kinds of time, each in the format the person picked:
+//   date         dayText: a day stored without a time zone (start and due dates, cycles). Never shifts.
+//   time         timeText: a time of day, 24-hour or 12-hour.
+//   date & time  agoText under 7 days, then dateText; fullText where the exact minute matters.
+// The other forms:
 //   dateText   14 Dec · 14 Dec 2026 outside this year · 14 Dec, 20:16 today. The short form for lists and asides.
-//   fullText   14 Dec 2026, 20:16. On hover, and where the exact moment matters.
+//   fullText   14 Dec 2026, 20:16. Where the exact moment matters.
 //   dayOnly    14 Dec · 14 Dec 2026. A moment written as its day, without the time.
 //   dayName    Today · Yesterday, then dayOnly. The heading over a day's entries in a feed.
-//   agoText   2 minutes ago · yesterday · 3 days ago, then dateText. Pair it with fullText on hover.
-//   timeText   20:16. Only beside a heading that already names the day.
-//   dayText    14 Dec · 14 Dec 2026, for days stored without a time zone (start and due dates, cycles).
+//   exactLines The tooltip of every date: to the second in the person's zone, then the extra formats they chose.
 
 type Moment = string | number | Date
 
+/** How a day is written: 14 Dec · Mon 14 Dec · 14/12 · 12/14 · 2026-12-14. */
+export type DateFormat = "short" | "weekday" | "dmy" | "mdy" | "iso"
+export type TimeFormat = "24h" | "12h"
+/** The extra lines a person may add to the tooltip of a date. */
+export type ExactFormat = "iso8601" | "rfc3339" | "rfc2822" | "utc"
+export type DateSettings = {
+    dateFormat?: DateFormat
+    /** Empty follows the language. */
+    timeFormat?: TimeFormat
+    /** Off writes recent moments as dates too. */
+    relative?: boolean
+    exactFormats?: ExactFormat[]
+}
+
 let zone: string | undefined
 let locale: string | undefined
+let chosen: DateSettings = {}
 
 /** The person's time zone, an IANA name such as Europe/Berlin. Empty uses the browser's own. */
 export function setDateZone(timeZone: string | undefined) {
@@ -24,55 +41,97 @@ export function setDateZone(timeZone: string | undefined) {
     }
 }
 
+/** The person's formats. Each field left out keeps kam's default. */
+export function setDateSettings(settings: DateSettings) {
+    chosen = { ...settings }
+}
+
 /** For tests: write dates in one language whatever the machine's is. */
 export function setDateLocale(language: string | undefined) {
     locale = language
 }
 
+/** The browser's own time zone, as an IANA name. */
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+
 const asDate = (at: Moment) => (at instanceof Date ? at : new Date(at))
 const write = (at: Moment, options: Intl.DateTimeFormatOptions, timeZone = zone) =>
     asDate(at).toLocaleString(locale, { ...options, timeZone })
+const valid = (at: Moment) => !Number.isNaN(asDate(at).getTime())
+
+type Parts = Record<"year" | "month" | "day" | "hour" | "minute" | "second" | "weekday", string>
+// Boards ask for today once per card, so a format is made once per zone.
+const partFormats = new Map<string, Intl.DateTimeFormat>()
+function partsOf(at: Moment, timeZone = zone): Parts {
+    let format = partFormats.get(timeZone ?? "")
+    if (!format) {
+        format = new Intl.DateTimeFormat("en-US", {
+            timeZone,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23",
+            weekday: "short",
+        })
+        partFormats.set(timeZone ?? "", format)
+    }
+    return Object.fromEntries(
+        format.formatToParts(asDate(at)).map((part) => [part.type, part.value]),
+    ) as Parts
+}
 
 /** The day a moment falls on for this person, as 2026-12-31. */
-let days: { zone: string | undefined; format: Intl.DateTimeFormat } | undefined
-export function dayOf(at: Moment) {
-    // Boards ask for today once per card, so the format is made once per zone.
-    if (!days || days.zone !== zone)
-        days = {
-            zone,
-            format: new Intl.DateTimeFormat("en-CA", {
-                timeZone: zone,
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit",
-            }),
-        }
-    const parts = days.format.formatToParts(asDate(at))
-    const part = (type: string) => parts.find((one) => one.type === type)?.value ?? ""
-    return part("year") + "-" + part("month") + "-" + part("day")
+export function dayOf(at: Moment, timeZone = zone) {
+    const part = partsOf(at, timeZone)
+    return part.year + "-" + part.month + "-" + part.day
 }
 
 /** Today for this person, as 2026-12-31. */
 export const today = () => dayOf(new Date())
 
 const thisYear = (day: string) => day.slice(0, 4) === today().slice(0, 4)
-const clock: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" }
-const valid = (at: Moment) => !Number.isNaN(asDate(at).getTime())
+const clock = (): Intl.DateTimeFormatOptions => ({
+    hour: "2-digit",
+    minute: "2-digit",
+    ...(chosen.timeFormat && { hour12: chosen.timeFormat === "12h" }),
+})
+
+// Days are stored as 2026-12-31, without a time zone. Read as a Date directly they would shift west of UTC, so they
+// are written in UTC.
+function dayWords(day: string, withYear: boolean) {
+    const [year, month, date] = day.split("-")
+    if (!Number(year) || !Number(month) || !Number(date)) return day
+    if (chosen.dateFormat === "iso") return day
+    if (chosen.dateFormat === "dmy") return date + "/" + month + (withYear ? "/" + year : "")
+    if (chosen.dateFormat === "mdy") return month + "/" + date + (withYear ? "/" + year : "")
+    const at = Date.UTC(Number(year), Number(month) - 1, Number(date))
+    const words = write(
+        at,
+        { day: "numeric", month: "short", ...(withYear && { year: "numeric" }) },
+        "UTC",
+    )
+    // Mon 4 Jan, without the comma some languages put after the weekday.
+    return chosen.dateFormat === "weekday"
+        ? write(at, { weekday: "short" }, "UTC") + " " + words
+        : words
+}
+
+export const dayText = (day: string) => dayWords(day, !thisYear(day))
+
+export const timeText = (at: Moment) => (valid(at) ? write(at, clock()) : "")
 
 export function dateText(at: Moment) {
     if (!valid(at)) return ""
     const day = dayOf(at)
-    return write(at, {
-        day: "numeric",
-        month: "short",
-        ...(!thisYear(day) && { year: "numeric" }),
-        ...(day === today() && clock),
-    })
+    return day === today() ? dayWords(day, false) + ", " + timeText(at) : dayText(day)
 }
 
 export const fullText = (at: Moment, timeZone?: string) =>
     valid(at)
-        ? write(at, { day: "numeric", month: "short", year: "numeric", ...clock }, timeZone || zone)
+        ? dayWords(dayOf(at, timeZone || zone), true) + ", " + write(at, clock(), timeZone || zone)
         : ""
 
 export const dayOnly = (at: Moment) => (valid(at) ? dayText(dayOf(at)) : "")
@@ -83,8 +142,6 @@ export function dayName(at: Moment) {
     return day === dayOf(Date.now() - 24 * 60 * 60 * 1000) ? "Yesterday" : dayOnly(at)
 }
 
-export const timeText = (at: Moment) => (valid(at) ? write(at, clock) : "")
-
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["minute", 60],
     ["hour", 60 * 60],
@@ -93,6 +150,7 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 
 export function agoText(at: Moment, now = Date.now()) {
     if (!valid(at)) return ""
+    if (chosen.relative === false) return dateText(at)
     const seconds = (now - asDate(at).getTime()) / 1000
     if (seconds < -60 || seconds >= 7 * 24 * 60 * 60) return dateText(at)
     if (seconds < 60) return "just now"
@@ -104,16 +162,82 @@ export function agoText(at: Moment, now = Date.now()) {
     return dateText(at)
 }
 
-// Days are stored as 2026-12-31, without a time zone. Read as a Date directly they would shift west of UTC, so they
-// are written in UTC.
-export function dayText(day: string) {
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")
+const pad = (n: number) => String(Math.floor(n)).padStart(2, "0")
+
+/** The zone's offset from UTC at a moment, in minutes east. */
+function offsetOf(at: Moment, part: Parts) {
+    const seen = Date.UTC(
+        Number(part.year),
+        Number(part.month) - 1,
+        Number(part.day),
+        Number(part.hour),
+        Number(part.minute),
+        Number(part.second),
+    )
+    return Math.round((seen - Math.floor(asDate(at).getTime() / 1000) * 1000) / 60000)
+}
+const offsetText = (minutes: number, colon: string) =>
+    (minutes < 0 ? "-" : "+") + pad(Math.abs(minutes) / 60) + colon + pad(Math.abs(minutes) % 60)
+
+const exactLabels: Record<ExactFormat, string> = {
+    iso8601: "ISO 8601",
+    rfc3339: "RFC 3339",
+    rfc2822: "RFC 2822",
+    utc: "UTC",
+}
+
+function exactFormat(at: Moment, format: ExactFormat) {
+    const utc = asDate(at).toISOString()
+    if (format === "rfc3339") return utc
+    if (format === "utc") return utc.slice(0, 10) + " " + utc.slice(11, 19) + " UTC"
+    const part = partsOf(at)
+    const offset = offsetOf(at, part)
+    const time = part.hour + ":" + part.minute + ":" + part.second
+    if (format === "rfc2822")
+        return (
+            part.weekday +
+            ", " +
+            part.day +
+            " " +
+            months[Number(part.month) - 1] +
+            " " +
+            part.year +
+            " " +
+            time +
+            " " +
+            offsetText(offset, "")
+        )
+    const date = part.year + "-" + part.month + "-" + part.day
+    return date + "T" + time + (offset === 0 ? "Z" : offsetText(offset, ":"))
+}
+
+/**
+ * The tooltip of a moment, one entry per line: the full date and time to the second in the person's zone with the
+ * zone's name, then each extra format the person chose.
+ */
+export function exactLines(at: Moment, formats = chosen.exactFormats ?? []) {
+    if (!valid(at)) return []
+    const first =
+        write(at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) +
+        ", " +
+        write(at, { ...clock(), second: "2-digit" }) +
+        " " +
+        (zone ?? browserTimeZone())
+    return [first, ...formats.map((one) => exactLabels[one] + ": " + exactFormat(at, one))]
+}
+
+/** The tooltip of a day stored without a time: the full day, and as ISO 8601 when the person asked for it. */
+export function exactDayLines(day: string, formats = chosen.exactFormats ?? []) {
     const [year, month, date] = day.split("-").map(Number)
-    if (!year || !month || !date) return day
-    return write(
+    if (!year || !month || !date) return [day]
+    const first = write(
         Date.UTC(year, month - 1, date),
-        { day: "numeric", month: "short", ...(!thisYear(day) && { year: "numeric" }) },
+        { weekday: "long", day: "numeric", month: "long", year: "numeric" },
         "UTC",
     )
+    const iso = formats.some((one) => one !== "rfc2822") ? ["ISO 8601: " + day] : []
+    return [first, ...iso]
 }
 
 /** A day counted from 1 January 1970, in the words of the options: for calendar and chart headings. */

@@ -5,7 +5,7 @@ import { textVersionsOptions } from "../../../../shared/api/hooks/items"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { Markdown } from "../../../../shared/editor/Markdown"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 
 export function VersionList({
     url,
@@ -31,10 +31,7 @@ export function VersionList({
                 <li key={one.version} className="rounded-lg border border-line p-3">
                     <p className="mb-2 flex items-center gap-2 text-xs text-muted">
                         <span className="font-semibold text-foreground">Version {one.version}</span>
-                        {one.editor} ·{" "}
-                        <time dateTime={one.editedAt} title={fullText(one.editedAt)}>
-                            {agoText(one.editedAt)}
-                        </time>
+                        {one.editor} · <DateText at={one.editedAt} />
                         {index === 0 && " · current"}
                         {restore && index > 0 && (
                             <Button

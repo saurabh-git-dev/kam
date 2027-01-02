@@ -5,7 +5,7 @@ import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { bytes, kind, type Attachment } from "../../../../shared/files/Attachments/kinds"
 import { toolLook } from "../../../../shared/files/Attachments/Tool"
 import { copy } from "../../../../shared/lib/copy"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import type { ItemLink } from "."
 
 const kindWords = {
@@ -23,11 +23,7 @@ export function typeText(file: Attachment) {
 }
 
 function When({ at }: { at: string }) {
-    return (
-        <time dateTime={at} title={fullText(at)}>
-            {agoText(at)}
-        </time>
-    )
+    return <DateText at={at} />
 }
 
 function About({ name, rows }: { name: string; rows: [string, ReactNode][] }) {

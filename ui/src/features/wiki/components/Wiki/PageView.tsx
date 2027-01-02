@@ -2,7 +2,7 @@ import { Button } from "@kam/ui"
 import { Pencil } from "@kam/ui/icons"
 import { confirm } from "../../../../shared/lib/confirm"
 import { Markdown } from "../../../../shared/editor/Markdown"
-import { dateText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { base, type WikiState } from "../../hooks/useWiki"
 import type { WikiTree } from "../../hooks/useWikiTree"
 import type { WikiWriting } from "../../hooks/useWikiWriting"
@@ -87,10 +87,7 @@ export function PageView({
                     </p>
                 )}
             <p className="mb-8 text-xs text-muted">
-                Edited by {current.editor} ·{" "}
-                <time dateTime={current.updatedAt} title={fullText(current.updatedAt)}>
-                    {dateText(current.updatedAt)}
-                </time>
+                Edited by {current.editor} · <DateText at={current.updatedAt} form="date" />
                 {current.revision > 1 && (
                     <>
                         {" · "}
