@@ -41,7 +41,9 @@ function logFor(filter: FeedFilter, log: Entry[]) {
     )
 }
 
-const threadsFor = (filter: FeedFilter, threads: Thread[]) => (filter === "Activity" ? threads : [])
+/** Activity leaves out a deleted comment that has no replies to hold together; Events has its line. */
+const threadsFor = (filter: FeedFilter, threads: Thread[]) =>
+    filter === "Activity" ? threads.filter((t) => !t.gone || t.replies.length > 0) : []
 
 type Row = FeedRow<Event>
 

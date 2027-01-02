@@ -63,4 +63,23 @@ describe("The item's feed", () => {
             "thread-21",
         ])
     })
+
+    it("leaves out a deleted comment under Activity, unless its replies need it", () => {
+        const gone = (id: number, minute: number) => ({
+            id,
+            replyTo: null,
+            createdAt: at(minute),
+            deletedAt: at(minute + 1),
+            author: "Ada",
+            deletedBy: "Ada",
+            fromPilot: false,
+            mine: true,
+        })
+        const withGone = threadsOf(
+            [entry(32, "comment", 8, { replyTo: 31 })],
+            [gone(30, 6), gone(31, 7)],
+        )
+        const rows = feedRows("Activity", { threads: withGone, log: [], events: [] })
+        expect(rows.map((row) => row.key)).toEqual(["thread-31"])
+    })
 })
