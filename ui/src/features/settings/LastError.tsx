@@ -11,7 +11,7 @@ import { Failure } from "./components/Kit/Failure"
 import { Aside } from "./components/Kit/Lists"
 
 // The server gives only the errors of integrations that you may manage.
-const useIntegrationErrors = () =>
+export const useIntegrationErrors = () =>
     useQuery({ ...integrationErrorsOptions(), refetchInterval: 15_000 })
 
 // What went wrong the last time with an integration. It stays after the next success, until someone clears it.

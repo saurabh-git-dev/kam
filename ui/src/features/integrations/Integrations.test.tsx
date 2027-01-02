@@ -50,9 +50,9 @@ describe("the integrations", () => {
         const list = await screen.findByRole("list", { name: "Integrations" })
         const github = within(list).getByRole("link", { name: /GitHub/ })
         expect(github.getAttribute("href")).toBe("/settings/integrations/github")
-        expect(within(github).getByRole("img", { name: "Active" })).toBeTruthy()
+        expect(within(github).getByText("Connected")).toBeTruthy()
         const slack = within(list).getByRole("link", { name: /Slack/ })
-        expect(within(slack).getByRole("img", { name: "Inactive" })).toBeTruthy()
+        expect(within(slack).getByText("Not set up")).toBeTruthy()
         for (const [name, kind] of [
             ["Anthropic", "anthropic"],
             ["OpenAI", "openai"],
