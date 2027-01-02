@@ -10,7 +10,7 @@ import type { ExternalItem, Item } from "../../boardDisplay"
 import type { RestrictedRef } from "../../CardDetails"
 import type { Field } from "../../Fields"
 import type { Cycle } from "../../PlanningPreview"
-import type { FeedFilter } from "../../feedFilters"
+import type { FeedFilter, PanelTab } from "../../feedFilters"
 
 export type { Detail }
 
@@ -93,9 +93,16 @@ export type ItemPanelValue = ItemPanelProps & {
     /** A change is under way, or the person may not change anything. */
     busy: boolean
     refresh: () => Promise<void>
-    /** What the feed shows. */
+    /** What the main column shows: the description, or the feed with one of its filters. */
+    tab: PanelTab
+    setTab: (tab: PanelTab) => void
+    /** What the feed shows, also while the description tab is open. */
     filter: FeedFilter
     setFilter: (filter: FeedFilter) => void
+    /** Opens the description tab in the editor. */
+    editDescription: () => void
+    /** How often the description was asked for to be edited, so each time opens the editor afresh. */
+    writing: number
     relationEditor: RelationEditor
     /** Where comments that were typed but not sent are kept: this plus "new", "reply:<id>" or "edit:<id>". */
     drafts: string

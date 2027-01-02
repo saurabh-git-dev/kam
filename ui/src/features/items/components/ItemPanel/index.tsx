@@ -9,7 +9,6 @@ import { CommentDialog } from "../../CommentDialog"
 import { useCommentOutbox } from "../../hooks/useCommentOutbox"
 import { draftKey, useItemPanelComments } from "../../hooks/useItemPanelComments"
 import { useItemPanelHistory } from "../../hooks/useItemPanelHistory"
-import { filterName } from "../../feedFilters"
 import { useItemPanelLayout, useItemPanelShortcuts } from "../../hooks/useItemPanelLayout"
 import { useItemPanelReads } from "../../hooks/useItemPanelReads"
 import { useRelationEditor } from "../../hooks/useItemPanelLinks"
@@ -34,7 +33,9 @@ const byline = (one: Entry) => <Byline entry={one} />
 export function ItemPanel(props: ItemPanelProps) {
     const { workspace, path, id, projectKey, canEdit, close, onSave, people, items } = props
     const { unread = [], unreadPending = false, quiet, markRead, readError } = props
-    const { filter, setFilter } = useItemPanelLayout()
+    const layout = useItemPanelLayout()
+    const { tab, filter, setFilter } = layout
+    const reading = tab === "Description"
     const phone = useNarrowPanel()
     const feed = useRef<HTMLDivElement>(null)
     const dialog = useRef<HTMLDivElement>(null)
@@ -49,7 +50,7 @@ export function ItemPanel(props: ItemPanelProps) {
     const itemLink = new URL(location.pathname, location.origin)
     const linkItem = items.find((row) => row.id === id)
     itemLink.searchParams.set("item", linkItem ? projectKey + "-" + linkItem.number : id)
-    itemLink.searchParams.set("tab", filterName(filter))
+    itemLink.searchParams.set("tab", tab.toLowerCase())
     const at = { key: projectKey, item: id }
     const detail = useQuery(itemDetailsOptions(url))
     const history = useItemPanelHistory(url, filter)
@@ -76,7 +77,8 @@ export function ItemPanel(props: ItemPanelProps) {
         comments: history.commentIds,
         others: history.comments.filter((one) => one.actorId !== myId).map((one) => one.id),
         reading: history.reading,
-        ready: !!item,
+        // The description tab holds no feed to scroll; coming back opens the feed as it opens at first.
+        ready: !!item && !reading,
         added: commentsAdded,
         firstUnread: reads.firstUnread,
         unreadPending,
@@ -91,8 +93,7 @@ export function ItemPanel(props: ItemPanelProps) {
         write,
         busy: write.isPending || !canEdit,
         refresh,
-        filter,
-        setFilter,
+        ...layout,
         relationEditor,
         drafts,
         history,
@@ -133,15 +134,17 @@ export function ItemPanel(props: ItemPanelProps) {
                             <div className={body}>
                                 <div className={mainColumn}>
                                     <Feed feed={feed} after={phone && <PhoneSide />} />
-                                    <Notices
-                                        notices={reads.notices}
-                                        arrived={scroll.arrived}
-                                        showArrived={scroll.showArrived}
-                                        firstUnread={reads.firstUnread}
-                                        dismiss={reads.dismiss}
-                                        read={reads.readNotices}
-                                    />
-                                    {props.canComment && (
+                                    {!reading && (
+                                        <Notices
+                                            notices={reads.notices}
+                                            arrived={scroll.arrived}
+                                            showArrived={scroll.showArrived}
+                                            firstUnread={reads.firstUnread}
+                                            dismiss={reads.dismiss}
+                                            read={reads.readNotices}
+                                        />
+                                    )}
+                                    {props.canComment && !reading && (
                                         <Composer
                                             key={commentsAdded}
                                             added={() => setCommentsAdded((count) => count + 1)}
