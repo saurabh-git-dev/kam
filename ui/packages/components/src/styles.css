@@ -36,6 +36,13 @@
     --color-warn-soft: var(--k-warn-soft);
     --color-bad-soft: var(--k-bad-soft);
     --color-brand: var(--k-brand);
+    --color-brand-face: var(--k-brand-face);
+    --color-dot-1: var(--k-dot-1);
+    --color-dot-2: var(--k-dot-2);
+    --color-dot-3: var(--k-dot-3);
+    --color-dot-4: var(--k-dot-4);
+    --color-dot-5: var(--k-dot-5);
+    --color-dot-6: var(--k-dot-6);
     --shadow-raised: var(--k-shadow-raised);
     --shadow-float: var(--k-shadow-float);
     --text-xs: calc(var(--fs) - 1px);

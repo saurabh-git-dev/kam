@@ -59,12 +59,12 @@ describe("the dot after Pilot in the side bar", () => {
         await waitFor(() => expect(label()?.getAttribute("aria-label")).toBe(wanted))
         expect(!!label()?.className.includes("animate-pulse")).toBe(working)
         if (wanted)
-            expect(screen.getByRole("link", { name: /^Pilot/ }).contains(label())).toBe(true)
+            expect(screen.getByRole("link", { name: /Ask Pilot/ }).contains(label())).toBe(true)
     })
 
     it("shows on the button that opens a closed side bar", async () => {
         await frame({ working: false, unread: true }, false)
-        expect(screen.queryByRole("link", { name: /^Pilot/ })).toBeNull()
+        expect(screen.queryByRole("link", { name: /Ask Pilot/ })).toBeNull()
         await waitFor(() => expect(label()).toBeTruthy())
     })
 
