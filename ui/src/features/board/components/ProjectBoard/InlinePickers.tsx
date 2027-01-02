@@ -1,4 +1,4 @@
-import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
@@ -16,9 +16,10 @@ import { DueMark, PeopleMark } from "./InlineMarks"
 import { LabelPill } from "./CardParts"
 
 export const inlineLook =
-    "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5"
-const labelsLook =
-    "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md p-0.5 text-left text-ink-faint hover:bg-hover aria-expanded:bg-hover disabled:hover:bg-transparent"
+    "inline-flex h-5.5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5"
+/** A picker with no value shows only on the card's hover or focus, so an empty card shows nothing (R19, R30). */
+export const quietLook =
+    " opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
 const chipLook =
     "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover [&_svg]:size-3.5"
 
@@ -63,7 +64,8 @@ function useItemChange(item: Item) {
     }
 }
 
-export function InlineStatus({ item }: { item: Item }) {
+/** `compact` shows the status's icon alone, as the top of a card does. */
+export function InlineStatus({ item, compact = false }: { item: Item; compact?: boolean }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     return (
@@ -73,13 +75,15 @@ export function InlineStatus({ item }: { item: Item }) {
             onChoose={change.status}
             disabled={!data.canEdit}
             busy={write.isPending}
-            look={chipLook}
+            look={compact ? inlineLook : chipLook}
             chevron={false}
+            compact={compact}
         />
     )
 }
 
-export function InlinePriority({ item }: { item: Item }) {
+/** `named` adds the priority's name, as a cell of the table does. */
+export function InlinePriority({ item, named = false }: { item: Item; named?: boolean }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     return (
@@ -93,7 +97,7 @@ export function InlinePriority({ item }: { item: Item }) {
             options={priorities.map((value) => priorityOption(value, item.priority === value))}
             onChoose={change.priority}
         >
-            <Priority value={item.priority} compact />
+            <Priority value={item.priority} compact={!named} />
         </ItemPicker>
     )
 }
@@ -109,7 +113,7 @@ export function InlineAssignees({ item }: { item: Item }) {
             title={
                 assigned.length ? "Assignees: " + assigned.map((p) => p.name).join(", ") : "Assign"
             }
-            look={inlineLook}
+            look={inlineLook + (assigned.length ? "" : quietLook)}
             multiple
             search
             disabled={!data.canEdit}
@@ -125,31 +129,33 @@ export function InlineAssignees({ item }: { item: Item }) {
     )
 }
 
+/** Each label is its own pill, which opens the card like the rest of it; only the tag icon opens the picker. */
 export function InlineLabels({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const chosen = data.labels.filter((label) => item.labelIds.includes(label.id))
     return (
-        <ItemPicker
-            name="label"
-            title={
-                chosen.length ? "Labels: " + chosen.map((label) => label.name).join(", ") : "Labels"
-            }
-            look={labelsLook}
-            multiple
-            search
-            disabled={!data.canEdit}
-            busy={write.isPending}
-            options={data.labels.map((label) =>
-                labelOption(label, item.labelIds.includes(label.id)),
-            )}
-            onChoose={change.label}
-        >
+        <>
             {chosen.map((label) => (
                 <LabelPill key={label.id} label={label} />
             ))}
-            <Tag size={14} aria-hidden className="mx-0.5" />
-        </ItemPicker>
+            <ItemPicker
+                name="label"
+                title="Labels"
+                hint={["Labels"]}
+                look={inlineLook + quietLook}
+                multiple
+                search
+                disabled={!data.canEdit}
+                busy={write.isPending}
+                options={data.labels.map((label) =>
+                    labelOption(label, item.labelIds.includes(label.id)),
+                )}
+                onChoose={change.label}
+            >
+                <Tag size={14} aria-hidden />
+            </ItemPicker>
+        </>
     )
 }
 
@@ -166,7 +172,11 @@ export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: str
                     (item.startDate ? ", starts " + item.startDate : "") +
                     (item.dueDate ? ", due " + item.dueDate : "")
                 }
-                className={inlineLook + (late ? " text-bad" : "")}
+                className={cn(
+                    inlineLook,
+                    late && "text-bad",
+                    !item.startDate && !item.dueDate && quietLook,
+                )}
             >
                 <DueMark start={item.startDate} due={item.dueDate} />
             </PopoverTrigger>

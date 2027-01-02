@@ -115,6 +115,13 @@
     }
 }
 
+/* A label's pill (R19): a soft wash of its own colour, and text mixed toward the ink so it stays readable (R33).
+   The pill sets --label-color from the label. */
+@utility label-tint {
+    background: color-mix(in oklab, var(--label-color, var(--k-ink-faint)) 14%, var(--k-panel));
+    color: color-mix(in oklab, var(--label-color, var(--k-ink-faint)) 55%, var(--k-ink));
+}
+
 /* A slim scrollbar without arrow buttons. Firefox, which has no ::-webkit-scrollbar, takes its own thin one. */
 @utility slim-scrollbar {
     &::-webkit-scrollbar {

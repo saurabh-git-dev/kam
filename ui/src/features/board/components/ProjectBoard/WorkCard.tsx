@@ -1,13 +1,11 @@
 import { CardDates, CardDetails } from "../../../items/CardDetails"
 import { fieldText } from "../../../items/Fields"
-import { CopyKey } from "../../../items/KeyButton"
 import { Priority } from "../../../items/Priority"
 import type { Column, Item } from "../../../items/boardDisplay"
 import { cardLine } from "../../liveChanges"
 import { useBoard } from "../../hooks/useBoard"
 import { useLongPress } from "../../hooks/useBoardSelection"
 import { ChangeDot } from "./ChangeDot"
-import { StatusMark } from "./InlineMarks"
 import { UpdateMark } from "./ColumnUpdates"
 import { ItemFaces, ItemTitle, LabelChips, SelectBox, useShows } from "./CardParts"
 import {
@@ -18,6 +16,7 @@ import {
     InlineStatus,
 } from "./InlinePickers"
 import { Chip, cn } from "@kam/ui"
+import { WorkflowIcon } from "@kam/ui/workflow"
 import { ArrowRight } from "@kam/ui/icons"
 
 // One look for a card on the board and a row of the list, at the same sizes as in the item panel (R18).
@@ -36,7 +35,6 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
         data,
         view,
         layout,
-        display,
         moves,
         live,
         development,
@@ -57,36 +55,31 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
     const list = layout === "list"
     const dates =
         shows("dates") &&
+        (item.startDate || item.dueDate) &&
         (data.canEdit ? (
             <InlineDates item={item} stateGroup={state?.stateGroup} />
         ) : (
             <CardDates item={item} stateGroup={state?.stateGroup} />
         ))
-    const meta = (
-        <span
-            className={
-                "flex min-w-0 items-center " +
-                (data.canEdit ? "gap-1.5" : "gap-2") +
-                (list ? " shrink-0" : " ml-auto")
-            }
-        >
-            {data.canEdit ? (
-                <>
-                    {list && dates}
-                    {shows("assignee") && <InlineAssignees item={item} />}
-                    {shows("priority") && <InlinePriority item={item} />}
-                </>
-            ) : (
-                <>
-                    {list && dates}
-                    {shows("assignee") && <ItemFaces item={item} />}
-                    {shows("priority") && item.priority !== "none" && (
-                        <Priority value={item.priority} compact />
-                    )}
-                </>
-            )}
-        </span>
-    )
+    // The playground's card: status, key and faces on top; priority, labels and the meta with a value below.
+    // A row of the list keeps a place for the priority, so its keys line up.
+    const priority =
+        shows("priority") &&
+        (list || item.priority !== "none") &&
+        (data.canEdit ? <InlinePriority item={item} /> : <Priority value={item.priority} compact />)
+    const status =
+        shows("state") &&
+        state &&
+        (data.canEdit ? (
+            <InlineStatus item={item} compact />
+        ) : (
+            <span className="inline-flex" title={"Status: " + state.name}>
+                <WorkflowIcon {...state} size={14} />
+            </span>
+        ))
+    const assignee =
+        shows("assignee") &&
+        (data.canEdit ? <InlineAssignees item={item} /> : <ItemFaces item={item} />)
     const lit = live.highlights.get(item.id)
     return (
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the keyboard opens the card with its title
@@ -94,6 +87,7 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
             {...moves.draggable(column, item)}
             {...press.handlers}
             data-item-id={item.id}
+            data-card={list ? undefined : ""}
             data-row={row}
             onContextMenu={itemMenu.openAtPointer(item.id)}
             data-selected={selection?.has(item.id) || undefined}
@@ -134,10 +128,12 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 }
             >
                 <SelectBox item={item} />
-                <CopyKey itemKey={projectKey + "-" + item.number} />
+                {list ? priority : status}
+                <span>{projectKey + "-" + item.number}</span>
                 <ChangeDot item={item} />
+                {list && status}
                 {item.archivedAt && " · Archived"}
-                {!list && meta}
+                {!list && <span className="ml-auto flex items-center">{assignee}</span>}
             </div>
             <ItemTitle column={column} item={item} />
             <CardDetails
@@ -156,27 +152,14 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 module={data.modules.find((m) => m.id === item.moduleId)}
                 labels={
                     <>
-                        {/* A row of the list, and a card in a column of several statuses, always says its status. */}
-                        {shows("state") &&
-                            state &&
-                            (data.canEdit ? (
-                                <InlineStatus item={item} />
-                            ) : (
-                                (list ||
-                                    !["state", "custom"].includes(display.group) ||
-                                    (column.states?.length ?? 0) > 1) && (
-                                    <Chip variant="meta">
-                                        <StatusMark state={state} />
-                                    </Chip>
-                                )
-                            ))}
-                        {!list && dates}
+                        {!list && priority}
                         {shows("labels") &&
                             (data.canEdit ? (
-                                <InlineLabels item={item} />
+                                item.labelIds.length > 0 && <InlineLabels item={item} />
                             ) : (
                                 <LabelChips item={item} />
                             ))}
+                        {dates}
                         {view.shownFields.map((field) => {
                             const text = fieldText(
                                 field,
@@ -200,7 +183,7 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                     </>
                 }
             />
-            {list && meta}
+            {list && <span className="flex shrink-0 items-center">{assignee}</span>}
             {held && (
                 <span className="flex items-center gap-1.5 text-sm font-medium text-primary-text">
                     <ArrowRight size={14} aria-hidden />

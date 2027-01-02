@@ -86,10 +86,10 @@ describe("the pickers on a card", () => {
         expect(screen.getByRole("option", { name: /^Gone Person/, hidden: true })).toBeTruthy()
     })
 
-    it("reads its dates as start → due, start → or → due", () => {
+    it("reads its dates as start → due, start → or the due day alone", () => {
         expect(dated("2027-01-01", "2027-01-05")).toMatch(/\S → \S/)
         expect(dated("2027-01-01", "")).toMatch(/\S →$/)
-        expect(dated("", "2027-01-05")).toMatch(/^→ \S/)
+        expect(dated("", "2027-01-05")).toMatch(/^[^→]+$/)
     })
 
     it("can't be changed by someone who only reads", () => {
