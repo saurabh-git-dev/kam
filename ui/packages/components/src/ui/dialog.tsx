@@ -5,11 +5,10 @@ import * as DialogPrimitive from "@ui-sdk/react/dialog"
 import { cn } from "../lib/utils"
 
 import { Button } from "./button"
-import { IconButton } from "./icon-button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
+import { CloseButton, DiscardQuestion } from "./dialog-close"
 import { useBodyScroll, useClamped, useNarrowerThan, useSurface } from "./dialog-frame"
 import type { DialogBreakpoint } from "./dialog-frame"
-import { XIcon } from "lucide-react"
 
 type DialogState = { busy: boolean; asking: boolean; setAsking: (asking: boolean) => void }
 const DialogStateContext = React.createContext<DialogState>({
@@ -153,34 +152,6 @@ function DialogContent({
     )
 }
 
-/** The ✕ at the top right. While the dialog saves it is off, and says why. */
-function CloseButton({ busy }: { busy: boolean }) {
-    const button = (
-        <DialogPrimitive.DialogClose
-            disabled={busy}
-            render={
-                <IconButton
-                    label="Close"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute top-4.5 right-4 z-20 in-data-full-screen:top-[calc(env(safe-area-inset-top)+1.125rem)]"
-                />
-            }
-        >
-            <XIcon />
-        </DialogPrimitive.DialogClose>
-    )
-    if (!busy) return button
-    return (
-        <Tooltip>
-            <TooltipTrigger render={<span className="absolute top-4.5 right-4 z-20" />}>
-                {button}
-            </TooltipTrigger>
-            <TooltipContent>Wait until it has saved</TooltipContent>
-        </Tooltip>
-    )
-}
-
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     return (
         <div
@@ -232,19 +203,7 @@ function DialogFooter({
             )}
             {...props}
         >
-            {asking ? (
-                <div role="alert" className="contents">
-                    <span className="mr-auto text-sm font-medium">Discard changes?</span>
-                    <Button variant="secondary" autoFocus onClick={() => setAsking(false)}>
-                        Keep editing
-                    </Button>
-                    <DialogPrimitive.DialogClose render={<Button variant="danger" />}>
-                        Discard
-                    </DialogPrimitive.DialogClose>
-                </div>
-            ) : (
-                children
-            )}
+            {asking ? <DiscardQuestion keep={() => setAsking(false)} /> : children}
             {!asking && showCloseButton && (
                 <DialogPrimitive.DialogClose render={<Button variant="secondary" />}>
                     Close

@@ -2,11 +2,10 @@
     "tokens": {
         "packages/components/src/shadcn.css": 24,
         "packages/components/src/side-panel.tsx": 1,
-        "packages/components/src/ui/alert-dialog.tsx": 3,
+        "packages/components/src/ui/alert-dialog.tsx": 2,
         "packages/components/src/ui/alert.tsx": 1,
         "packages/components/src/ui/calendar.tsx": 2,
         "packages/components/src/ui/card.tsx": 2,
-        "packages/components/src/ui/dialog.tsx": 1,
         "packages/components/src/ui/drawer.tsx": 2,
         "packages/components/src/ui/input-group.tsx": 7,
         "packages/components/src/ui/item.tsx": 1,
