@@ -162,6 +162,23 @@ export function agoText(at: Moment, now = Date.now()) {
     return dateText(at)
 }
 
+/**
+ * A moment in a feed: "just now" and "10 min ago" within the hour, unless the person turned relative times off, then
+ * its time today, or its date and time on an earlier day.
+ */
+export function recentText(at: Moment, now = Date.now()) {
+    if (!valid(at)) return ""
+    const minutes = (now - asDate(at).getTime()) / 60_000
+    if (chosen.relative !== false && minutes > -1 && minutes < 60)
+        return minutes < 1 ? "just now" : Math.floor(minutes) + " min ago"
+    const day = dayOf(at)
+    return day === dayOf(now) ? timeText(at) : dayText(day) + ", " + timeText(at)
+}
+
+/** A moment's full date and time to the second, in the person's formats. */
+export const secondsText = (at: Moment) =>
+    valid(at) ? dayWords(dayOf(at), true) + ", " + write(at, { ...clock(), second: "2-digit" }) : ""
+
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")
 const pad = (n: number) => String(Math.floor(n)).padStart(2, "0")
 

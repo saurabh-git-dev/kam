@@ -80,7 +80,7 @@ export function EventLine({
                 <strong>
                     <Name badge id={h.actorId} name={h.name} />
                 </strong>{" "}
-                {said} · <DateText at={h.at} />
+                {said} · <DateText at={h.at} form="recent" />
                 {children}
             </div>
         </li>
