@@ -2,6 +2,7 @@
 import type { Entry } from "./components/ItemPanel/context"
 import type { FeedFilter } from "./feedFilters"
 import { isEntry, type Thread } from "./hooks/useItemPanelHistory"
+import { netChanges } from "./netChanges"
 
 type Event = { id: number; at: string }
 
@@ -55,7 +56,10 @@ const joins = (head: Entry, one: Entry) =>
     one.actorId === head.actorId &&
     Date.parse(one.at) - Date.parse(head.at) <= groupFor
 
-/** Changes one after the other by one person, within ten minutes of the first, become one line. */
+/**
+ * Changes one after the other by one person, within ten minutes of the first, become one line of what they did in
+ * the end. A line whose changes undid each other is left out.
+ */
 function grouped<R extends Row>(rows: R[]) {
     const out: R[] = []
     for (const row of rows) {
@@ -72,7 +76,11 @@ function grouped<R extends Row>(rows: R[]) {
             }
         else out.push(row)
     }
-    return out
+    return out.flatMap((row) => {
+        if (row.kind !== "change") return [row]
+        const entries = netChanges(row.entries)
+        return entries.length ? [{ ...row, entries }] : []
+    })
 }
 
 const inTime = (a: Row, b: Row) =>
