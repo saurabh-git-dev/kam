@@ -2,7 +2,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui
 import { ChevronRight } from "@kam/ui/icons"
 import type { Template, TemplateChange } from "../../Templates"
 import { TemplateForm } from "./TemplateForm"
-import { emptyBox, listBox } from "./styles"
+import { EmptyNote } from "../../../settings/SettingsParts"
+import { listBox } from "./styles"
 
 const trigger = cn(
     "group flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium hover:bg-hover",
@@ -40,7 +41,9 @@ export function Templates({
                     ))}
                 </ul>
             ) : (
-                <p className={emptyBox}>No templates yet. Add the first one below.</p>
+                <EmptyNote>
+                    <p>No templates yet. Add the first one below.</p>
+                </EmptyNote>
             )}
             <Collapsible
                 className="rounded-xl border border-line bg-panel"

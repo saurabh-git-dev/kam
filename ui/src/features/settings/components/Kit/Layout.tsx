@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, cn } from "@kam/ui"
 import { Check, ChevronRight } from "@kam/ui/icons"
+import { EmptyNote } from "./Lists"
 import { StatusLine, type Tone } from "./Status"
 
 export function Section({
@@ -33,21 +34,30 @@ export function PageOrCard({
     title,
     about,
     action,
+    empty,
     children,
 }: {
     page?: boolean
     title: string
     about: string
     action?: ReactNode
+    /** Said in place of the list while it has nothing. */
+    empty?: string | false
     children: ReactNode
 }) {
     if (page)
         return (
             <div>
                 <Section title={title} about={about} action={action}>
-                    <div className="overflow-hidden rounded-xl border bg-panel [&>footer]:border-t [&>footer]:px-4 [&>footer]:py-3 [&>footer]:first:border-t-0">
-                        {children}
-                    </div>
+                    {empty ? (
+                        <EmptyNote>
+                            <p>{empty}</p>
+                        </EmptyNote>
+                    ) : (
+                        <div className="overflow-hidden rounded-xl border bg-panel [&>footer]:border-t [&>footer]:px-4 [&>footer]:py-3 [&>footer]:first:border-t-0">
+                            {children}
+                        </div>
+                    )}
                 </Section>
             </div>
         )

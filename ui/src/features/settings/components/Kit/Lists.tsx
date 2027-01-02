@@ -97,7 +97,8 @@ export function Aside({ className = "", children }: { className?: string; childr
     )
 }
 
-function EmptyNote({ children }: { children: ReactNode }) {
+/** The one empty state of a settings list: what is missing, and what to do about it. */
+export function EmptyNote({ children }: { children: ReactNode }) {
     return (
         <div className="grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-ink-faint">
             {children}

@@ -20,7 +20,7 @@ import {
     disconnectAppOptions,
 } from "../../shared/api/hooks/auth"
 import { RightsPicker, rightsText } from "../settings/AppRights"
-import { day, List, Popup, RowButton, RowText } from "../settings/SettingsParts"
+import { day, EmptyNote, List, Popup, RowButton, RowText } from "../settings/SettingsParts"
 import { confirm } from "../../shared/lib/confirm"
 
 export function ConnectedApps() {
@@ -58,9 +58,11 @@ export function ConnectedApps() {
                     </List>
                 </div>
             ) : (
-                <p className="mt-4 rounded-lg border bg-panel px-4 py-3 text-ink-faint">
-                    None yet. An app shows here after you sign in with it.
-                </p>
+                <div className="mt-4">
+                    <EmptyNote>
+                        <p>None yet. An app shows here after you sign in with it.</p>
+                    </EmptyNote>
+                </div>
             )}
             <Popup wide value={open} onClose={() => setOpen(null)}>
                 {(app) => <EditConnection app={app} onClose={() => setOpen(null)} />}

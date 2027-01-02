@@ -10,10 +10,10 @@ import { useAction } from "../../../../shared/api/useAction"
 import { confirm } from "../../../../shared/lib/confirm"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fullText } from "../../../../shared/lib/dates"
-import { Listed, Section } from "../../../settings/SettingsParts"
+import { Listed, Section, EmptyNote } from "../../../settings/SettingsParts"
 import { AddRepository } from "./AddRepository"
 import { RepositoryLinking } from "./RepositoryLinking"
-import { emptyBox, listBox } from "./styles"
+import { listBox } from "./styles"
 import { productName } from "../../../../shared/lib/product"
 
 // The repositories of one project, from every code host. They decide where its work items get links to
@@ -46,16 +46,18 @@ export function Repositories({ projectKey }: { projectKey: string }) {
             title="Repositories"
             about="Work items of this project link to branches, pull requests and issues of these repositories. Merges there can complete them, and Pilot reads their code for this project."
         >
-            <div className="grid max-w-3xl gap-6">
+            <div className="grid gap-6">
                 <Listed list={list} empty={false}>
                     {(data) => {
                         if (!repositories.length)
                             return (
-                                <p className={emptyBox}>
-                                    {data.hosts.length
-                                        ? "No repository yet. Add one below."
-                                        : `No code host is connected to this ${productName} yet. An admin connects one under Integrations.`}
-                                </p>
+                                <EmptyNote>
+                                    <p>
+                                        {data.hosts.length
+                                            ? "No repository yet. Add one below."
+                                            : `No code host is connected to this ${productName} yet. An admin connects one under Integrations.`}
+                                    </p>
+                                </EmptyNote>
                             )
                         return (
                             <ul className={listBox}>

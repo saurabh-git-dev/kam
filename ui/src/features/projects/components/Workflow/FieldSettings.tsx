@@ -78,6 +78,7 @@ export function FieldSettings({
             <PageOrCard
                 page={page}
                 title="Fields"
+                empty={!shown.length && "No fields of your own yet."}
                 about="Your own details on the work items of this project. They are never required."
                 action={
                     canManage && (

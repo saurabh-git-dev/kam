@@ -11,9 +11,9 @@ import {
 import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Listed, More, Steps } from "../../../settings/SettingsParts"
+import { Listed, More, Steps, EmptyNote } from "../../../settings/SettingsParts"
 import { useRefresh } from "./Repositories"
-import { emptyBox, listBox } from "./styles"
+import { listBox } from "./styles"
 import { familyOf } from "../../../../providers/registry"
 import { productName } from "../../../../shared/lib/product"
 
@@ -163,11 +163,13 @@ function Choices({
                             ))}
                         </ul>
                     ) : (
-                        <p className={emptyBox}>
-                            {filter
-                                ? "No repository matches."
-                                : "Your account can open no other repository there."}
-                        </p>
+                        <EmptyNote>
+                            <p>
+                                {filter
+                                    ? "No repository matches."
+                                    : "Your account can open no other repository there."}
+                            </p>
+                        </EmptyNote>
                     )}
                 </>
             )}
