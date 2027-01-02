@@ -1,24 +1,21 @@
 import { ArrowRight } from "@kam/ui/icons"
-import { Chip } from "../../../items/Chip"
+import { WorkflowIcon } from "@kam/ui/workflow"
 import { describe, type Notice } from "../../noticeText"
 
+// A value in the text's own size, icon and name with no box, as in the item's feed.
+const mark = "inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-ink-soft"
+
 function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
-    if (n.field === "state")
-        return (
-            <Chip
-                entry={{
-                    name,
-                    icon: old ? n.oldIcon : n.newIcon,
-                    color: old ? n.oldColor : n.newColor,
-                }}
-            />
-        )
     return (
-        <span
-            className="max-w-full truncate rounded-sm border border-line bg-hover px-1.5 py-0.5 text-xs"
-            title={name}
-        >
-            {name}
+        <span className={mark} title={name}>
+            {n.field === "state" && (
+                <WorkflowIcon
+                    icon={old ? n.oldIcon : n.newIcon}
+                    color={old ? n.oldColor : n.newColor}
+                    size={13}
+                />
+            )}
+            <span className="truncate">{name}</span>
         </span>
     )
 }
