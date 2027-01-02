@@ -9,7 +9,7 @@ import { cn } from "@kam/ui"
 // A face is 20 px; a list around it can set --face, --face-text and --face-ring.
 export const faces = cn("inline-flex shrink-0 items-center")
 const face = cn(
-    "grid size-(--face,20px) place-items-center rounded-full bg-[#465268] text-(length:--face-text,9px) font-semibold text-white [box-shadow:var(--face-ring,0_0_0_1px_var(--k-panel))] not-first:-ml-1",
+    "face-initials grid size-(--face,20px) place-items-center rounded-full bg-[#465268] font-semibold text-white [box-shadow:var(--face-ring,0_0_0_1px_var(--k-panel))] not-first:-ml-1",
 )
 export const programFace = face + " rounded-[28%] [&>svg]:size-[66%] [&>img]:size-[74%]"
 /** A bot's face, coloured like a person's: in light mode a mid tint of its violet with a darker sign, in dark mode the violet itself. */
@@ -54,7 +54,7 @@ export function Badge({ className, children }: { className?: string; children: R
     return (
         <span
             className={cn(
-                "shrink-0 rounded-[5px] border border-line px-1.25 text-[11px] font-medium text-ink-faint",
+                "inline-flex h-4.5 shrink-0 items-center rounded-sm border border-line px-1.5 align-middle text-xs leading-none font-medium text-ink-faint",
                 className,
             )}
         >
@@ -82,6 +82,20 @@ const color = (name: string) =>
     ["#3972ba", "#a74774", "#14786c", "#7651ad", "#ad611e"][
         Array.from(name).reduce((v, x) => v + x.charCodeAt(0), 0) % 5
     ]
+
+/** Two initials; a small face hides the second (face-initials in styles.css). */
+function Initials({ name }: { name: string }) {
+    const [first = "", second = ""] = name
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => Array.from(word)[0].toUpperCase())
+    return (
+        <span data-initials="">
+            {first}
+            {second && <span data-second="">{second}</span>}
+        </span>
+    )
+}
 
 export function Faces({ people }: { people: Someone[] }) {
     const marks = useMarks()
@@ -124,12 +138,7 @@ export function Faces({ people }: { people: Someone[] }) {
                         ) : kind ? (
                             <kind.Icon aria-hidden />
                         ) : (
-                            name
-                                .split(/\s+/)
-                                .map((word) => word[0])
-                                .join("")
-                                .slice(0, 2)
-                                .toUpperCase()
+                            <Initials name={name} />
                         )}
                     </span>
                 )

@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 
 const chip = cn(
-    "inline-flex max-w-full items-center gap-1 rounded-[5px] border py-0.5 text-[11px]/4 font-medium whitespace-nowrap hover:border-line hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:border-line aria-expanded:bg-hover aria-expanded:text-ink [&_svg]:shrink-0",
+    "inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border align-middle text-xs leading-none font-medium whitespace-nowrap hover:border-line hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:border-line aria-expanded:bg-hover aria-expanded:text-ink [&_svg]:shrink-0",
 )
 
 // On a card and a row, meta is an icon and text, with no border (R19), at the size of a chip (R18).
