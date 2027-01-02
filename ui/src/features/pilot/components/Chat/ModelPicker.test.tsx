@@ -49,7 +49,11 @@ describe("the model of a chat", () => {
             changed: false,
             pick: (next: unknown) => picks.push(next),
         }
-        render(<ModelPicker models={[opus, gpt]} chosen={chosen} />)
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <ModelPicker models={[opus, gpt]} chosen={chosen} />
+            </QueryClientProvider>,
+        )
         const button = screen.getByRole("button", { name: "Model" })
         expect(button.textContent).toContain("Claude Opus")
         expect(button.textContent).toContain("High")

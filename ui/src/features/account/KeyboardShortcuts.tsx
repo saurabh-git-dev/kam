@@ -1,5 +1,6 @@
 import { Button } from "@kam/ui"
 import { useState } from "react"
+import { ErrorText } from "../../shared/components/ErrorText"
 import { KeyCaps } from "../../shared/components/KeyCaps"
 import { chordOf, normalKeys } from "../../shared/keyboard/keys"
 import {
@@ -9,12 +10,14 @@ import {
     setKeyOverrides,
     useKeyOverrides,
 } from "../../shared/keyboard/keyMap"
+import { useSaveKeys } from "../../shared/keyboard/useSaveKeys"
 import { shortcutGroups, shortcuts, type Shortcut } from "../../shared/keyboard/shortcuts"
 import { Aside, List, Row, RowText } from "../settings/components/Kit/Lists"
 
 /** Every shortcut with its keys, and a way to record others. */
 export function KeyboardShortcuts() {
     const overrides = useKeyOverrides()
+    const { saveKeys, error } = useSaveKeys()
     const [recording, setRecording] = useState("")
     return (
         <div className="grid gap-8">
@@ -30,6 +33,7 @@ export function KeyboardShortcuts() {
                                         <KeyRecorder
                                             shortcut={one}
                                             onDone={() => setRecording("")}
+                                            onSaved={saveKeys}
                                         />
                                     ) : (
                                         <>
@@ -53,7 +57,10 @@ export function KeyboardShortcuts() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={() => remapShortcut(one.id)}
+                                                    onClick={() => {
+                                                        remapShortcut(one.id)
+                                                        saveKeys()
+                                                    }}
                                                 >
                                                     Reset
                                                 </Button>
@@ -65,12 +72,16 @@ export function KeyboardShortcuts() {
                     </List>
                 </div>
             ))}
+            <ErrorText error={error} />
             {Object.keys(overrides).length > 0 && (
                 <Button
                     type="button"
                     variant="outline"
                     className="justify-self-start"
-                    onClick={() => setKeyOverrides({})}
+                    onClick={() => {
+                        setKeyOverrides({})
+                        saveKeys()
+                    }}
                 >
                     Reset all shortcuts
                 </Button>
@@ -80,7 +91,15 @@ export function KeyboardShortcuts() {
 }
 
 /** Listens for the new keys: one press, or two in a row for a sequence such as G then I. */
-function KeyRecorder({ shortcut, onDone }: { shortcut: Shortcut; onDone: () => void }) {
+function KeyRecorder({
+    shortcut,
+    onDone,
+    onSaved,
+}: {
+    shortcut: Shortcut
+    onDone: () => void
+    onSaved: () => void
+}) {
     const [keys, setKeys] = useState("")
     const clashes = clashesOf(shortcut.id, keys)
     return (
@@ -119,6 +138,7 @@ function KeyRecorder({ shortcut, onDone }: { shortcut: Shortcut; onDone: () => v
                 disabled={!keys || clashes.length > 0}
                 onClick={() => {
                     remapShortcut(shortcut.id, keys)
+                    onSaved()
                     onDone()
                 }}
             >

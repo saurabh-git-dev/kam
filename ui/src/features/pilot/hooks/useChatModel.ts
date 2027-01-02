@@ -6,7 +6,8 @@ export type ModelChoice = { model: string; effort: string }
 
 const stored = "kam.pilot.model"
 
-function lastChoice(): ModelChoice | null {
+/** The model the person last picked, as the browser keeps it. */
+export function lastChoice(): ModelChoice | null {
     try {
         const kept = JSON.parse(localStorage.getItem(stored) ?? "null")
         return typeof kept?.model === "string"
@@ -15,6 +16,15 @@ function lastChoice(): ModelChoice | null {
     } catch {
         // Something else wrote there; the default applies.
         return null
+    }
+}
+
+/** Keeps a choice for the next new chat in this browser. */
+export function keepChoice(choice: ModelChoice) {
+    try {
+        localStorage.setItem(stored, JSON.stringify(choice))
+    } catch {
+        // Private windows may refuse; the choice still holds here.
     }
 }
 
@@ -42,11 +52,7 @@ export function useChatModel(
         changed: !!here && !!saved && here.model !== saved.model,
         pick(next: ModelChoice) {
             setPicked({ at: opened, choice: next })
-            try {
-                localStorage.setItem(stored, JSON.stringify(next))
-            } catch {
-                // Private windows may refuse; the choice still holds here.
-            }
+            keepChoice(next)
         },
     }
 }
