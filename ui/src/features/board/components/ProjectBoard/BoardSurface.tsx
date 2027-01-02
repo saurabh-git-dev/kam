@@ -66,7 +66,7 @@ export function BoardSurface() {
         <div
             data-board-surface
             className={
-                "min-h-0 flex-1 overflow-auto" +
+                "slim-scrollbar min-h-0 flex-1 overflow-auto" +
                 (layout === "board" ? " bg-sub px-4" : layout === "table" ? " block" : "") +
                 (layout === "calendar" || layout === "timeline" ? " " + scheduleSurface : "")
             }

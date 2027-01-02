@@ -250,7 +250,7 @@ export function Workspace({
                     <Pilot key={workspace} workspace={workspace} />
                 </Suspense>
             ) : (
-                <div className="min-h-0 flex-1 overflow-auto">
+                <div className="slim-scrollbar min-h-0 flex-1 overflow-auto">
                     <section className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">
                         <h2 className="mb-6 flex items-center gap-3 text-xl font-semibold tracking-tight">
                             {inbox ? (
