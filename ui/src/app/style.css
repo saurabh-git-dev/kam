@@ -99,7 +99,8 @@
     summary {
         font-weight: 550;
     }
-    [role="alert"] {
+    /* Bare error text; the shared components (with a data-slot) style their own. */
+    [role="alert"]:not([data-slot]) {
         color: #df5966;
         padding: 8px 16px;
         font-size: 13px;

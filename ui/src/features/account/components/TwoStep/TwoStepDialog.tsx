@@ -27,7 +27,7 @@ export function TwoStepDialog({
     const { todo, codes, close } = state
     return (
         <Dialog open={todo !== null} onOpenChange={(open) => !open && close()}>
-            <DialogContent size="sm" className="**:[[role=alert]]:p-0">
+            <DialogContent size="sm" className="**:[[role=alert]:not([data-slot])]:p-0">
                 {codes && (
                     <>
                         <DialogHeader>
