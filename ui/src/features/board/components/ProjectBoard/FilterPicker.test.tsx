@@ -10,7 +10,7 @@ const labels = [
 ]
 
 describe("A filter of the Filter menu", () => {
-    it("finds a label by its search and shows each with its icon", async () => {
+    it("finds a label by its search and shows each with the dot of its pill", async () => {
         const change = vi.fn()
         render(
             <FilterPicker
@@ -33,7 +33,7 @@ describe("A filter of the Filter menu", () => {
         })
         expect(screen.queryByRole("option", { name: "Docs", hidden: true })).toBeNull()
         const bug = screen.getByRole("option", { name: "Bug", hidden: true })
-        expect(bug.querySelector("svg")).toBeTruthy()
+        expect(bug.querySelector(".rounded-full")).toBeTruthy()
         fireEvent.click(bug)
         expect(change).toHaveBeenCalledWith(["bug"])
     })
