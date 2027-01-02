@@ -22,6 +22,7 @@ import { pilotMarkdown } from "../../../../shared/editor/pilotText"
 import { ActionMenu, type MenuEntry } from "../../../board/components/ProjectBoard/ActionMenu"
 import { SharedComment, useShareComment } from "../../SlackThreads"
 import { usePanel, type Entry } from "./context"
+import { ReactButton } from "./Reactions"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
 export function CommentActions({ entry: h }: { entry: Entry }) {
@@ -30,15 +31,7 @@ export function CommentActions({ entry: h }: { entry: Entry }) {
     return (
         <>
             <SharedComment itemURL={url} commentId={h.id} />
-            <Button
-                variant="ghost"
-                size="icon-sm"
-                title="Open in a large view"
-                aria-label={"Open the comment by " + h.name + " in a large view"}
-                onClick={() => commenting.setReading(h.id)}
-            >
-                <Maximize2 size={14} />
-            </Button>
+            <ReactButton entry={h} />
             {canComment && (
                 <Button
                     variant="ghost"
@@ -65,16 +58,13 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
     const copyNow = (text: string | Promise<string>) =>
         Promise.resolve(text).then(copy).then(setCopied, setCopyError)
     const text = withoutFilesText(h.newValue)
+    const copyText = () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text)
+    const copyLink = () => copyNow(itemLink + "#comment-" + h.id)
     const entries: MenuEntry[] = [
+        { label: "Open in a large view", icon: Maximize2, run: () => commenting.setReading(h.id) },
         ...(canComment && h.mine
             ? [{ label: "Edit", icon: Pencil, run: () => commenting.setEditing(h.id) }]
             : []),
-        {
-            label: "Copy text",
-            icon: Copy,
-            run: () => copyNow(history.answers.has(h.id) ? pilotMarkdown(text) : text),
-        },
-        { label: "Copy link", icon: Link2, run: () => copyNow(itemLink + "#comment-" + h.id) },
         ...(history.revised.includes(h.id)
             ? [{ label: "Versions", icon: History, run: () => setVersions(true) }]
             : []),
@@ -108,6 +98,26 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
         })
     return (
         <>
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                className="relative"
+                title="Copy text"
+                aria-label={"Copy the text of the comment by " + h.name}
+                onClick={copyText}
+            >
+                <Copy size={14} />
+                <Copied show={copied} />
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                title="Copy link"
+                aria-label={"Copy a link to the comment by " + h.name}
+                onClick={copyLink}
+            >
+                <Link2 size={14} />
+            </Button>
             <ActionMenu
                 title="Comment"
                 entries={entries}
@@ -122,7 +132,6 @@ function CommentMenu({ entry: h }: { entry: Entry }) {
                         disabled={write.isPending || share.change.isPending}
                     >
                         <MoreHorizontal size={14} />
-                        <Copied show={copied} />
                     </Button>
                 }
             />

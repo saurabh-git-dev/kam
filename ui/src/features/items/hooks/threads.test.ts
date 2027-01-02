@@ -42,7 +42,7 @@ describe("Links to code in the feed", () => {
     it("shows the event of a link the person may open, and only the kind of one they may not", () => {
         const activities = { activities: [code(2), code(1)], next: null }
         const known = [{ id: 1, at: "2026-12-11", completed: false, linked: true }]
-        const { feed } = historyOf({ activities }, "Code", known)
+        const { feed } = historyOf({ activities }, "Events", known)
         expect(feed.map((one) => one.key)).toEqual(["code-1", "change-2"])
     })
 })

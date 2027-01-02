@@ -1,8 +1,7 @@
 import type { DevelopmentEvent } from "@kam/api"
-import { entryLook } from "../ItemPanel/styles"
-import { Faces, Name, useMarks } from "../../../../shared/components/People"
+import { lineFace, lineLook } from "../ItemPanel/styles"
+import { Name, useMarks } from "../../../../shared/components/People"
 import { DateText } from "../../../../shared/components/DateText"
-import { HostMark } from "./Marks"
 import { kindIcons, kindName, mergedWord, mergeRequestsAt, short, stateTones } from "./words"
 
 export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
@@ -36,42 +35,33 @@ export function MergedBy({ event, actor }: { event?: DevelopmentEvent; actor?: s
     )
 }
 
+/** One line, under the kind's icon: "Ana linked pull request acme/web#412 Drop the token cache · 5 h ago". */
 export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
+    const Icon = kindIcons[event.kind]
     const name = kindName(event).toLowerCase()
-    const said = event.linked ? "Linked " + name : "Unlinked " + name
+    const said = event.linked ? "linked " + name : "unlinked " + name
     return (
-        <li className={entryLook}>
-            {event.person ? (
-                <span className="relative shrink-0">
-                    <Faces people={[{ id: event.person, name: event.name }]} />
-                    {!event.automatic && (
-                        <span className="absolute -right-1 -bottom-1 flex rounded-full bg-bg p-px">
-                            <HostMark kind={event.hostKind} size={10} />
-                        </span>
-                    )}
-                </span>
-            ) : (
-                <HostMark kind={event.hostKind} />
-            )}
+        <li className={lineLook}>
+            <span className={lineFace + " text-ink-faint"} aria-hidden>
+                <Icon size={14} className={event.completed ? stateTones.merged : undefined} />
+            </span>
             <div className="min-w-0 flex-1">
                 <strong>
                     <Name badge id={event.person || undefined} name={event.name} />
                 </strong>{" "}
-                · <DateText at={event.at} />
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-                    <span>
-                        {event.completed ? mergedWord(mergeRequestsAt(event.hostKind)) : said}
-                    </span>
-                    <DevelopmentEventRef event={event} />
-                    {event.title && (
-                        <span className="line-clamp-2 min-w-0 wrap-break-word" title={event.title}>
-                            {event.title}
-                        </span>
-                    )}
-                    {event.automatic && !event.completed && (
-                        <span className="text-xs text-ink-faint">via mention</span>
-                    )}
-                </div>
+                {event.completed ? "merged " + name : said}{" "}
+                <a
+                    href={event.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-ink-soft hover:underline"
+                    title={event.repository + short(event)}
+                >
+                    {event.repository}
+                    {short(event)}
+                </a>
+                {event.title && <span className="text-ink-soft"> {event.title}</span>}
+                {event.automatic && !event.completed && " via mention"} · <DateText at={event.at} />
             </div>
         </li>
     )

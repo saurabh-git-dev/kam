@@ -1,36 +1,77 @@
-import { Button } from "@kam/ui"
+import { Button, Progress } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { useItemPanelLinks, type RelationSearch } from "../../hooks/useItemPanelLinks"
+import { Faces } from "../../../../shared/components/People"
+import { useItemPanelLinks, useRelationSearch } from "../../hooks/useItemPanelLinks"
 import { SubItemActions } from "../../ItemPickers"
 import { RelationIcon } from "../../RelationIcon"
 import { usePanel, type Write } from "./context"
 import { LinkedItem, LockedLink } from "./LinkedItem"
 import { parentConflict } from "./relationKinds"
 
-export function SubItems({ search }: { search: RelationSearch }) {
-    const { id, projectKey, canEdit, busy, write, at, detail } = usePanel()
+/** How far the sub-items are, one row each with its status, key, title and people, then adding one. */
+export function SubItems() {
+    const { id, projectKey, canEdit, busy, write, at, detail, people } = usePanel()
+    const search = useRelationSearch(canEdit)
     const { children, completedChildren, restrictedChildren } = useItemPanelLinks()
-    if (!children.length && !restrictedChildren.length && !canEdit) return null
+    const unlink = (childId: string) =>
+        write.mutate({
+            run: () =>
+                itemsApi.setItemParent({ ...search.childAt(childId), body: { parentId: "" } }),
+            wide: true,
+            conflict: parentConflict,
+        })
     return (
-        <section
-            aria-label="Hierarchy"
-            className="grid gap-2 border-t border-line py-3 max-md:grid-cols-[minmax(0,1fr)]"
-        >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 text-sm font-medium">
-                    <RelationIcon label="Sub-item" size={15} />
-                    Sub-items
-                    {children.length > 0 && (
-                        <span
-                            className="text-xs text-ink-faint"
-                            title="Completed visible sub-items"
+        <div aria-label="Hierarchy" role="group">
+            {children.length > 0 && (
+                <Progress
+                    value={(completedChildren / children.length) * 100}
+                    aria-label={completedChildren + " of " + children.length + " sub-items done"}
+                    className="mx-2 mt-1 mb-2"
+                />
+            )}
+            <ul>
+                {restrictedChildren.map((r) => (
+                    <li key={r.displayKey} className="flex items-center gap-2 px-2">
+                        <RelationIcon label="Sub-item" />
+                        <LockedLink entry={r} />
+                    </li>
+                ))}
+                {children.map((child) => {
+                    const ids = "assigneeIds" in child ? child.assigneeIds : []
+                    const assigned = people.filter((one) => ids.includes(one.id))
+                    const key = (child.projectKey ?? projectKey) + "-" + child.number
+                    return (
+                        <li
+                            key={child.id}
+                            id={"child-" + child.id}
+                            tabIndex={-1}
+                            className="group/row flex items-center gap-1"
                         >
-                            {completedChildren} / {children.length}
-                        </span>
-                    )}
-                </h4>
-                {canEdit && (
+                            <LinkedItem row={child} label="Sub-item" />
+                            <Faces people={assigned} />
+                            {canEdit && child.writable !== false && (
+                                <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                                    aria-label={"Unlink sub-item " + key}
+                                    title="Unlink sub-item"
+                                    disabled={busy}
+                                    onClick={() => unlink(child.id)}
+                                >
+                                    <X />
+                                </Button>
+                            )}
+                        </li>
+                    )
+                })}
+            </ul>
+            {!children.length && !restrictedChildren.length && !canEdit && (
+                <p className="px-2 text-sm text-ink-faint">No sub-items</p>
+            )}
+            {canEdit && (
+                <div className="mt-1">
                     <SubItemActions
                         id={id}
                         items={search.rows}
@@ -65,56 +106,8 @@ export function SubItems({ search }: { search: RelationSearch }) {
                             })
                         }}
                     />
-                )}
-            </div>
-            {restrictedChildren.map((r) => (
-                <div key={r.displayKey} className="flex items-center gap-2">
-                    <RelationIcon label="Sub-item" />
-                    <LockedLink entry={r} />
                 </div>
-            ))}
-            {children.length > 0 && (
-                <ul>
-                    {children.map((child) => (
-                        <li
-                            key={child.id}
-                            id={"child-" + child.id}
-                            tabIndex={-1}
-                            className="flex items-center gap-1"
-                        >
-                            <LinkedItem row={child} label="Sub-item" />
-                            {canEdit && child.writable !== false && (
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="text-ink-faint hover:text-bad"
-                                    aria-label={
-                                        "Unlink sub-item " +
-                                        (child.projectKey ?? projectKey) +
-                                        "-" +
-                                        child.number
-                                    }
-                                    title="Unlink sub-item"
-                                    disabled={busy}
-                                    onClick={() =>
-                                        write.mutate({
-                                            run: () =>
-                                                itemsApi.setItemParent({
-                                                    ...search.childAt(child.id),
-                                                    body: { parentId: "" },
-                                                }),
-                                            wide: true,
-                                            conflict: parentConflict,
-                                        })
-                                    }
-                                >
-                                    <X size={14} />
-                                </Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
             )}
-        </section>
+        </div>
     )
 }

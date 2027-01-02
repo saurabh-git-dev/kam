@@ -10,13 +10,28 @@ import { conversationSource } from "../../../../providers/registry"
 import { usePanel, type Entry } from "./context"
 
 export function Byline({ entry: h }: { entry: Entry }) {
-    const { url, history } = usePanel()
-    const asked = history.answers.get(h.id)
     return (
         <>
             <strong>
                 <Name badge id={h.actorId} name={h.name} />
             </strong>
+            <Via entry={h} /> · <DateText at={h.at} />
+            {h.editedAt && (
+                <span className="text-ink-faint" title={"Edited " + fullText(h.editedAt)}>
+                    {" "}
+                    · edited
+                </span>
+            )}
+        </>
+    )
+}
+
+/** For whom, asked by whom, and through what an entry came, between its author and its time. */
+export function Via({ entry: h }: { entry: Entry }) {
+    const { url, history } = usePanel()
+    const asked = history.answers.get(h.id)
+    return (
+        <>
             {h.onBehalfOf && !asked && <span className="text-ink-faint">, for {h.onBehalfOf}</span>}
             {asked && (
                 <span className="text-ink-faint">
@@ -34,13 +49,6 @@ export function Byline({ entry: h }: { entry: Entry }) {
             )}
             {h.via.startsWith("app:") && (
                 <span className="text-ink-faint"> with {h.via.slice(4)}</span>
-            )}{" "}
-            · <DateText at={h.at} />
-            {h.editedAt && (
-                <span className="text-ink-faint" title={"Edited " + fullText(h.editedAt)}>
-                    {" "}
-                    · edited
-                </span>
             )}
         </>
     )
@@ -68,7 +76,7 @@ export function mergedBody(h: Entry, refs: ItemPanelHistory["mergeRefs"]) {
     )
 }
 
-const plainText = (text: string) =>
+export const plainText = (text: string) =>
     text
         .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
         .replace(/[*`#>~]+/g, "")

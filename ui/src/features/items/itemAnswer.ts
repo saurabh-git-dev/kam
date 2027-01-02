@@ -54,6 +54,7 @@ export function detailOf(answer: ItemAnswer, commentFiles: DetailFile[] = []) {
         watchers: item.watchers.map((one) => one.name),
         assigned: item.labels,
         revised: item.description.versions > 1,
+        versions: item.description.versions,
         attachmentsEnabled: answer.attachments.enabled,
         attachments: [
             ...answer.attachments.files.map((file: ItemFile) => fileRow(file, 0, file.inline)),

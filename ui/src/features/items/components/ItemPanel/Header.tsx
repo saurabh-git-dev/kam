@@ -1,20 +1,20 @@
-import { Button, cn } from "@kam/ui"
-import { Check, Link2, X } from "@kam/ui/icons"
+import { IconButton, Input } from "@kam/ui"
+import { Check, ChevronRight, Link2, X } from "@kam/ui/icons"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { listProjectsOptions } from "../../../../shared/api/hooks/projects"
 import { Copied, useCopied } from "../../../../shared/components/Loading"
 import { copy } from "../../../../shared/lib/copy"
+import { useItemPanelLinks } from "../../hooks/useItemPanelLinks"
 import { KeyButton } from "../../KeyButton"
 import { usePanel } from "./context"
 import { HeaderActions } from "./HeaderActions"
 
-const bar = cn(
-    "flex min-h-11.5 items-center gap-1 border-b-0 px-3.75 py-2 text-ink-faint **:data-[size=icon-sm]:flex-none max-[620px]:flex-wrap max-[620px]:gap-x-px max-[620px]:gap-y-0 max-[620px]:p-1.5 max-[620px]:**:data-[size=icon-sm]:size-10 max-[359px]:**:data-[size=icon-sm]:w-8.5 max-[359px]:**:data-[size=icon-sm]:min-w-0 [&_.item-number]:mr-1.5 [&_.item-number]:font-[550] [&_.item-number]:whitespace-nowrap [&_.item-number]:text-primary-text max-[620px]:[&_.item-number]:mr-auto max-[620px]:[&_.item-number]:ml-2",
-)
+/** The project, the parent and the item's key, then watching, more, the link and close. */
 export function Header() {
-    const { items, id, projectKey, close, itemLink } = usePanel()
+    const { close, itemLink } = usePanel()
     const [manual, setManual] = useState(false)
     const [copied, setCopied] = useCopied()
-    const linkItem = items.find((row) => row.id === id)
     async function copyLink() {
         try {
             await copy(itemLink)
@@ -26,42 +26,61 @@ export function Header() {
     }
     return (
         <>
-            <header className={bar}>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Copy item link"
-                    title="Copy item link"
-                    onClick={copyLink}
-                >
-                    {copied ? <Check size={15} aria-hidden /> : <Link2 size={15} aria-hidden />}
-                    <Copied show={copied} text="Link copied" />
-                </Button>
-                {linkItem ? (
-                    <KeyButton
-                        itemKey={projectKey + "-" + linkItem.number}
-                        className="max-[620px]:mr-auto max-[620px]:ml-2"
-                    />
-                ) : (
-                    <span className="item-number">Work item</span>
-                )}
+            <header className="flex min-h-12 items-center gap-1 px-4 py-2 text-sm text-ink-faint max-md:flex-wrap max-md:px-2">
+                <Crumbs />
                 <span className="flex-1" />
                 <HeaderActions />
-                <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={close}>
-                    <X size={18} />
-                </Button>
+                <IconButton label="Copy item link" className="relative" onClick={copyLink}>
+                    {copied ? <Check aria-hidden /> : <Link2 aria-hidden />}
+                    <Copied show={copied} text="Link copied" />
+                </IconButton>
+                <IconButton label="Close" onClick={close}>
+                    <X />
+                </IconButton>
             </header>
             {manual && (
-                <label>
-                    Item link
-                    <input
-                        readOnly
-                        autoFocus
-                        value={itemLink}
-                        onFocus={(event) => event.currentTarget.select()}
-                    />
-                </label>
+                <Input
+                    readOnly
+                    autoFocus
+                    aria-label="Item link"
+                    value={itemLink}
+                    className="mx-4 mb-2 w-auto"
+                    onFocus={(event) => event.currentTarget.select()}
+                />
             )}
         </>
+    )
+}
+
+function Crumbs() {
+    const { items, id, projectKey, workspace, openItem } = usePanel()
+    const projects = useQuery(listProjectsOptions(workspace)).data
+    const { parent } = useItemPanelLinks()
+    const row = items.find((one) => one.id === id)
+    const project = projects?.find((one) => one.key === projectKey)
+    const parentKey = parent && (parent.projectKey ?? projectKey) + "-" + parent.number
+    return (
+        <nav aria-label="Where the item is" className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate">{project?.name ?? projectKey}</span>
+            {parent && (
+                <>
+                    <ChevronRight size={14} aria-hidden className="flex-none" />
+                    <button
+                        type="button"
+                        className="max-w-48 truncate rounded-sm hover:text-ink hover:underline"
+                        title={parent.title}
+                        onClick={() => openItem(parent.id)}
+                    >
+                        {parentKey} {parent.title}
+                    </button>
+                </>
+            )}
+            <ChevronRight size={14} aria-hidden className="flex-none" />
+            {row ? (
+                <KeyButton itemKey={projectKey + "-" + row.number} className="text-ink" />
+            ) : (
+                <span className="font-semibold text-ink">Work item</span>
+            )}
+        </nav>
     )
 }

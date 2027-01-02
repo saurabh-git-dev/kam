@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
-import { entryLook, farLook } from "./styles"
+import { farLook, postBody, postHead, postLook } from "./styles"
 import type { ReactNode } from "react"
 import { editCommentOptions } from "../../../../shared/api/hooks/items"
 import { Faces } from "../../../../shared/components/People"
@@ -15,63 +15,68 @@ import { CommentActions } from "./CommentActions"
 import { Reactions } from "./Reactions"
 import { usePanel, type Entry } from "./context"
 
+/** A comment as a card: who and when with the actions in its header, then the text, its files and reactions. */
 export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const { url, detail, states, labels, workspace, history, commenting } = usePanel()
     const { unreadComments, newFrom } = usePanel()
     const unread = unreadComments.includes(h.id)
     const editing = commenting.editing === h.id
     const files = detail?.attachments ?? []
+    const comment = h.field === "comment"
     const line = (
         <li
-            id={h.field === "comment" ? "comment-" + h.id : undefined}
+            id={comment ? "comment-" + h.id : undefined}
             className={
-                entryLook + " group/entry " + farLook + (unread ? " relative rounded-md" : "")
+                "group/entry mb-3 [--face:--spacing(5.5)] " +
+                farLook +
+                (unread ? " relative rounded-lg" : "")
             }
         >
             {unread && <Shimmer />}
-            <Faces people={[{ id: h.actorId, name: h.name }]} />
-            <div className="min-w-0 flex-1">
-                <div className="flex items-start gap-1">
-                    <div className="min-w-0 flex-1">
+            <article className={postLook}>
+                <div className={postHead}>
+                    <Faces people={[{ id: h.actorId, name: h.name }]} />
+                    <span className="min-w-0 flex-1">
                         <Byline entry={h} />
-                        {h.replyTo && <Answers one={h} all={history.comments} />}
-                    </div>
-                    <div className="flex max-w-1/2 flex-wrap items-center text-ink-faint [&_button:not([role=dialog]_*)]:size-5.5 max-[721px]:[&_button:not([role=dialog]_*)]:h-9 max-[721px]:[&_button:not([role=dialog]_*)]:w-8">
-                        {" "}
+                    </span>
+                    <span className="flex flex-none items-center opacity-60 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
                         <CommentActions entry={h} />
-                    </div>
+                    </span>
                 </div>
-                {editing ? (
-                    <EditComment entry={h} />
-                ) : (
-                    (mergedBody(h, history.mergeRefs) ?? (
-                        <ActivityChange
-                            states={states}
-                            labels={labels}
-                            field={h.field}
-                            oldValue={h.oldValue}
-                            newValue={h.newValue}
-                            oldPerson={h.oldPerson}
-                            newPerson={h.newPerson}
-                            pilot={history.answers.has(h.id)}
+                <div className={postBody}>
+                    {h.replyTo && <Answers one={h} all={history.comments} />}
+                    {editing ? (
+                        <EditComment entry={h} />
+                    ) : (
+                        (mergedBody(h, history.mergeRefs) ?? (
+                            <ActivityChange
+                                states={states}
+                                labels={labels}
+                                field={h.field}
+                                oldValue={h.oldValue}
+                                newValue={h.newValue}
+                                oldPerson={h.oldPerson}
+                                newPerson={h.newPerson}
+                                pilot={history.answers.has(h.id)}
+                            />
+                        ))
+                    )}
+                    {comment && !editing && (
+                        <CommentFiles
+                            files={files.filter((f) => f.commentId === h.id)}
+                            base={url + "/attachments/"}
                         />
-                    ))
-                )}
-                {h.field === "comment" && !editing && (
-                    <CommentFiles
-                        files={files.filter((f) => f.commentId === h.id)}
-                        base={url + "/attachments/"}
-                    />
-                )}
-                {h.field === "comment" && !editing && <Reactions entry={h} />}
-                {h.field === "comment" && (
-                    <>
-                        <PilotWaiting reply={history.replyTo(h.id)} />
-                        <PilotPrivate reply={history.answers.get(h.id)} workspace={workspace} />
-                    </>
-                )}
-                {below}
-            </div>
+                    )}
+                    {comment && !editing && <Reactions entry={h} />}
+                    {comment && (
+                        <>
+                            <PilotWaiting reply={history.replyTo(h.id)} />
+                            <PilotPrivate reply={history.answers.get(h.id)} workspace={workspace} />
+                        </>
+                    )}
+                </div>
+            </article>
+            {below}
         </li>
     )
     if (newFrom !== h.id) return line
@@ -87,7 +92,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
 const NewLine = () => (
     <li
         data-new-line
-        className="mb-2 flex items-center gap-2 text-[11px] font-medium text-primary-text before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current"
+        className="mb-2 flex items-center gap-2 text-xs font-medium text-primary-text before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current"
     >
         New
     </li>

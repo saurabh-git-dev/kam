@@ -6,7 +6,10 @@ import type { Entry } from "./context"
 import { Feed } from "./Feed"
 import { detailOf, renderPanel } from "./testing"
 
-vi.mock("./DescriptionPost", () => ({ DescriptionPost: () => <p>The description</p> }))
+vi.mock("./DescriptionPost", () => ({
+    DescriptionPost: ({ overlay }: { overlay?: boolean }) => !overlay && <p>The description</p>,
+    lastEdit: () => undefined,
+}))
 
 const reaction = (id: number, emoji: { from?: string; to?: string }) =>
     ({
@@ -24,7 +27,7 @@ const reaction = (id: number, emoji: { from?: string; to?: string }) =>
 const history = [reaction(8, { to: "👍" }), reaction(9, { from: "👍" })]
 
 describe("The feed of an item", () => {
-    it("shows the description first, then the filters, and changes filter on request", async () => {
+    it("shows the title and the filters above the feed, the description as its first card, and changes filter on request", async () => {
         const setFilter = vi.fn()
         renderPanel(<Feed feed={createRef()} />, { filter: "Activity", setFilter })
         const [description, tabs] = [
@@ -32,27 +35,31 @@ describe("The feed of an item", () => {
             screen.getByRole("tablist"),
         ]
         expect(
-            description.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING,
+            tabs.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
+        expect(screen.getByRole("heading", { level: 2 })).toBeTruthy()
+        // The description is in sight, so the tabs row does not offer it.
+        expect(screen.queryByRole("button", { name: /description/i })).toBeNull()
+        // Each says how many it holds, where that is known.
         expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-            "Activity",
-            "Comments",
-            "Code",
-            "Slack",
-            "All",
+            "Activity0",
+            "Events0",
         ])
-        await userEvent.click(screen.getByRole("tab", { name: "All" }))
-        expect(setFilter).toHaveBeenCalledWith("All")
+        await userEvent.click(screen.getByRole("tab", { name: /^Events/ }))
+        expect(setFilter).toHaveBeenCalledWith("Events")
     })
 
-    it("shows reactions only under All, oldest first, and opens the comment", () => {
+    it("shows reactions only under Events, oldest first, and opens the comment", () => {
         const { unmount } = renderPanel(<Feed feed={createRef()} />, {
             filter: "Activity",
             detail: detailOf({ history }),
         })
         expect(screen.queryByText(/reacted/)).toBeNull()
         unmount()
-        renderPanel(<Feed feed={createRef()} />, { filter: "All", detail: detailOf({ history }) })
+        renderPanel(<Feed feed={createRef()} />, {
+            filter: "Events",
+            detail: detailOf({ history }),
+        })
         const lines = screen
             .getAllByRole("listitem")
             .filter((line) => line.dataset.dayLine === undefined)

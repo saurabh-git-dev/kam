@@ -67,21 +67,22 @@ describe("The header and title of an open item", () => {
         expect(screen.getByRole("button", { name: "Copy item link" })).toBeTruthy()
     })
 
-    it("leads with the link to copy, says it was copied, and offers it to copy by hand when it fails", async () => {
+    it("leads with the project and key, copies the link, and offers it to copy by hand when it fails", async () => {
         Object.assign(HTMLElement.prototype, { showPopover: vi.fn(), hidePopover: vi.fn() })
         renderPanel(<Header />, {
             items: [{ id: "i1", number: 7, title: "Fix the sign-in page" }] as never,
         })
-        const buttons = screen.getAllByRole("button")
-        expect(buttons[0].getAttribute("aria-label")).toBe("Copy item link")
-        expect(buttons[1].getAttribute("aria-label")).toBe("Copy ATL-7")
+        const crumbs = screen.getByRole("navigation", { name: "Where the item is" })
+        expect(crumbs.textContent).toBe("ATLATL-7")
+        expect(screen.getAllByRole("button")[0].getAttribute("aria-label")).toBe("Copy ATL-7")
+        const link = screen.getByRole("button", { name: "Copy item link" })
         copy.mockResolvedValueOnce(undefined)
-        await userEvent.click(buttons[0])
+        await userEvent.click(link)
         expect(copy).toHaveBeenCalledWith(expect.stringContaining("ATL-7"))
         expect(await screen.findByText("Link copied")).toBeTruthy()
         expect(screen.queryByRole("textbox", { name: "Item link" })).toBeNull()
         copy.mockRejectedValueOnce(new Error("blocked"))
-        await userEvent.click(buttons[0])
+        await userEvent.click(link)
         expect(await screen.findByRole("textbox", { name: "Item link" })).toBeTruthy()
     })
 

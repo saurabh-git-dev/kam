@@ -58,12 +58,10 @@ describe("Relation labels", () => {
 })
 
 describe("The related items in the side column", () => {
-    const search = { setSearch: vi.fn(), failed: false, rows: [], choices: [], childAt: vi.fn() }
-
     it("removes a relationship, as a change that touches other items", async () => {
         const remove = vi.spyOn(itemsApi, "removeRelation").mockResolvedValue(undefined as never)
-        renderPanel(<RelatedItems search={search} />, linked)
-        expect(screen.getByText("Blocked by", { selector: "span" })).toBeTruthy()
+        renderPanel(<RelatedItems />, linked)
+        expect(screen.getByRole("heading", { name: "Blocked by" })).toBeTruthy()
         await userEvent.click(
             screen.getByRole("button", { name: "Remove relationship with ATL-3" }),
         )
@@ -73,7 +71,7 @@ describe("The related items in the side column", () => {
     })
 
     it("says that a duplicate is unlinked by reopening it", () => {
-        renderPanel(<RelatedItems search={search} />, {
+        renderPanel(<RelatedItems />, {
             ...(linked as object),
             detail: detailOf({
                 relations: [relation({ kind: "duplicate", directed: true, locked: true })],

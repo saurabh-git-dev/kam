@@ -63,7 +63,7 @@ export function tab(link: string, pages: number[][], heights: Record<number, num
     const feed = { current: area }
     const props = () => ({
         feed,
-        filter: "Comments" as const,
+        filter: "Activity" as const,
         setFilter: vi.fn(),
         comments: drawn(),
         others: drawn().filter((one) => !state.mine.includes(one)),

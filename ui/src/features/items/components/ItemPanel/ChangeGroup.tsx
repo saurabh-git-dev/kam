@@ -1,34 +1,33 @@
-import { Faces } from "../../../../shared/components/People"
-import { ActivityChange } from "../../ActivityChange"
-import { Byline } from "./Byline"
-import { usePanel, type Entry } from "./context"
-import { entryLook } from "./styles"
+import type { ReactNode } from "react"
+import { DateText } from "../../../../shared/components/DateText"
+import { Faces, Name } from "../../../../shared/components/People"
+import { Via } from "./Byline"
+import { changePhrases } from "./changeWords"
+import type { Entry } from "./context"
+import { lineFace, lineLook } from "./styles"
 
-/** Changes one person made close together, as one line. */
-export function ChangeGroup({ entries }: { entries: Entry[] }) {
-    const { states, labels } = usePanel()
+/** What one person changed close together, as one sentence under a small face: "Sam moved it from Backlog to Todo, added label Bug · 3 days ago". */
+export function ChangeGroup({ entries, below }: { entries: Entry[]; below?: ReactNode }) {
     const last = entries.at(-1)!
+    const phrases = changePhrases(entries)
     return (
-        <li className={entryLook}>
-            <Faces people={[{ id: last.actorId, name: last.name }]} />
+        <li className={lineLook}>
+            <span className={lineFace}>
+                <Faces people={[{ id: last.actorId, name: last.name }]} />
+            </span>
             <div className="min-w-0 flex-1">
-                <Byline entry={last} />
-                <ul className="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Changes">
-                    {entries.map((h) => (
-                        <li key={h.id}>
-                            <ActivityChange
-                                states={states}
-                                labels={labels}
-                                field={h.field}
-                                oldValue={h.oldValue}
-                                newValue={h.newValue}
-                                oldPerson={h.oldPerson}
-                                newPerson={h.newPerson}
-                                pilot={false}
-                            />
-                        </li>
-                    ))}
-                </ul>
+                <strong>
+                    <Name badge id={last.actorId} name={last.name} />
+                </strong>
+                <Via entry={last} />{" "}
+                {phrases.map((phrase, i) => (
+                    <span key={i}>
+                        {i > 0 && ", "}
+                        {phrase}
+                    </span>
+                ))}{" "}
+                · <DateText at={last.at} />
+                {below}
             </div>
         </li>
     )

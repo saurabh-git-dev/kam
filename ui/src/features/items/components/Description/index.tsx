@@ -1,6 +1,6 @@
-import { Paperclip } from "@kam/ui/icons"
+import { Paperclip, Pencil } from "@kam/ui/icons"
 import { useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { authKeys } from "../../../../shared/api/hooks/auth"
 import { EditableText } from "../../../../shared/editor/EditableText"
 import type { Spot } from "../../../../shared/editor/EditorTools"
@@ -27,6 +27,13 @@ type Props = {
     saved: (text: string) => void
     refresh: () => Promise<void>
     attach?: () => void
+    /** Who wrote it and when, in the header in place of the word Description. */
+    byline?: ReactNode
+    /** Opens the versions from outside, such as the byline's count. */
+    versionsOpen?: boolean
+    setVersionsOpen?: (open: boolean) => void
+    /** Opens in the editor, as the Add description button does. */
+    writing?: boolean
 }
 
 /** Escape leaves the text, not the item around it. */
@@ -63,6 +70,7 @@ function useStuck() {
 export function Description(props: Props) {
     const { itemURL, text, canEdit, canAttach, revised, people, files, saved, refresh, attach } =
         props
+    const { byline } = props
     const me = useQueryClient().getQueryData<{ email: string }>(authKeys.me())?.email ?? ""
     const draftKey = me + ":" + itemURL
     const [draft, setDraft] = useState(() => {
@@ -72,11 +80,13 @@ export function Description(props: Props) {
     // Markdown that was typed and not saved comes back for a few minutes, so closing the item does not lose it.
     const markdownDraft = draftKey + ":md"
     const [mode, setMode] = useState<"read" | "write" | "markdown">(() => {
-        if (draft) return "write"
+        if (draft || (props.writing && canEdit)) return "write"
         return canEdit && readDraft(markdownDraft) ? "markdown" : "read"
     })
     const [at, setAt] = useState<Spot>()
-    const [versions, setVersions] = useState(false)
+    const [ownVersions, setOwnVersions] = useState(false)
+    const versions = props.versionsOpen ?? ownVersions
+    const setVersions = props.setVersionsOpen ?? setOwnVersions
     const { mark, stuck } = useStuck()
     const [top, setTop] = useState<HTMLElement | null>(null)
     const start = canEdit
@@ -130,20 +140,27 @@ export function Description(props: Props) {
         read: <Reading text={text} start={start} />,
     }
     return (
-        <section className="@container mt-3 border-t border-line pt-3">
+        <section className={byline ? "@container" : "@container mt-3 border-t border-line pt-3"}>
             <div ref={mark} aria-hidden />
             <div
                 className={
-                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-bg py-1 " +
-                    (stuck ? "border-line" : "border-transparent")
+                    byline
+                        ? "flex min-h-9 items-center justify-between gap-2 rounded-t-lg border-b border-line bg-sub px-3 py-1"
+                        : "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-bg py-1 " +
+                          (stuck ? "border-line" : "border-transparent")
                 }
             >
-                <h3 className="text-[15px] font-semibold">Description</h3>
-                <span className="flex items-center gap-2">
+                {byline ?? <h3 className="text-md font-semibold">Description</h3>}
+                <span className="flex items-center gap-1">
                     {mode === "write" && <span ref={setTop} className="flex items-center gap-1" />}
                     {attach && (
                         <Tool name="Add a file or link" tip="Attach" onClick={attach}>
                             <Paperclip />
+                        </Tool>
+                    )}
+                    {byline && start && mode === "read" && (
+                        <Tool name="Edit the description" tip="Edit" onClick={() => start()}>
+                            <Pencil />
                         </Tool>
                     )}
                     {(text || canEdit) && mode !== "markdown" && (
@@ -156,7 +173,7 @@ export function Description(props: Props) {
                     )}
                 </span>
             </div>
-            {shown[mode]}
+            <div className={byline ? "px-3 py-2.5" : undefined}>{shown[mode]}</div>
             {versions && (
                 <DescriptionVersions
                     itemURL={itemURL}

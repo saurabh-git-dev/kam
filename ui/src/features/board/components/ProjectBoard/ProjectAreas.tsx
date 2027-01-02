@@ -47,7 +47,7 @@ export function PlansArea() {
     const kind = area === "cycles" ? "cycle" : "module"
     if (loading) return <LoadingPlans kind={kind} />
     return (
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="slim-scrollbar min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8 wrap-anywhere **:[.kam-editor]:text-sm">
                 {(area === "cycles" || area === "modules") && (
                     <Plans

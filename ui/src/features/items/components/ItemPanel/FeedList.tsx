@@ -12,7 +12,6 @@ import { CommentEvent, commentFields } from "./CommentEvent"
 import { AwayReplies, Conversation, Privately, awayThreads } from "./Comments"
 import { usePanel, type Entry } from "./context"
 import { DescriptionEvent } from "./DescriptionEvent"
-import { HistoryEntry } from "./HistoryEntry"
 import { foldLook, repliesLook } from "./styles"
 import { WaitingComment } from "./WaitingComment"
 
@@ -87,8 +86,8 @@ function Change({ entry: h }: { entry: Entry }) {
     if (commentFields.has(h.field)) return <CommentEvent entry={h} />
     if (h.field === "description") return <DescriptionEvent entry={h} />
     return (
-        <HistoryEntry
-            entry={h}
+        <ChangeGroup
+            entries={[h]}
             below={
                 history.mineOnly(h.id) && (
                     <div className={repliesLook}>

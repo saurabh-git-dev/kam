@@ -47,16 +47,6 @@ export function Discussions() {
         <Listed list={actions.list}>
             {({ connected, places }) => (
                 <section aria-label="Discussions" className="grid gap-3">
-                    <header className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold">Discussions</h3>
-                        <span className="flex-1 text-xs text-ink-faint">{places.length || ""}</span>
-                        {canEdit && connected.length > 0 && (
-                            <Button size="sm" onClick={() => setAdding(true)}>
-                                <Plus />
-                                Link a channel
-                            </Button>
-                        )}
-                    </header>
                     {!connected.length && <NotConnected />}
                     {connected.length > 0 && !places.length && (
                         <p className={note}>
@@ -84,6 +74,17 @@ export function Discussions() {
                                 project.
                             </p>
                         </>
+                    )}
+                    {canEdit && connected.length > 0 && (
+                        <Button
+                            variant="ghost"
+                            size="xs"
+                            className="justify-self-start"
+                            onClick={() => setAdding(true)}
+                        >
+                            <Plus />
+                            Link a channel
+                        </Button>
                     )}
                     {/* While the dialog is open, it says itself why a place was refused. */}
                     <ErrorText error={adding ? null : actions.error} />

@@ -159,8 +159,12 @@ describe("The comments in the feed", () => {
         const first = within(document.getElementById("comment-1")!)
         await userEvent.click(first.getByRole("button", { name: "Reply to Ada" }))
         expect(setReplying).toHaveBeenCalledWith(1)
+        expect(
+            first.getByRole("button", { name: "Copy a link to the comment by Ada" }),
+        ).toBeTruthy()
+        expect(first.getByRole("button", { name: "React to Ada" })).toBeTruthy()
         await userEvent.click(first.getByRole("button", { name: /^More for the comment/ }))
-        expect(screen.getByRole("menuitem", { name: /Copy link/, hidden: true })).toBeTruthy()
+        expect(screen.getByRole("menuitem", { name: /large view/, hidden: true })).toBeTruthy()
         expect(screen.queryByRole("menuitem", { name: /Delete/, hidden: true })).toBeNull()
         await userEvent.keyboard("{Escape}")
         const own = within(document.getElementById("comment-2")!)
@@ -222,7 +226,7 @@ describe("A long list of comments", () => {
 
     it("reads older ones as the first of those read comes near, but not during another read", () => {
         const loadMore = vi.fn()
-        const history = historyFor({ history: many.slice(0, 3) }, "Comments")
+        const history = historyFor({ history: many.slice(0, 3) }, "Activity")
         const showWith = (change: Partial<typeof history.reading>) => {
             near = undefined
             const reading = { ...history.reading, loadMore, more: true, ...change }

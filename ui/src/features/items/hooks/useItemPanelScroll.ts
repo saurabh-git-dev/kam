@@ -78,7 +78,7 @@ export function useItemPanelScroll(props: Comments) {
     }
 
     useLayoutEffect(() => {
-        if (linked && !showsComments(filter)) setFilter("Comments")
+        if (linked && !showsComments(filter)) setFilter("Activity")
         else if (!linked) seen.current.linked = ""
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [linked])
