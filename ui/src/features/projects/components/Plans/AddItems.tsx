@@ -1,4 +1,4 @@
-import { Button, Input, DialogBody, DialogFooter } from "@kam/ui"
+import { Button, SearchInput, DialogBody, DialogFooter } from "@kam/ui"
 import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import type { Item } from "../../../items/boardDisplay"
@@ -71,8 +71,7 @@ export function AddItems({
                         />
                     </div>
                 )}
-                <Input
-                    type="search"
+                <SearchInput
                     aria-label="Search open items"
                     placeholder="Search open items"
                     value={query}

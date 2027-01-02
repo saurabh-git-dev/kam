@@ -1,4 +1,4 @@
-import { Button, Input } from "@kam/ui"
+import { Button, SearchInput } from "@kam/ui"
 import { cloneElement, lazy, Suspense, useEffect, useRef, useState } from "react"
 import { Search, X } from "@kam/ui/icons"
 import { ariaKeys } from "../keyboard/keys"
@@ -112,13 +112,12 @@ function CommandDialog({
             }}
         >
             <header className="flex items-center gap-2 border-b border-line p-2 pl-3">
-                <Search size={16} className="shrink-0 text-ink-faint" />
-                <Input
+                <SearchInput
+                    bare
                     autoFocus
-                    type="search"
+                    className="flex-1"
                     aria-label={title}
                     placeholder="Search commands"
-                    className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {

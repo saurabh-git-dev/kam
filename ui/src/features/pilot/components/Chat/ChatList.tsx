@@ -2,8 +2,8 @@ import type { SessionRow as Row } from "@kam/api"
 import { useDeferredValue, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { Button, Input, SidePanel, sidePanelList } from "@kam/ui"
-import { ChevronRight, Plus, Search, X } from "@kam/ui/icons"
+import { Button, SearchInput, SidePanel, sidePanelList } from "@kam/ui"
+import { ChevronRight, Plus, X } from "@kam/ui/icons"
 import {
     sessionListLimit,
     listSessionsOptions,
@@ -78,17 +78,10 @@ export function ChatList({
                 </TipButton>
             </div>
             <div className="flex items-center gap-2">
-                <div className="relative grow">
-                    <Search
-                        size={14}
-                        aria-hidden
-                        className="pointer-events-none absolute top-2.5 left-2.5 text-ink-faint"
-                    />
-                    <Input
-                        type="search"
+                <div className="grow">
+                    <SearchInput
                         aria-label="Search your chats"
                         placeholder="Search chats"
-                        className="mt-0 pl-8"
                         value={words}
                         onChange={(event) => setWords(event.target.value)}
                     />

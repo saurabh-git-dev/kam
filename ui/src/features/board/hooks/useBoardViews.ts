@@ -137,11 +137,13 @@ export function useBoardViews({
     useEffect(() => {
         if (applied) filtersToAddress(display, filters)
     }, [applied, display, filters])
+    // A search typed on the board is a quick look, not a change of the view: it doesn't open the edit bar, which
+    // hides the search field. Save still keeps what is typed.
     const changed =
         !!active &&
         applied === active.id &&
-        shape(active.layout, active.display, active.search, active.priority, active.onlyMine) !==
-            shape(layout, display, filters.search, filters.priority, filters.onlyMine)
+        shape(active.layout, active.display, "", active.priority, active.onlyMine) !==
+            shape(layout, display, "", filters.priority, filters.onlyMine)
     const inProject = { key: projectKey }
     const current = (about: Pick<View, "name" | "icon" | "visibility">): ViewInput =>
         ({

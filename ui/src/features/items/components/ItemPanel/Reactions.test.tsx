@@ -70,7 +70,7 @@ describe("The reaction picker", () => {
             ).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "More", hidden: true }))
         await userEvent.type(
-            screen.getByRole("textbox", { name: "Search emoji", hidden: true }),
+            screen.getByRole("searchbox", { name: "Search emoji", hidden: true }),
             "unicorn",
         )
         await userEvent.click(screen.getByRole("button", { name: /React with 🦄/, hidden: true }))

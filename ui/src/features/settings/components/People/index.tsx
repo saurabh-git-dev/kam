@@ -1,7 +1,7 @@
 import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button, CheckboxField } from "@kam/ui"
+import { Button, CheckboxField, SearchInput } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { listPeopleOptions } from "../../../../shared/api/hooks/settings"
 import { useMe } from "../../../../shared/lib/me"
@@ -53,9 +53,8 @@ export function People() {
             }
         >
             <div className="mb-3 flex flex-wrap items-center gap-4">
-                <input
-                    type="search"
-                    className="mt-0 max-w-xs min-w-48 flex-1 basis-full sm:basis-auto"
+                <SearchInput
+                    className="max-w-xs min-w-48 flex-1 basis-full sm:basis-auto"
                     placeholder="Find a person"
                     aria-label="Find a person"
                     value={search}

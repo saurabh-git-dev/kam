@@ -1,5 +1,5 @@
-import { Button, Input } from "@kam/ui"
-import { ListChecks, Search } from "@kam/ui/icons"
+import { Badge, Button, SearchInput, Segmented, SegmentedItem } from "@kam/ui"
+import { ListChecks } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingNotices } from "../../../../shared/components/LoadingPages"
 import { dayName } from "../../../../shared/lib/dates"
@@ -13,31 +13,24 @@ function Tools({ inbox }: { inbox: Inbox }) {
     const { filter, update, readAll, pending } = inbox
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="no-scrollbar flex max-w-full items-center overflow-auto rounded-lg border border-line bg-hover p-1">
+            <Segmented
+                aria-label="Show"
+                value={[filter]}
+                onValueChange={([label]) => label && inbox.setFilter(label as typeof filter)}
+            >
                 {filters.map((label) => (
-                    <button
-                        type="button"
-                        key={label}
-                        aria-pressed={filter === label}
-                        onClick={() => inbox.setFilter(label)}
-                        className="flex items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-faint hover:text-ink aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-sm"
-                    >
+                    <SegmentedItem key={label} value={label}>
                         {label}
-                        {label === "Unread" && (
-                            <span className="rounded-sm bg-primary/10 px-1 text-primary-text">
-                                {inbox.unread}
-                            </span>
-                        )}
-                    </button>
+                        {label === "Unread" && <Badge>{inbox.unread}</Badge>}
+                    </SegmentedItem>
                 ))}
-            </div>
-            <div className="relative ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
-                <Search size={14} className="pointer-events-none absolute left-2 text-ink-faint" />
-                <Input
-                    type="search"
+            </Segmented>
+            <div className="ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
+                <SearchInput
+                    size="sm"
+                    className="w-full"
                     aria-label="Search inbox"
                     placeholder="Search inbox"
-                    className="mt-0 pl-7"
                     value={inbox.query}
                     onChange={(e) => inbox.setQuery(e.target.value)}
                 />
@@ -104,7 +97,10 @@ export function InboxFeed({ workspace }: { workspace: string }) {
                 </div>
             )}
             {entries.isSuccess && !groups.length && <InboxEmpty inbox={inbox} />}
-            <div {...rows.list}>
+            <div
+                {...rows.list}
+                className={groups.length ? "mt-4 overflow-clip rounded-lg border border-line" : ""}
+            >
                 {rows.parts.map((part) => {
                     if ("space" in part)
                         return <div key={part.key} aria-hidden style={{ height: part.space }} />
@@ -113,7 +109,7 @@ export function InboxFeed({ workspace }: { workspace: string }) {
                     return (
                         <div key={group[0].id} data-row={i}>
                             {(!i || dayName(groups[i - 1][0].at) !== dayName(group[0].at)) && (
-                                <h3 className="mt-6 mb-2 text-xs font-semibold text-ink-faint">
+                                <h3 className="flex h-row items-center border-b border-line bg-sub px-4 text-xs font-semibold text-ink-faint">
                                     {dayName(group[0].at)}
                                 </h3>
                             )}

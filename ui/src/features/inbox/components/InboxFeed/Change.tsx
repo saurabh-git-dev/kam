@@ -1,24 +1,56 @@
 import { ArrowRight } from "@kam/ui/icons"
-import { Chip } from "../../../items/Chip"
+import { WorkflowIcon } from "@kam/ui/workflow"
 import { describe, type Notice } from "../../noticeText"
 
+// A value in the text's own size, icon and name with no box, as in the item's feed.
+const mark = "inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-ink-soft"
+
 function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
-    if (n.field === "state")
-        return (
-            <Chip
-                entry={{
-                    name,
-                    icon: old ? n.oldIcon : n.newIcon,
-                    color: old ? n.oldColor : n.newColor,
-                }}
-            />
-        )
     return (
-        <span
-            className="max-w-full truncate rounded-sm border border-line bg-hover px-1.5 py-0.5 text-xs"
-            title={name}
-        >
-            {name}
+        <span className={mark} title={name}>
+            {n.field === "state" && (
+                <WorkflowIcon
+                    icon={old ? n.oldIcon : n.newIcon}
+                    color={old ? n.oldColor : n.newColor}
+                    size={13}
+                />
+            )}
+            <span className="truncate">{name}</span>
+        </span>
+    )
+}
+
+/** The first line of a row: who did what, to which item, in one line that ends in an ellipsis. */
+export function ChangeLine({ n, subject, title }: { n: Notice; subject: string; title: string }) {
+    const { action } = describe(n)
+    return (
+        <span className="block truncate text-sm" title={title}>
+            <strong className="font-semibold">{n.actorName}</strong>{" "}
+            <span className="text-ink-soft">{action}</span> <strong>{subject}</strong> {title}
+        </span>
+    )
+}
+
+/** The second line: the change of value, or the words of a comment, after the place it happened. */
+export function ChangeDetail({ n, place }: { n: Notice; place: string }) {
+    const { before, after, excerpt } = describe(n)
+    return (
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-ink-faint">
+            <span className="shrink-0">{place}</span>
+            {before && after && (
+                <>
+                    <span aria-hidden>·</span>
+                    <Value n={n} name={before} old />
+                    <ArrowRight size={12} className="shrink-0" />
+                    <Value n={n} name={after} old={false} />
+                </>
+            )}
+            {excerpt && (
+                <>
+                    <span aria-hidden>·</span>
+                    <span className="min-w-0 truncate">{excerpt}</span>
+                </>
+            )}
         </span>
     )
 }

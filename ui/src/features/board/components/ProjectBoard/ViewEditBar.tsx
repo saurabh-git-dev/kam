@@ -3,16 +3,18 @@ import { Check, CopyPlus, Undo2, X } from "@kam/ui/icons"
 import type { ReactNode } from "react"
 import { useState } from "react"
 import { useBoard } from "../../hooks/useBoard"
+import { ColumnsButton } from "./ColumnEditor"
 import { FilterChips } from "./FilterChips"
+import { FilterMenu } from "./FilterMenu"
 import { ViewDialogs, type ViewDialog } from "./ViewDialogs"
 
 function Label({ children }: { children: ReactNode }) {
     return <span className="max-md:sr-only">{children}</span>
 }
 
-/** Lies over the views while the view is edited or differs from what is saved; leaving it shows them again. */
+/** Takes the views row while the view is edited or differs from what is saved, with the tools that change a view. */
 export function ViewEditBar() {
-    const { views, write } = useBoard()
+    const { views, write, unreadOnly } = useBoard()
     const [dialog, setDialog] = useState<ViewDialog | null>(null)
     if (!views.active) return null
     const canSave = views.active.canEdit
@@ -20,7 +22,7 @@ export function ViewEditBar() {
         <div
             role="group"
             aria-label={"Editing " + views.active.name}
-            className="absolute inset-0 z-2 flex items-center gap-1 bg-primary-soft"
+            className="flex min-w-0 flex-1 items-center gap-1 self-stretch"
         >
             <span className="min-w-0 truncate text-sm text-ink-soft">
                 Editing <b className="font-semibold text-ink">{views.active.name}</b>
@@ -31,9 +33,15 @@ export function ViewEditBar() {
             {/* The filters being changed stay in sight. */}
             <FilterChips />
             <span className="flex-1" />
+            {!unreadOnly && <FilterMenu />}
+            <ColumnsButton />
+            <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
             {canSave && (
+                // Raised on the bar's tint rather than filled, so the top bar's New item stays the one filled button.
                 <Button
                     size="sm"
+                    variant="secondary"
+                    className="text-primary-text"
                     title="Save"
                     disabled={write.isPending || !views.changed}
                     onClick={() => {
@@ -47,7 +55,7 @@ export function ViewEditBar() {
             )}
             <Button
                 size="sm"
-                variant={canSave ? "ghost" : "default"}
+                variant={canSave ? "ghost" : "secondary"}
                 title="Save as new view"
                 disabled={write.isPending}
                 onClick={() => setDialog({ kind: "saveAs" })}

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { Button, SearchInput, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { SmilePlus } from "@kam/ui/icons"
 import { emojiList, quickReactions } from "../../emojiList"
 
@@ -65,8 +65,9 @@ export function ReactionPicker({
                 </div>
                 {more && (
                     <>
-                        <Input
+                        <SearchInput
                             autoFocus
+                            size="sm"
                             aria-label="Search emoji"
                             placeholder="Search emoji"
                             value={search}
