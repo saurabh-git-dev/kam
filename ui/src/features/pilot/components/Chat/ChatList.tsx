@@ -59,7 +59,14 @@ export function ChatList({
         />
     )
     return (
-        <SidePanel label="Your chats" open={open} close={close} closeLabel="Close chats">
+        <SidePanel
+            label="Your chats"
+            open={open}
+            close={close}
+            closeLabel="Close chats"
+            // Chat titles are long; a large screen gives them room.
+            className="2xl:w-80"
+        >
             <div className="flex gap-2">
                 <Button
                     size="sm"

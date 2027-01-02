@@ -1,5 +1,5 @@
 import type { SessionRow as Row } from "@kam/api"
-import { sidePanelLink } from "@kam/ui"
+import { cn, sidePanelLink } from "@kam/ui"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { agoText } from "../../../../shared/lib/dates"
 import { chatTitle } from "../../chatTitle"
@@ -34,7 +34,12 @@ export function ChatRow({
     ].filter(Boolean)
     return (
         <AppLink
-            className={sidePanelLink + (subs.length ? " pr-8" : "")}
+            className={cn(
+                sidePanelLink,
+                subs.length > 0 && "pr-8",
+                // A row with a second line grows to hold it, instead of touching the next title.
+                under.length > 0 && "h-auto min-h-ctl-sm py-1",
+            )}
             href={pilotHere + "?chat=" + chat.id}
             aria-current={open ? "page" : undefined}
             title={chatTitle(chat.title)}
