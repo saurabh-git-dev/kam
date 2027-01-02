@@ -84,15 +84,18 @@ describe("The Discussions tab of an open item", () => {
         const channel = await row("# planning")
         expect(channel.textContent).not.toContain("Channel")
         expect(channel.textContent).not.toContain("Thread")
-        expect(within(channel).getByText("Linked by Asha Rao")).toBeTruthy()
+        expect(channel.textContent).not.toContain("Linked by")
+        await userEvent.hover(within(channel).getByRole("link", { name: "# planning" }))
+        expect(
+            (await screen.findAllByText("Linked by Asha Rao")).every((e) => !e.closest("li")),
+        ).toBe(true)
         expect(within(channel).getByRole("img", { name: "Slack" })).toBeTruthy()
         expect(within(channel).getByRole("link", { name: "# planning" }).getAttribute("href")).toBe(
             "/discussions?channel=c1",
         )
         const inThread = await row("# support")
-        expect(inThread.textContent).toMatch(/# support· Thread · 31 Dec/)
-        expect(within(inThread).getByText("6 replies")).toBeTruthy()
-        expect(within(inThread).getByText("Linked by Asha Rao")).toBeTruthy()
+        expect(inThread.textContent).toMatch(/# support· Thread· 31 Dec/)
+        expect(inThread.textContent).not.toContain("Linked by")
         expect(
             within(inThread)
                 .getByText(/31 Dec/)

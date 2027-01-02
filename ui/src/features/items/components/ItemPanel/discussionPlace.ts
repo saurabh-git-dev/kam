@@ -11,12 +11,3 @@ export function placeWords(place: ItemPlace) {
     const channel = placeTitle(place).replace(/^A /, "a ")
     return place.kind === "thread" ? "a thread in " + channel : channel
 }
-
-/** The line under a place's name: how many replies of a thread are kept, and whether it is archived. */
-export function placeNotes(place: ItemPlace) {
-    const parts = []
-    if (place.messages > 1)
-        parts.push(place.messages === 2 ? "1 reply" : place.messages - 1 + " replies")
-    if (place.archived) parts.push("archived")
-    return parts.join(" · ")
-}
