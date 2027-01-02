@@ -70,12 +70,10 @@ Answers to people say what happened and what they can do, in plain words.
 
 ## Tests
 
-**How much:** match the test to the change. A small change gets a minor test of its logic: run the tests of the package
-you touched (`go test ./internal/core/<area>/...`). Run everything, and a test stack, only when the change is significantly
-bigger or changes several things at once: a migration, a permission, more than one area, or how surfaces talk to each other.
+**How much:** match the test to the change. A small change gets a minor test of its logic. `bash scripts/check.sh` runs
+what a commit can break ([run-tests](../run-tests/SKILL.md)).
 
-- `bash scripts/test-db.sh` runs everything with a Postgres in Docker. Without it, database tests are skipped.
-  [run-tests](../run-tests/SKILL.md) says which run a change needs and when.
+- Database tests need the Postgres that `scripts/test-db.sh` starts in Docker. With plain `go test` they are skipped.
 - Put a unit test beside its code, a test that needs the database and covers several areas in `test/database`,
   and an end-to-end test of an area in `test/core/<area>` ([add-test](../add-test/SKILL.md)).
 - Always test who may **not** see or change it: another project, a viewer, someone outside.

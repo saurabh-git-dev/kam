@@ -26,8 +26,12 @@ tasks:
     cmds:
       # One fixed binary path, so the firewall asks once: go run would make a new program each time.
       - if command -v gotracing >/dev/null; then gotracing serve {{.CLI_ARGS}} .; else go -C ../gotracing build -o bin/gotracing{{exeExt}} ./cmd/gotracing && ../gotracing/bin/gotracing{{exeExt}} serve {{.CLI_ARGS}} .; fi
+  check:
+    desc: The checks that the changes since main can break; --full after -- for all of them (scripts/check.sh)
+    cmds:
+      - bash scripts/check.sh {{.CLI_ARGS}}
   e2e:
-    desc: The end-to-end suites in test/, with a disposable Postgres (scripts/e2e.sh)
+    desc: The end-to-end suites in test/, with a Postgres in Docker (scripts/e2e.sh)
     cmds:
       - bash scripts/e2e.sh {{.CLI_ARGS}}
   test:instance:

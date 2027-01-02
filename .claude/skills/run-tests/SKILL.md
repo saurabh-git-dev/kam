@@ -1,58 +1,57 @@
 ---
 name: run-tests
-description: Which tests of kam to run for a change, and when, so that a slow run happens once and not after every commit. Use before running go test, scripts/test-db.sh, scripts/e2e.sh, pnpm test or a browser check, and when handing work to another session.
+description: How to check a change of kam with scripts/check.sh, which picks the tests it can break and skips what already passed on the same code. Use before running go test, scripts/test-db.sh, scripts/e2e.sh, pnpm test or a browser check, and when handing work to another session.
 ---
 
 # Run tests
 
-Run the smallest check that can fail for the change, when it can fail. A run that cannot fail for this change is
-skipped, and a run that already passed on this code is not repeated.
+One command picks the checks, runs them and says what it did. Run it in Git Bash from the repo root:
 
-`bash scripts/test-db.sh` with no arguments starts a Postgres, makes some 45 databases and runs every Go package
-uncached. It is the slowest step by far. `bash scripts/e2e.sh` without arguments is next. Both take arguments: pass
-the packages you mean.
+```sh
+bash scripts/check.sh          # per commit: what the changes since main can break
+bash scripts/check.sh --full   # once per finished piece of work: every suite
+```
 
-## Per commit: only what the change touches
+Commit first. A suite that passes on committed code leaves a stamp, and no checkout on this machine runs it again on the
+same code. With uncommitted changes in what a suite reads, it runs and leaves no stamp.
 
-| The commit changes | Run | Don't run |
-|---|---|---|
-| Go in one area or one integration | `go build ./...`, `go vet` and `go test` on its folder; its own database or end-to-end suite, such as `bash scripts/test-db.sh ./test/database -run TestName` or `bash scripts/e2e.sh ./test/core/<area>/...` | The full `test-db.sh`, other areas' suites |
-| A migration, a query, a trigger | The above, and `bash scripts/test-db.sh -run 'TestMigrations\|TestFold' ./test/database` | The full run, until the phase is done |
-| A contract in `internal/contracts`, a host service, `internal/layout_test.go` rules | `go build ./...`, `go test ./internal/... ./test/contracts/...` and the suites of the areas that use it | |
-| Only `ui/` | `pnpm --dir ui exec tsc --noEmit` and `pnpm --dir ui test` (it checks the format and lints, but does not type-check). While working, `pnpm --dir ui exec vitest run <file>` | Any Go test, `test-db.sh`, `e2e.sh` |
-| Only docs, comments, a skill, `.progress/` | Nothing. `scripts/check-commits.sh` if a commit was made | Everything else |
+## Per commit
 
-`gofmt -l` and `go build ./...` are quick: run them every time Go changed.
+`scripts/check.sh` takes the paths that changed since the branch left main:
 
-## Once per finished piece of work: the full runs
+| What changed | What runs |
+|---|---|
+| Docs, skills, `.progress/` | Nothing. `scripts/check-commits.sh` if a commit was made |
+| Only `ui/` | `web`: types, format, lint, the node tests, and the component tests that can reach the changed files |
+| Go, queries, migrations | `build` (gofmt, build, vet), `go` (Go and database tests), and `e2e` of the one area touched, or all of it when a route, a permission, a contract or more than one area changed |
+| Go that changes the description of the API | The above, and `web`, whose client is made from it |
 
-A piece of work is a work item, or a phase of a plan with several commits. When its last commit is in, run on the
-branch that will be merged, once:
+While working, run the one test you are on: `bash scripts/test-db.sh ./test/database -run TestName`,
+`bash scripts/e2e.sh ./test/core/<area>/...` or `pnpm --dir ui exec vitest run <file>`. Name suites to run only those:
+`bash scripts/check.sh go web`.
 
-1. `bash scripts/test-db.sh` in full, if any Go, query or migration changed.
-2. `bash scripts/e2e.sh` in full, if a route, a permission, a contract or more than one area changed. Otherwise
-   only the suites of the areas touched. In a fresh worktree run `pnpm --dir ui build` first: two suites read the built
-   web app and answer 404 without it.
-3. `pnpm --dir ui test`, if `ui/` changed and it has not run on the last UI commit.
+## Once per finished piece of work
 
-The three scripts may run side by side to save time, but each starts with `scripts/generate.sh`, which writes the
-same `*.gen.go` files: two that start together fail to compile. Start one, wait until it is past "generate" (its
-Postgres container is up), then start the others.
+A piece of work is a work item, or a phase of a plan with several commits. When its last commit is in, run
+`bash scripts/check.sh --full` once, on the branch that will be merged. It adds the browser tests. After a failure, fix
+it and run the same command: the suites that the fix did not touch are skipped.
 
-A failure is fixed and **only the failing packages** run again; the full run is repeated only if the fix reached
-beyond them.
-
-## Not again
-
-- **After a fast-forward merge or a clean rebase onto code that already passed,** the full run is not repeated: the
-  code is the same. Run it again only when the merge brought in other people's commits or had conflicts, and then
-  only once.
-- **One session runs the full suite, not both.** Work handed to a side session says in its task who does: the side
-  session per commit as above, the session that merges once at the end.
-- **The browser** (`task e2e:ui`, or a look by hand) once per piece of work that changed a page, after the last
-  commit, not per commit ([add-test](../add-test/SKILL.md)).
+- **After a merge or a rebase,** run it again if you like: the same code is skipped.
+- **One session runs the full check, not both.** Work handed to a side session says in its task who does: the side
+  session per commit, the session that merges once at the end.
+- **A look at the page by hand** once per piece of work that changed one, after the last commit
+  ([add-test](../add-test/SKILL.md)).
 - **Never** `test/evals` with a real key.
+
+## When it waits or fails
+
+- At most two heavy runs go at a time on the machine, in all checkouts together. A third says that it waits.
+  `KAM_HEAVY_RUNS` changes the number.
+- All runs share one Postgres, the container `kam-test-pg`, which stays. Each has databases of its own in it.
+- The log of each suite is in the folder the command names, and the failing ones are shown.
+- `--no-skip` runs a suite that has a stamp, such as one that fails now and then. `--base REF` compares with something
+  other than main.
 
 ## In the report
 
-Say which runs were made on which commit, and which were left out and why, so nobody repeats them to be sure.
+Paste the lines that the command ends with: the commit, what ran, what was skipped and what was not needed.

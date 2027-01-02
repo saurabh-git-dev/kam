@@ -61,8 +61,8 @@ start-up and the background schedule in `internal/app`. Tests bigger than a unit
 - **Names say what a thing is or does,** in the words above ([naming](.claude/skills/naming/SKILL.md)).
 - **Format before committing:** `gofmt` for Go, `pnpm format` in `ui/` (oxfmt). Run
   [review-clutter](.claude/skills/review-clutter/SKILL.md) over the change.
-- **Test what the change touches, when it can fail.** Per commit only the packages of the change; the full
-  `scripts/test-db.sh` and `scripts/e2e.sh` once per finished piece of work, and not again after a clean merge
+- **Test what the change touches, when it can fail.** `bash scripts/check.sh` per commit picks what that is;
+  `bash scripts/check.sh --full` once per finished piece of work. Both skip what already passed on the same code
   ([run-tests](.claude/skills/run-tests/SKILL.md)).
 - **Commit messages are Conventional Commits,** such as `feat(people): email a password link`, because versions and release
   notes are made from them ([commit](.claude/skills/commit/SKILL.md)).

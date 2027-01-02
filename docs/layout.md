@@ -32,6 +32,7 @@ addresses are in its own folder under `internal/integrations`.
 | `test/database`, `test/fakes`, `test/contracts` | Tests that need a database and cover several areas, the fakes of outside services, and the contract test every provider runs |
 | `test/testdb` | Gives a test a database of its own: empty, or a copy of a template that the migrations ran on once |
 | `ui/` | The React web app, embedded into the binary at build. [ui/README.md](../ui/README.md) has its folders |
+| `scripts/check.sh` | Runs the checks that a change can break and skips what already passed on the same code; people, agents and GitHub use it ([run-tests](../.claude/skills/run-tests/SKILL.md)) |
 | `scripts/test-db.sh` | Runs all Go tests with a Postgres in Docker |
 | `scripts/test-postgres.sh`, `scripts/heavy-run.sh` | What the test scripts share: one Postgres container for all checkouts, `kam-test-pg`, which stays running, and a limit of `KAM_HEAVY_RUNS` (2) heavy runs at a time on the machine |
 | `scripts/check-commits.sh` | Checks that commit messages follow [the commit skill](../.claude/skills/commit/SKILL.md) |
