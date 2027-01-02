@@ -118,7 +118,7 @@ func (s Handlers) SaveTaskModels(c *gin.Context) {
 				return "", err
 			}
 		}
-		return task, nil
+		return taskNames[task], nil
 	}) {
 		c.Status(204)
 	}

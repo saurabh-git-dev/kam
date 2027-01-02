@@ -67,11 +67,11 @@ func (s Handlers) SetBot(c *gin.Context) {
 		return
 	}
 	if s.SettingsChange(c, "Changed a bot", func(ctx context.Context, tx pgx.Tx) (string, error) {
-		count, err := s.Queries.WithTx(tx).SetBot(ctx, queries.SetBotParams{ID: id, Enabled: in.Enabled})
-		if err == nil && count == 0 {
-			err = pgx.ErrNoRows
+		name, err := s.Queries.WithTx(tx).SetBot(ctx, queries.SetBotParams{ID: id, Enabled: in.Enabled})
+		if in.Enabled {
+			return name + " · On", err
 		}
-		return id.String(), err
+		return name + " · Off", err
 	}) {
 		c.Status(204)
 	}
