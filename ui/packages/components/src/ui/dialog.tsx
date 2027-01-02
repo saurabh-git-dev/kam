@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@ui-sdk/react/dialog"
 import { cn } from "../lib/utils"
 
 import { Button } from "./button"
+import { IconButton } from "./icon-button"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Dialog>) {
@@ -41,7 +42,8 @@ const dialogSizes = {
 }
 
 // A flex column no taller than the window (R39). DialogHeader and DialogFooter stay put, and DialogBody is the only
-// part that scrolls. A dialog without a DialogBody scrolls as a whole, with its header and footer kept in view.
+// part that scrolls. A dialog without a DialogBody scrolls as a whole, with its header and footer kept in view; its
+// other parts get the body's side padding.
 function DialogContent({
     className,
     children,
@@ -62,7 +64,7 @@ function DialogContent({
             <DialogPrimitive.DialogContent
                 data-slot="dialog-content"
                 className={cn(
-                    "fixed top-1/2 left-1/2 flex max-h-dialog-max w-full max-w-[calc(100%-2rem)] -translate-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-panel p-4 text-sm whitespace-normal text-ink shadow-float duration-180 ease-out outline-none *:not-data-[slot=dialog-body]:shrink-0 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+                    "fixed top-1/2 left-1/2 slim-scrollbar flex max-h-dialog-max w-full max-w-[calc(100%-2rem)] -translate-1/2 flex-col overflow-y-auto rounded-xl border border-line bg-panel text-sm whitespace-normal text-ink shadow-float duration-180 ease-out outline-none *:not-data-slot:px-5 *:not-data-[slot=dialog-body]:shrink-0 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
                     size ? dialogSizes[size] : "sm:max-w-sm",
                     className,
                 )}
@@ -72,15 +74,15 @@ function DialogContent({
                 {showCloseButton && (
                     <DialogPrimitive.DialogClose
                         render={
-                            <Button
+                            <IconButton
+                                label="Close"
                                 variant="ghost"
-                                className="absolute top-2 right-2 z-20"
-                                size="icon-sm"
+                                size="sm"
+                                className="absolute top-4.5 right-4 z-20"
                             />
                         }
                     >
                         <XIcon />
-                        <span className="sr-only">Close</span>
                     </DialogPrimitive.DialogClose>
                 )}
             </DialogPrimitive.DialogContent>
@@ -93,7 +95,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
         <div
             data-slot="dialog-header"
             className={cn(
-                "flex flex-col gap-1.5 pr-8 not-[.sr-only]:sticky not-[.sr-only]:top-0 not-[.sr-only]:z-10 not-[.sr-only]:-mx-4 not-[.sr-only]:-mt-4 not-[.sr-only]:bg-panel not-[.sr-only]:px-4 not-[.sr-only]:pt-4",
+                "flex flex-col gap-1 not-[.sr-only]:sticky not-[.sr-only]:top-0 not-[.sr-only]:z-10 not-[.sr-only]:bg-panel not-[.sr-only]:px-5 not-[.sr-only]:pt-5 not-[.sr-only]:pb-4",
                 className,
             )}
             {...props}
@@ -107,7 +109,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
         <div
             data-slot="dialog-body"
             className={cn(
-                "slim-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto",
+                "slim-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-0.5 pb-5",
                 className,
             )}
             {...props}
@@ -127,7 +129,7 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                "sticky bottom-0 z-10 -mx-4 mt-auto -mb-4 flex flex-col-reverse gap-2 border-t border-line bg-sub px-4 py-3 sm:flex-row sm:items-center sm:justify-end",
+                "sticky bottom-0 z-10 mt-auto flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-4 sm:flex-row sm:items-center sm:justify-end",
                 className,
             )}
             {...props}
@@ -148,7 +150,7 @@ function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.DialogTitle>) {
     return (
         <DialogPrimitive.DialogTitle
-            className={cn("font-heading text-md/snug font-semibold text-ink", className)}
+            className={cn("pr-8 font-heading text-lg/snug font-semibold text-ink", className)}
             {...props}
         />
     )

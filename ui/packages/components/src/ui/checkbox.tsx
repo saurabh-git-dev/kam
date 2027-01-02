@@ -21,4 +21,39 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
     )
 }
 
-export { Checkbox }
+/** A checkbox of a form: its label on the right and a hint under the label. */
+function CheckboxField({
+    label,
+    hint,
+    className,
+    onCheckedChange,
+    ...props
+}: Omit<React.ComponentProps<typeof CheckboxPrimitive>, "onCheckedChange"> & {
+    label: React.ReactNode
+    hint?: React.ReactNode
+    onCheckedChange?: (checked: boolean) => void
+}) {
+    return (
+        <label
+            data-slot="checkbox-field"
+            className={cn(
+                "flex items-start gap-2.5 text-sm font-medium text-ink has-data-disabled:opacity-60",
+                className,
+            )}
+        >
+            <Checkbox
+                className="mt-px"
+                onCheckedChange={(checked) => onCheckedChange?.(checked === true)}
+                {...props}
+            />
+            <span className="min-w-0">
+                {label}
+                {hint && (
+                    <span className="mt-0.5 block text-xs font-normal text-ink-faint">{hint}</span>
+                )}
+            </span>
+        </label>
+    )
+}
+
+export { Checkbox, CheckboxField }

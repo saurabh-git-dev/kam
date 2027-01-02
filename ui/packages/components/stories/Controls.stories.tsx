@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     Checkbox,
+    CheckboxField,
     Chip,
     IconButton,
     Input,
@@ -144,6 +145,13 @@ export const Choices: StoryObj = {
                 <Checkbox aria-label="On" defaultChecked />
                 <Checkbox aria-label="Disabled" disabled />
                 <Checkbox aria-label="Invalid" aria-invalid />
+            </Line>
+            <Line name="checkbox field">
+                <CheckboxField
+                    label="Send invitation email"
+                    hint="They get a link to choose a password."
+                    defaultChecked
+                />
             </Line>
             <Line name="switch">
                 <Switch aria-label="Off" />

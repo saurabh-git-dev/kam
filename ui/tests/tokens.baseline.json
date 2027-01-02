@@ -87,7 +87,7 @@
         "src/features/items/components/NewItem/index.tsx": 4,
         "src/features/items/components/NewItem/styles.ts": 2,
         "src/features/items/components/Pickers/ItemPicker.tsx": 3,
-        "src/features/items/components/Pickers/styles.ts": 6,
+        "src/features/items/components/Pickers/styles.ts": 5,
         "src/features/pilot/PilotDot.tsx": 1,
         "src/features/pilot/PilotReply.tsx": 3,
         "src/features/pilot/PilotSteps.tsx": 3,

@@ -5,7 +5,7 @@ export const option = cn(
 )
 
 export const field = cn(
-    "flex w-full min-w-0 items-center gap-2 rounded-[7px] border border-line bg-bg px-2.5 py-1.75 text-left text-sm hover:border-primary aria-expanded:border-primary [&>svg:last-child]:ml-auto [&>svg:last-child]:flex-none [&>svg:last-child]:text-ink-faint",
+    "flex h-ctl w-full min-w-0 items-center gap-2 rounded-lg border border-line-strong bg-panel px-2.5 text-left text-sm font-normal text-ink focus-ring [&>svg:last-child]:ml-auto [&>svg:last-child]:flex-none [&>svg:last-child]:text-ink-faint",
 )
 
 export const pickLook = cn(
