@@ -32,6 +32,7 @@ export function PilotMemory({ workspace }: { workspace: string }) {
             <ErrorText error={page.error ?? list.error} />
             <div className="flex flex-wrap items-center gap-3">
                 <SearchInput
+                    size="sm"
                     className="min-w-48 flex-1"
                     aria-label="Search memories"
                     placeholder="Search"
@@ -60,7 +61,11 @@ export function PilotMemory({ workspace }: { workspace: string }) {
                 ))}
             {data && data.count > 0 && !page.searching && (
                 <div>
-                    <Button variant="ghost" size="sm" onClick={() => page.removeAll(data.count)}>
+                    <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => page.removeAll(data.count)}
+                    >
                         Delete all
                     </Button>
                 </div>
