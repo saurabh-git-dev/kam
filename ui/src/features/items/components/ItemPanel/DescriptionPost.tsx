@@ -30,7 +30,7 @@ export function DescriptionPost({
     if (!detail) return null
     const edited = lastEdit(history)
     const byline = (
-        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-ink-faint [--face-text:--spacing(2)] [--face:--spacing(5)]">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-ink-faint [--face:--spacing(5.5)]">
             <Faces people={[{ id: detail.createdById, name: detail.createdBy }]} />
             <strong className="font-semibold text-ink">
                 <Name id={detail.createdById} name={detail.createdBy} />

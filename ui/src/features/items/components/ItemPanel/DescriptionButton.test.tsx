@@ -25,13 +25,15 @@ describe("The description button of the tabs row", () => {
 
     it("opens the description over the feed", async () => {
         button("Steps")
-        await userEvent.click(screen.getByRole("button", { name: "Description" }))
+        await userEvent.click(screen.getByRole("button", { name: "Details" }))
         expect(await screen.findByText("Reading the description")).toBeTruthy()
     })
 
     it("offers to write an empty one, and only to those who may", async () => {
         const { unmount } = button("")
-        await userEvent.click(screen.getByRole("button", { name: "Add description" }))
+        const details = screen.getByRole("button", { name: "Details" })
+        expect(details.title).toBe("Add a description")
+        await userEvent.click(details)
         expect(await screen.findByText("Writing the description")).toBeTruthy()
         unmount()
         button("", true, false)

@@ -30,9 +30,18 @@ export function DescriptionButton({
                 if (open && feed.current) setHeight(Math.round(feed.current.clientHeight * 0.6))
             }}
         >
-            <PopoverTrigger render={<Button variant="ghost" size="sm" className="ml-auto" />}>
+            <PopoverTrigger
+                render={
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ml-auto"
+                        title={empty ? "Add a description" : "Show the description"}
+                    />
+                }
+            >
                 <FileText size={14} aria-hidden />
-                {empty ? "Add description" : "Description"}
+                Details
             </PopoverTrigger>
             <PopoverContent
                 anchor={row}

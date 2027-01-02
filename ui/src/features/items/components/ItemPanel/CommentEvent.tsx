@@ -8,7 +8,7 @@ import { Markdown } from "../../../../shared/editor/Markdown"
 import { CommentFiles } from "../../../../shared/files/Attachments"
 import { DateText } from "../../../../shared/components/DateText"
 import { usePanel, type Entry } from "./context"
-import { lineLook } from "./styles"
+import { lineFace, lineLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
 export const commentFields = new Set([
@@ -73,7 +73,7 @@ export function EventLine({
 }) {
     return (
         <li className={lineLook}>
-            <span className="mt-1 flex">
+            <span className={lineFace}>
                 <Faces people={[{ id: h.actorId, name: h.name }]} />
             </span>
             <div className="min-w-0 flex-1">

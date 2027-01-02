@@ -58,7 +58,11 @@ export function Properties() {
                     )}
                     onChoose={(priority) => bulk({ priority })}
                 >
-                    <Priority value={item.priority} />
+                    {item.priority && item.priority !== "none" ? (
+                        <Priority value={item.priority} />
+                    ) : (
+                        <span className="text-ink-faint">No priority</span>
+                    )}
                 </ItemPicker>
             </Property>
             <Property icon={<UserRound />} name="Assignees">

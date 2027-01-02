@@ -2,6 +2,7 @@ import { Button, Picker, type ListOption } from "@kam/ui"
 import { ChevronDown } from "@kam/ui/icons"
 import { useState, type ReactNode } from "react"
 import { inProject, rowKey, type Row } from "./rows"
+import { none, valueLook } from "../ItemPanel/PropertyRow"
 
 /** The items that may become the parent: not the item, nor anything under it, nor one that is in another project or can't change. */
 function candidates(
@@ -62,7 +63,7 @@ export function ParentPicker({
         <>
             <div className="flex min-w-0 items-center gap-1">
                 {parentLink}
-                {!canEdit && !parentLink && <span className="px-1.5 text-ink-faint">None</span>}
+                {!canEdit && !parentLink && <span className={valueLook}>{none}</span>}
                 {canEdit && (
                     <Picker
                         label={title}
@@ -76,9 +77,20 @@ export function ParentPicker({
                             if (!busy) save(next, () => {}, setError)
                         }}
                         trigger={
-                            <Button variant="ghost" size="xs" aria-label={title} title={title}>
-                                {parent ? <ChevronDown size={13} /> : "None"}
-                            </Button>
+                            parent ? (
+                                <Button variant="ghost" size="xs" aria-label={title} title={title}>
+                                    <ChevronDown size={13} />
+                                </Button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={valueLook}
+                                    aria-label={title}
+                                    title={title}
+                                >
+                                    {none}
+                                </button>
+                            )
                         }
                     />
                 )}

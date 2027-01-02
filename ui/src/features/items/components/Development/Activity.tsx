@@ -1,5 +1,5 @@
 import type { DevelopmentEvent } from "@kam/api"
-import { lineLook } from "../ItemPanel/styles"
+import { lineFace, lineLook } from "../ItemPanel/styles"
 import { Name, useMarks } from "../../../../shared/components/People"
 import { DateText } from "../../../../shared/components/DateText"
 import { kindIcons, kindName, mergedWord, mergeRequestsAt, short, stateTones } from "./words"
@@ -42,7 +42,7 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
     const said = event.linked ? "linked " + name : "unlinked " + name
     return (
         <li className={lineLook}>
-            <span className="mt-1 flex text-ink-faint" aria-hidden>
+            <span className={lineFace + " text-ink-faint"} aria-hidden>
                 <Icon size={14} className={event.completed ? stateTones.merged : undefined} />
             </span>
             <div className="min-w-0 flex-1">

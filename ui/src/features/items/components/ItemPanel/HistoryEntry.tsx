@@ -27,7 +27,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
         <li
             id={comment ? "comment-" + h.id : undefined}
             className={
-                "group/entry mb-3 [--face-text:--spacing(2)] [--face:--spacing(5)] " +
+                "group/entry mb-3 [--face:--spacing(5.5)] " +
                 farLook +
                 (unread ? " relative rounded-lg" : "")
             }

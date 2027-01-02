@@ -4,7 +4,7 @@ import { Faces, Name } from "../../../../shared/components/People"
 import { Via } from "./Byline"
 import { changePhrases } from "./changeWords"
 import type { Entry } from "./context"
-import { lineLook } from "./styles"
+import { lineFace, lineLook } from "./styles"
 
 /** What one person changed close together, as one sentence under a small face: "Sam moved it from Backlog to Todo, added label Bug · 3 days ago". */
 export function ChangeGroup({ entries, below }: { entries: Entry[]; below?: ReactNode }) {
@@ -12,7 +12,7 @@ export function ChangeGroup({ entries, below }: { entries: Entry[]; below?: Reac
     const phrases = changePhrases(entries)
     return (
         <li className={lineLook}>
-            <span className="mt-1 flex">
+            <span className={lineFace}>
                 <Faces people={[{ id: last.actorId, name: last.name }]} />
             </span>
             <div className="min-w-0 flex-1">

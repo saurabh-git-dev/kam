@@ -19,13 +19,19 @@ export const feedLook =
 
 /** A comment, or what stands in for one: a card with its face in the header. */
 export const entryLook = cn(
-    "mb-3 flex items-start gap-2 [--face-text:--spacing(2)] [--face:--spacing(5)] [&_time]:text-ink-faint",
+    "mb-3 flex items-start gap-2 [--face:--spacing(5.5)] [&_time]:text-ink-faint",
 )
 
-/** A change, or what happened to the code or a comment: one line of text under a small face. */
+/**
+ * A change, or what happened to the code or a comment: one line of text beside a small face. The face sits in a box
+ * as wide as a comment card's and as far in, so the names of both start at one edge.
+ */
 export const lineLook = cn(
-    "mb-1 flex items-start gap-2 px-1 text-sm/6 text-ink-faint [--face-text:--spacing(2)] [--face:--spacing(4)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
+    "mb-1 flex items-center gap-2 pl-3.25 text-sm/6 text-ink-faint [--face:--spacing(4.5)] [&_strong]:font-semibold [&_strong]:text-ink-soft",
 )
+
+/** The box of a line's face or kind icon: a comment card's face wide, with the smaller face in its middle. */
+export const lineFace = "flex w-5.5 flex-none justify-center"
 
 /** The card of a comment: a header row, a line, the text and the reactions. */
 export const postLook = "min-w-0 flex-1 rounded-lg border border-line bg-panel"
