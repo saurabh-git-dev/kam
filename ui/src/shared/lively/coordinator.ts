@@ -9,9 +9,12 @@ type Lively = { on: boolean; calm: boolean }
 
 const reducedMotion =
     typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined
+// A browser without Web Animations (or a test's page) keeps the still mark, as if the switch were off.
+const canAnimate = () =>
+    typeof Element === "function" && typeof Element.prototype.animate === "function"
 let on = readStored()
 let personCalm = false
-let current: Lively = { on, calm: !!reducedMotion?.matches }
+let current: Lively = { on: on && canAnimate(), calm: !!reducedMotion?.matches }
 let playing: Promise<void> | undefined
 const lastPlayed = new Map<string, number>()
 const listeners = new Set<() => void>()
@@ -25,7 +28,7 @@ function readStored() {
 }
 
 function publish() {
-    const next = { on, calm: personCalm || !!reducedMotion?.matches }
+    const next = { on: on && canAnimate(), calm: personCalm || !!reducedMotion?.matches }
     if (next.on === current.on && next.calm === current.calm) return
     current = next
     for (const listener of listeners) listener()

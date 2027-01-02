@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { cooldownMs, livelyNow, react, resetReactions, setLively } from "./coordinator"
 
 /** A reaction that plays until `finish` is called. */
@@ -7,6 +7,12 @@ function later() {
     const played = new Promise<void>((done) => (reaction.finish = done))
     return reaction
 }
+
+beforeAll(() => {
+    // jsdom has no Web Animations; without them the mark stays still and nothing reacts.
+    Object.defineProperty(Element.prototype, "animate", { value: () => {}, configurable: true })
+    setLively({ on: true, calm: false })
+})
 
 afterEach(() => {
     resetReactions()
