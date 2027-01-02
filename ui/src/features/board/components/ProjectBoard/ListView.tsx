@@ -11,7 +11,7 @@ export function ListView() {
     const { view, moves, display, data, openCreate } = useBoard()
     const columnOlder = useColumnOlder()
     return (
-        <div className="min-w-0">
+        <div className="mx-auto w-full max-w-350 min-w-0">
             {view.columns
                 .filter((column) => column.items.length || columnOlder(column))
                 .map((column) => (

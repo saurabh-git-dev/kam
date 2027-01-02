@@ -51,7 +51,7 @@ export function PageView({
             {!writing.kept && canEdit && current.draft && (
                 <div className={draftBar}>
                     <small>There is a draft of this page that is not published.</small>
-                    <Button size="sm" onClick={() => writing.edit()}>
+                    <Button variant="outline" size="sm" onClick={() => writing.edit()}>
                         Open the draft
                     </Button>
                 </div>

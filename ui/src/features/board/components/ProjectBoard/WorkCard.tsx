@@ -69,12 +69,23 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
         ) : (
             <CardDates item={item} stateGroup={state?.stateGroup} />
         ))
-    // The playground's card: status, key and faces on top; priority, labels and the meta with a value below.
-    // A row of the list keeps a place for the priority, so its keys line up.
+    // A card has status, key, priority and faces on top, so the priority never moves; labels and the meta with a
+    // value are below. A row of the list keeps a place for the priority, so its keys line up.
     const priority =
         shows("priority") &&
-        (list || item.priority !== "none") &&
-        (data.canEdit ? <InlinePriority item={item} /> : <Priority value={item.priority} compact />)
+        (data.canEdit ? (
+            <InlinePriority item={item} />
+        ) : (
+            (list || item.priority !== "none") && <Priority value={item.priority} compact />
+        ))
+    // On a card, someone who may edit sets empty dates and labels from faint icons beside the priority.
+    const unset = data.canEdit && !list
+    const noDates = unset && shows("dates") && !item.startDate && !item.dueDate && (
+        <InlineDates item={item} quiet={false} />
+    )
+    const noLabels = unset && shows("labels") && !item.labelIds.length && (
+        <InlineLabels item={item} quiet={false} />
+    )
     const status =
         shows("state") &&
         state &&
@@ -87,7 +98,7 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
         ))
     const assignee =
         shows("assignee") &&
-        (data.canEdit ? <InlineAssignees item={item} /> : <ItemFaces item={item} />)
+        (data.canEdit ? <InlineAssignees item={item} quiet={list} /> : <ItemFaces item={item} />)
     const lit = live.highlights.get(item.id)
     const main = (
         <>
@@ -108,7 +119,6 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 module={data.modules.find((m) => m.id === item.moduleId)}
                 labels={
                     <>
-                        {!list && priority}
                         {shows("labels") &&
                             (data.canEdit ? (
                                 item.labelIds.length > 0 && <InlineLabels item={item} />
@@ -193,7 +203,14 @@ export function WorkCard({ column, item, row }: { column: Column; item: Item; ro
                 <ChangeDot item={item} />
                 {list && status}
                 {item.archivedAt && " · Archived"}
-                {!list && <span className="ml-auto flex items-center">{assignee}</span>}
+                {!list && (
+                    <span className="ml-auto flex items-center gap-1">
+                        {noDates}
+                        {noLabels}
+                        {priority}
+                        {assignee}
+                    </span>
+                )}
             </div>
             {list ? <div className={rowMain}>{main}</div> : main}
             {list && (

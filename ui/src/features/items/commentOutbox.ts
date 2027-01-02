@@ -217,13 +217,13 @@ export class CommentOutbox {
 
     private async uploadAttachments(localId: string) {
         for (const { file, id } of this.rows.get(localId)?.attachments ?? []) {
-            if (id) continue
+            if (id || !file) continue
             const { item } = this.rows.get(localId) ?? {}
             if (!item) return
             const uploaded = await uploadFile(item, file, { draft: "true" })
             await this.change(localId, (now) => ({
                 attachments: now.attachments.map((one) =>
-                    one.file === file ? { file, id: uploaded } : one,
+                    one.file === file ? { ...one, id: uploaded } : one,
                 ),
             }))
         }

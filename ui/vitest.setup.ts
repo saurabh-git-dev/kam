@@ -10,7 +10,7 @@ Object.defineProperties(globalThis, {
     TextDecoderStream: { value: TextDecoderStream, configurable: true, writable: true },
 })
 
-// jsdom lays nothing out, so it has no scrollIntoView, which the Picker and the Menu call for their active row.
+// jsdom lays nothing out, so it has no scrollIntoView, which several screens call.
 if (typeof Element !== "undefined") Element.prototype.scrollIntoView = () => {}
 
 afterEach(() => cleanup())

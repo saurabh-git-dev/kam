@@ -1,24 +1,26 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
-import { filterInAddress } from "./feedFilters"
+import { tabInAddress } from "./feedFilters"
 import { useItemPanelLayout } from "./hooks/useItemPanelLayout"
 
 const at = (search: string) => history.replaceState(null, "", "/projects/ATL" + search)
 
-describe("the item feed's filter in the address", () => {
+describe("the item panel's tab in the address", () => {
     afterEach(() => at(""))
 
     it("opens the filter a link names, an earlier tab's nearest, and Activity for none", () => {
         at("?item=ATL-1&tab=events")
-        expect(filterInAddress()).toBe("Events")
+        expect(tabInAddress()).toBe("Events")
         at("?item=ATL-1&tab=all")
-        expect(filterInAddress()).toBe("Events")
+        expect(tabInAddress()).toBe("Events")
         at("?item=ATL-1&tab=comments")
-        expect(filterInAddress()).toBe("Activity")
+        expect(tabInAddress()).toBe("Activity")
         at("?item=ATL-1&tab=nothing")
-        expect(filterInAddress()).toBe("Activity")
+        expect(tabInAddress()).toBe("Activity")
         at("?item=ATL-1")
-        expect(filterInAddress()).toBe("Activity")
+        expect(tabInAddress()).toBe("Activity")
+        at("?item=ATL-1&tab=description")
+        expect(tabInAddress()).toBe("Description")
     })
 
     it("writes the filter back when another one is chosen, without a step to go back through", () => {
@@ -28,5 +30,15 @@ describe("the item feed's filter in the address", () => {
         act(() => result.current.setFilter("Events"))
         expect(location.search).toBe("?item=ATL-1&tab=events")
         expect(history.length).toBe(steps)
+    })
+
+    it("keeps the feed's filter while the description is shown, and opens it to edit on request", () => {
+        at("?item=ATL-1&tab=events")
+        const { result } = renderHook(() => useItemPanelLayout())
+        act(() => result.current.editDescription())
+        expect(result.current.tab).toBe("Description")
+        expect(result.current.filter).toBe("Events")
+        expect(result.current.writing).toBe(1)
+        expect(location.search).toBe("?item=ATL-1&tab=description")
     })
 })

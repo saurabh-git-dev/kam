@@ -10,7 +10,7 @@ import { Discussions } from "./Discussions"
 import { ItemFiles, shownFiles } from "./ItemFiles"
 import { Properties } from "./Properties"
 import { RelatedItems } from "./RelatedItems"
-import { FoldAll, SideSection } from "./SideSection"
+import { SideSection } from "./SideSection"
 import { SubItems } from "./SubItems"
 
 /** The side column, with its own scroll: the properties, then the sections that fold. */
@@ -59,13 +59,6 @@ export function Side() {
                 id="panel-SubItems"
                 title="Sub-items"
                 {...part("subs", children ? links.completedChildren + " of " + children : 0)}
-                extra={
-                    <FoldAll
-                        expanded={folds.expanded}
-                        expand={folds.expandAll}
-                        fold={folds.foldAll}
-                    />
-                }
             >
                 <SubItems />
             </SideSection>

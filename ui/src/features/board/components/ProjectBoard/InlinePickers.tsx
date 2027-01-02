@@ -1,4 +1,14 @@
-import { Button, DateField, Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
+import {
+    Button,
+    DateField,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+    cn,
+} from "@kam/ui"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
@@ -21,7 +31,8 @@ const touchArea =
 export const inlineLook =
     "inline-flex h-5.5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5" +
     touchArea
-/** A picker with no value shows only on the card's hover or focus, so an empty card shows nothing (R19, R30). */
+/** A picker with no value shows only on the row's hover or focus, so an empty row shows nothing (R19, R30). A card
+ * shows its empty values as faint icons instead, so they can be set straight from it. */
 export const quietLook =
     " opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
 const chipLook =
@@ -95,6 +106,11 @@ export function InlinePriority({ item, named = false }: { item: Item; named?: bo
         <ItemPicker
             name="priority"
             title={"Priority: " + priorityName(item.priority)}
+            hint={[
+                item.priority === "none"
+                    ? "Set priority"
+                    : "Priority: " + priorityName(item.priority),
+            ]}
             look={inlineLook}
             chevron={false}
             disabled={!data.canEdit}
@@ -107,7 +123,8 @@ export function InlinePriority({ item, named = false }: { item: Item; named?: bo
     )
 }
 
-export function InlineAssignees({ item }: { item: Item }) {
+/** `quiet`: with nobody assigned, it shows only on hover, as in a row of the list. */
+export function InlineAssignees({ item, quiet = true }: { item: Item; quiet?: boolean }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const assigned = data.people.filter((person) => item.assigneeIds.includes(person.id))
@@ -118,7 +135,8 @@ export function InlineAssignees({ item }: { item: Item }) {
             title={
                 assigned.length ? "Assignees: " + assigned.map((p) => p.name).join(", ") : "Assign"
             }
-            look={inlineLook + (assigned.length ? "" : quietLook)}
+            hint={assigned.length ? assigned.map((person) => person.name) : ["Assign"]}
+            look={inlineLook + (assigned.length || !quiet ? "" : quietLook)}
             multiple
             search
             disabled={!data.canEdit}
@@ -139,7 +157,15 @@ export function InlineAssignees({ item }: { item: Item }) {
  * no label only the tag icon is there, on the card's hover. A row shows `most` of them on its one line, and how many
  * more. The pills' names are in the picker's own tooltip.
  */
-export function InlineLabels({ item, most }: { item: Item; most?: number }) {
+export function InlineLabels({
+    item,
+    most,
+    quiet = true,
+}: {
+    item: Item
+    most?: number
+    quiet?: boolean
+}) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const chosen = data.labels.filter((label) => item.labelIds.includes(label.id))
@@ -149,7 +175,7 @@ export function InlineLabels({ item, most }: { item: Item; most?: number }) {
         <ItemPicker
             name="label"
             title="Labels"
-            hint={chosen.length ? chosen.map((label) => label.name) : ["Labels"]}
+            hint={chosen.length ? chosen.map((label) => label.name) : ["Add labels"]}
             look={
                 chosen.length
                     ? cn(
@@ -157,7 +183,7 @@ export function InlineLabels({ item, most }: { item: Item; most?: number }) {
                           touchArea,
                           most === undefined && "flex-wrap",
                       )
-                    : inlineLook + quietLook
+                    : inlineLook + (quiet ? quietLook : "")
             }
             multiple
             search
@@ -188,27 +214,39 @@ export function More({ count }: { count: number }) {
     return <span className="text-sm text-ink-faint tabular-nums">+{count}</span>
 }
 
-export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: string }) {
+export function InlineDates({
+    item,
+    stateGroup,
+    quiet = true,
+}: {
+    item: Item
+    stateGroup?: string
+    quiet?: boolean
+}) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const late = isOverdue(item.dueDate, stateGroup)
+    const empty = !item.startDate && !item.dueDate
+    const trigger = (
+        <PopoverTrigger
+            disabled={!data.canEdit}
+            aria-label={
+                "Dates" +
+                (item.startDate ? ", starts " + item.startDate : "") +
+                (item.dueDate ? ", due " + item.dueDate : "")
+            }
+            className={cn(inlineLook, late && "text-bad", empty && quiet && quietLook)}
+        />
+    )
     return (
         <Popover>
-            <PopoverTrigger
-                disabled={!data.canEdit}
-                aria-label={
-                    "Dates" +
-                    (item.startDate ? ", starts " + item.startDate : "") +
-                    (item.dueDate ? ", due " + item.dueDate : "")
-                }
-                className={cn(
-                    inlineLook,
-                    late && "text-bad",
-                    !item.startDate && !item.dueDate && quietLook,
-                )}
-            >
-                <DueMark start={item.startDate} due={item.dueDate} />
-            </PopoverTrigger>
+            {/* Set dates show on the chip itself; the empty icon says what it does. */}
+            <Tooltip delay={180} disabled={!empty}>
+                <TooltipTrigger render={trigger}>
+                    <DueMark start={item.startDate} due={item.dueDate} />
+                </TooltipTrigger>
+                <TooltipContent>Set dates</TooltipContent>
+            </Tooltip>
             <PopoverContent align="start" className="grid w-60 gap-2 text-sm">
                 <span className="text-ink-faint">Start</span>
                 <DateField

@@ -4,8 +4,11 @@
 /** An image pasted into the text, which shows it as file:<id>. kam drops one that no saved text shows after a day. */
 export type TextImage = { id: string; file: File }
 
+/** A file attached below a text: the file picked, its id once it reached kam, or only the id after a reload. */
+export type AttachedFile = { name: string; file?: File; id?: string }
+
 /** A comment as it was written: its text, the files attached below it and the images inside the text. */
-export type Written = { body: string; files: File[]; images: TextImage[] }
+export type Written = { body: string; files: AttachedFile[]; images: TextImage[] }
 
 export type OutboxRecord = {
     localId: string
@@ -18,7 +21,7 @@ export type OutboxRecord = {
     thread: number | null
     body: string
     /** Each file has an id once it is uploaded. */
-    attachments: { file: File; id?: string }[]
+    attachments: AttachedFile[]
     images: TextImage[]
     /** The newest comment when this was written, so what has a higher id came later. Null while that is not known. */
     after: number | null

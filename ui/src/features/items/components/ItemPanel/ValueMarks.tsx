@@ -1,6 +1,6 @@
 import { LabelChip } from "@kam/ui"
 import { PriorityIcon, WorkflowIcon } from "@kam/ui/workflow"
-import { Faces, Name } from "../../../../shared/components/People"
+import { Name } from "../../../../shared/components/People"
 import { priorityName } from "../../Priority"
 import { usePanel } from "./context"
 
@@ -42,7 +42,6 @@ export function LabelMark({ name }: { name: string }) {
 export function PersonMark({ id, name }: { id?: string; name: string }) {
     return (
         <span className={mark}>
-            <Faces people={[{ id, name }]} />
             <Name id={id} name={name} />
         </span>
     )

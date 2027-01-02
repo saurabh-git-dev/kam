@@ -48,7 +48,7 @@ export function useCommentOutbox(url: string, onSave: () => void, outbox = comme
                 replyTo: to?.replyTo ?? null,
                 thread: to?.thread ?? null,
                 body: written.body,
-                attachments: written.files.map((file) => ({ file })),
+                attachments: written.files,
                 images: written.images,
                 after,
             })
