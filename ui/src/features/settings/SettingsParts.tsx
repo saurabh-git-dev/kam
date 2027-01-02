@@ -19,5 +19,6 @@ export { IconAction, List, Listed, Row, RowButton, RowText } from "./components/
 export { StatusIcon, type Tone } from "./components/Kit/Status"
 export { Fields, Popup } from "./components/Kit/Dialog"
 export { CopyField, SwitchRow } from "./components/Kit/Inputs"
+export { ChoiceRow, Rows, Tabbed, type Tab } from "./components/Kit/Choices"
 
 export const day = dayOnly

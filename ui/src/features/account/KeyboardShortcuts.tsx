@@ -11,13 +11,34 @@ import {
 } from "../../shared/keyboard/keyMap"
 import { shortcutGroups, shortcuts, type Shortcut } from "../../shared/keyboard/shortcuts"
 import { Aside, List, Row, RowText } from "../settings/components/Kit/Lists"
+import { ErrorText } from "../../shared/components/ErrorText"
+import { usePreferences } from "../../shared/api/hooks/preferences"
+
+/** Changes the keys here at once, and on the person's account so every device gets them. */
+function useSavedKeys() {
+    const prefs = usePreferences()
+    return {
+        error: prefs.error,
+        remap(id: string, keys?: string) {
+            remapShortcut(id, keys)
+            if (keys) prefs.change({ keyboard: { keys: { [id]: [keys] } } })
+            else prefs.reset("keyboard.keys." + id)
+        },
+        resetAll() {
+            setKeyOverrides({})
+            prefs.reset("keyboard.keys")
+        },
+    }
+}
 
 /** Every shortcut with its keys, and a way to record others. */
 export function KeyboardShortcuts() {
     const overrides = useKeyOverrides()
+    const saved = useSavedKeys()
     const [recording, setRecording] = useState("")
     return (
         <div className="grid gap-8">
+            <ErrorText error={saved.error} />
             {shortcutGroups().map((group) => (
                 <div key={group} className="grid gap-2">
                     <h3 className="text-sm font-semibold">{group}</h3>
@@ -29,6 +50,7 @@ export function KeyboardShortcuts() {
                                     {recording === one.id ? (
                                         <KeyRecorder
                                             shortcut={one}
+                                            save={(keys) => saved.remap(one.id, keys)}
                                             onDone={() => setRecording("")}
                                         />
                                     ) : (
@@ -53,7 +75,7 @@ export function KeyboardShortcuts() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={() => remapShortcut(one.id)}
+                                                    onClick={() => saved.remap(one.id)}
                                                 >
                                                     Reset
                                                 </Button>
@@ -70,7 +92,7 @@ export function KeyboardShortcuts() {
                     type="button"
                     variant="outline"
                     className="justify-self-start"
-                    onClick={() => setKeyOverrides({})}
+                    onClick={saved.resetAll}
                 >
                     Reset all shortcuts
                 </Button>
@@ -80,7 +102,15 @@ export function KeyboardShortcuts() {
 }
 
 /** Listens for the new keys: one press, or two in a row for a sequence such as G then I. */
-function KeyRecorder({ shortcut, onDone }: { shortcut: Shortcut; onDone: () => void }) {
+function KeyRecorder({
+    shortcut,
+    save,
+    onDone,
+}: {
+    shortcut: Shortcut
+    save: (keys: string) => void
+    onDone: () => void
+}) {
     const [keys, setKeys] = useState("")
     const clashes = clashesOf(shortcut.id, keys)
     return (
@@ -118,7 +148,7 @@ function KeyRecorder({ shortcut, onDone }: { shortcut: Shortcut; onDone: () => v
                 size="sm"
                 disabled={!keys || clashes.length > 0}
                 onClick={() => {
-                    remapShortcut(shortcut.id, keys)
+                    save(keys)
                     onDone()
                 }}
             >
