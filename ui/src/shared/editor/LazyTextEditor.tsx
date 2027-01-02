@@ -65,8 +65,9 @@ function Waiting({
                     ? "Type @ to mention someone, # for a work item, / for blocks…"
                     : "Type # for a work item, / for blocks…"
             }
-            onFocus={start}
-            onPointerDown={start}
+            // After the tap's click: a panel that closes on a touch outside it takes a box swapped before it as outside.
+            onFocus={() => setTimeout(start)}
+            onPointerDown={() => void load()}
         />
     )
     return (
