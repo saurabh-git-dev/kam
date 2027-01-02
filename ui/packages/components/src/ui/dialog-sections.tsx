@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../lib/utils"
+import { useBodyScroll } from "./dialog-frame"
 
 export type DialogSectionItem = { id: string; label: string; icon?: React.ReactNode }
 
@@ -7,7 +8,7 @@ export type DialogSectionItem = { id: string; label: string; icon?: React.ReactN
  * The body of an edit dialog with several parts, in place of DialogBody: the sections in a column on the left, like
  * the settings sidebar, and the chosen one on the right, which alone scrolls. It keeps one height, so switching
  * sections does not move the dialog: a flex basis, since flex-1's basis of 0 would let the content set it. It only
- * shrinks when the window is shorter. On a phone the sections sit in a row above.
+ * shrinks when the window is shorter. On a phone the sections sit in a row above. Only the chosen section scrolls.
  */
 function DialogSections({
     label,
@@ -24,6 +25,7 @@ function DialogSections({
     children: React.ReactNode
     className?: string
 }) {
+    const scroll = useBodyScroll()
     return (
         <div
             data-slot="dialog-body"
@@ -49,7 +51,10 @@ function DialogSections({
                     </button>
                 ))}
             </nav>
-            <div className="slim-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto px-5 pt-4 pb-5">
+            <div
+                ref={scroll}
+                className="slim-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-5"
+            >
                 {children}
             </div>
         </div>

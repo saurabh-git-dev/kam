@@ -41,10 +41,11 @@ function AlertDialogContent({
     return (
         <>
             <AlertDialogOverlay className={overlayClassName} />
+            {/* The frame of every dialog (dialog.css), always a centred card: a confirm never fills the screen. */}
             <AlertDialogPrimitive.AlertDialogContent
                 data-size={size}
                 className={cn(
-                    "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 slim-scrollbar flex max-h-dialog-max w-full max-w-[calc(100%-2rem)] -translate-1/2 flex-col overflow-y-auto rounded-xl border border-line bg-panel text-sm text-ink shadow-float duration-180 ease-out outline-none *:shrink-0 *:not-data-slot:px-5 *:not-data-slot:pb-5 sm:max-w-dialog-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+                    "group/alert-dialog-content slim-scrollbar rounded-xl border border-line bg-panel text-sm text-ink shadow-float duration-180 ease-out outline-none *:shrink-0 *:not-data-slot:px-5 *:not-data-slot:pb-5 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",
                     className,
                 )}
                 {...props}
@@ -71,7 +72,7 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
         <div
             data-slot="alert-dialog-footer"
             className={cn(
-                "mt-auto flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-4 sm:flex-row sm:items-center sm:justify-end",
+                "sticky bottom-0 mt-auto flex flex-col-reverse gap-2 border-t border-line bg-panel px-5 py-4 sm:flex-row sm:items-center sm:justify-end",
                 className,
             )}
             {...props}

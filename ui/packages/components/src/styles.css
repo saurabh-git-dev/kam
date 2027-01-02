@@ -6,6 +6,7 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 @import "./tokens.css";
+@import "./dialog.css";
 
 @source "./";
 @source "../../../src";
@@ -71,13 +72,11 @@
     --spacing-ctl: var(--ctl);
     --spacing-ctl-sm: var(--ctl-sm);
     --spacing-ctl-lg: var(--ctl-lg);
-    --spacing-dialog-max: var(--k-dialog-max);
-    --spacing-dialog-top: var(--k-dialog-top);
-    --spacing-dialog-max-pinned: var(--k-dialog-max-pinned);
     --spacing-picker-max: var(--k-picker-max);
     --container-dialog-sm: var(--k-dialog-sm);
     --container-dialog-md: var(--k-dialog-md);
     --container-dialog-lg: var(--k-dialog-lg);
+    --container-dialog-xl: var(--k-dialog-xl);
     --spacing-pad: var(--pad);
     --font-heading: "Manrope Variable", var(--font-sans);
     --font-sans: "Inter Variable", sans-serif;
