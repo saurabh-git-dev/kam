@@ -19,7 +19,6 @@ import { openCommandMenu } from "../shared/components/CommandMenu"
 import { KeyCaps } from "../shared/components/KeyCaps"
 import { Faces } from "../shared/components/People"
 import { PoweredBy } from "../shared/components/PoweredBy"
-import { keysText } from "../shared/keyboard/keys"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
@@ -68,16 +67,14 @@ export function Sidebar(props: SidebarProps) {
                 >
                     {name}
                 </span>
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
+                <IconButton
                     className="ml-auto"
-                    aria-label="Hide the side bar"
-                    title={"Hide the side bar (" + keysText(sidebarKeys) + ")"}
+                    label="Hide the sidebar"
+                    shortcut={<KeyCaps keys={sidebarKeys} />}
                     onClick={props.hide}
                 >
                     <PanelLeft />
-                </Button>
+                </IconButton>
             </div>
             <Button
                 variant="secondary"
