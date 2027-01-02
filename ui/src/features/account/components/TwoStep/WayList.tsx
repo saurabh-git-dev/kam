@@ -7,7 +7,7 @@ import { ways, type StepKind } from "./ways"
 import { IconAction } from "../../../settings/SettingsParts"
 
 export function WayList({ data, state }: { data: TwoStepAnswer; state: TwoStepSettingsState }) {
-    const { on, allowed, usable, address, passkeys } = data
+    const { allowed, usable, address, passkeys } = data
     const has = { app: data.app, email: data.email, passkey: passkeys.length > 0 }
     const shown = (["passkey", "app", "email"] as const).filter(
         (kind) => allowed.includes(kind) || has[kind],
@@ -55,7 +55,7 @@ export function WayList({ data, state }: { data: TwoStepAnswer; state: TwoStepSe
                                 )}
                                 {allowed.includes(kind) && (!has[kind] || kind === "passkey") && (
                                     <Button
-                                        variant={on ? "outline" : "default"}
+                                        variant="outline"
                                         size="sm"
                                         onClick={() => setTodo({ add: kind })}
                                     >
