@@ -98,6 +98,10 @@ describe("The development links of an item", () => {
         expect(
             await screen.findByText("There is nothing at this URL that your account can open."),
         ).toBeTruthy()
+        // Esc closes the form, and the button offers Link again.
+        await userEvent.type(screen.getByLabelText(/branch or commit URL/), "{Escape}")
+        expect(screen.queryByLabelText(/branch or commit URL/)).toBeNull()
+        expect(screen.getByRole("button", { name: /^Link issue/ }).textContent).toBe("Link")
         expect(link).toHaveBeenCalledTimes(2)
     })
 

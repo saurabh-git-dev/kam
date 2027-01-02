@@ -1,5 +1,5 @@
 import type { CodeHostView } from "@kam/api"
-import { Button, Input, cn } from "@kam/ui"
+import { Button, Input, Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { useState, type FormEvent } from "react"
 import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
@@ -58,7 +58,7 @@ export function HostLinks({
     const hiddenList = (
         <HiddenLinks hidden={hidden} kind={host.kind} name={name} accountPath={accountPath} />
     )
-    const example = kind?.example ?? "https://git.example.com/owner/repo/pulls/1"
+    const linkWords = "Issue, " + request + ", branch or commit URL"
     return (
         <section aria-label={"Development on " + name} className={hostSection}>
             <header className="flex items-center gap-2.5">
@@ -67,18 +67,43 @@ export function HostLinks({
                 {status === "ready" && (
                     <>
                         <span className="text-xs text-ink-faint">{links.length}</span>
-                        {canEdit && (
+                        {canEdit && adding && (
                             <Button
-                                variant="outline"
+                                variant="ghost"
                                 size="sm"
                                 className="ml-auto"
-                                aria-label={"Link issue, " + request + ", branch or commit"}
-                                aria-expanded={adding}
-                                onClick={() => setAdding(!adding)}
+                                aria-expanded
+                                onClick={() => setAdding(false)}
                             >
-                                <Plus size={14} />
-                                {adding ? "Cancel" : "Link"}
+                                Cancel
                             </Button>
+                        )}
+                        {canEdit && !adding && (
+                            <Tooltip delay={400}>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="ml-auto"
+                                            aria-label={
+                                                "Link issue, " + request + ", branch or commit"
+                                            }
+                                            aria-expanded={false}
+                                            onClick={() => setAdding(true)}
+                                        />
+                                    }
+                                >
+                                    <Plus size={14} />
+                                    Link
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-64">
+                                    Or mention {itemKey} in a {request} or issue{" "}
+                                    {kind?.mentions ??
+                                        "title, description, branch name or commit message"}{" "}
+                                    to link it here.
+                                </TooltipContent>
+                            </Tooltip>
                         )}
                     </>
                 )}
@@ -103,27 +128,30 @@ export function HostLinks({
                             may be missing.
                         </p>
                     )}
-                    {links.length === 0 && !hidden.length && !unverified && (
-                        <p className="my-2 text-sm text-ink-faint">
-                            Mention {itemKey} in a {request} or issue{" "}
-                            {kind?.mentions ?? "title, description, branch name or commit message"}{" "}
-                            to link it here.
-                        </p>
-                    )}
                     {canEdit && adding && (
-                        <form className="flex items-end gap-2" onSubmit={submit}>
-                            <label className="min-w-0 grow text-xs text-ink-faint">
-                                Issue, {request}, branch or commit URL
-                                <Input
-                                    autoFocus
-                                    name="url"
-                                    type="url"
-                                    required
-                                    maxLength={2048}
-                                    placeholder={example}
-                                />
-                            </label>
-                            <Button variant="outline" type="submit" disabled={write.isPending}>
+                        <form className="flex items-center gap-2" onSubmit={submit}>
+                            <Input
+                                autoFocus
+                                name="url"
+                                type="url"
+                                required
+                                maxLength={2048}
+                                aria-label={linkWords}
+                                placeholder={"Paste a " + name + " URL"}
+                                className="h-ctl-sm flex-1"
+                                onKeyDown={(event) => {
+                                    if (event.key !== "Escape") return
+                                    // Esc closes the form, not the item around it.
+                                    event.stopPropagation()
+                                    setAdding(false)
+                                }}
+                            />
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                type="submit"
+                                disabled={write.isPending}
+                            >
                                 {write.isPending ? "Saving…" : "Save"}
                             </Button>
                         </form>

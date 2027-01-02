@@ -6,7 +6,6 @@ export default {
     name: "Forgejo",
     Mark: ForgejoMark,
     family: "forgejo",
-    example: "https://git.example.com/owner/repo/pulls/1",
     leads: {
         rank: 4,
         name: "Forgejo",
