@@ -43,7 +43,7 @@ export function ViewEditBar() {
                     variant="secondary"
                     className="text-primary-text"
                     title="Save"
-                    disabled={write.isPending || !views.changed}
+                    disabled={write.isPending || !views.unsaved}
                     onClick={() => {
                         views.save()
                         views.stopEditing()
@@ -67,7 +67,7 @@ export function ViewEditBar() {
                 size="sm"
                 variant="ghost"
                 title="Reset"
-                disabled={write.isPending || !views.changed}
+                disabled={write.isPending || !views.unsaved}
                 onClick={views.reset}
             >
                 <Undo2 size={14} />

@@ -70,7 +70,7 @@ describe("ViewEditBar", () => {
     it("lies over the views once the board differs from its view, and Cancel puts it back", () => {
         const reset = vi.fn()
         const stopEditing = vi.fn()
-        renderBoard(<Toolbar />, board({ changed: true, reset, stopEditing }))
+        renderBoard(<Toolbar />, board({ changed: true, unsaved: true, reset, stopEditing }))
         expect(screen.getByRole("group", { name: "Editing All work" })).toBeTruthy()
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
         expect(reset).toHaveBeenCalled()
@@ -87,7 +87,14 @@ describe("ViewEditBar", () => {
         const stopEditing = vi.fn()
         renderBoard(
             <ViewEditBar />,
-            board({ editing: true, changed: true, active: views[2], save, stopEditing }),
+            board({
+                editing: true,
+                changed: true,
+                unsaved: true,
+                active: views[2],
+                save,
+                stopEditing,
+            }),
         )
         fireEvent.click(screen.getByRole("button", { name: "Save" }))
         expect(save).toHaveBeenCalled()
@@ -95,7 +102,7 @@ describe("ViewEditBar", () => {
     })
 
     it("only saves as a new view when the reader can't edit this one", () => {
-        renderBoard(<ViewEditBar />, board({ editing: true, changed: true }))
+        renderBoard(<ViewEditBar />, board({ editing: true, changed: true, unsaved: true }))
         expect(screen.queryByRole("button", { name: "Save" })).toBeNull()
         expect(screen.getByRole("button", { name: "Save as new view" })).toBeTruthy()
     })

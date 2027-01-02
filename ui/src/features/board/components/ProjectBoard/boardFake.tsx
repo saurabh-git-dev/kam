@@ -153,6 +153,7 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
             views: data.views,
             active: data.views[0],
             changed: false,
+            unsaved: false,
             editing: false,
             open: noop,
             edit: noop,
