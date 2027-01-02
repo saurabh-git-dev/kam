@@ -1,7 +1,7 @@
 {
     "tokens": {
         "packages/components/src/shadcn.css": 24,
-        "packages/components/src/side-panel.tsx": 2,
+        "packages/components/src/side-panel.tsx": 1,
         "packages/components/src/ui/alert-dialog.tsx": 3,
         "packages/components/src/ui/alert.tsx": 1,
         "packages/components/src/ui/calendar.tsx": 2,

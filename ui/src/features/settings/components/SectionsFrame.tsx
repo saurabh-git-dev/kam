@@ -1,6 +1,6 @@
 import { useState, type ComponentType, type ReactNode } from "react"
 import { SidePanel, sidePanelList } from "@kam/ui"
-import { List, X } from "@kam/ui/icons"
+import { List, PanelLeft } from "@kam/ui/icons"
 import { TipButton } from "../../pilot/TipButton"
 import { SettingsGroup } from "./SettingsGroup"
 
@@ -11,7 +11,7 @@ export type MenuGroup = {
 
 /**
  * Sections in a list beside the page, as Pilot lists its chats: the workspace's Settings and a project's. On a small
- * screen the list starts open over the page, and closing it shows the page.
+ * screen the page shows first, and the list opens over it from the button above the page.
  */
 export function SectionsFrame({
     label,
@@ -30,7 +30,7 @@ export function SectionsFrame({
     top?: ReactNode
     children: ReactNode
 }) {
-    const [open, setOpen] = useState(() => !window.matchMedia("(min-width: 768px)").matches)
+    const [open, setOpen] = useState(false)
     // Choosing a section closes the list on a phone.
     const [shown, setShown] = useState(current)
     if (shown !== current) {
@@ -54,7 +54,7 @@ export function SectionsFrame({
                         className="ml-auto"
                         onClick={() => setOpen(false)}
                     >
-                        <X />
+                        <PanelLeft />
                     </TipButton>
                 </div>
                 {top}

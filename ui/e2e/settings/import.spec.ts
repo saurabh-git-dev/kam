@@ -51,11 +51,8 @@ test("an admin imports a file after checking what was found", async ({ as }) => 
     await page.setViewportSize({ width: 390, height: 800 })
     await page.emulateMedia({ colorScheme: "dark" })
     await page.reload()
-    // On a narrow page the list of settings opens over the part.
-    await page
-        .getByRole("complementary", { name: "Project settings" })
-        .getByRole("button", { name: "Close project settings sections" })
-        .click()
+    // On a narrow page the part shows first, with the list of settings behind a button.
+    await expect(page.getByRole("button", { name: "Show project settings sections" })).toBeVisible()
     await page.getByRole("button", { name: /fields are read from a column/ }).click()
     await expect(page.getByRole("button", { name: "Column for Title" })).toHaveText("Aufgabe")
     await page.getByRole("button", { name: "Import 1 item" }).click()

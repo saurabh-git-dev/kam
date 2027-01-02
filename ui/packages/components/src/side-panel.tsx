@@ -2,8 +2,8 @@ import type { ReactNode } from "react"
 import { cn } from "./lib/utils"
 
 /**
- * A list beside the page, such as Pilot's chats or the sections of Settings. On a small screen it is a panel over the
- * page that `open` slides in, with a shade behind it that closes it. Its parent is `relative`.
+ * A list beside the page, such as Pilot's chats or the sections of Settings. On a small screen it is drawn as the
+ * sidebar is: a full-height panel over the page that `open` slides in, with the overlay behind it that closes it.
  */
 export function SidePanel({
     label,
@@ -25,7 +25,7 @@ export function SidePanel({
             {open && (
                 <button
                     type="button"
-                    className="absolute inset-0 z-10 bg-[#070b1366] md:hidden"
+                    className="fixed inset-0 z-30 bg-(--k-overlay) md:hidden"
                     aria-label={closeLabel}
                     onClick={close}
                 />
@@ -34,7 +34,7 @@ export function SidePanel({
                 aria-label={label}
                 data-open={open || undefined}
                 className={cn(
-                    "flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sub p-3 max-md:invisible max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0",
+                    "flex w-65 shrink-0 flex-col gap-2.5 border-r border-line bg-sub p-3 max-md:invisible max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-[min(300px,86vw)] max-md:-translate-x-full max-md:shadow-float max-md:transition-[translate,visibility] max-md:duration-150 max-md:data-open:visible max-md:data-open:translate-x-0",
                     className,
                 )}
             >
