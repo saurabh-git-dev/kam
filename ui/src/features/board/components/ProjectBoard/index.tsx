@@ -1,3 +1,4 @@
+import { Toaster } from "@kam/ui"
 import type { ProjectCommand } from "../../../../shared/components/CommandMenu"
 import { LoadingSettings } from "../../../../shared/components/LoadingPages"
 import { BoardContext } from "../../hooks/useBoard"
@@ -6,6 +7,7 @@ import { BoardSurface } from "./BoardSurface"
 import { BrokenBoard, StaleNotice, UnavailableItem } from "./BoardProblem"
 import { SelectionBar } from "./SelectionBar"
 import { FilterSummary } from "./FilterSummary"
+import { ItemMenu } from "./ItemMenu"
 import { ItemPanelHost, usePreloadPanel } from "./ItemPanelHost"
 import { PageActions } from "./PageActions"
 import { PlansArea, SettingsArea } from "./ProjectAreas"
@@ -31,6 +33,8 @@ export function ProjectBoard({
     return (
         <BoardContext value={page}>
             <section className="flex min-h-0 flex-1 flex-col" aria-label="Work items">
+                {/* Until the shell has one region for every page's toasts. */}
+                <Toaster />
                 <StaleNotice />
                 <UnavailableItem />
                 <ItemPanelHost />
@@ -52,6 +56,7 @@ export function ProjectBoard({
                         <BoardSurface />
                         <SelectionBar />
                         <StatusChoice />
+                        <ItemMenu />
                     </>
                 )}
             </section>

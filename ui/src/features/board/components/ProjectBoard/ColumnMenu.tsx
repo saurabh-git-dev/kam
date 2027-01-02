@@ -28,7 +28,7 @@ export function ColumnMenu({ column }: { column: Column }) {
     const several = column.states.length > 1
     // The view's columns, made from its statuses when it had none of its own, so a sort has a place to stay.
     const change = (each: (one: ViewColumn) => ViewColumn) =>
-        arrange({ group: "state", columns: startColumns(display, data.states).map(each) })
+        arrange({ group: "custom", columns: startColumns(display, data.states).map(each) })
     const own = (part: Partial<ViewColumn>) =>
         change((one) => (one.id === column.id ? { ...one, ...part } : one))
     const current = column.viewColumn?.sort ?? (display.columns?.length ? undefined : column.sort)

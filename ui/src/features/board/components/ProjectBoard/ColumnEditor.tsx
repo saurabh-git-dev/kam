@@ -142,7 +142,7 @@ function ColumnEditor({ close }: { close: () => void }) {
                     disabled={columns.some((one) => !one.name.trim())}
                     onClick={() => {
                         arrange({
-                            group: "state",
+                            group: "custom",
                             columns: columns.map((one) => ({ ...one, name: one.name.trim() })),
                             removed: notShown.map((state) => state.id),
                         })
@@ -159,7 +159,8 @@ function ColumnEditor({ close }: { close: () => void }) {
 export function ColumnsButton() {
     const { layout, display, loading } = useBoard()
     const [open, setOpen] = useState(false)
-    if ((layout !== "board" && layout !== "list") || display.group !== "state") return null
+    if ((layout !== "board" && layout !== "list") || !["state", "custom"].includes(display.group))
+        return null
     return (
         <>
             <Button size="sm" variant="outline" disabled={loading} onClick={() => setOpen(true)}>

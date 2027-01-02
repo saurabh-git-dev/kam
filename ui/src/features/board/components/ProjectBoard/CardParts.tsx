@@ -1,8 +1,7 @@
-import { Button } from "@kam/ui"
+import { Button, Chip } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
-import type { Column, Item, Property } from "../../../items/boardDisplay"
-import { Chip } from "../../../items/Chip"
+import type { Column, Item, Label, Property } from "../../../items/boardDisplay"
 import { olderLeft, showOlder } from "../../boardRequest"
 import { useBoard } from "../../hooks/useBoard"
 
@@ -22,11 +21,21 @@ export function ItemFaces({ item }: { item: Item }) {
     )
 }
 
+/** A label is the one pill on a card, a row and a cell (R19): its colour as a dot, its name beside it. */
+export function LabelPill({ label }: { label: Pick<Label, "name" | "color"> }) {
+    return (
+        <Chip variant="label" title={label.name}>
+            <span className="size-2 shrink-0 rounded-full" style={{ background: label.color }} />
+            <span className="max-w-28 truncate">{label.name}</span>
+        </Chip>
+    )
+}
+
 export function LabelChips({ item }: { item: Item }) {
     const { labels } = useBoard().data
     return labels
         .filter((label) => item.labelIds.includes(label.id))
-        .map((label) => <Chip key={label.id} entry={label} />)
+        .map((label) => <LabelPill key={label.id} label={label} />)
 }
 
 export function SelectBox({ item }: { item: Item }) {
@@ -54,7 +63,7 @@ export function ItemTitle({ column, item }: { column: Column; item: Item }) {
     const { openItem, moves, display, data, view } = useBoard()
     return (
         <button
-            className="text-left font-semibold hover:underline"
+            className="line-clamp-3 text-left font-medium hover:underline"
             onClick={() => openItem(item.id)}
             onKeyDown={(event) => moves.nudge(event, column, item)}
             aria-keyshortcuts={
@@ -63,7 +72,7 @@ export function ItemTitle({ column, item }: { column: Column; item: Item }) {
         >
             {item.title}
             {view.isSnoozed(item) && (
-                <small className="block text-muted">
+                <small className="block text-sm font-normal text-ink-faint">
                     Snoozed until {fullText(item.snoozedUntil!)}
                 </small>
             )}
@@ -90,7 +99,7 @@ export function OlderButton({ stateIds, name = "" }: { stateIds: string[]; name?
         <Button
             size="sm"
             variant="ghost"
-            className="w-full justify-center text-muted"
+            className="w-full justify-center"
             disabled={board.isFetching}
             onClick={() => filters.setOlder((current) => showOlder(current, view.left, stateIds))}
         >

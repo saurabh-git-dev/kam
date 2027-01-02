@@ -14,6 +14,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    /* The one animated data change (R14): a moved item flashes the focus ring where it landed. */
+    --animate-moved: moved 1.7s ease-out;
+    @keyframes moved {
+        0%,
+        40% {
+            box-shadow: var(--k-ring);
+        }
+        100% {
+            box-shadow: 0 0 0 0 transparent;
+        }
+    }
     /* kam's names (styling rules R1–R5): the values live in tokens.css. bg-canvas and bg-soft are the older names. */
     --color-bg: var(--k-bg);
     --color-canvas: var(--k-bg);

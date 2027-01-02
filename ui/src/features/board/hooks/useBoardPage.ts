@@ -13,6 +13,8 @@ import { useBoardMoves } from "./useBoardMoves"
 import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
+import { useMovedItems } from "./useMovedItems"
+import { useItemMenu } from "./useItemMenu"
 import { boardView } from "../boardView"
 import type { Display } from "../../items/boardDisplay"
 import { useSnoozeClock } from "./useSnoozeClock"
@@ -105,10 +107,12 @@ export function useBoardPage(workspace: string, projectKey: string) {
     }
     const searchInput = useRef<HTMLInputElement>(null)
     const connected = !!board.data && !broken
+    const itemMenu = useItemMenu()
     useBoardShortcuts(connected, {
         focusSearch: () => searchInput.current?.focus(),
         setLayout,
         create: board.data?.canEdit ? () => openCreate() : undefined,
+        itemMenu: itemMenu.openFocused,
     })
     const live = useBoardLive({ workspace, projectKey, connected, selected })
     const unreadItems = useUnreadItems(unreadOnly, live.unread)
@@ -157,6 +161,14 @@ export function useBoardPage(workspace: string, projectKey: string) {
         write,
         selecting,
     })
+    const moved = useMovedItems({
+        columns: view.columns,
+        landing: arrangement.landing,
+        changedAt: write.submittedAt,
+        droppedRecently: moves.droppedRecently,
+        itemKey: (id) =>
+            projectKey + "-" + (data.items.find((item) => item.id === id)?.number ?? ""),
+    })
     const views = useBoardViews({
         views: data.views,
         loaded: !loading,
@@ -164,7 +176,8 @@ export function useBoardPage(workspace: string, projectKey: string) {
         layout: arrangement.layout,
         display,
         filters,
-        setArrangement,
+        // A view sets the layout and the display; how moved items land stays the person's own.
+        setArrangement: (chosen) => setArrangement((current) => ({ ...current, ...chosen })),
         write,
     })
     return {
@@ -183,11 +196,16 @@ export function useBoardPage(workspace: string, projectKey: string) {
         display,
         /** Whether a part of kam is on in this project. */
         on,
+        moved,
+        itemMenu,
         setLayout,
         arrange,
+        landing: arrangement.landing,
+        setLanding: arrangement.setLanding,
         filters,
         unreadOnly,
-        view,
+        // Moved items stand where the person's choice puts them.
+        view: { ...view, columns: moved.columns },
         /** The columns with only their items with a new update that are not loaded. */
         unloaded,
         development,
@@ -201,6 +219,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         reference,
         selected,
         openItem: (id: string | null, tab?: FeedFilterName) => {
+            moved.release()
             // Once read, the server may leave it out of the Unread filter. The open item stays.
             if (unreadOnly && id) setPinned(id)
             setSelected(id, tab)

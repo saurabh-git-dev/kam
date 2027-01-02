@@ -1,6 +1,6 @@
 import type { BulkEditPropertiesInput, EditItemInput } from "@kam/api"
 import { useQueryClient, type QueryKey, type UseMutationResult } from "@tanstack/react-query"
-import { useState, type DragEvent, type KeyboardEvent } from "react"
+import { useRef, useState, type DragEvent, type KeyboardEvent } from "react"
 import { itemsApi } from "../../../shared/api/hooks/items"
 import { sendMove } from "../../items/BlockedQuestion"
 import {
@@ -40,6 +40,7 @@ export function useBoardMoves({
     const [over, setOver] = useState("")
     // A card dropped on a column of several statuses with no default waits for one to be picked.
     const [asking, setAsking] = useState<Asking | null>(null)
+    const droppedAt = useRef(0)
     const anItem = (item: string) => ({ key: projectKey, item })
     // A column in manual order takes cards where they are dropped; a sorted one only changes their status.
     const manualIn = (column: Column) => (column.sort ?? display.sort) === "manual"
@@ -88,6 +89,7 @@ export function useBoardMoves({
     function drop(id: string, from: string, column: Column, beforeId?: string, stateId?: string) {
         const item = items.find((one) => one.id === id)
         if (!item || !canEdit || write.isPending || beforeId === id) return
+        droppedAt.current = Date.now()
         const manual = manualIn(column)
         const place = () => {
             if (manual) placeItem(id, { beforeId: beforeId ?? null })
@@ -160,6 +162,8 @@ export function useBoardMoves({
     return {
         over,
         asking,
+        /** A card was dragged in the last seconds: it went where the person put it. */
+        droppedRecently: () => Date.now() - droppedAt.current < 15000,
         answer(stateId: string | null) {
             setAsking(null)
             if (asking && stateId)
