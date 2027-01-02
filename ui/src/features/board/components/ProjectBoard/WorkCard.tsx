@@ -46,6 +46,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
         pick,
         selection,
         moved,
+        itemMenu,
     } = useBoard()
     const held = moved.isHeld(item.id)
     const press = useLongPress(() => data.canEdit && pick(item.id))
@@ -92,6 +93,7 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             {...moves.draggable(column, item)}
             {...press.handlers}
             data-item-id={item.id}
+            onContextMenu={itemMenu.openAtPointer(item.id)}
             data-selected={selection?.has(item.id) || undefined}
             // Off screen, the browser skips laying out and painting the card; a long column stays cheap to change.
             className={

@@ -13,6 +13,7 @@ import { useBoardSelection } from "./useBoardSelection"
 import { useBoardShortcuts } from "./useBoardShortcuts"
 import { useBoardViews } from "./useBoardViews"
 import { useMovedItems } from "./useMovedItems"
+import { useItemMenu } from "./useItemMenu"
 import { boardView } from "../boardView"
 import { useSnoozeClock } from "./useSnoozeClock"
 import { useUnloadedUpdates } from "./useUnloadedUpdates"
@@ -74,10 +75,12 @@ export function useBoardPage(workspace: string, projectKey: string) {
     }
     const searchInput = useRef<HTMLInputElement>(null)
     const connected = !!board.data && !broken
+    const itemMenu = useItemMenu()
     useBoardShortcuts(connected, {
         focusSearch: () => searchInput.current?.focus(),
         setLayout,
         create: board.data?.canEdit ? () => openCreate() : undefined,
+        itemMenu: itemMenu.openFocused,
     })
     const live = useBoardLive({ workspace, projectKey, connected, selected })
     const unreadItems = useUnreadItems(unreadOnly, live.unread)
@@ -160,6 +163,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         layout,
         display,
         moved,
+        itemMenu,
         setLayout,
         arrange,
         landing: arrangement.landing,

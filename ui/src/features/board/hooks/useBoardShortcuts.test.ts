@@ -6,7 +6,7 @@ const press = (key: string, init: KeyboardEventInit = {}, target: EventTarget = 
     target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }))
 
 function setup(active = true, canCreate = true) {
-    const actions = { focusSearch: vi.fn(), setLayout: vi.fn(), create: vi.fn() }
+    const actions = { focusSearch: vi.fn(), setLayout: vi.fn(), create: vi.fn(), itemMenu: vi.fn() }
     renderHook(() =>
         useBoardShortcuts(active, { ...actions, create: canCreate ? actions.create : undefined }),
     )
@@ -20,6 +20,12 @@ describe("useBoardShortcuts", () => {
         press("/")
         expect(actions.setLayout).toHaveBeenCalledWith("table")
         expect(actions.focusSearch).toHaveBeenCalledOnce()
+    })
+
+    it("opens the item menu with .", () => {
+        const actions = setup()
+        press(".")
+        expect(actions.itemMenu).toHaveBeenCalledOnce()
     })
 
     it("creates with c only for people who may", () => {

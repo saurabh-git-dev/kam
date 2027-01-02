@@ -79,6 +79,13 @@ export const shortcuts = [
         group: "Board",
         scope: "list",
     },
+    {
+        id: "board-item-menu",
+        keys: ".",
+        label: "Open the menu of the focused item",
+        group: "Board",
+        scope: "list",
+    },
     { id: "item-state", keys: "s", label: "Change the status", group: "Item", scope: "item" },
     { id: "item-priority", keys: "p", label: "Change the priority", group: "Item", scope: "item" },
     {

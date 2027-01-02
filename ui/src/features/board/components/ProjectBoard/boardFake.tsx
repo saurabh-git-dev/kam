@@ -120,6 +120,12 @@ export function fakeBoard(part: Partial<BoardPage> = {}, display: object = {}): 
         moves,
         landing: "flash",
         setLanding: noop,
+        itemMenu: {
+            target: null,
+            close: noop,
+            openFocused: noop,
+            openAtPointer: () => noop,
+        },
         moved: {
             columns: [],
             flashing: new Set(),

@@ -8,17 +8,20 @@ export function useBoardShortcuts(
         focusSearch,
         setLayout,
         create,
+        itemMenu,
     }: {
         focusSearch: () => void
         setLayout: (layout: Layout) => void
         /** Only for people who may create items. */
         create?: () => void
+        itemMenu: () => void
     },
 ) {
     useShortcuts(
         {
             "board-search": focusSearch,
             "board-create": create,
+            "board-item-menu": itemMenu,
             "board-layout-board": () => setLayout("board"),
             "board-layout-list": () => setLayout("list"),
             "board-layout-table": () => setLayout("table"),

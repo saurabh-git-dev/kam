@@ -7,6 +7,7 @@ import { BoardSurface } from "./BoardSurface"
 import { BrokenBoard, StaleNotice, UnavailableItem } from "./BoardProblem"
 import { SelectionBar } from "./SelectionBar"
 import { FilterSummary } from "./FilterSummary"
+import { ItemMenu } from "./ItemMenu"
 import { ItemPanelHost, usePreloadPanel } from "./ItemPanelHost"
 import { PageActions } from "./PageActions"
 import { PlansArea, SettingsArea } from "./ProjectAreas"
@@ -55,6 +56,7 @@ export function ProjectBoard({
                         <BoardSurface />
                         <SelectionBar />
                         <StatusChoice />
+                        <ItemMenu />
                     </>
                 )}
             </section>

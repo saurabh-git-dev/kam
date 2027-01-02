@@ -82,7 +82,7 @@ const headCell = cn(
 )
 
 export function TableView() {
-    const { view, display, moves, live, projectKey, data, selection, moved } = useBoard()
+    const { view, display, moves, live, projectKey, data, selection, moved, itemMenu } = useBoard()
     const columnOlder = useColumnOlder()
     const shownColumns = tableProperties.filter((property) => !display.hidden.includes(property))
     const span = 2 + shownColumns.length + view.shownFields.length
@@ -132,6 +132,7 @@ export function TableView() {
                                     key={item.id}
                                     {...moves.draggable(column, item)}
                                     data-item-id={item.id}
+                                    onContextMenu={itemMenu.openAtPointer(item.id)}
                                     data-selected={selection?.has(item.id) || undefined}
                                     className={
                                         "group/card border-b data-selected:bg-primary-soft " +
