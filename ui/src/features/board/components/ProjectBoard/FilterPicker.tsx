@@ -1,4 +1,3 @@
-import { ChevronDown } from "@kam/ui/icons"
 import { ItemPicker, type Option } from "../../../items/ItemPickers"
 
 type Choice = Omit<Option, "selected">
@@ -50,7 +49,6 @@ export function FilterPicker({
                         </span>
                     ))}
                 </span>
-                {multiple && <ChevronDown size={12} />}
             </ItemPicker>
         </div>
     )

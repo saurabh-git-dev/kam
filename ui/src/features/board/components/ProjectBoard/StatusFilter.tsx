@@ -18,7 +18,7 @@ export function StatusFilter() {
     if (!data.states.length) return null
     return (
         <fieldset className="grid gap-0.5">
-            <legend>Status</legend>
+            <legend className="mb-1">Status</legend>
             {startColumns(display, data.states).map((column) => {
                 const members = column.states.flatMap(
                     (id) => data.states.find((s) => s.id === id) ?? [],

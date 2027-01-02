@@ -150,7 +150,7 @@ export function ItemPicker({
                         data-look={own ? (multiple ? "multi" : "pick") : undefined}
                     >
                         {children}
-                        {(chevron || fieldId) && !multiple && !disabled && (
+                        {(fieldId || (chevron && !multiple)) && !disabled && (
                             <ChevronDown size={14} />
                         )}
                     </HintButton>
