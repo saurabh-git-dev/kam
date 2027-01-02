@@ -2,6 +2,7 @@ import { Button } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { createPortal } from "react-dom"
 import { CommandMenu, type ProjectCommand } from "../../../../shared/components/CommandMenu"
+import type { ShortcutId } from "../../../../shared/keyboard/shortcuts"
 import { featureOfLayout } from "../../../../shared/lib/features"
 import { layouts } from "../../../items/boardDisplay"
 import { ProjectSummary } from "../../../pilot/Summaries"
@@ -9,7 +10,9 @@ import { useBoard } from "../../hooks/useBoard"
 import { count } from "./FilterSummary"
 
 function useProjectCommands(navigation: ProjectCommand[]) {
-    const { data, view, projectKey, openCreate, setLayout, views, openItem, on } = useBoard()
+    const { area, data, view, projectKey, openCreate, setLayout, views, openItem, on } = useBoard()
+    // Layouts and saved views change the work items' page only.
+    const board = area === "items"
     return (): ProjectCommand[] => [
         ...(data.canEdit
             ? [
@@ -17,19 +20,21 @@ function useProjectCommands(navigation: ProjectCommand[]) {
                       id: "create",
                       label: "Create work item",
                       group: "Actions",
+                      shortcut: "board-create" as const,
                       run: () => openCreate(),
                   },
               ]
             : []),
         ...layouts
-            .filter((mode) => on(featureOfLayout(mode)))
+            .filter((mode) => board && on(featureOfLayout(mode)))
             .map((mode) => ({
                 id: mode,
                 label: mode[0].toUpperCase() + mode.slice(1),
                 group: "Layout",
+                shortcut: ("board-layout-" + mode) as ShortcutId,
                 run: () => setLayout(mode),
             })),
-        ...data.views.map((saved) => ({
+        ...(board ? data.views : []).map((saved) => ({
             id: "view-" + saved.id,
             label: saved.name,
             group: "Views",

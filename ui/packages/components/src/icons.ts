@@ -137,4 +137,5 @@ export {
     RotateCcw,
     SmilePlus,
     Keyboard,
+    Command,
 } from "lucide-react"

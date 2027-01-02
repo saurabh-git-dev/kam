@@ -129,7 +129,6 @@
         "src/providers/codehost/forgejo/Mark.tsx": 1,
         "src/providers/codehost/gitea/Mark.tsx": 1,
         "src/providers/codehost/gitlab/Mark.tsx": 1,
-        "src/shared/components/CommandMenu.tsx": 2,
         "src/shared/components/IconPicker.tsx": 1,
         "src/shared/components/Loading.tsx": 4,
         "src/shared/components/ModelEffortPicker.tsx": 7,

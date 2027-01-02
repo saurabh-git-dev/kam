@@ -5,7 +5,8 @@ import { Input } from "./input"
 
 /**
  * A search field: the magnifier inside the field's own box, one border and one focus ring. `size` sm is the toolbar
- * height; `bare` drops the box, for a search that heads a menu and has the menu's border around it.
+ * height; `bare` drops the box, for a search that heads a menu and has the menu's border around it; the menu's own
+ * close button stands in for the browser's clear button.
  */
 function SearchInput({
     className,
@@ -37,7 +38,7 @@ function SearchInput({
                     "m-0",
                     size === "sm" ? "h-ctl-sm" : "h-ctl",
                     bare
-                        ? "rounded-none border-0 bg-transparent pr-0 pl-6 shadow-none focus-visible:shadow-none"
+                        ? "rounded-none border-0 bg-transparent pr-0 pl-6 shadow-none focus-visible:shadow-none [&::-webkit-search-cancel-button]:hidden"
                         : "pl-8",
                 )}
                 {...props}
