@@ -1,5 +1,5 @@
 import { Button } from "@kam/ui"
-import { cloneElement, lazy, Suspense, useEffect, useState } from "react"
+import { cloneElement, lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 import { Command } from "@kam/ui/icons"
 import type { ShortcutId } from "../keyboard/shortcuts"
 import { ariaKeys } from "../keyboard/keys"
@@ -12,6 +12,8 @@ export type ProjectCommand = {
     label: string
     group?: string
     run: () => void
+    /** The mark the same thing has elsewhere: a page's icon, a project's tile, an item's status. */
+    icon?: ReactNode
     /** The shortcut that does the same, shown on the row. */
     shortcut?: ShortcutId
 }

@@ -1,7 +1,7 @@
 import { Button, SearchInput } from "@kam/ui"
 import { useEffect, useId, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
-import { X } from "@kam/ui/icons"
+import { Search, X } from "@kam/ui/icons"
 import { keysOf, useKeyOverrides } from "../keyboard/keyMap"
 import type { ProjectCommand } from "./CommandMenu"
 import { KeyCaps } from "./KeyCaps"
@@ -19,6 +19,7 @@ function useRows(commands: ProjectCommand[], search: string) {
         matches.push({
             id: "search",
             label: "Search for '" + words + "'",
+            icon: <Search size={16} />,
             group: "Search",
             run: () => router.history.push("/search?q=" + encodeURIComponent(words)),
         })
@@ -139,12 +140,15 @@ export function CommandDialog({
                                 role="option"
                                 tabIndex={-1}
                                 aria-selected={command === current}
-                                className="flex w-full cursor-default items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm wrap-break-word whitespace-normal aria-selected:bg-hover max-md:min-h-10"
+                                className="flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm wrap-break-word whitespace-normal aria-selected:bg-hover max-md:min-h-10"
                                 onMouseMove={() =>
                                     command !== current && setActive(rows.indexOf(command))
                                 }
                                 onClick={() => choose(command)}
                             >
+                                <span className="grid size-4 shrink-0 place-items-center text-ink-faint">
+                                    {command.icon}
+                                </span>
                                 <span className="min-w-0 flex-1">{command.label}</span>
                                 {command.shortcut && <KeyCaps keys={keysOf(command.shortcut)} />}
                             </div>

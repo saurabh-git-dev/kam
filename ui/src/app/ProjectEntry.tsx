@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { AppLink } from "../shared/components/AppLink"
+import { ProjectTile } from "../shared/components/ProjectTile"
 import { useFeatureCheck } from "../shared/lib/features"
 import { Box, ChevronRight, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
 import type { Area } from "../features/projects/projectArea"
@@ -30,11 +31,6 @@ export function useProjectSections(projectKey: string | undefined) {
 export const sectionURL = (project: string, section: Area) =>
     project + (section === "items" ? "" : "?section=" + section)
 
-const dots = ["bg-dot-1", "bg-dot-2", "bg-dot-3", "bg-dot-4", "bg-dot-5", "bg-dot-6"]
-
-/** The same project keeps its colour wherever it is in the list. */
-const dotOf = (key: string) => dots[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 6]
-
 export function ProjectEntry({
     project,
     url,
@@ -56,15 +52,7 @@ export function ProjectEntry({
                     href={url}
                     aria-current={area && !(open && area !== "items") ? "page" : undefined}
                 >
-                    <span
-                        aria-hidden
-                        className={cn(
-                            "grid size-4 shrink-0 place-items-center rounded-sm text-xs leading-none font-semibold text-brand-face",
-                            dotOf(project.key),
-                        )}
-                    >
-                        {project.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    <ProjectTile project={project} />
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>

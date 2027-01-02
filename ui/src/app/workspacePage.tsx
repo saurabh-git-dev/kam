@@ -1,4 +1,16 @@
+import {
+    BellRing,
+    BookOpen,
+    FolderKanban,
+    Inbox,
+    ListChecks,
+    MessageSquare,
+    Search,
+    Settings2,
+    Sparkles,
+} from "@kam/ui/icons"
 import type { ProjectCommand } from "../shared/components/CommandMenu"
+import { ProjectTile } from "../shared/components/ProjectTile"
 import type { Area } from "../features/projects/projectArea"
 import { can, type Me } from "../shared/lib/me"
 
@@ -47,23 +59,25 @@ export function navigationOf(
     projects: { id: string; key: string; name: string }[],
     push: (path: string) => void,
 ): ProjectCommand[] {
-    const pages: [string, string, ProjectCommand["shortcut"]?][] = [
-        ["Projects", "/projects"],
-        ["My work", "/my-work", "go-my-work"],
-        ["Inbox", "/inbox", "go-inbox"],
-        ["Wiki", "/wiki"],
-        ["Discussions", "/discussions"],
-        ["Pilot Chat", "/pilot"],
-        ...(can(me, "reminders.read") ? [["Reminders", "/reminders"] as [string, string]] : []),
-        ["Search", "/search", "go-search"],
-        ["Settings", "/settings/profile"],
-        ["Developer docs", "/docs"],
+    type Page = [string, string, typeof Inbox | null, ProjectCommand["shortcut"]?]
+    const pages: Page[] = [
+        ["Projects", "/projects", FolderKanban],
+        ["My work", "/my-work", ListChecks, "go-my-work"],
+        ["Inbox", "/inbox", Inbox, "go-inbox"],
+        ["Wiki", "/wiki", BookOpen],
+        ["Discussions", "/discussions", MessageSquare],
+        ["Pilot Chat", "/pilot", Sparkles],
+        ...(can(me, "reminders.read") ? [["Reminders", "/reminders", BellRing] as Page] : []),
+        ["Search", "/search", Search, "go-search"],
+        ["Settings", "/settings/profile", Settings2],
+        ["Developer docs", "/docs", null],
     ]
     return [
-        ...pages.map(([label, path, shortcut]) => ({
+        ...pages.map(([label, path, Icon, shortcut]) => ({
             id: path,
             label,
             group: "Go to",
+            icon: Icon && <Icon size={16} />,
             shortcut,
             run: () => push(path),
         })),
@@ -71,6 +85,7 @@ export function navigationOf(
             id: "project-" + project.id,
             label: project.key + " " + project.name,
             group: "Projects",
+            icon: <ProjectTile project={project} />,
             run: () => push("/projects/" + encodeURIComponent(project.key)),
         })),
     ]
