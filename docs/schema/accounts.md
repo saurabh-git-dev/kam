@@ -21,6 +21,7 @@ erDiagram
     people }o--|| sign_in_steps : "person_id"
     people }o--|| two_step_challenges : "person_id"
     people }o--|| two_steps : "person_id"
+    person_roles }o--|| person_preferences : "person_id"
     roles }o--|| person_roles : "role_kind, role"
     roles }o--|| role_permissions : "kind, role"
     roles }o--|| sign_in_roles : "role_kind, role"
@@ -115,6 +116,16 @@ erDiagram
 | secret_key_fingerprint | text |  | ''::text |
 | email_settings | jsonb |  | '{}'::jsonb |
 | sealed_email_secrets | bytea | yes |  |
+| cycles | boolean |  | true |
+| modules | boolean |  | true |
+| wiki | boolean |  | true |
+| schedule_views | boolean |  | true |
+| templates | boolean |  | true |
+| custom_fields | boolean |  | true |
+| decisions | boolean |  | true |
+| brand_color | text |  | ''::text |
+| person_defaults | jsonb |  | '{}'::jsonb |
+| project_defaults | jsonb |  | '{}'::jsonb |
 
 - CHECK (one)
 - PRIMARY KEY (one)
@@ -195,6 +206,17 @@ erDiagram
 - PRIMARY KEY (id)
 - UNIQUE (email)
 - UNIQUE (username)
+
+## person_preferences
+
+| Column | Type | Null | Default |
+|---|---|---|---|
+| person_id | uuid |  |  |
+| preferences | jsonb |  | '{}'::jsonb |
+| updated_at | timestamp with time zone |  | now() |
+
+- FOREIGN KEY (person_id) REFERENCES person_roles(person_id) ON DELETE CASCADE
+- PRIMARY KEY (person_id)
 
 ## person_roles
 
