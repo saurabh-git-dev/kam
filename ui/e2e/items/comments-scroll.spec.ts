@@ -125,7 +125,8 @@ test.describe("While an item is open", () => {
         await expect(comments).toHaveCount(50)
         const kept = await settled(page, thread.ids.at(-25)!)
         expect(kept.top!, JSON.stringify(kept)).toBeGreaterThan(0)
-        expect(kept.top!, JSON.stringify(kept)).toBeLessThan(200)
+        // The description post and the filters sit above the first comment, in the same scroll.
+        expect(kept.top!, JSON.stringify(kept)).toBeLessThan(400)
         const before = await settled(page, thread.ids.at(-1)!)
         const id = await thread.post("Just arrived.")
         const told = page.getByRole("button", { name: "1 new comment" })

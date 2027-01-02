@@ -45,7 +45,7 @@ test("an admin imports a file after checking what was found", async ({ as }) => 
     await upload("aufgaben.csv", "text/csv", "Aufgabe,Due\nPlanen,03/04/2026\n")
     await expect(page.getByText("Choose the column with the title first.")).toBeVisible()
     await page.getByRole("button", { name: "Column for Title" }).click()
-    await page.getByRole("button", { name: "Aufgabe" }).click()
+    await page.getByRole("option", { name: "Aufgabe" }).click()
     await page.getByText("3 April (day first)").click()
     await expect(page.getByRole("heading", { name: /Found 1 item in CSV/ })).toBeVisible()
     await page.setViewportSize({ width: 390, height: 800 })
