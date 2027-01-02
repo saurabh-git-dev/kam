@@ -15,12 +15,13 @@ import { Lock, MoreHorizontal } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ConversationMark } from "../../../../shared/components/ConversationMark"
+import { DateText } from "../../../../shared/components/DateText"
 import { confirm } from "../../../../shared/lib/confirm"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { channelPath } from "../../../discussions/hooks/useDiscussions"
 import { Row } from "../../../settings/SettingsParts"
 import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
-import { placeAbout, placeTitle, placeWords } from "./discussionPlace"
+import { placeNotes, placeTitle, placeWords } from "./discussionPlace"
 import { KeptMessages } from "./KeptMessages"
 
 type Shown = { place: ItemPlace; canEdit: boolean; actions: ItemDiscussionActions }
@@ -199,6 +200,17 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                         ) : (
                             <span className="truncate">{name}</span>
                         )}
+                        {place.kind === "thread" && (
+                            <span className="shrink-0 font-normal whitespace-nowrap text-ink-faint">
+                                · Thread
+                                {place.startedAt && (
+                                    <>
+                                        {" · "}
+                                        <DateText at={place.startedAt} form="day" />
+                                    </>
+                                )}
+                            </span>
+                        )}
                         {place.stoppedAt && !place.archived && (
                             <Badge variant="destructive">Stopped</Badge>
                         )}
@@ -246,11 +258,18 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                 </div>
                 {/* The lines under the name start where the name does, past the mark. */}
                 <div className="grid gap-2 pl-6.25">
-                    <small className="block text-xs text-ink-faint">{placeAbout(place)}</small>
+                    {placeNotes(place) && (
+                        <small className="block text-xs text-ink-faint">{placeNotes(place)}</small>
+                    )}
                     <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
                     <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
                     {place.kind === "thread" && <KeptMessages place={place} />}
                 </div>
+                {place.linkedBy && (
+                    <small className="block border-t border-line pt-2 pl-6.25 text-xs text-ink-faint">
+                        Linked by {place.linkedBy}
+                    </small>
+                )}
             </div>
         </Row>
     )
