@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><title>kam</title><g fill="#2F54D8"><path d="M10 42H8Q0 42 0 50V60Q0 68 8 68H10ZM90 42H92Q100 42 100 50V60Q100 68 92 68H90Z"/>
-<path d="M12 42C12 20 28 10 50 10S88 20 88 42V68Q88 90 66 90H34Q12 90 12 68Z"/>
-<path fill="white" d="M17 50Q17 25 50 25T83 50Q83 73 63 73H37Q17 73 17 50Z"/>
-<rect fill="white" x="40" y="79" width="20" height="6" rx="3"/>
-<path stroke="#7A95FF" stroke-width="2.8" stroke-linecap="round" d="M64 33v10m0 -4 7 -5m-5 4 5 5" fill="none"/><rect x="35" y="45" width="8" height="16" rx="4"/><rect x="57" y="45" width="8" height="16" rx="4"/></g></svg>
+<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>kam</title><path fill="#2f54d8" d="M58 16C30 19 20 27 15 53L9 87C7 96 17 101 24 95L41 81Q44 78 47 81L62 95C68 101 78 97 79 88Q83 56 90 33ZM62 15Q79 11 86 2Q94 13 91 29Z"/><ellipse cx="53" cy="48" rx="6.6" ry="11" transform="rotate(7 53 48)" fill="white"/><ellipse cx="70" cy="48" rx="6.6" ry="11" transform="rotate(7 70 48)" fill="white"/></svg>

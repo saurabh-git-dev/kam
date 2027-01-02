@@ -2,7 +2,7 @@
  * kam's design tokens: the only place that holds raw colours, sizes and shadows (styling rules R1–R5).
  * Components and pages use the Tailwind names in styles.css (bg-panel, text-ink-soft, border-line, h-ctl, …).
  * The accent (--k-primary) is the workspace's brand colour: brand.ts derives both themes from one seed and sets it on
- * <html>. kam's own marks use --k-brand, which is fixed royal blue and never follows the accent.
+ * <html>. kam's own signs use --k-brand and its mark --k-mark, fixed royal blue; neither follows the accent.
  */
 
 :root {
@@ -38,11 +38,24 @@
     --k-warn-soft: color-mix(in oklab, var(--k-bg), var(--k-warn) 11%);
     --k-bad-soft: color-mix(in oklab, var(--k-bg), var(--k-bad) 11%);
 
-    /* kam's own marks: helmet, wordmark, favicon, Pilot and the mascot. */
+    /* kam's own signs other than the mark: Pilot's sparkle and the project tiles, with white letters on them. */
     --k-brand: #2f54d8;
-    /* The helmet's visor and the glint on it. */
     --k-brand-face: #ffffff;
-    --k-brand-glint: #7a95ff;
+    /* kam's mark and its lively character: royal blue in both themes. Only the flat mark's eyes follow the theme. */
+    --k-mark: #2f54d8;
+    --k-mark-light: #7390fb;
+    --k-mark-deep: #1a2f94;
+    --k-mark-lid: #2748c4;
+    --k-mark-navy: #0d1640;
+    --k-mark-eye: #ffffff;
+    --k-mark-pupil: #0d1640;
+    --k-mark-shadow: rgb(13 22 64 / 0.16);
+    --k-mark-cheek: #ff9dbb;
+    --k-mark-drop: #9cc8ff;
+    --k-mark-sun: #ffc940;
+    --k-mark-mint: #3dd68c;
+    --k-mark-coral: #ff7a59;
+    --k-mark-dot: #e5484d;
     /* The dots of projects in the side bar: white letters on each. */
     --k-dot-1: #2f54d8;
     --k-dot-2: #7c3aed;
@@ -111,7 +124,9 @@
     --k-bad-soft: color-mix(in oklab, var(--k-bg), var(--k-bad) 18%);
 
     --k-brand: #7a95ff;
-    --k-brand-glint: #c3cfff;
+    --k-mark-eye: #0d1640;
+    --k-mark-pupil: #7390fb;
+    --k-mark-shadow: rgb(0 0 0 / 0.45);
 
     --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3);
     --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.08);
