@@ -13,7 +13,7 @@ function FromSlack({ team, command }: { team: string; command: string }) {
     return (
         <div className="grid gap-2">
             <p className="text-sm text-ink-faint">
-                Or in {team}: open the <strong>{productName}</strong> app, go to its{" "}
+                Or in the {team} workspace: open the <strong>{productName}</strong> app, go to its{" "}
                 <strong>Messages</strong> tab, send this and open the link it answers with.
             </p>
             <div className="flex w-fit items-center gap-2 rounded-md border border-line px-3 py-1.5">
