@@ -26,6 +26,8 @@ const tabsListVariants = cva(
             variant: {
                 default: "gap-0.5 bg-hover p-0.5",
                 line: "gap-4 bg-transparent group-data-horizontal/tabs:h-ctl",
+                // Filters with counts, such as an item's feed: the chosen one is a soft accent pill.
+                pill: "gap-1 bg-transparent",
             },
         },
         defaultVariants: {
@@ -54,6 +56,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
             className={cn(
                 "relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-ink-faint focus-ring transition-[background-color,color] duration-120 ease-out group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-ink disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
                 "group-data-[variant=line]/tabs-list:px-0 aria-selected:text-ink group-data-[variant=default]/tabs-list:aria-selected:bg-panel group-data-[variant=default]/tabs-list:aria-selected:shadow-raised",
+                "group-data-[variant=pill]/tabs-list:flex-none group-data-[variant=pill]/tabs-list:rounded-md group-data-[variant=pill]/tabs-list:px-2 group-data-[variant=pill]/tabs-list:hover:bg-hover group-data-[variant=pill]/tabs-list:aria-selected:bg-primary-soft group-data-[variant=pill]/tabs-list:aria-selected:text-primary-text",
                 "after:absolute after:bg-primary after:opacity-0 group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:-bottom-px group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100",
                 className,
             )}

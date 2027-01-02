@@ -183,7 +183,7 @@ export const Fields: StoryObj = {
 export const TabStrips: StoryObj = {
     render: () => (
         <div className="grid gap-6">
-            {(["default", "line"] as const).map((variant) => (
+            {(["default", "line", "pill"] as const).map((variant) => (
                 <Tabs key={variant} defaultValue="comments">
                     <TabsList variant={variant}>
                         <TabsTrigger value="comments">Comments</TabsTrigger>
