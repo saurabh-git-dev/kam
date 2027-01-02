@@ -154,7 +154,12 @@ export function Sidebar(props: SidebarProps) {
                         </Suspense>
                         <span className="truncate">{props.person}</span>
                     </AppLink>
-                    <FrameButton label="Shortcuts" keys={sheetKeys} onClick={openShortcutSheet}>
+                    <FrameButton
+                        label="Shortcuts"
+                        keys={sheetKeys}
+                        className="pointer-coarse:hidden"
+                        onClick={openShortcutSheet}
+                    >
                         <Keyboard />
                     </FrameButton>
                     <FrameButton

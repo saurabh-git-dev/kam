@@ -256,7 +256,11 @@ export function FileForm({
                     picker={canAttach && picker(true)}
                     status={
                         <small className="text-ink-faint" role="status">
-                            {status || <span className="max-md:hidden">Ctrl + Enter</span>}
+                            {status || (
+                                <span className="max-md:hidden pointer-coarse:hidden">
+                                    Ctrl + Enter
+                                </span>
+                            )}
                         </small>
                     }
                     cancel={
