@@ -20,7 +20,7 @@ which reads messages by rules and asks Pilot as a service only for what its rule
 
 Read the skill before you start: [add-feature](.claude/skills/add-feature/SKILL.md) for the backend,
 [add-migration](.claude/skills/add-migration/SKILL.md) for the database, [add-page](.claude/skills/add-page/SKILL.md) and
-[add-component](.claude/skills/add-component/SKILL.md) for the web app. The folders are listed in [docs/layout.md](docs/layout.md) and [ui/README.md](ui/README.md). Tests check them.
+[add-component](.claude/skills/add-component/SKILL.md) for the web app. The folders are listed in [docs/layout.md](docs/layout.md) and [ui/README.md](ui/README.md). Tests check them. The skills live in `.claude/skills`; `.agents/skills` is a link to the same folder, for Codex.
 
 One feature is one folder, `internal/core/<area>`: its `routes.go`, `handlers*.go`, `service*.go` and `queries/*.sql`.
 An area reads only its own queries; another area's data comes through what that area offers in `service_shared.go`.
