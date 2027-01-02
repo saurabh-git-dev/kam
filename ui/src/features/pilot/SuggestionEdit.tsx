@@ -87,11 +87,7 @@ export function SuggestionEdit({
     return (
         <Dialog open onOpenChange={(next) => !next && leave()}>
             {/* Its top stays in place, so the grip under the comment follows the pointer. */}
-            <DialogContent
-                size="lg"
-                className="top-[7dvh] z-100 translate-y-0"
-                overlayClassName="z-90"
-            >
+            <DialogContent size="lg" pinned className="z-100" overlayClassName="z-90">
                 <DialogHeader>
                     <DialogTitle className="truncate">
                         Edit suggestion{suggestion.item && " for " + suggestion.item}
