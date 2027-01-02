@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +22,9 @@ const oneTestVariable = "KAM_ONE_TEST_FOLDER"
 
 // inOneProcess are the flags whose result is one file or list for the whole package, so the tests stay in one process.
 var inOneProcess = []string{"list", "bench", "fuzz", "coverprofile", "cpuprofile", "memprofile", "blockprofile", "mutexprofile", "trace"}
+
+// runAlone are the tests that fail when a query takes too long, so each runs after the others, with the machine to itself.
+var runAlone = []string{"TestBoardLoading", "TestScale"}
 
 // testsToSplit lists the tests to run each in a process of its own, all at once as far as -parallel allows. The tests
 // set what a whole process shares, such as the HTTP client of Slack and the registered providers, so they cannot run
@@ -75,7 +79,7 @@ func runEach(names []string, folder string, out io.Writer) bool {
 		free    = make(chan struct{}, atOnce)
 		passed  = true
 	)
-	for _, name := range names {
+	run := func(name string) {
 		free <- struct{}{}
 		running.Go(func() {
 			defer func() { <-free }()
@@ -100,7 +104,18 @@ func runEach(names []string, folder string, out io.Writer) bool {
 			}
 		})
 	}
+	for _, name := range names {
+		if !slices.Contains(runAlone, name) {
+			run(name)
+		}
+	}
 	running.Wait()
+	for _, name := range names {
+		if slices.Contains(runAlone, name) {
+			run(name)
+			running.Wait()
+		}
+	}
 	return passed
 }
 
