@@ -10,10 +10,12 @@ const cornerLook =
 /** Sends a comment box: kam's paper plane in its bottom corner, grey while there is nothing to send. */
 export function SendButton({
     label,
+    icon = <SendPlane size={16} />,
     busy,
     disabled,
 }: {
     label: string
+    icon?: ReactNode
     busy: boolean
     disabled: boolean
 }) {
@@ -32,7 +34,7 @@ export function SendButton({
                     />
                 }
             >
-                {busy ? <Spinner className="size-3.5" /> : <SendPlane size={16} />}
+                {busy ? <Spinner className="size-3.5" /> : icon}
             </TooltipTrigger>
             <TooltipContent>{label + " · " + keysText("mod+enter")}</TooltipContent>
         </Tooltip>

@@ -1,18 +1,10 @@
 import type { Comment, CommentInput } from "@kam/api"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
-import type { Editor } from "@tiptap/react"
-import { useState, type ReactNode } from "react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { itemsApi } from "../../../../shared/api/hooks/items"
-import { memoryOutbox, type OutboxStore } from "../../../../shared/lib/outbox"
+import { memoryOutbox } from "../../../../shared/lib/outbox"
 import { Refused, unreachable } from "../../../../shared/lib/request"
-import { CommentOutbox } from "../../commentOutbox"
-import { useCommentOutbox } from "../../hooks/useCommentOutbox"
-import { Composer } from "./Comments"
-import { FeedList } from "./FeedList"
-import { ItemPanelContext, usePanel, type Entry } from "./context"
-import { detailOf, renderPanel } from "./testing"
+import { box, laidOut, open, pass, press, send, url, waiting, write } from "./composerTesting"
 
 // The editor is there at once, as if writing had started.
 vi.mock("../../../../shared/editor/LazyTextEditor", async () => ({
@@ -23,31 +15,10 @@ vi.mock("../../../../shared/editor/uploadFile", () => ({
     uploadDraft: vi.fn(async () => "d1"),
 }))
 
-const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect
 const post = vi.spyOn(itemsApi, "comment")
 const read = vi.spyOn(itemsApi, "itemComments")
-const url = "/api/v1/projects/ATL/items/i1"
-const first = {
-    id: 4,
-    field: "comment",
-    actorId: "p2",
-    name: "Grace",
-    newValue: "Shall we?",
-    oldValue: "",
-    via: "web",
-    at: "2026-12-10T09:00:00Z",
-    mine: false,
-} as Entry
 
-beforeAll(() => {
-    // jsdom lays nothing out and has no Popover API.
-    Range.prototype.getBoundingClientRect = none
-    Range.prototype.getClientRects = () => [] as unknown as DOMRectList
-    document.elementFromPoint = () => null
-    HTMLElement.prototype.showPopover = function () {}
-    Element.prototype.scrollIntoView = function () {}
-    window.matchMedia = () => Object.assign(new EventTarget(), { matches: false }) as MediaQueryList
-})
+beforeAll(laidOut)
 beforeEach(() => {
     localStorage.clear()
     vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -59,65 +30,6 @@ afterEach(() => {
     read.mockReset()
 })
 
-function Tab() {
-    const [added, setAdded] = useState(0)
-    return (
-        <>
-            <ol>
-                <FeedList />
-            </ol>
-            <Composer key={added} added={() => setAdded(added + 1)} />
-        </>
-    )
-}
-
-/** The comments and the composer over a real outbox. */
-function open(store: OutboxStore = memoryOutbox(), history: Entry[] = [first]) {
-    const outbox = new CommentOutbox(store)
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryDefaults(["me"], { staleTime: Infinity })
-    client.setQueryData(["me"], { id: "p1", name: "Ada" })
-    const onSave = vi.fn()
-    function Panel({ children }: { children: ReactNode }) {
-        const panel = usePanel()
-        const [replying, setReplying] = useState<number | null>(null)
-        const waiting = useCommentOutbox(url, onSave, outbox)
-        const commenting = { ...panel.commenting, replying, setReplying }
-        return (
-            <ItemPanelContext value={{ ...panel, outbox: waiting, commenting }}>
-                {children}
-            </ItemPanelContext>
-        )
-    }
-    const view = renderPanel(
-        <QueryClientProvider client={client}>
-            <Panel>
-                <Tab />
-            </Panel>
-        </QueryClientProvider>,
-        { url, detail: detailOf({ history }) },
-    )
-    return { ...view, store, outbox, onSave }
-}
-
-const box = (label: string) =>
-    screen.getByRole("textbox", { name: label }) as HTMLElement & { editor: Editor }
-
-/** Writes in the comment or reply box and presses its button. */
-async function send(text: string, label = "Comment") {
-    act(() => void box(label).editor.chain().focus().insertContent(text).run())
-    await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: label }))
-        await vi.advanceTimersByTimeAsync(50)
-    })
-}
-const press = (name: string) =>
-    act(async () => {
-        fireEvent.click(screen.getByRole("button", { name }))
-        await vi.advanceTimersByTimeAsync(50)
-    })
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
-const waiting = () => document.querySelectorAll<HTMLElement>("[id^=waiting-]")
 const bodies = () => post.mock.calls.map(([call]) => (call as { body: CommentInput }).body.body)
 
 describe("a comment on its way", () => {
@@ -125,7 +37,7 @@ describe("a comment on its way", () => {
         post.mockImplementation(() => new Promise((done) => setTimeout(done, 1_000)))
         const { onSave } = open()
         await send("Hello there")
-        expect(box("Comment").textContent).toBe("")
+        expect(box().textContent).toBe("")
         expect(waiting()).toHaveLength(1)
         expect(waiting()[0].textContent).toContain("Hello there")
         expect(waiting()[0].textContent).toContain("Sending…")
@@ -134,12 +46,13 @@ describe("a comment on its way", () => {
         expect(onSave).toHaveBeenCalled()
     })
 
-    it("closes the reply form and shows the reply in its thread", async () => {
+    it("sends a reply from the box at the bottom into its thread, and empties the box", async () => {
         post.mockImplementation(() => new Promise(() => {}))
         open()
         await press("Reply to Grace")
         await send("Yes", "Reply")
-        expect(screen.queryByRole("textbox", { name: "Reply" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Stop replying" })).toBeNull()
+        expect(box().textContent).toBe("")
         expect(document.getElementById("comment-4")!.contains(waiting()[0])).toBe(true)
         expect(post.mock.calls[0][0]).toMatchObject({ body: { body: "Yes", replyTo: 4 } })
     })
@@ -195,15 +108,15 @@ describe("a comment that was not sent", () => {
         refuse()
         const { store } = open()
         await send("First")
-        act(() => void box("Comment").editor.commands.insertContent("Second"))
+        write("Second")
         await press("Edit")
         expect(waiting()).toHaveLength(0)
         expect(await store.list()).toEqual([])
-        const texts = [...box("Comment").querySelectorAll("p")].map((one) => one.textContent)
+        const texts = [...box().querySelectorAll("p")].map((one) => one.textContent)
         expect(texts).toEqual(["Second", "First"])
         post.mockResolvedValue()
         await press("Comment")
-        expect(box("Comment").textContent).toBe("")
+        expect(box().textContent).toBe("")
         expect(bodies().at(-1)).toBe("Second\n\nFirst")
     })
 
@@ -220,14 +133,14 @@ describe("a comment that was not sent", () => {
         expect(screen.getByRole("button", { name: "Remove log.txt" })).toBeTruthy()
     })
 
-    it("opens its reply form again with Edit", async () => {
+    it("goes back in the box as a reply with Edit", async () => {
         refuse()
         open()
         await press("Reply to Grace")
         await send("Yes", "Reply")
         await press("Edit")
-        expect(box("Reply").textContent).toBe("Yes")
-        expect(box("Comment").textContent).toBe("")
+        expect(box().textContent).toBe("Yes")
+        expect(screen.getByRole("button", { name: "Stop replying" })).toBeTruthy()
     })
 
     it("goes away with Delete", async () => {

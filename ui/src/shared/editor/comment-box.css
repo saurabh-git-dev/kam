@@ -5,7 +5,7 @@
  */
 .comment-box {
     --rows: 1;
-    --edge: color-mix(in oklab, var(--k-line-strong), var(--k-primary) 40%);
+    --edge: color-mix(in oklab, var(--k-line-strong), var(--k-primary) 65%);
     /* The corner's width: Send, or Cancel and Send. */
     --corner: 30px;
     --pad-y: calc(23px - 0.825em);
@@ -30,14 +30,14 @@
 .comment-box[data-open] {
     border-color: var(--edge);
 }
-/* The tools join the box's top: one edge around both, and a line between them. */
-.comment-box[data-open] {
+/* The strip and the tools join the box's top: one edge around all of it, and a line between them and the text. */
+.comment-box:is([data-open], [data-top]) {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
 }
 /*
- * The drag handle, on a desktop only, sits on the box's bottom edge, or on its top edge in the composer, which grows
- * upwards: there it is on the line under the tools while they show.
+ * The drag handle, on a desktop only, sits on the box's bottom edge, or in the composer, which grows upwards, on the top
+ * edge of all of it, over the strip and the tools.
  */
 .comment-box > [role="separator"] {
     position: absolute;
@@ -48,7 +48,7 @@
     translate: -50% 50%;
 }
 .composer .comment-box > [role="separator"] {
-    top: 0;
+    top: calc(-1 * var(--bar, 0px));
     bottom: auto;
     translate: -50% -50%;
 }
@@ -58,7 +58,7 @@
     }
 }
 .comment-box .comment-bar {
-    border-color: var(--edge);
+    border-color: inherit;
     border-bottom-color: var(--k-line);
 }
 .comment-box .comment-text {
@@ -105,4 +105,24 @@
     background: transparent;
     color: var(--k-ink-faint);
     opacity: 1;
+}
+/* A reply that was just sent glows for a moment where it landed. */
+@keyframes comment-sent {
+    0%,
+    50% {
+        border-color: var(--k-ok);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--k-ok) 35%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+.comment-sent {
+    border-radius: var(--radius-lg);
+    animation: comment-sent 1.5s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .comment-sent {
+        animation: none;
+    }
 }

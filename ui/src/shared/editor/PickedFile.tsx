@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { File as FileIcon, X } from "@kam/ui/icons"
+import { File as FileIcon, Paperclip, X } from "@kam/ui/icons"
+import type { Attachment } from "../files/Attachments"
 
 export const PickedFiles = ({ children }: { children: ReactNode }) => (
     <ul
@@ -47,5 +48,48 @@ export function PickedFile({
                 </button>
             )}
         </li>
+    )
+}
+
+/** The files of a form: those it already had, which are removed on saving, and the new ones. */
+export function FormFiles({
+    kept,
+    files,
+    busy,
+    removeKept,
+    remove,
+}: {
+    kept: Attachment[]
+    files: File[]
+    busy: boolean
+    removeKept: (id: string) => void
+    remove: (file: File) => void
+}) {
+    if (!kept.length && !files.length) return null
+    return (
+        <PickedFiles>
+            {kept.map((file) => (
+                <li key={file.id} title={file.fileName}>
+                    <Paperclip size={14} />
+                    <span>{file.fileName}</span>
+                    <button
+                        type="button"
+                        aria-label={"Remove " + file.fileName}
+                        disabled={busy}
+                        onClick={() => removeKept(file.id)}
+                    >
+                        <X size={13} />
+                    </button>
+                </li>
+            ))}
+            {files.map((file, index) => (
+                <PickedFile
+                    key={index + file.name}
+                    file={file}
+                    busy={busy}
+                    remove={() => remove(file)}
+                />
+            ))}
+        </PickedFiles>
     )
 }

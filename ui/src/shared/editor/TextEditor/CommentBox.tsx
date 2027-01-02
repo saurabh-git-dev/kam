@@ -1,5 +1,5 @@
 import { cn } from "@kam/ui"
-import { useState, type ReactNode, type RefObject } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import type { SizeBounds } from "../EditorSize"
 
 /**
@@ -26,11 +26,10 @@ export const commentBounds: SizeBounds = (root) => {
     return { least, most }
 }
 
-/** The tools over the box's top edge, joined to it, with a soft edge over what lies above. */
+/** The tools over the box's top edge, joined to it. Nothing shades its edge: the box has one border, and only one. */
 const barLook = cn(
     "absolute inset-x-0 bottom-full z-20 -mx-px rounded-t-lg border bg-panel",
-    "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-linear-to-t before:from-line before:to-transparent",
-    "*:[[role=toolbar]]:flex-nowrap *:[[role=toolbar]]:overflow-hidden",
+    "**:[[role=toolbar]]:flex-nowrap **:[[role=toolbar]]:overflow-hidden",
 )
 
 // Where a menu or a form the tools opened lives, outside the box.
@@ -53,21 +52,41 @@ export function useCommentBoxOpen(root: RefObject<HTMLElement | null>) {
     return { open, onFocus, onBlur }
 }
 
-/** The tools of a comment box, or the tools as they are in another box. */
+/**
+ * The top of a comment box, joined to it over its top edge: the `top` strip, such as whom the box answers, and under
+ * it the tools while they show. It grows upwards, so the text stays where it is. In another box, the tools as they are.
+ */
 export function CommentBar({
     boxed,
     open,
+    top,
     children,
 }: {
     boxed: boolean
     open: boolean
+    top?: ReactNode
     children: ReactNode
 }) {
+    const bar = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const shown = bar.current
+        const box = shown?.parentElement
+        if (!shown || !box || typeof ResizeObserver === "undefined") return
+        // The drag handle of a box that grows upwards stands on the top of all of it.
+        const measure = () => box.style.setProperty("--bar", shown.offsetHeight + "px")
+        const sized = new ResizeObserver(measure)
+        sized.observe(shown)
+        measure()
+        return () => sized.disconnect()
+    }, [boxed])
     if (!boxed) return children
     return (
         // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- its edge takes the box's colour in comment-box.css
-        <div className={cn("comment-bar", barLook)} hidden={!open}>
-            {children}
+        <div ref={bar} className={cn("comment-bar", barLook)} hidden={!open && !top}>
+            {top}
+            <div hidden={!open} className={cn(!!top && "border-t border-line")}>
+                {children}
+            </div>
         </div>
     )
 }

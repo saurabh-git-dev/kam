@@ -1,13 +1,12 @@
 import { Button, Spinner } from "@kam/ui"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Paperclip, X } from "@kam/ui/icons"
 import type { Attachment } from "../files/Attachments"
 import type { Written } from "../lib/outbox"
 import type { Mentionable } from "./Mentions"
 import { TextEditor } from "./LazyTextEditor"
 import { CancelButton, FilePicker, FormRow, SendButton } from "./FormButtons"
-import { PickedFile, PickedFiles } from "./PickedFile"
+import { FormFiles } from "./PickedFile"
 import { uploadFile } from "./uploadFile"
 import { mayHandOver, saveWithFiles } from "./unavailableFiles"
 import { useFormText } from "./useFormText"
@@ -44,8 +43,12 @@ export function FileForm({
     markdown,
     note,
     draft,
+    draftFields,
     more,
     submit,
+    sendIcon,
+    top,
+    escape,
     save,
     handOver,
     cancel,
@@ -67,9 +70,17 @@ export function FileForm({
     note?: ReactNode
     /** Where text that was not sent is kept in this browser for a few minutes, so that looking at another page does not lose it. */
     draft?: string
+    /** What the draft remembers besides the text, such as the comment a reply answers. */
+    draftFields?: Record<string, unknown>
     /** Text and files to add to what the form holds, once for each object given. */
     more?: Written
     submit: ReactNode
+    /** The icon of a comment box's button that sends, instead of kam's paper plane. */
+    sendIcon?: ReactNode
+    /** What shows at the top of a comment box, over its text, such as whom it answers. */
+    top?: ReactNode
+    /** What Esc does in the form, when no menu in it takes the key first. */
+    escape?: () => void
     cancel?: () => void
 }) {
     const [files, setFiles] = useState<File[]>([])
@@ -81,7 +92,11 @@ export function FileForm({
     const uploaded = useRef(new Map<File, string>())
     const [sent, setSent] = useState(0)
     // The button stays off while there is nothing to send, instead of answering that there is nothing.
-    const { text, setText, opened, restored, keep, append } = useFormText(draft, defaultValue)
+    const { text, setText, opened, restored, keep, append } = useFormText(
+        draft,
+        defaultValue,
+        draftFields,
+    )
     const images = usePastedImages()
     const kept = existing.filter((file) => !removed.includes(file.id))
     const [added, setAdded] = useState<Written>()
@@ -152,6 +167,12 @@ export function FileForm({
             hidden={hidden}
             className={className}
             data-dragging={drag || undefined}
+            onKeyDown={(event) => {
+                // The editor marks every Escape as its own; a menu it has open stops the key before it comes here.
+                if (event.key !== "Escape" || !escape) return
+                event.stopPropagation()
+                escape()
+            }}
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault()
                 if (!post.isPending)
@@ -204,6 +225,7 @@ export function FileForm({
                     upload={canAttach ? images.upload : undefined}
                     files={available}
                     markdown={markdown}
+                    top={top}
                     attach={canAttach && !markdown ? () => input.current?.click() : undefined}
                     corner={
                         markdown ? undefined : (
@@ -211,6 +233,7 @@ export function FileForm({
                                 {cancel && <CancelButton busy={post.isPending} cancel={stop} />}
                                 <SendButton
                                     label={typeof submit === "string" ? submit : label}
+                                    icon={sendIcon}
                                     busy={post.isPending}
                                     disabled={empty}
                                 />
@@ -219,32 +242,13 @@ export function FileForm({
                     }
                 />
             </div>
-            {kept.length + files.length > 0 && (
-                <PickedFiles>
-                    {kept.map((file) => (
-                        <li key={file.id} title={file.fileName}>
-                            <Paperclip size={14} />
-                            <span>{file.fileName}</span>
-                            <button
-                                type="button"
-                                aria-label={"Remove " + file.fileName}
-                                disabled={post.isPending}
-                                onClick={() => setRemoved([...removed, file.id])}
-                            >
-                                <X size={13} />
-                            </button>
-                        </li>
-                    ))}
-                    {files.map((file, index) => (
-                        <PickedFile
-                            key={index + file.name}
-                            file={file}
-                            busy={post.isPending}
-                            remove={() => setFiles(files.filter((one) => one !== file))}
-                        />
-                    ))}
-                </PickedFiles>
-            )}
+            <FormFiles
+                kept={kept}
+                files={files}
+                busy={post.isPending}
+                removeKept={(id) => setRemoved([...removed, id])}
+                remove={(file) => setFiles(files.filter((one) => one !== file))}
+            />
             {removed.length > 0 && (
                 <small role="status">Removed files are deleted when you save.</small>
             )}

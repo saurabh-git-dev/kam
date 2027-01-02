@@ -44,6 +44,7 @@ export function TextEditor({
     onChange,
     limit = 10_000,
     corner,
+    top,
     attach,
 }: {
     label: string
@@ -73,6 +74,8 @@ export function TextEditor({
     limit?: number
     /** Makes it a comment box (CommentBox), with these buttons, such as Send, in its bottom corner. */
     corner?: ReactNode
+    /** What a comment box shows over its text. */
+    top?: ReactNode
     /** Attaches files below the text, from the tools. */
     attach?: () => void
 }) {
@@ -167,6 +170,7 @@ export function TextEditor({
                 className={inline ? inlineBox : cn(box, boxed && commentBox)}
                 ref={root}
                 data-open={(boxed && bar.open) || undefined}
+                data-top={(boxed && !!top) || undefined}
                 onFocus={boxed ? bar.onFocus : undefined}
                 onBlur={boxed ? bar.onBlur : undefined}
                 onKeyDownCapture={(e) => menus.shortcut(editor, e)}
@@ -189,7 +193,7 @@ export function TextEditor({
                     />
                 )}
                 {!source && !inline && toolbar && (
-                    <CommentBar boxed={boxed} open={bar.open}>
+                    <CommentBar boxed={boxed} open={bar.open} top={top}>
                         <FormatBar
                             editor={editor}
                             label={label}

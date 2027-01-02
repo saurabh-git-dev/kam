@@ -1,17 +1,13 @@
-import { cn } from "@kam/ui"
 import { ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
-import { useEffect, useMemo } from "react"
-import { FileForm } from "../../../../shared/editor/FileForm"
-import type { OutboxRecord } from "../../../../shared/lib/outbox"
+import { useEffect } from "react"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
 import type { ItemOutbox } from "../../hooks/useCommentOutbox"
-import { showsComments } from "../../feedFilters"
-import { isEntry, type ItemPanelHistory, type Thread } from "../../hooks/useItemPanelHistory"
+import { isEntry, type Thread } from "../../hooks/useItemPanelHistory"
 import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
-import { WaitingComment, waitingLine } from "./WaitingComment"
+import { WaitingComment } from "./WaitingComment"
 
 const shownReplies = 3
 
@@ -29,17 +25,12 @@ export function awayThreads(threads: Thread[], { waiting, editing }: ItemOutbox)
 }
 
 export function AwayReplies({ thread }: { thread: number }) {
-    const { commenting, canComment, outbox } = usePanel()
-    const { replying } = commenting
     return (
         <li className={entryLook}>
             <div className="min-w-0 flex-1">
                 <p className="text-sm text-ink-faint">Reply to an earlier comment</p>
                 <div className={repliesLook}>
                     <WaitingReplies thread={thread} />
-                    {canComment && replying !== null && outbox.editing?.replyTo === replying && (
-                        <ReplyForm key={replying} replyTo={replying} thread={thread} />
-                    )}
                 </div>
             </div>
         </li>
@@ -59,8 +50,8 @@ function WaitingReplies({ thread }: { thread: number }) {
 }
 
 export function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
-    const { linked, canComment, history, commenting, unreadComments, outbox } = usePanel()
-    const { replying, openThreads } = commenting
+    const { linked, history, commenting, unreadComments, outbox } = usePanel()
+    const { openThreads } = commenting
     const long = replies.length > shownReplies + 1
     const asked = replies.some((one) => "comment-" + one.id === linked)
     const folded = long && !asked && !openThreads.has(thread)
@@ -71,16 +62,8 @@ export function Conversation({ thread: { id: thread, first, gone, replies } }: {
         if (missed) commenting.openThread(thread)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [missed, thread])
-    const answering =
-        replying !== null &&
-        (replying === thread ||
-            replies.some((one) => one.id === replying) ||
-            (outbox.editing?.thread === thread && outbox.editing.replyTo === replying))
     const waiting = outbox.waiting.some((one) => one.thread === thread)
-    const below = (replies.length > 0 ||
-        answering ||
-        waiting ||
-        (first && history.mineOnly(first.id))) && (
+    const below = (replies.length > 0 || waiting || (first && history.mineOnly(first.id))) && (
         <div className={repliesLook}>
             {long && !asked && (
                 <button
@@ -110,9 +93,6 @@ export function Conversation({ thread: { id: thread, first, gone, replies } }: {
                 </ol>
             )}
             <WaitingReplies thread={thread} />
-            {answering && canComment && (
-                <ReplyForm key={replying} replyTo={replying} thread={thread} />
-            )}
         </div>
     )
     if (first) return <HistoryEntry entry={first} below={below} />
@@ -124,91 +104,5 @@ export function Conversation({ thread: { id: thread, first, gone, replies } }: {
                 {below}
             </div>
         </li>
-    )
-}
-
-/** The newest comment of the item, while it is known. */
-function newestComment({ reading, commentIds }: ItemPanelHistory) {
-    return reading.pending || reading.error ? null : Math.max(0, ...commentIds)
-}
-
-/** Lets go of the comment put back in a form once that form closes. */
-function useMore(more: OutboxRecord | null) {
-    const { stopEditing } = usePanel().outbox
-    useEffect(() => {
-        if (more) return () => stopEditing(more)
-    }, [more, stopEditing])
-    return useMemo(
-        () => more && { ...more, files: more.attachments.map((one) => one.file) },
-        [more],
-    )
-}
-
-function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
-    const { url, detail, drafts, people, commenting, history, outbox } = usePanel()
-    const more = useMore(outbox.editing?.replyTo === replyTo ? outbox.editing : null)
-    return (
-        <FileForm
-            itemURL={url}
-            canAttach={!!detail?.attachmentsEnabled}
-            available={detail?.attachments}
-            draft={drafts + "reply:" + replyTo}
-            more={more ?? undefined}
-            label="Reply"
-            rows={3}
-            required
-            autoFocus
-            people={people}
-            submit="Reply"
-            handOver={async (written) => {
-                const sent = await outbox.write(written, newestComment(history), {
-                    replyTo,
-                    thread,
-                })
-                commenting.setReplying(null)
-                commenting.openThread(thread)
-                requestAnimationFrame(() =>
-                    document
-                        .getElementById(waitingLine(sent))
-                        ?.scrollIntoView({ block: "nearest" }),
-                )
-            }}
-            cancel={() => commenting.setReplying(null)}
-        />
-    )
-}
-
-/** On a phone, the composer's placeholder is short. */
-const shortPlaceholder =
-    "max-md:[&_.tiptap:is(:empty,:has(>p:only-child>br:only-child))]:before:[content:'Write_a_comment…']!"
-
-export function Composer({ added }: { added: () => void }) {
-    const { url, detail, drafts, people, filter, setFilter, history, outbox } = usePanel()
-    const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
-    return (
-        <FileForm
-            className={cn(
-                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- the editor finds it by its name: it stands at the bottom of the panel, so its box grows upwards
-                "composer flex-none border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed max-md:px-3 [&>div+div]:mt-2",
-                shortPlaceholder,
-            )}
-            itemURL={url}
-            canAttach={!!detail?.attachmentsEnabled}
-            available={detail?.attachments}
-            draft={drafts + "new"}
-            more={more ?? undefined}
-            label="Comment"
-            rows={matchMedia("(min-width: 1280px)").matches ? 4 : 3}
-            required
-            people={people}
-            submit="Comment"
-            handOver={async (written) => {
-                await outbox.write(written, newestComment(history))
-                // The next composer opens empty.
-                if (outbox.editing) outbox.stopEditing(outbox.editing)
-                if (!showsComments(filter)) setFilter("Activity")
-                added()
-            }}
-        />
     )
 }

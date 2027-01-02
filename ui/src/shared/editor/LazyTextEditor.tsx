@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentProps, type CSSPrope
 import type { TextEditor as Loaded } from "./TextEditor"
 import { cn } from "@kam/ui"
 import { box, inlineBox, topBar } from "./TextEditor/chrome"
-import { CommentText, commentBox } from "./TextEditor/CommentBox"
+import { CommentBar, CommentText, commentBox } from "./TextEditor/CommentBox"
 
 type Props = ComponentProps<typeof Loaded>
 
@@ -49,6 +49,7 @@ function Waiting({
     markdown = false,
     people,
     corner,
+    top,
     start,
 }: Props & { start: () => void }) {
     const boxed = corner !== undefined
@@ -73,6 +74,7 @@ function Waiting({
     return (
         <div
             className={inline ? inlineBox : cn(box, boxed && commentBox)}
+            data-top={(boxed && !!top) || undefined}
             style={{ "--editor-height": rows * 1.65 + "em" } as CSSProperties}
             onPointerEnter={() => void load()}
         >
@@ -81,6 +83,11 @@ function Waiting({
                 <div className={topBar} aria-hidden>
                     <span className="h-7" />
                 </div>
+            )}
+            {boxed && (
+                <CommentBar boxed open={false} top={top}>
+                    {null}
+                </CommentBar>
             )}
             {boxed ? <CommentText corner={corner}>{text}</CommentText> : text}
         </div>

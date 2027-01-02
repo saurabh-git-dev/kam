@@ -1,18 +1,15 @@
-import { useMutation } from "@tanstack/react-query"
 import { farLook, postBody, postHead, postLook } from "./styles"
 import type { ReactNode } from "react"
-import { editCommentOptions } from "../../../../shared/api/hooks/items"
+import { cn } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
-import { FileForm } from "../../../../shared/editor/FileForm"
-import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { CommentFiles } from "../../../../shared/files/Attachments"
 import { Shimmer } from "../../../board/Shimmer"
 import { PilotPrivate, PilotWaiting } from "../../../pilot/PilotReply"
 import { ActivityChange } from "../../ActivityChange"
-import { SharedCopyNote } from "../../SlackThreads"
 import { Answers, Byline, mergedBody } from "./Byline"
 import { CommentActions } from "./CommentActions"
 import { Reactions } from "./Reactions"
+import { sentLook } from "./ComposerModes"
 import { usePanel, type Entry } from "./context"
 
 /** A comment as a card: who and when with the actions in its header, then the text, its files and reactions. */
@@ -20,24 +17,38 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
     const { url, detail, states, labels, workspace, history, commenting } = usePanel()
     const { unreadComments, newFrom } = usePanel()
     const unread = unreadComments.includes(h.id)
+    // The comment the box at the bottom answers or changes is outlined, and one it changes is faint meanwhile.
     const editing = commenting.editing === h.id
+    const chosen = editing || (commenting.editing === null && commenting.replying === h.id)
+    const sent = commenting.sent
+    const justSent =
+        !!sent && h.mine && h.replyTo === sent.thread && (sent.after === null || h.id > sent.after)
     const files = detail?.attachments ?? []
     const comment = h.field === "comment"
     const line = (
         <li
             id={comment ? "comment-" + h.id : undefined}
             className={
-                "group/entry mb-3 [--face:--spacing(5.5)] " +
+                "group/entry mb-3 scroll-mb-24 [--face:--spacing(5.5)] " +
                 farLook +
                 (unread ? " relative rounded-lg" : "")
             }
         >
             {unread && <Shimmer />}
-            <article className={postLook}>
+            <article
+                className={cn(
+                    postLook,
+                    chosen && "border-primary ring-2 ring-primary-soft",
+                    justSent && sentLook,
+                )}
+            >
                 <div className={postHead}>
                     <Faces people={[{ id: h.actorId, name: h.name }]} />
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
+                        {editing && (
+                            <span className="text-xs text-primary-text"> · editing below</span>
+                        )}
                     </span>
                     <span className="flex flex-none items-center opacity-60 group-focus-within/entry:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
                         <CommentActions entry={h} />
@@ -45,10 +56,8 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                 </div>
                 <div className={postBody}>
                     {h.replyTo && <Answers one={h} all={history.comments} />}
-                    {editing ? (
-                        <EditComment entry={h} />
-                    ) : (
-                        (mergedBody(h, history.mergeRefs) ?? (
+                    <div className={cn(editing && "text-ink-faint [&_.kam-prose]:text-ink-faint!")}>
+                        {mergedBody(h, history.mergeRefs) ?? (
                             <ActivityChange
                                 states={states}
                                 labels={labels}
@@ -59,15 +68,15 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                                 newPerson={h.newPerson}
                                 pilot={history.answers.has(h.id)}
                             />
-                        ))
-                    )}
-                    {comment && !editing && (
+                        )}
+                    </div>
+                    {comment && (
                         <CommentFiles
                             files={files.filter((f) => f.commentId === h.id)}
                             base={url + "/attachments/"}
                         />
                     )}
-                    {comment && !editing && <Reactions entry={h} />}
+                    {comment && <Reactions entry={h} />}
                     {comment && (
                         <>
                             <PilotWaiting reply={history.replyTo(h.id)} />
@@ -97,38 +106,3 @@ const NewLine = () => (
         New
     </li>
 )
-
-function EditComment({ entry: h }: { entry: Entry }) {
-    const { url, detail, drafts, people, refresh, commenting } = usePanel()
-    const editComment = useMutation(editCommentOptions(url))
-    return (
-        <FileForm
-            className="mt-2"
-            itemURL={url}
-            canAttach={!!detail?.attachmentsEnabled}
-            available={detail?.attachments}
-            draft={drafts + "edit:" + h.id}
-            label="Edit comment"
-            defaultValue={withoutFilesText(h.newValue)}
-            rows={4}
-            required
-            autoFocus
-            people={people}
-            existing={detail?.attachments.filter((f) => f.commentId === h.id)}
-            note={<SharedCopyNote itemURL={url} commentId={h.id} />}
-            submit="Save comment"
-            save={async (body, files, removeFiles) => {
-                await editComment
-                    .mutateAsync({ comment: h.id, body: { body, files, removeFiles } })
-                    .catch((problem) => {
-                        throw new Error("Could not save the comment. Reload and try again.", {
-                            cause: problem,
-                        })
-                    })
-                await refresh()
-                commenting.setEditing(null)
-            }}
-            cancel={() => commenting.setEditing(null)}
-        />
-    )
-}

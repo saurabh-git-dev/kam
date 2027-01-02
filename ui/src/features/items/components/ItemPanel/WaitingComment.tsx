@@ -1,9 +1,10 @@
-import { Button, Spinner } from "@kam/ui"
+import { Button, cn, Spinner } from "@kam/ui"
 import { Pencil, RotateCcw, Trash2, TriangleAlert } from "@kam/ui/icons"
 import { Faces, Name } from "../../../../shared/components/People"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { PickedFile, PickedFiles } from "../../../../shared/editor/PickedFile"
 import type { OutboxRecord } from "../../../../shared/lib/outbox"
+import { sentLook } from "./ComposerModes"
 import { usePanel } from "./context"
 import { entryLook } from "./styles"
 
@@ -11,10 +12,14 @@ export const waitingLine = (localId: string) => "waiting-" + localId
 
 /** A comment of the person that kam does not have yet: on its way, or not sent. */
 export function WaitingComment({ comment: one }: { comment: OutboxRecord }) {
-    const { me } = usePanel().outbox
+    const { outbox, commenting } = usePanel()
+    const { me } = outbox
     const failed = one.state === "failed"
     return (
-        <li id={waitingLine(one.localId)} className={entryLook}>
+        <li
+            id={waitingLine(one.localId)}
+            className={cn(entryLook, commenting.sent?.localId === one.localId && sentLook)}
+        >
             <Faces people={[{ id: one.author, name: me?.name ?? "" }]} />
             <div className="min-w-0 flex-1">
                 <strong>
@@ -52,7 +57,8 @@ function NotSent({ comment: one }: { comment: OutboxRecord }) {
     const { outbox, canComment, commenting } = usePanel()
     const edit = () => {
         outbox.edit(one)
-        if (one.replyTo) commenting.setReplying(one.replyTo)
+        commenting.setEditing(null)
+        commenting.setReplying(one.replyTo)
     }
     return (
         <>
