@@ -5,7 +5,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@kam/ui"
-import { Keyboard, LogOut, Settings2 } from "@kam/ui/icons"
+import { Keyboard, LogOut, Settings } from "@kam/ui/icons"
 import { useRouter } from "@tanstack/react-router"
 import { useRef, type ReactElement } from "react"
 import { KeyCaps } from "../shared/components/KeyCaps"
@@ -43,7 +43,7 @@ export function AccountMenu({ trigger, logout }: { trigger: ReactElement; logout
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={choose(() => router.history.push("/settings/profile"))}>
-                    <Settings2 />
+                    <Settings />
                     Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

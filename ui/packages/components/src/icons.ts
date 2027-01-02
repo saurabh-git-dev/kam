@@ -100,6 +100,7 @@ export {
     Plus,
     RefreshCw,
     Search,
+    Settings,
     Settings2,
     Sigma,
     SlidersHorizontal,
