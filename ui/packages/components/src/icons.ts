@@ -60,6 +60,7 @@ export {
     ChevronDown,
     ChevronRight,
     ChevronsUpDown,
+    CircleDashed,
     CircleDot,
     CirclePlus,
     Columns2,

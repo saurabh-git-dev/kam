@@ -1,4 +1,13 @@
-import { Button, DateField, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import {
+    Button,
+    DateField,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@kam/ui"
 import type { ReactNode } from "react"
 import { dayText } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
@@ -39,21 +48,27 @@ export function Picker({
     entries: MenuEntry[]
 }) {
     return (
-        <ActionMenu
-            title={label}
-            entries={entries}
-            trigger={
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="max-w-44 gap-1.5 px-2"
-                    aria-label={label + ": " + value}
-                    title={label + ": " + value}
-                >
-                    {mark}
-                </Button>
-            }
-        />
+        <Tooltip>
+            <ActionMenu
+                title={label}
+                entries={entries}
+                trigger={
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="max-w-44 gap-1.5 px-2"
+                                aria-label={label + ": " + value}
+                            />
+                        }
+                    >
+                        {mark}
+                    </TooltipTrigger>
+                }
+            />
+            <TooltipContent>{label + ": " + value}</TooltipContent>
+        </Tooltip>
     )
 }
 
