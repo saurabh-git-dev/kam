@@ -39,7 +39,7 @@ export function MemoryDialog({ page }: { page: Memories }) {
                             autoFocus
                             value={text}
                             maxLength={limit}
-                            placeholder="Release notes are written in British English."
+                            placeholder="For example: release notes are written in British English."
                             onChange={(event) => setText(event.target.value)}
                         />
                         <span className="text-xs text-ink-faint">
