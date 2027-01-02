@@ -158,15 +158,15 @@ export function SnoozeControl({
 }
 
 export const priorityColors: Record<string, string> = {
-    urgent: "#ef485c",
+    urgent: "#e5484d",
     high: "#f19127",
     medium: "#d49b19",
     low: "#5597ec",
 }
 
 /**
- * kam's own priority mark: three bars filled up to the priority, a square with "!" for urgent, and the bars crossed
- * out for no priority. Dark mode lightens the colour as for workflow icons.
+ * kam's own priority mark: three bars filled up to the priority, all three in red for urgent, and the bars crossed out
+ * for no priority. Dark mode lightens the colour as for workflow icons, except urgent's red, which stays red.
  */
 export function PriorityIcon({
     value,
@@ -182,7 +182,7 @@ export function PriorityIcon({
     plain?: boolean
 }) {
     const color = plain ? undefined : priorityColors[value]
-    const level = plain ? 3 : ({ low: 1, medium: 2, high: 3 }[value] ?? 0)
+    const level = plain ? 3 : ({ low: 1, medium: 2, high: 3, urgent: 3 }[value] ?? 0)
     return (
         <svg
             viewBox="0 0 16 16"
@@ -193,43 +193,37 @@ export function PriorityIcon({
             aria-hidden={label ? undefined : true}
             className={
                 "shrink-0 " +
-                (color
-                    ? "text-(--icon) dark:text-[color-mix(in_srgb,var(--icon)_70%,white)] "
-                    : "text-ink-faint ") +
+                (!color
+                    ? "text-ink-faint "
+                    : value === "urgent"
+                      ? "text-(--icon) "
+                      : "text-(--icon) dark:text-[color-mix(in_srgb,var(--icon)_70%,white)] ") +
                 className
             }
             style={color ? ({ "--icon": color } as CSSProperties) : undefined}
         >
-            {value === "urgent" ? (
-                <>
-                    <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="currentColor" />
-                    <path d="M8 4.5v4.25" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-                    <circle cx="8" cy="11.4" r="1.05" fill="white" />
-                </>
-            ) : (
-                <>
-                    {[0, 1, 2].map((bar) => (
-                        <rect
-                            key={bar}
-                            x={2 + bar * 4.5}
-                            y={10 - bar * 3.5}
-                            width="3"
-                            height={4 + bar * 3.5}
-                            rx="1"
-                            fill="currentColor"
-                            opacity={bar < level ? 1 : 0.28}
-                        />
-                    ))}
-                    {!level && (
-                        <path
-                            d="M2 14.5 14.5 2"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                        />
-                    )}
-                </>
-            )}
+            <>
+                {[0, 1, 2].map((bar) => (
+                    <rect
+                        key={bar}
+                        x={2 + bar * 4.5}
+                        y={10 - bar * 3.5}
+                        width="3"
+                        height={4 + bar * 3.5}
+                        rx="1"
+                        fill="currentColor"
+                        opacity={bar < level ? 1 : 0.28}
+                    />
+                ))}
+                {!level && (
+                    <path
+                        d="M2 14.5 14.5 2"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                    />
+                )}
+            </>
         </svg>
     )
 }

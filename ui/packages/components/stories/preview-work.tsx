@@ -30,7 +30,7 @@ const labels: Mark[] = [
 ]
 export const names = ["Alex Rivera", "Kai Morgan", "Jamie Lee", "Nora Shah"]
 export const priorities: Record<string, string> = {
-    Urgent: "#ef485c",
+    Urgent: "#e5484d",
     High: "#f19127",
     Medium: "#daa916",
     Low: "#5597ec",
