@@ -5,7 +5,7 @@ export const form = cn(
 )
 
 export const row = cn(
-    "flex items-center gap-3 py-2.5 pr-3 pl-4.5 not-first:border-t not-first:border-line hover:bg-hover/45 max-[480px]:gap-2 max-[480px]:pl-3",
+    "flex min-h-row items-center gap-3 py-1 pr-3 pl-4.5 not-first:border-t not-first:border-line hover:bg-hover/45 max-[480px]:gap-2 max-[480px]:pl-3",
 )
 
 export const note = cn("text-xs font-normal text-ink-faint")
