@@ -5,6 +5,8 @@ description: How to build or change a page of the kam web app so that it looks a
 
 # Build a page
 
+**Look:** every page follows the styling rules in [add-component/styling.md](../add-component/styling.md), R1–R41.
+
 **Place:** `ui/README.md` says which folder. One feature, one folder. `node --test tests/*.test.mjs` in `ui/` fails when a
 file is in the wrong place.
 

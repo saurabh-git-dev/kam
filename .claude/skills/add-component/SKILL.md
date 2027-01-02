@@ -5,6 +5,8 @@ description: How to add a component to the kam web app or cut a large screen int
 
 # Add a component
 
+**The look follows [styling.md](styling.md)**, rules R1–R41: only tokens, only the shared components, the same size for the same thing everywhere. Name a rule in a review by its number.
+
 **Which place**
 
 - A building block without kam data (a button, a dialog, a chip): `ui/packages/components` (`@kam/ui`), with a story.
