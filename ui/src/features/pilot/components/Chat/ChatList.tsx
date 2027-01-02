@@ -2,7 +2,7 @@ import type { SessionRow as Row } from "@kam/api"
 import { useDeferredValue, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { Button, SearchInput, SidePanel, sidePanelList } from "@kam/ui"
+import { Button, ResizeEdge, SearchInput, SidePanel, sidePanelList } from "@kam/ui"
 import { ChevronRight, Plus, X } from "@kam/ui/icons"
 import {
     sessionListLimit,
@@ -17,6 +17,7 @@ import { ChatChips, ChatFilterMenu, filterName } from "./ChatFilter"
 import { ChatRow } from "./ChatRow"
 import { chatTitle } from "../../chatTitle"
 import { pilotHere } from "../../../../shared/lib/chatAddress"
+import { chatListWidths, useChatListWidth } from "../../hooks/useChatListWidth"
 
 const refetchInterval = (query: { state: { data?: Row[] } }) =>
     query.state.data?.some((row) => row.working || row.state === "working") ? 3000 : false
@@ -33,6 +34,7 @@ export function ChatList({
     close: () => void
 }) {
     const router = useRouter()
+    const { width, setWidth } = useChatListWidth()
     const [words, setWords] = useState("")
     const [filter, setFilter] = useState<SessionFilter>({})
     // A group a person opened or closed stays so; any other follows its sub sessions.
@@ -64,8 +66,16 @@ export function ChatList({
             open={open}
             close={close}
             closeLabel="Close chats"
-            // Chat titles are long; a large screen gives them room.
-            className="2xl:w-80"
+            width={width}
+            edge={
+                <ResizeEdge
+                    label="Width of the chats"
+                    width={width}
+                    min={chatListWidths.min}
+                    max={chatListWidths.max}
+                    onWidthChange={setWidth}
+                />
+            }
         >
             <div className="flex gap-2">
                 <Button
