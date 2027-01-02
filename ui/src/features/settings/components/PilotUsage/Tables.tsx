@@ -16,7 +16,7 @@ export const groupNames: Partial<Record<RequestsBy["kind"], Record<string, strin
         advisor: "Advisor",
     },
     question: {
-        "": "Not said",
+        "": "Other",
         greeting: "Greeting",
         lookup: "Lookup",
         list: "List",
@@ -34,6 +34,7 @@ export const groupNames: Partial<Record<RequestsBy["kind"], Record<string, strin
         slack: "Slack",
         comment: "Comments",
         reminder: "Reminders",
+        sub: "Sub sessions",
     },
 }
 
@@ -82,7 +83,8 @@ export function Counts({
     rows: [string, number][]
 }) {
     return (
-        <table className="w-full max-w-lg">
+        <table className="w-full table-fixed">
+            <Columns count={1} />
             <thead>
                 <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">{title}</th>
@@ -101,24 +103,41 @@ export function Counts({
     )
 }
 
+// Every table of the page has its number columns the same width, so a column such as Cost stays in one place.
+function Columns({ count }: { count: number }) {
+    return (
+        <colgroup>
+            <col />
+            {Array.from({ length: count }, (_, at) => (
+                <col key={at} className="w-28" />
+            ))}
+        </colgroup>
+    )
+}
+
 function Cost({ group }: { group: Group }) {
-    // A model without a price has no cost.
-    if (!group.priced) return <span className="text-ink-faint">–</span>
+    // Requests that used no tokens cost nothing, even on a model without a price.
+    if (!group.priced && group.inputTokens + group.outputTokens > 0)
+        return (
+            <span className="text-ink-faint" title="This model has no price">
+                –
+            </span>
+        )
     return <>{dollars(group.cost)}</>
 }
 
 export function Groups({ title, rows }: { title: string; rows: Group[] }) {
     if (!rows.length) return null
-    const priced = rows.some((one) => one.priced > 0)
     return (
-        <table className="w-full">
+        <table className="w-full table-fixed">
+            <Columns count={4} />
             <thead>
                 <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">{title}</th>
                     <th className="py-1 text-right font-normal">Requests</th>
                     <th className="py-1 text-right font-normal">Failed</th>
                     <th className="py-1 text-right font-normal">Tokens</th>
-                    {priced && <th className="py-1 text-right font-normal">Cost</th>}
+                    <th className="py-1 text-right font-normal">Cost</th>
                 </tr>
             </thead>
             <tbody>
@@ -133,11 +152,9 @@ export function Groups({ title, rows }: { title: string; rows: Group[] }) {
                         >
                             {tokens(one.inputTokens + one.outputTokens)}
                         </td>
-                        {priced && (
-                            <td className="py-1 text-right tabular-nums">
-                                <Cost group={one} />
-                            </td>
-                        )}
+                        <td className="py-1 text-right tabular-nums">
+                            <Cost group={one} />
+                        </td>
                     </tr>
                 ))}
             </tbody>

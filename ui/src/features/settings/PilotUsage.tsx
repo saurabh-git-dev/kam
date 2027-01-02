@@ -154,7 +154,7 @@ function Parts({ data, filter }: { data: PilotUsageAnswer; filter: PilotUsageReq
                     title="By project"
                     rows={data.by
                         .filter((one) => one.kind === "project")
-                        .map((one) => ({ ...one, name: one.name || "Chats and other projects" }))}
+                        .map((one) => ({ ...one, name: one.name || "No project" }))}
                 />
                 <People filter={filter} />
                 <Groups title="By model" rows={models} />
