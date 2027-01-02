@@ -43,6 +43,7 @@ function AlertDialogContent({
             <AlertDialogOverlay className={overlayClassName} />
             {/* The frame of every dialog (dialog.css), always a centred card: a confirm never fills the screen. */}
             <AlertDialogPrimitive.AlertDialogContent
+                data-dialog-frame="alert"
                 data-size={size}
                 className={cn(
                     "group/alert-dialog-content slim-scrollbar rounded-xl border border-line bg-panel text-sm text-ink shadow-float duration-180 ease-out outline-none *:shrink-0 *:not-data-slot:px-5 *:not-data-slot:pb-5 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards",

@@ -108,8 +108,10 @@ function DialogContent({
     pinned,
     fullScreenBelow = "md",
     style,
+    ref,
     ...props
-}: Omit<React.ComponentProps<typeof DialogPrimitive.DialogContent>, "children"> & {
+}: Omit<React.ComponentProps<typeof DialogPrimitive.DialogContent>, "children" | "ref"> & {
+    ref?: React.Ref<HTMLDivElement>
     children?: React.ReactNode
     showCloseButton?: boolean
     overlayClassName?: string
@@ -123,6 +125,14 @@ function DialogContent({
     const keep = fixedHeight ?? defaults.fixedHeight
     const fullScreen = useNarrowerThan(fullScreenBelow)
     const [surface, tallest, tall] = useSurface(!!keep && !fullScreen)
+    const frame = React.useCallback(
+        (node: HTMLDivElement | null) => {
+            surface(node)
+            if (typeof ref === "function") ref(node)
+            else if (ref) ref.current = node
+        },
+        [surface, ref],
+    )
     const { busy } = React.useContext(DialogStateContext)
     const least = {
         "--dialog-least": typeof keep === "string" ? keep : undefined,
@@ -132,8 +142,9 @@ function DialogContent({
         <>
             <DialogOverlay className={overlayClassName} />
             <DialogPrimitive.DialogContent
-                ref={surface}
+                ref={frame}
                 data-slot="dialog-content"
+                data-dialog-frame=""
                 data-kind={kind}
                 data-size={size ?? defaults.size}
                 data-pinned={(pinned ?? (defaults.pinned || tall)) && !fullScreen ? "" : undefined}

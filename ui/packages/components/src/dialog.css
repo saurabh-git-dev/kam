@@ -2,11 +2,12 @@
  * The one frame of every dialog (R39): a surface that is never taller than the part of the screen you can see, with a
  * header and footer that stay put and a body that is the only part that scrolls. The dialog primitive sets
  * --visual-viewport-height and --visual-viewport-top, which leave out an on-screen keyboard; dvh stands in before it has.
- * ui/packages/components/src/ui/dialog.tsx sets the data attributes read here.
+ * DialogContent and AlertDialogContent mark their surface with data-dialog-frame, which a sheet built on the same
+ * primitive does not have, and set the data attributes read here.
  */
 @layer components {
-    [data-slot="dialog-content"],
-    [data-slot="alert-dialog-content"] {
+    [data-dialog-frame],
+    [data-dialog-frame="alert"] {
         --dialog-screen: var(--visual-viewport-height, 100dvh);
         --dialog-screen-top: var(--visual-viewport-top, 0px);
         --dialog-width: var(--k-dialog-md);
@@ -36,32 +37,32 @@
         overflow-wrap: anywhere;
     }
 
-    [data-slot="dialog-content"][data-size="sm"],
-    [data-slot="alert-dialog-content"] {
+    [data-dialog-frame][data-size="sm"],
+    [data-dialog-frame="alert"] {
         --dialog-width: var(--k-dialog-sm);
     }
-    [data-slot="dialog-content"][data-size="lg"] {
+    [data-dialog-frame][data-size="lg"] {
         --dialog-width: var(--k-dialog-lg);
     }
-    [data-slot="dialog-content"][data-size="xl"] {
+    [data-dialog-frame][data-size="xl"] {
         --dialog-width: var(--k-dialog-xl);
     }
-    [data-slot="dialog-content"][data-size="full"] {
+    [data-dialog-frame][data-size="full"] {
         --dialog-width: 100vw;
         height: var(--dialog-cap);
     }
 
     /* A dialog whose content changes height (steps, tabs, a long form) keeps its top, so its header stays put. */
-    [data-slot="dialog-content"][data-pinned],
-    [data-slot="dialog-content"]:has([data-slot="stepper"], [role="tablist"]) {
+    [data-dialog-frame][data-pinned],
+    [data-dialog-frame]:has([data-slot="stepper"], [role="tablist"]) {
         top: calc(var(--dialog-screen-top) + var(--dialog-pin));
         translate: -50% 0;
         --dialog-cap: calc(var(--dialog-screen) - var(--dialog-pin) - var(--k-dialog-gutter));
     }
 
     /* A dialog without a body scrolls as a whole, its header and footer sticky: still one scroll container. */
-    [data-slot="dialog-content"]:not(:has([data-slot="dialog-body"])),
-    [data-slot="alert-dialog-content"] {
+    [data-dialog-frame]:not(:has([data-slot="dialog-body"])),
+    [data-dialog-frame="alert"] {
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -78,8 +79,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        [data-slot="dialog-content"],
-        [data-slot="alert-dialog-content"],
+        [data-dialog-frame],
+        [data-dialog-frame="alert"],
         [data-slot="dialog-backdrop"] {
             animation: none !important;
         }
@@ -89,7 +90,7 @@
 /* Full screen below the dialog's breakpoint (never a confirm dialog): the whole visible screen, safe areas inside.
    The component drops the border and the corners. */
 @layer components {
-    [data-slot="dialog-content"][data-full-screen] {
+    [data-dialog-frame][data-full-screen] {
         --dialog-cap: var(--dialog-screen);
         --tw-enter-scale: 1;
         --tw-exit-scale: 1;
@@ -105,7 +106,7 @@
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
             env(safe-area-inset-left);
     }
-    [data-slot="dialog-content"][data-full-screen] > [data-dialog-close] {
+    [data-dialog-frame][data-full-screen] > [data-dialog-close] {
         margin-top: env(safe-area-inset-top);
         margin-right: env(safe-area-inset-right);
     }

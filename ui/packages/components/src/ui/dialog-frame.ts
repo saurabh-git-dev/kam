@@ -22,8 +22,7 @@ export function useNarrowerThan(breakpoint: DialogBreakpoint | false) {
     )
 }
 
-const frameOf = (node: Element) =>
-    node.closest<HTMLElement>("[data-slot=dialog-content], [data-slot=alert-dialog-content]")
+const frameOf = (node: Element) => node.closest<HTMLElement>("[data-dialog-frame]")
 
 /**
  * Watches the dialog's surface. A dialog taller than half the screen pins its top from then on, so its header stays
