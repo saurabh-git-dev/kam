@@ -8,6 +8,10 @@ import {
 } from "@ui-sdk/react/popover"
 import { cn } from "cn"
 
+/** The look every anchored surface shares: the Popover, the Menu, the Picker and their submenus (R8, R13, R14). */
+const popoverSurface =
+    "max-h-(--available-height) max-w-(--available-width) origin-(--transform-origin) rounded-xl border border-line bg-panel text-ink shadow-float duration-180 ease-out"
+
 function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive>) {
     return <PopoverPrimitive {...props} />
 }
@@ -32,7 +36,9 @@ function PopoverContent({
             side={side}
             sideOffset={sideOffset}
             className={cn(
-                "flex max-h-(--available-height) w-72 max-w-(--available-width) origin-(--transform-origin) flex-col gap-2.5 overflow-y-auto rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-starting-style:opacity-0 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
+                popoverSurface,
+                "flex w-72 flex-col gap-2.5 overflow-y-auto p-2.5 text-sm outline-hidden " +
+                    "data-starting-style:opacity-0 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
                 className,
             )}
             {...props}
@@ -58,12 +64,15 @@ function PopoverDescription({
     className,
     ...props
 }: React.ComponentProps<typeof PopoverDescriptionPrimitive>) {
-    return (
-        <PopoverDescriptionPrimitive
-            className={cn("text-muted-foreground", className)}
-            {...props}
-        />
-    )
+    return <PopoverDescriptionPrimitive className={cn("text-ink-faint", className)} {...props} />
 }
 
-export { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger }
+export {
+    popoverSurface,
+    Popover,
+    PopoverContent,
+    PopoverDescription,
+    PopoverHeader,
+    PopoverTitle,
+    PopoverTrigger,
+}
