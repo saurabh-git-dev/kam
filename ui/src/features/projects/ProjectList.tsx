@@ -4,6 +4,7 @@ import {
     Dialog,
     DialogContent,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     Empty,
     EmptyDescription,
@@ -36,11 +37,13 @@ function NewProject({
                 New project
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="gap-4 sm:max-w-md">
-                    <DialogTitle>New project</DialogTitle>
+                <DialogContent size="sm">
+                    <DialogHeader>
+                        <DialogTitle>New project</DialogTitle>
+                    </DialogHeader>
                     <ProjectForm
                         workspace={workspace}
-                        className="grid gap-4"
+                        className="contents"
                         onDone={() => setOpen(false)}
                     >
                         {(saving) => (

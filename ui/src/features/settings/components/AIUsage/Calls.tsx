@@ -3,6 +3,8 @@ import { useState } from "react"
 import {
     DialogDescription,
     DialogTitle,
+    DialogHeader,
+    DialogBody,
     Tooltip,
     TooltipContent,
     TooltipTrigger,
@@ -50,25 +52,29 @@ function Failure({ call }: { call: AIUsageCallsRow }) {
     const why = failures[call.failure as keyof typeof failures]
     return (
         <>
-            <DialogTitle>The call failed</DialogTitle>
-            <DialogDescription>
-                {call.modelName} through {call.account || "a removed account"} of{" "}
-                {nameOf(call.provider)}
-                {call.createdAt && ", " + fullText(call.createdAt)}.
-            </DialogDescription>
-            {why && <p>{why}</p>}
-            <div className="grid gap-1">
-                <strong className="font-medium">What the provider said</strong>
-                <p className="rounded-md bg-muted/50 px-3 py-2 font-mono text-xs wrap-anywhere">
-                    {call.failureDetail || "Nothing more is known."}
-                </p>
-                {!why && (
-                    <small>
-                        When a provider refuses the request itself, only its status and request
-                        number are kept, because its words can quote what someone wrote.
-                    </small>
-                )}
-            </div>
+            <DialogHeader>
+                <DialogTitle>The call failed</DialogTitle>
+                <DialogDescription>
+                    {call.modelName} through {call.account || "a removed account"} of{" "}
+                    {nameOf(call.provider)}
+                    {call.createdAt && ", " + fullText(call.createdAt)}.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+                {why && <p>{why}</p>}
+                <div className="grid gap-1">
+                    <strong className="font-medium">What the provider said</strong>
+                    <p className="rounded-md bg-muted/50 px-3 py-2 font-mono text-xs wrap-anywhere">
+                        {call.failureDetail || "Nothing more is known."}
+                    </p>
+                    {!why && (
+                        <small>
+                            When a provider refuses the request itself, only its status and request
+                            number are kept, because its words can quote what someone wrote.
+                        </small>
+                    )}
+                </div>
+            </DialogBody>
         </>
     )
 }

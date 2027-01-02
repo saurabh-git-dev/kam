@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { Button, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { checkRestoreOptions, restoreOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import {
@@ -23,18 +23,22 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
     const checked: Checked | undefined = check.data
     if (started)
         return (
-            <div className="grid gap-3">
-                <DialogTitle className="pr-8 leading-snug">
-                    Restoring the backup of {when(backup.at)}
-                </DialogTitle>
-                <RestoreProgress
-                    enterAgain={otherKey}
-                    onRetry={() => {
-                        setStarted(false)
-                        restore.reset()
-                    }}
-                />
-            </div>
+            <>
+                <DialogHeader>
+                    <DialogTitle className="leading-snug">
+                        Restoring the backup of {when(backup.at)}
+                    </DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                    <RestoreProgress
+                        enterAgain={otherKey}
+                        onRetry={() => {
+                            setStarted(false)
+                            restore.reset()
+                        }}
+                    />
+                </DialogBody>
+            </>
         )
     if (!checked)
         return (
@@ -43,24 +47,29 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     event.preventDefault()
                     check.mutate({ key: backup.key })
                 }}
+                className="contents"
             >
-                <DialogTitle className="pr-8 leading-snug">
-                    Restore the backup of {when(backup.at)}
-                </DialogTitle>
-                <p className="text-sm text-muted">
-                    First {productName} reads the backup and compares it with this server. Nothing
-                    changes yet.
-                </p>
-                <KeyRule />
-                <ErrorText error={check.error} />
-                <footer>
+                <DialogHeader>
+                    <DialogTitle className="leading-snug">
+                        Restore the backup of {when(backup.at)}
+                    </DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                    <p className="text-sm text-muted">
+                        First {productName} reads the backup and compares it with this server.
+                        Nothing changes yet.
+                    </p>
+                    <KeyRule />
+                    <ErrorText error={check.error} />
+                </DialogBody>
+                <DialogFooter>
                     <Button type="button" variant="outline" onClick={onClose}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={check.isPending}>
                         {check.isPending ? "Checking…" : "Check backup"}
                     </Button>
-                </footer>
+                </DialogFooter>
             </form>
         )
     return (
@@ -69,29 +78,32 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                 event.preventDefault()
                 restore.mutate({ key: backup.key, confirm: typed, otherKey })
             }}
+            className="contents"
         >
-            <DialogTitle className="pr-8 leading-snug">
-                Restore the backup of {when(backup.at)}
-            </DialogTitle>
-            <div className="-mx-4 max-h-[min(55dvh,32rem)] overflow-y-auto px-4">
+            <DialogHeader>
+                <DialogTitle className="leading-snug">
+                    Restore the backup of {when(backup.at)}
+                </DialogTitle>
+            </DialogHeader>
+            <DialogBody>
                 <RestoreCheck checked={checked} otherKey={otherKey} onOtherKey={setOtherKey} />
-            </div>
-            {mayRestore(checked, otherKey) && (
-                <label>
-                    <span>
-                        {productName} backs up the data that is here now, then replaces all of it
-                        with this backup. Everyone signs in again. Type{" "}
-                        <strong>{checked.instance}</strong> to confirm.
-                    </span>
-                    <input
-                        value={typed}
-                        autoComplete="off"
-                        onChange={(event) => setTyped(event.target.value)}
-                    />
-                </label>
-            )}
-            <ErrorText error={restore.error} />
-            <footer>
+                {mayRestore(checked, otherKey) && (
+                    <label>
+                        <span>
+                            {productName} backs up the data that is here now, then replaces all of
+                            it with this backup. Everyone signs in again. Type{" "}
+                            <strong>{checked.instance}</strong> to confirm.
+                        </span>
+                        <input
+                            value={typed}
+                            autoComplete="off"
+                            onChange={(event) => setTyped(event.target.value)}
+                        />
+                    </label>
+                )}
+                <ErrorText error={restore.error} />
+            </DialogBody>
+            <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose}>
                     Cancel
                 </Button>
@@ -106,7 +118,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                 >
                     {restore.isPending ? "Starting…" : "Replace all data"}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

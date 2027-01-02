@@ -1,5 +1,5 @@
 import type { Connection, ConnectionInput, ConnectionsAnswer } from "@kam/api"
-import { Button, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { Trash2 } from "@kam/ui/icons"
 import {
     changeConnectionOptions,
@@ -44,39 +44,41 @@ export function ServiceDialog({
     const problem =
         save.error ?? tools.allow.error ?? tools.load.error ?? tools.signIn.error ?? remove.error
     return (
-        <div className="grid gap-5">
-            <div>
+        <>
+            <DialogHeader>
                 <DialogTitle>{one.name}</DialogTitle>
                 <small className="text-xs break-all text-muted">
                     {one.url} · {signIns[one.signIn][0]}
                 </small>
-            </div>
-            <ErrorText error={problem} />
-            <LastError of={"service:" + one.id} />
-            <Tools one={one} roles={about.roles} busy={busy} changes={tools} />
-            <Access one={one} about={about} busy={busy} change={change} />
-            <Where one={one} busy={busy} change={change} />
-            <NewCredentials
-                one={one}
-                busy={busy}
-                save={(next, done) => save.mutate(body(next), { onSuccess: done })}
-            />
-            <form
-                className="flex flex-wrap items-end gap-2"
-                onSubmit={(event) => {
-                    event.preventDefault()
-                    change({ name: String(new FormData(event.currentTarget).get("name")) })
-                }}
-            >
-                <label className="min-w-48 flex-1">
-                    Name
-                    <input name="name" required maxLength={40} defaultValue={one.name} />
-                </label>
-                <Button type="submit" variant="outline" disabled={busy}>
-                    Save
-                </Button>
-            </form>
-            <footer className="flex justify-end">
+            </DialogHeader>
+            <DialogBody className="gap-5">
+                <ErrorText error={problem} />
+                <LastError of={"service:" + one.id} />
+                <Tools one={one} roles={about.roles} busy={busy} changes={tools} />
+                <Access one={one} about={about} busy={busy} change={change} />
+                <Where one={one} busy={busy} change={change} />
+                <NewCredentials
+                    one={one}
+                    busy={busy}
+                    save={(next, done) => save.mutate(body(next), { onSuccess: done })}
+                />
+                <form
+                    className="flex flex-wrap items-end gap-2"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        change({ name: String(new FormData(event.currentTarget).get("name")) })
+                    }}
+                >
+                    <label className="min-w-48 flex-1">
+                        Name
+                        <input name="name" required maxLength={40} defaultValue={one.name} />
+                    </label>
+                    <Button type="submit" variant="outline" disabled={busy}>
+                        Save
+                    </Button>
+                </form>
+            </DialogBody>
+            <DialogFooter>
                 <Button
                     variant="destructive"
                     disabled={busy}
@@ -95,7 +97,7 @@ export function ServiceDialog({
                     <Trash2 aria-hidden />
                     Remove
                 </Button>
-            </footer>
-        </div>
+            </DialogFooter>
+        </>
     )
 }

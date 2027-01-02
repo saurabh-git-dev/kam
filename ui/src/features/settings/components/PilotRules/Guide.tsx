@@ -1,4 +1,4 @@
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogDescription, DialogHeader, DialogTitle } from "@kam/ui"
 import { BookOpen } from "@kam/ui/icons"
 import { useState } from "react"
 import { Popup } from "../../SettingsParts"
@@ -150,12 +150,13 @@ export function Guide() {
             <Popup value={open} wide onClose={() => setOpen(false)}>
                 {() => (
                     <>
-                        <DialogTitle>Guide to places and limits</DialogTitle>
-                        <DialogDescription>
-                            What each setting does, in the order of the page.
-                        </DialogDescription>
-                        {/* The title stays in view; with it the dialog takes at most three quarters of the height. */}
-                        <div className="-mr-2 grid max-h-[calc(75dvh-7rem)] content-start gap-6 overflow-y-auto pr-2 text-sm">
+                        <DialogHeader>
+                            <DialogTitle>Guide to places and limits</DialogTitle>
+                            <DialogDescription>
+                                What each setting does, in the order of the page.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogBody className="gap-6 text-sm">
                             {groups.map((group) => (
                                 <section key={group.title} className="grid gap-2">
                                     <h3 className="font-semibold">{group.title}</h3>
@@ -177,7 +178,7 @@ export function Guide() {
                                     )}
                                 </section>
                             ))}
-                        </div>
+                        </DialogBody>
                     </>
                 )}
             </Popup>

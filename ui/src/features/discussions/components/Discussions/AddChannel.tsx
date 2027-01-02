@@ -1,5 +1,5 @@
 import type { DiscussionsPlace as Place } from "@kam/api"
-import { Button, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
@@ -68,57 +68,61 @@ function Form({ close }: { close: () => void }) {
         if (chosen) add.mutate({ source: chosen.source, key: chosen.key, ...syncInput(choice) })
     }
     return (
-        <form aria-label="Add a channel" onSubmit={submit}>
-            <DialogTitle>Add a channel</DialogTitle>
-            <Listed
-                list={places}
-                empty={
-                    places.data?.length === 0 &&
-                    `There is no channel to add. Invite ${productName}'s app to a channel in the chat service first.`
-                }
-            >
-                {(found) => (
-                    <>
-                        <div className="grid gap-1.5 text-sm">
-                            <ItemPicker
-                                title="Channel"
-                                name="channel"
-                                fieldId="discussion-channel"
-                                search="Find channels"
-                                options={options(found, chosen)}
-                                onChoose={setPlace}
-                                busy={add.isPending}
+        <form aria-label="Add a channel" onSubmit={submit} className="contents">
+            <DialogHeader>
+                <DialogTitle>Add a channel</DialogTitle>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                <Listed
+                    list={places}
+                    empty={
+                        places.data?.length === 0 &&
+                        `There is no channel to add. Invite ${productName}'s app to a channel in the chat service first.`
+                    }
+                >
+                    {(found) => (
+                        <>
+                            <div className="grid gap-1.5 text-sm">
+                                <ItemPicker
+                                    title="Channel"
+                                    name="channel"
+                                    fieldId="discussion-channel"
+                                    search="Find channels"
+                                    options={options(found, chosen)}
+                                    onChoose={setPlace}
+                                    busy={add.isPending}
+                                    disabled={add.isPending}
+                                >
+                                    {chosen ? (
+                                        <PlaceName place={chosen} />
+                                    ) : (
+                                        <span className="text-muted">Choose a channel</span>
+                                    )}
+                                </ItemPicker>
+                                <small className="text-xs text-muted">
+                                    A channel is listed once {productName}'s app is invited to it. A
+                                    private one also needs your own account linked and in it.
+                                </small>
+                            </div>
+                            <SyncFields
+                                choice={choice}
+                                stored={false}
                                 disabled={add.isPending}
-                            >
-                                {chosen ? (
-                                    <PlaceName place={chosen} />
-                                ) : (
-                                    <span className="text-muted">Choose a channel</span>
-                                )}
-                            </ItemPicker>
-                            <small className="text-xs text-muted">
-                                A channel is listed once {productName}'s app is invited to it. A
-                                private one also needs your own account linked and in it.
-                            </small>
-                        </div>
-                        <SyncFields
-                            choice={choice}
-                            stored={false}
-                            disabled={add.isPending}
-                            onChange={setChoice}
-                        />
-                    </>
-                )}
-            </Listed>
-            <ErrorText error={add.error} className="text-sm text-destructive" />
-            <footer>
+                                onChange={setChoice}
+                            />
+                        </>
+                    )}
+                </Listed>
+                <ErrorText error={add.error} className="text-sm text-destructive" />
+            </DialogBody>
+            <DialogFooter>
                 <Button variant="outline" type="button" onClick={close}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={!chosen || add.isPending}>
                     Add channel
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

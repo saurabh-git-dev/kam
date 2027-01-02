@@ -1,4 +1,12 @@
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 
 export function RemoveFile({
     name,
@@ -18,13 +26,15 @@ export function RemoveFile({
                 if (!open) onClose()
             }}
         >
-            <DialogContent className="z-100" overlayClassName="z-90">
-                <DialogTitle>Remove file?</DialogTitle>
-                <DialogDescription className="wrap-anywhere">
-                    This will permanently delete {name}. Text that shows it will say “Not
-                    available”.
-                </DialogDescription>
-                <div className="flex justify-end gap-2">
+            <DialogContent size="sm" className="z-100" overlayClassName="z-90">
+                <DialogHeader>
+                    <DialogTitle>Remove file?</DialogTitle>
+                    <DialogDescription className="wrap-anywhere">
+                        This will permanently delete {name}. Text that shows it will say “Not
+                        available”.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
                     <Button variant="outline" autoFocus onClick={onClose}>
                         Cancel
                     </Button>
@@ -38,7 +48,7 @@ export function RemoveFile({
                     >
                         Remove file
                     </Button>
-                </div>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

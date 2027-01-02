@@ -1,6 +1,6 @@
 import type { Account, Model } from "@kam/api"
 import { useState } from "react"
-import { Button, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { addAccountOptions, changeAccountOptions } from "../../../../shared/api/hooks/ai"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { productName } from "../../../../shared/lib/product"
@@ -70,90 +70,95 @@ function AccountForm({
                 if (account) change.mutate({ account: account.id, body })
                 else add.mutate(body)
             }}
+            className="contents"
         >
-            <DialogTitle>
-                {account ? "Change " + account.name : "Add an account of " + about.label}
-            </DialogTitle>
-            <Fields>
-                <label>
-                    Name
-                    <input
-                        required
-                        maxLength={40}
-                        value={name}
-                        placeholder="Team"
-                        onChange={(event) => setName(event.target.value)}
-                    />
-                </label>
-                <label>
-                    API key
-                    <input
-                        type="password"
-                        autoComplete="off"
-                        required={!account}
-                        minLength={20}
-                        maxLength={300}
-                        value={key}
-                        placeholder={
-                            account ? "Saved, ends in " + account.keyHint : about.placeholder
-                        }
-                        onChange={(event) => setKey(event.target.value)}
-                    />
-                    <small>
-                        {account ? "Leave it empty to keep the saved key. " : about.keys + " "}
-                        {productName} checks it, stores it encrypted and never shows it again.
-                    </small>
-                </label>
-                <Switches>
-                    <SwitchRow
-                        name="On"
-                        about="Pilot uses this account."
-                        checked={enabled}
-                        onChange={setEnabled}
-                    />
-                    <SwitchRow
-                        name="Every model"
-                        about="Also the models added to the registry later."
-                        checked={allModels}
-                        onChange={setAllModels}
-                    />
-                </Switches>
-                {!allModels && (
-                    <fieldset>
-                        <legend>Models it may use</legend>
-                        {models.length === 0 ? (
-                            <p className="text-muted">
-                                The registry of {about.label} has no models.
-                            </p>
-                        ) : (
-                            <Switches>
-                                {models.map((one) => (
-                                    <SwitchRow
-                                        key={one.id}
-                                        name={one.name || one.model}
-                                        about={
-                                            one.enabled
-                                                ? one.model
-                                                : one.model + " · off in the registry"
-                                        }
-                                        checked={chosen.has(one.id)}
-                                        onChange={(on) => toggle(one.id, on)}
-                                    />
-                                ))}
-                            </Switches>
-                        )}
-                    </fieldset>
-                )}
-            </Fields>
-            <ErrorText error={add.error ?? change.error} />
-            <footer>
+            <DialogHeader>
+                <DialogTitle>
+                    {account ? "Change " + account.name : "Add an account of " + about.label}
+                </DialogTitle>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                <Fields>
+                    <label>
+                        Name
+                        <input
+                            required
+                            maxLength={40}
+                            value={name}
+                            placeholder="Team"
+                            onChange={(event) => setName(event.target.value)}
+                        />
+                    </label>
+                    <label>
+                        API key
+                        <input
+                            type="password"
+                            autoComplete="off"
+                            required={!account}
+                            minLength={20}
+                            maxLength={300}
+                            value={key}
+                            placeholder={
+                                account ? "Saved, ends in " + account.keyHint : about.placeholder
+                            }
+                            onChange={(event) => setKey(event.target.value)}
+                        />
+                        <small>
+                            {account ? "Leave it empty to keep the saved key. " : about.keys + " "}
+                            {productName} checks it, stores it encrypted and never shows it again.
+                        </small>
+                    </label>
+                    <Switches>
+                        <SwitchRow
+                            name="On"
+                            about="Pilot uses this account."
+                            checked={enabled}
+                            onChange={setEnabled}
+                        />
+                        <SwitchRow
+                            name="Every model"
+                            about="Also the models added to the registry later."
+                            checked={allModels}
+                            onChange={setAllModels}
+                        />
+                    </Switches>
+                    {!allModels && (
+                        <fieldset>
+                            <legend>Models it may use</legend>
+                            {models.length === 0 ? (
+                                <p className="text-muted">
+                                    The registry of {about.label} has no models.
+                                </p>
+                            ) : (
+                                <Switches>
+                                    {models.map((one) => (
+                                        <SwitchRow
+                                            key={one.id}
+                                            name={one.name || one.model}
+                                            about={
+                                                one.enabled
+                                                    ? one.model
+                                                    : one.model + " · off in the registry"
+                                            }
+                                            checked={chosen.has(one.id)}
+                                            onChange={(on) => toggle(one.id, on)}
+                                        />
+                                    ))}
+                                </Switches>
+                            )}
+                        </fieldset>
+                    )}
+                </Fields>
+                <ErrorText error={add.error ?? change.error} />
+            </DialogBody>
+            <DialogFooter>
                 <Button type="button" variant="outline" onClick={onDone}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={saving}>
                     {saving ? "Checking the key…" : account ? "Save" : "Add account"}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

@@ -1,5 +1,5 @@
 import type { ChannelDetails, Member } from "@kam/api"
-import { DialogTitle } from "@kam/ui"
+import { DialogBody, DialogHeader, DialogTitle } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { conversationService } from "../../../../providers/registry"
@@ -45,59 +45,63 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
         )
     return (
         <>
-            <DialogTitle>Members of {channel.name}</DialogTitle>
-            {channel.membersStale && (
-                <p className="text-sm text-amber-700 dark:text-amber-400">
-                    {service} has not confirmed its member list for a day. Until it does, only
-                    people added in {productName} read this channel.
-                </p>
-            )}
-            <Listed
-                list={members}
-                empty={members.data?.length === 0 && "Nobody is in this channel."}
-            >
-                {(rows) => (
-                    <List label="Members">
-                        {rows.map((member, i) => (
-                            <Row key={i}>
-                                <Faces
-                                    people={[
-                                        { id: member.personId ?? undefined, name: member.name },
-                                    ]}
-                                />
-                                <RowText
-                                    title={
-                                        <span className="flex items-center gap-1.5">
-                                            <Name
-                                                id={member.personId ?? undefined}
-                                                name={member.name}
-                                            />
-                                            {member.kind !== "person" && <Badge>App</Badge>}
-                                            {member.kind === "person" && !member.personId && (
-                                                <Badge>no {productName} account</Badge>
-                                            )}
-                                        </span>
-                                    }
-                                    about={origin(member, service)}
-                                />
-                                {manages && member.addedId != null && (
-                                    <IconAction
-                                        label={"Remove " + member.name}
-                                        disabled={remove.isPending}
-                                        onClick={() => ask(member)}
-                                    >
-                                        <X />
-                                    </IconAction>
-                                )}
-                            </Row>
-                        ))}
-                    </List>
+            <DialogHeader>
+                <DialogTitle>Members of {channel.name}</DialogTitle>
+            </DialogHeader>
+            <DialogBody className="gap-3">
+                {channel.membersStale && (
+                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                        {service} has not confirmed its member list for a day. Until it does, only
+                        people added in {productName} read this channel.
+                    </p>
                 )}
-            </Listed>
-            <ErrorText error={remove.error} className="text-sm text-destructive" />
-            {manages && members.data && (
-                <AddPerson channel={channel.id} members={members.data} service={service} />
-            )}
+                <Listed
+                    list={members}
+                    empty={members.data?.length === 0 && "Nobody is in this channel."}
+                >
+                    {(rows) => (
+                        <List label="Members">
+                            {rows.map((member, i) => (
+                                <Row key={i}>
+                                    <Faces
+                                        people={[
+                                            { id: member.personId ?? undefined, name: member.name },
+                                        ]}
+                                    />
+                                    <RowText
+                                        title={
+                                            <span className="flex items-center gap-1.5">
+                                                <Name
+                                                    id={member.personId ?? undefined}
+                                                    name={member.name}
+                                                />
+                                                {member.kind !== "person" && <Badge>App</Badge>}
+                                                {member.kind === "person" && !member.personId && (
+                                                    <Badge>no {productName} account</Badge>
+                                                )}
+                                            </span>
+                                        }
+                                        about={origin(member, service)}
+                                    />
+                                    {manages && member.addedId != null && (
+                                        <IconAction
+                                            label={"Remove " + member.name}
+                                            disabled={remove.isPending}
+                                            onClick={() => ask(member)}
+                                        >
+                                            <X />
+                                        </IconAction>
+                                    )}
+                                </Row>
+                            ))}
+                        </List>
+                    )}
+                </Listed>
+                <ErrorText error={remove.error} className="text-sm text-destructive" />
+                {manages && members.data && (
+                    <AddPerson channel={channel.id} members={members.data} service={service} />
+                )}
+            </DialogBody>
         </>
     )
 }

@@ -1,8 +1,11 @@
 import {
     Button,
     Dialog,
+    DialogBody,
     DialogContent,
     DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
     Input,
@@ -98,41 +101,47 @@ export function SubItemActions({
                             {create ? <Plus size={14} /> : <Link2 size={14} />}
                             {create ? "Create new" : "Link existing"}
                         </DialogTrigger>
-                        <DialogContent className="z-100 gap-3 sm:max-w-md" overlayClassName="z-90">
-                            <DialogTitle>{title}</DialogTitle>
-                            <DialogDescription>{description}</DialogDescription>
+                        <DialogContent size="sm" className="z-100 gap-3" overlayClassName="z-90">
+                            <DialogHeader>
+                                <DialogTitle>{title}</DialogTitle>
+                                <DialogDescription>{description}</DialogDescription>
+                            </DialogHeader>
                             {create && (
                                 <form
-                                    className="grid gap-3"
+                                    className="contents"
                                     onSubmit={(e) => {
                                         e.preventDefault()
                                         if (query.trim()) submit({ title: query.trim() })
                                     }}
                                 >
-                                    <div>
-                                        <label htmlFor={titleId}>Sub-item title</label>
-                                        <Input
-                                            id={titleId}
-                                            autoFocus
-                                            required
-                                            maxLength={250}
-                                            value={query}
-                                            onChange={(e) => setQuery(e.target.value)}
-                                        />
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        className="justify-self-end"
-                                        disabled={busy || !query.trim()}
-                                    >
-                                        Create sub-item
-                                    </Button>
+                                    <DialogBody>
+                                        <div>
+                                            <label htmlFor={titleId}>Sub-item title</label>
+                                            <Input
+                                                id={titleId}
+                                                autoFocus
+                                                required
+                                                maxLength={250}
+                                                value={query}
+                                                onChange={(e) => setQuery(e.target.value)}
+                                            />
+                                        </div>
+                                        {error && <p role="alert">{error}</p>}
+                                    </DialogBody>
+                                    <DialogFooter>
+                                        <Button type="submit" disabled={busy || !query.trim()}>
+                                            Create sub-item
+                                        </Button>
+                                    </DialogFooter>
                                 </form>
                             )}
                             {!create && move && (
                                 <>
-                                    <p className="wrap-break-word">{move.title}</p>
-                                    <div className="flex justify-end gap-2">
+                                    <DialogBody>
+                                        <p className="wrap-break-word">{move.title}</p>
+                                        {error && <p role="alert">{error}</p>}
+                                    </DialogBody>
+                                    <DialogFooter>
                                         <Button variant="outline" onClick={() => setMove(null)}>
                                             Back
                                         </Button>
@@ -142,11 +151,11 @@ export function SubItemActions({
                                         >
                                             Move sub-item
                                         </Button>
-                                    </div>
+                                    </DialogFooter>
                                 </>
                             )}
                             {!create && !move && (
-                                <>
+                                <DialogBody>
                                     <label className={search}>
                                         <Search size={15} />
                                         <input
@@ -187,9 +196,9 @@ export function SubItemActions({
                                             </p>
                                         )}
                                     </div>
-                                </>
+                                    {error && <p role="alert">{error}</p>}
+                                </DialogBody>
                             )}
-                            {error && <p role="alert">{error}</p>}
                         </DialogContent>
                     </Dialog>
                 )

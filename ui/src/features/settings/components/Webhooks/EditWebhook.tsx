@@ -1,6 +1,13 @@
 import type { Webhook, WebhookChange } from "@kam/api"
 import { useState } from "react"
-import { Button, DialogDescription, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    DialogBody,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import {
     changeWebhookOptions,
     renewWebhookSecretOptions,
@@ -35,54 +42,56 @@ export function EditWebhook({
         change.mutate({ webhook: one.id, body }, { onSuccess: () => setSaid("Saved.") })
     }
     return (
-        <div className="grid gap-6">
-            <div>
+        <>
+            <DialogHeader>
                 <DialogTitle>{one.name}</DialogTitle>
                 <DialogDescription className="break-all">{one.url}</DialogDescription>
-            </div>
-            {made?.id === one.id && <Secret key={made.secret} secret={made.secret} />}
-            {one.stopped && <p role="alert">{stopped[one.stopped]}</p>}
-            <SwitchRow
-                name="In use"
-                about="While this is off, changes are not kept for later."
-                checked={one.enabled}
-                disabled={save.isPending}
-                onChange={(enabled) =>
-                    run({
-                        name: one.name,
-                        events: one.events,
-                        texts: one.texts,
-                        allProjects: one.allProjects,
-                        projects: one.projects,
-                        enabled,
-                    } as WebhookChange)
-                }
-            />
-            <form
-                className="grid gap-4"
-                onSubmit={(event) =>
-                    run({
-                        ...value,
-                        enabled: one.enabled,
-                        name: fieldsOf(event).name,
-                    } as WebhookChange)
-                }
-            >
-                <label>
-                    Name
-                    <input name="name" required maxLength={40} defaultValue={one.name} />
-                </label>
-                <Fields value={value} change={(next) => setValue({ ...value, ...next })} />
-                <div className="flex items-center gap-3">
-                    <Button type="submit" disabled={save.isPending}>
-                        Save
-                    </Button>
-                    {said && <span role="status">{said}</span>}
-                </div>
-            </form>
-            <ErrorText error={save.error} />
-            <Deliveries one={one} />
-            <div className="flex flex-wrap gap-2">
+            </DialogHeader>
+            <DialogBody className="gap-6">
+                {made?.id === one.id && <Secret key={made.secret} secret={made.secret} />}
+                {one.stopped && <p role="alert">{stopped[one.stopped]}</p>}
+                <SwitchRow
+                    name="In use"
+                    about="While this is off, changes are not kept for later."
+                    checked={one.enabled}
+                    disabled={save.isPending}
+                    onChange={(enabled) =>
+                        run({
+                            name: one.name,
+                            events: one.events,
+                            texts: one.texts,
+                            allProjects: one.allProjects,
+                            projects: one.projects,
+                            enabled,
+                        } as WebhookChange)
+                    }
+                />
+                <form
+                    className="grid gap-4"
+                    onSubmit={(event) =>
+                        run({
+                            ...value,
+                            enabled: one.enabled,
+                            name: fieldsOf(event).name,
+                        } as WebhookChange)
+                    }
+                >
+                    <label>
+                        Name
+                        <input name="name" required maxLength={40} defaultValue={one.name} />
+                    </label>
+                    <Fields value={value} change={(next) => setValue({ ...value, ...next })} />
+                    <div className="flex items-center gap-3">
+                        <Button type="submit" disabled={save.isPending}>
+                            Save
+                        </Button>
+                        {said && <span role="status">{said}</span>}
+                    </div>
+                </form>
+                <ErrorText error={save.error} />
+                <Deliveries one={one} />
+            </DialogBody>
+            <DialogFooter>
                 <Button
                     type="button"
                     variant="outline"
@@ -102,7 +111,7 @@ export function EditWebhook({
                     New secret
                 </Button>
                 <RemoveWebhook one={one} onGone={onGone} />
-            </div>
-        </div>
+            </DialogFooter>
+        </>
     )
 }

@@ -1,7 +1,7 @@
 import type { SaveCycleInput } from "@kam/api"
-import { Button, Input } from "@kam/ui"
+import { Button, Input, DialogBody, DialogFooter } from "@kam/ui"
 import { useId, useState } from "react"
-import { footer, form, label } from "./styles"
+import { form, label } from "./styles"
 import type { Kind, Plan, Save } from "./words"
 
 export function PlanForm({
@@ -37,51 +37,53 @@ export function PlanForm({
                 save({ save: body, id: plan?.id })
             }}
         >
-            <label className={label} htmlFor={id + "name"}>
-                Name
-                <Input
-                    id={id + "name"}
-                    name="name"
-                    required
-                    maxLength={120}
-                    autoFocus
-                    defaultValue={plan?.name}
-                />
-            </label>
-            {kind === "cycle" && (
-                <div className="grid grid-cols-2 gap-3">
-                    <label className={label} htmlFor={id + "start"}>
-                        Start date
-                        <Input
-                            id={id + "start"}
-                            type="date"
-                            name="startDate"
-                            required
-                            value={start}
-                            onChange={(event) => setStart(event.target.value)}
-                        />
-                    </label>
-                    <label className={label} htmlFor={id + "end"}>
-                        End date
-                        <Input
-                            id={id + "end"}
-                            type="date"
-                            name="endDate"
-                            required
-                            min={start}
-                            defaultValue={plan?.endsOn}
-                        />
-                    </label>
-                </div>
-            )}
-            <footer className={footer}>
+            <DialogBody>
+                <label className={label} htmlFor={id + "name"}>
+                    Name
+                    <Input
+                        id={id + "name"}
+                        name="name"
+                        required
+                        maxLength={120}
+                        autoFocus
+                        defaultValue={plan?.name}
+                    />
+                </label>
+                {kind === "cycle" && (
+                    <div className="grid grid-cols-2 gap-3">
+                        <label className={label} htmlFor={id + "start"}>
+                            Start date
+                            <Input
+                                id={id + "start"}
+                                type="date"
+                                name="startDate"
+                                required
+                                value={start}
+                                onChange={(event) => setStart(event.target.value)}
+                            />
+                        </label>
+                        <label className={label} htmlFor={id + "end"}>
+                            End date
+                            <Input
+                                id={id + "end"}
+                                type="date"
+                                name="endDate"
+                                required
+                                min={start}
+                                defaultValue={plan?.endsOn}
+                            />
+                        </label>
+                    </div>
+                )}
+            </DialogBody>
+            <DialogFooter>
                 <Button type="button" variant="outline" onClick={close}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={busy}>
                     {plan ? "Save" : "Create " + kind}
                 </Button>
-            </footer>
+            </DialogFooter>
         </form>
     )
 }

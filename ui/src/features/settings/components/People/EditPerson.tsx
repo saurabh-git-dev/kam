@@ -1,6 +1,9 @@
 import {
     Button,
+    DialogBody,
     DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
     Tabs,
     TabsContent,
@@ -56,99 +59,107 @@ export function EditPerson({
     ]
     return (
         <>
-            <DialogTitle>{person.name}</DialogTitle>
-            <DialogDescription>{about(person, strong)}</DialogDescription>
-            <ErrorText error={edit.error} />
-            {edit.said && !edit.error && (
-                <p role="status" className="text-sm text-muted">
-                    {edit.said}
-                </p>
-            )}
-            {edit.link && <LinkToGive link={edit.link} who={person.name} />}
+            <DialogHeader>
+                <DialogTitle>{person.name}</DialogTitle>
+                <DialogDescription>{about(person, strong)}</DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+                <ErrorText error={edit.error} />
+                {edit.said && !edit.error && (
+                    <p role="status" className="text-sm text-muted">
+                        {edit.said}
+                    </p>
+                )}
+                {edit.link && <LinkToGive link={edit.link} who={person.name} />}
 
-            <Tabs className="min-w-0" value={tab} onValueChange={(value) => setTab(String(value))}>
-                <TabsList
-                    variant="line"
-                    aria-label={"Parts of " + person.name}
-                    className="w-full justify-start overflow-x-auto border-b border-line"
+                <Tabs
+                    className="min-w-0"
+                    value={tab}
+                    onValueChange={(value) => setTab(String(value))}
                 >
-                    {tabs.map(([value, label]) => (
-                        <TabsTrigger key={value} value={value} className="flex-none px-3">
-                            {label}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
-                {/* One height for every tab, so the dialog doesn't jump while switching. */}
-                <div className="min-h-64 pt-3">
-                    <TabsContent value="details">
-                        <Part title="Details">
-                            <form
-                                id={"person-" + person.id}
-                                onSubmit={(event) => {
-                                    const { name, email, username } = fieldsOf(event)
-                                    edit.saveDetails({ name, email, username })
-                                }}
-                            >
-                                <fieldset
-                                    disabled={strong}
-                                    className="m-0 grid gap-2 border-0! p-0!"
+                    <TabsList
+                        variant="line"
+                        aria-label={"Parts of " + person.name}
+                        className="w-full justify-start overflow-x-auto border-b border-line"
+                    >
+                        {tabs.map(([value, label]) => (
+                            <TabsTrigger key={value} value={value} className="flex-none px-3">
+                                {label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                    {/* One height for every tab, so the dialog doesn't jump while switching. */}
+                    <div className="min-h-64 pt-3">
+                        <TabsContent value="details">
+                            <Part title="Details">
+                                <form
+                                    id={"person-" + person.id}
+                                    onSubmit={(event) => {
+                                        const { name, email, username } = fieldsOf(event)
+                                        edit.saveDetails({ name, email, username })
+                                    }}
                                 >
-                                    <AccountFields person={person} />
-                                </fieldset>
-                            </form>
-                        </Part>
-                    </TabsContent>
-                    <TabsContent value="access">
-                        <Part title="Access">
-                            <div className={roleRow}>
-                                <span>
-                                    Role
-                                    <small className="block">
-                                        {person.fromProvider
-                                            ? "Given by a sign-in provider"
-                                            : "What they can see and do"}
-                                    </small>
-                                </span>
-                                <RoleSelect
-                                    root
-                                    label="Role"
-                                    value={person.role}
-                                    none="No access"
-                                    disabled={edit.busy || strong}
-                                    onChange={edit.giveRole}
-                                />
-                            </div>
-                            {person.providers.some((one) => one.syncs) &&
-                                person.role !== "root" && (
-                                    <p className="text-xs text-amber-600 dark:text-amber-400">
-                                        {person.providers
-                                            .filter((one) => one.syncs)
-                                            .map((one) => one.name)
-                                            .join(", ")}{" "}
-                                        syncs roles, so a change here may be replaced at their next
-                                        sign-in.
-                                    </p>
-                                )}
-                        </Part>
-                    </TabsContent>
-                    {signIn && (
-                        <>
-                            <TabsContent value="sign-in">
-                                <PersonSignIn person={person} edit={edit} />
-                            </TabsContent>
-                            <TabsContent value="sessions">
-                                <PersonSessions person={person} busy={edit.busy} />
-                            </TabsContent>
-                        </>
-                    )}
-                </div>
-            </Tabs>
+                                    <fieldset
+                                        disabled={strong}
+                                        className="m-0 grid gap-2 border-0! p-0!"
+                                    >
+                                        <AccountFields person={person} />
+                                    </fieldset>
+                                </form>
+                            </Part>
+                        </TabsContent>
+                        <TabsContent value="access">
+                            <Part title="Access">
+                                <div className={roleRow}>
+                                    <span>
+                                        Role
+                                        <small className="block">
+                                            {person.fromProvider
+                                                ? "Given by a sign-in provider"
+                                                : "What they can see and do"}
+                                        </small>
+                                    </span>
+                                    <RoleSelect
+                                        root
+                                        label="Role"
+                                        value={person.role}
+                                        none="No access"
+                                        disabled={edit.busy || strong}
+                                        onChange={edit.giveRole}
+                                    />
+                                </div>
+                                {person.providers.some((one) => one.syncs) &&
+                                    person.role !== "root" && (
+                                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                                            {person.providers
+                                                .filter((one) => one.syncs)
+                                                .map((one) => one.name)
+                                                .join(", ")}{" "}
+                                            syncs roles, so a change here may be replaced at their
+                                            next sign-in.
+                                        </p>
+                                    )}
+                            </Part>
+                        </TabsContent>
+                        {signIn && (
+                            <>
+                                <TabsContent value="sign-in">
+                                    <PersonSignIn person={person} edit={edit} />
+                                </TabsContent>
+                                <TabsContent value="sessions">
+                                    <PersonSessions person={person} busy={edit.busy} />
+                                </TabsContent>
+                            </>
+                        )}
+                    </div>
+                </Tabs>
 
-            {asking === "deactivate" && (
-                <AskDeactivate person={person} others={others} edit={edit} />
-            )}
-            {asking === "delete" && <AskDelete person={person} edit={edit} />}
-            <footer>
+                {asking === "deactivate" && (
+                    <AskDeactivate person={person} others={others} edit={edit} />
+                )}
+                {asking === "delete" && <AskDelete person={person} edit={edit} />}
+            </DialogBody>
+            <DialogFooter>
                 {signIn && !asking && (
                     <span className="mr-auto flex flex-wrap gap-2">
                         {!edit.self && (
@@ -206,7 +217,7 @@ export function EditPerson({
                     </Button>
                 )}
                 <Button onClick={onClose}>Close</Button>
-            </footer>
+            </DialogFooter>
         </>
     )
 }
