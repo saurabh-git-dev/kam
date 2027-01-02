@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { signInOptionsOptions } from "../api/hooks/auth"
-import { productName, productSite } from "../lib/product"
+import { productSite } from "../lib/product"
 import { KamWordmark } from "./KamMarks"
 
 export function PoweredBy({ className = "" }: { className?: string }) {
@@ -16,8 +16,7 @@ export function PoweredBy({ className = "" }: { className?: string }) {
                 rel="noreferrer"
                 className="inline-flex rounded-sm text-ink-soft focus-ring hover:text-ink"
             >
-                <KamWordmark size={14} aria-hidden />
-                <span className="sr-only">{productName}</span>
+                <KamWordmark size={14} />
             </a>
             {version && version !== "dev" && <span className="tabular-nums"> v{version}</span>}
         </p>
