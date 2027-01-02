@@ -82,7 +82,7 @@ export function BlockedQuestion() {
                             : "The work below is still open. You can complete it anyway."}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                <ul className="slim-scrollbar grid max-h-[40dvh] gap-2 overflow-auto text-sm">
+                <ul className="grid gap-2 text-sm">
                     {items.map((item) => (
                         <li key={item.key} className="min-w-0">
                             {items.length > 1 && <strong>{item.key} waits for</strong>}

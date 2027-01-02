@@ -36,7 +36,12 @@ export function LinkSubItems<R extends Row>(props: Props<R>) {
                 <Link2 size={14} />
                 Link existing
             </Button>
-            <DialogContent size={addDialogSize} className="z-100" overlayClassName="z-90">
+            <DialogContent
+                kind="list"
+                size={addDialogSize}
+                className="z-100"
+                overlayClassName="z-90"
+            >
                 {open && <Choose {...props} close={() => setOpen(false)} />}
             </DialogContent>
         </Dialog>

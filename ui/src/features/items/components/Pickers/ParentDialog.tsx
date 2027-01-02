@@ -64,7 +64,12 @@ export function ParentDialog<R extends Row>(props: Props<R>) {
                             {none}
                         </button>
                     )}
-                    <DialogContent size={addDialogSize} className="z-100" overlayClassName="z-90">
+                    <DialogContent
+                        kind="list"
+                        size={addDialogSize}
+                        className="z-100"
+                        overlayClassName="z-90"
+                    >
                         {open && <Choose {...props} close={() => setOpen(false)} />}
                     </DialogContent>
                 </Dialog>

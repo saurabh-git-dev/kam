@@ -27,13 +27,13 @@ type Props<R extends Row> = {
 export const optionId = (list: string, row: Row | undefined) => (row ? list + "-" + row.id : "")
 
 /**
- * The items found in a dialog that picks items: one row each with its status, key and title, in a body that grows to
- * a set height and scrolls. The dialog keeps the keys.
+ * The items found in a dialog that picks items: one row each with its status, key and title, as the body of a list
+ * dialog, which scrolls. The dialog keeps the keys.
  */
 export function ItemOptions<R extends Row>(props: Props<R>) {
     const { id, rows, projectKey, active, selected, stateOf, note } = props
     return (
-        <DialogBody className="max-h-90 gap-0 px-3">
+        <DialogBody className="gap-0 px-3">
             <div
                 ref={props.boxRef}
                 id={id}
