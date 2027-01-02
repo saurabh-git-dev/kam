@@ -3,11 +3,11 @@ import { cn, sidePanelLink } from "@kam/ui"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { agoText } from "../../../../shared/lib/dates"
 import { chatTitle } from "../../chatTitle"
-import { pilotHere } from "../../hooks/usePilotChat"
 import { useAnswer } from "../../pilotAnswer"
 import { AnswerDot } from "../../PilotDot"
 import { SubState } from "../Subs/SubState"
 import { needsAttention, states, worst } from "../Subs/states"
+import { chatAddress } from "../../../../shared/lib/chatAddress"
 
 /** One chat, session or sub session in the list. */
 export function ChatRow({
@@ -40,7 +40,7 @@ export function ChatRow({
                 // A row with a second line grows to hold it, instead of touching the next title.
                 under.length > 0 && "h-auto min-h-ctl-sm py-1",
             )}
-            href={pilotHere + "?chat=" + chat.id}
+            href={chatAddress(chat.id)}
             aria-current={open ? "page" : undefined}
             title={chatTitle(chat.title)}
             onClick={close}

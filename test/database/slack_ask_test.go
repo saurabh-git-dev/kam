@@ -80,7 +80,7 @@ func testSlackAsk(t *testing.T, s suggestionTest, script func(...string), sent f
 	if got.address != back {
 		t.Fatal(got.address)
 	}
-	s.check(got.body, true, `"response_type":"ephemeral"`, "/wiki?page=0ec12e4f", "/pilot?chat=", "/projects/TST?item=TST-1")
+	s.check(got.body, true, `"response_type":"ephemeral"`, "/wiki?page=0ec12e4f", "/pilot/chats/", "/projects/TST?item=TST-1")
 	all := sent()[before:]
 	s.check(all[0], true, "what is open \\u0026 late?", "asked this in Slack", "may suggest changes: TST")
 	// Only what this person may open.

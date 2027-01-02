@@ -11,12 +11,12 @@ import {
 } from "../../../../shared/api/hooks/pilot"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingChats } from "../../../../shared/components/LoadingPages"
-import { pilotHere } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
 import { needsAttention } from "../Subs/states"
 import { ChatChips, ChatFilterMenu, filterName } from "./ChatFilter"
 import { ChatRow } from "./ChatRow"
 import { chatTitle } from "../../chatTitle"
+import { pilotHere } from "../../../../shared/lib/chatAddress"
 
 const refetchInterval = (query: { state: { data?: Row[] } }) =>
     query.state.data?.some((row) => row.working || row.state === "working") ? 3000 : false

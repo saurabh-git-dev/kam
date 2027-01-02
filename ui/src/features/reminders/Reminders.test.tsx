@@ -207,7 +207,7 @@ describe("A reminder in the inbox", () => {
         show(<InboxFeed workspace="acme" />)
         expect(await screen.findByText("Two items are overdue.")).toBeTruthy()
         expect(screen.getByRole("link", { name: /Open chat/ }).getAttribute("href")).toContain(
-            "chat=c1",
+            "/pilot/chats/c1",
         )
         await userEvent.click(screen.getByRole("button", { name: "Snooze · Overdue work" }))
         await userEvent.click(

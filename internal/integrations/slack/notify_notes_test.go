@@ -31,7 +31,7 @@ func TestNoteBlocks(t *testing.T) {
 func TestReminderNoteSaysWhatItIs(t *testing.T) {
 	zone := time.FixedZone("Berlin", 3600)
 	now := time.Date(2026, 12, 26, 13, 0, 0, 0, zone)
-	note := notification.Note{Title: "Check the release", Path: "/pilot?chat=1", Markdown: "Go", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
+	note := notification.Note{Title: "Check the release", Path: "/pilot/chats/1", Markdown: "Go", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time",
 		Item: &notification.NoteItem{Key: "KAM-52", Title: "Release", State: "Review", StateIcon: "review", Path: "/projects/KAM?item=KAM-52"}}
 	raw, _ := json.Marshal(noteBlocks("https://kam.example", note, now))
 	for _, want := range []string{"⏰ *Reminder* · set today at 12:51 · one-time", "KAM-52 · Release", "👀 Review", "Open chat"} {

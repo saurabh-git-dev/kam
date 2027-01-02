@@ -1,7 +1,7 @@
 import type { Advice } from "@kam/api"
 import { useState } from "react"
-import { useRouter } from "@tanstack/react-router"
-import { pilotHere, placeOf, usePilotChat, type Place } from "../../hooks/usePilotChat"
+import { useLocation, useRouter } from "@tanstack/react-router"
+import { placeOf, usePilotChat, type Place } from "../../hooks/usePilotChat"
 import { SubsContext } from "../Subs/context"
 import { AdvicePanel, SubPanel } from "../Subs/SubPanel"
 import { usePilotComposer } from "../../hooks/usePilotComposer"
@@ -11,6 +11,7 @@ import { Composer } from "./Composer"
 import { Elsewhere, SessionStrip } from "./SessionStrip"
 import { SubFooter } from "../Subs/SubFooter"
 import { Thread } from "./Thread"
+import { chatAddress } from "../../../../shared/lib/chatAddress"
 
 /** One chat. It starts again for each chat opened, so nothing of the last one carries over. */
 function Chat({
@@ -31,8 +32,7 @@ function Chat({
     const router = useRouter()
     const [advice, setAdvice] = useState<Advice>()
     // The address carries the open sub session, so Back closes it and a link opens it again.
-    const openSub = (sub?: string) =>
-        router.history.push(pilotHere + "?chat=" + place.id + (sub ? "&sub=" + sub : ""))
+    const openSub = (sub?: string) => router.history.push(chatAddress(place.id!, sub))
     return (
         <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
             <SubsContext value={{ subs: chat.subs.data, open: openSub, advise: setAdvice }}>
@@ -54,7 +54,8 @@ function Chat({
 }
 
 export function Pilot({ workspace }: { workspace: string }) {
-    const place = placeOf(location.search)
+    const { pathname, searchStr } = useLocation()
+    const place = placeOf(pathname, searchStr)
     const [listed, setListed] = useState(false)
     // Opening another chat closes the list on a phone.
     const [shown, setShown] = useState(place.opened)

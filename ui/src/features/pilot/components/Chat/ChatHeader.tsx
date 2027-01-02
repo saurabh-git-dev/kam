@@ -20,6 +20,7 @@ import { confirm } from "../../../../shared/lib/confirm"
 import type { PilotChat } from "../../hooks/usePilotChat"
 import { TipButton } from "../../TipButton"
 import { chatTitle } from "../../chatTitle"
+import { chatAddress } from "../../../../shared/lib/chatAddress"
 
 export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () => void }) {
     const { id } = chat.place
@@ -31,7 +32,7 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             </TipButton>
             {id && data?.parent && (
                 <AppLink
-                    href={"/pilot?chat=" + data.parent.id}
+                    href={chatAddress(data.parent.id)}
                     className="flex max-w-[40%] shrink-0 items-center gap-0.5 text-sm text-ink-faint hover:text-ink"
                     aria-label={"Back to " + chatTitle(data.parent.title)}
                 >

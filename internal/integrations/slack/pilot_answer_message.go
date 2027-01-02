@@ -99,7 +99,7 @@ func answerOfBlock(block string) (uuid.UUID, int64, bool) {
 // can't send their presses, the open steps are plain lines and nothing has buttons.
 func (h Service) answerMessage(v answerView, buttons bool, now time.Time) (string, []support.H) {
 	base, answer := h.plug.Origin, v.Answer
-	link := base + "/pilot?chat=" + answer.Session.String()
+	link := base + "/pilot/chats/" + answer.Session.String()
 	var parts [][]support.H
 	words, shortened := answerWords(base, answer.Text)
 	if len(v.Cards) > 0 {

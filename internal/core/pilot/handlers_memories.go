@@ -115,7 +115,7 @@ func learned(row queries.MemoriesRow) (label, link string) {
 		}
 	}
 	if row.SessionID.Valid {
-		link = "/pilot?chat=" + uuid.UUID(row.SessionID.Bytes).String()
+		link = "/pilot/chats/" + uuid.UUID(row.SessionID.Bytes).String()
 	}
 	return surface.Label, link
 }

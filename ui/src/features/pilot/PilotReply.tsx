@@ -7,6 +7,7 @@ import { AppLink } from "../../shared/components/AppLink"
 import { Markdown } from "../../shared/editor/Markdown"
 import { currentWorkspace } from "../../shared/lib/batch"
 import { SessionSuggestions } from "./SessionSuggestions"
+import { chatAddress } from "../../shared/lib/chatAddress"
 
 /** Pilot's answer to a comment that asked it. message, chat, suggests and privateAnswer are only for who asked. */
 export type Reply = {
@@ -49,7 +50,7 @@ export function PilotPrivate({ reply, workspace }: { reply?: Reply; workspace: s
             )}
             <AppLink
                 className="justify-self-start text-sm text-primary-text hover:underline"
-                href={"/pilot?chat=" + reply.chat}
+                href={chatAddress(reply.chat)}
             >
                 Continue privately in Pilot
             </AppLink>
@@ -114,7 +115,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                     <p className="mt-2 text-xs">
                         <AppLink
                             className="text-primary-text hover:underline"
-                            href={"/pilot?chat=" + reply.chat}
+                            href={chatAddress(reply.chat)}
                         >
                             Continue privately in Pilot
                         </AppLink>

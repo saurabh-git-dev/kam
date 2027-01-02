@@ -12,6 +12,7 @@ import { SubState } from "../SubState"
 import { kinds, states } from "../states"
 import { Actions, Tell } from "./Actions"
 import { Body, Facts } from "./Body"
+import { chatAddress } from "../../../../../shared/lib/chatAddress"
 
 const sheetClass =
     "gap-0 overflow-hidden bg-bg text-sm shadow-[-8px_0_32px_#0002] data-[side=right]:w-[min(100vw,560px)] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none min-[1280px]:data-[side=right]:w-160"
@@ -85,7 +86,7 @@ export function SubPanel({
                                 variant="ghost"
                                 aria-label="Open as page"
                                 title="Open as page"
-                                render={<AppLink href={"/pilot?chat=" + sub} />}
+                                render={<AppLink href={chatAddress(sub)} />}
                             >
                                 <Maximize2 />
                             </Button>
