@@ -459,7 +459,7 @@ func TestBackups(t *testing.T) {
 	restorer.Failed(ctx, backups.Database, errors.New("no backup was made on schedule"))
 	restorer.Failed(ctx, backups.Database, errors.New("still none"))
 	notices, err := q.AdminNotices(ctx)
-	if err != nil || len(notices) != 1 || notices[0].Body != "still none" {
+	if err != nil || len(notices) != 1 || notices[0].Body != "Still none" {
 		t.Fatal(notices, err)
 	}
 	restorer.Recovered(ctx, backups.Database)
