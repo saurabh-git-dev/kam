@@ -12,18 +12,18 @@ import {
     Search,
     Settings2,
     Sparkles,
+    UserRound,
 } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { openCommandMenu } from "../shared/components/CommandMenu"
 import { KeyCaps } from "../shared/components/KeyCaps"
-import { Faces } from "../shared/components/People"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
-import { PilotDot, ReleaseDot } from "./pages"
+import { Faces, PilotDot, ReleaseDot } from "./pages"
 import { navLink, ProjectEntry, unreadBadge } from "./ProjectEntry"
 import { openShortcutSheet } from "./WorkspaceKeys"
 
@@ -148,7 +148,9 @@ export function Sidebar(props: SidebarProps) {
                         title="Your profile"
                         href="/settings/profile"
                     >
-                        <Faces people={[{ id: me?.id, name: props.person }]} />
+                        <Suspense fallback={<UserRound size={16} />}>
+                            <Faces people={[{ id: me?.id, name: props.person }]} />
+                        </Suspense>
                         <span className="truncate">{props.person}</span>
                     </AppLink>
                     <IconButton
