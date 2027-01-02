@@ -1049,7 +1049,7 @@ func TestInstance(t *testing.T) {
 		}
 		// Back drops the link, and signing in afterwards links nothing.
 		b.call(204, "POST", "/api/auth/pending-link/cancel", nil)
-		b.call(404, "GET", "/api/auth/pending-link", nil)
+		b.call(204, "GET", "/api/auth/pending-link", nil)
 		b.call(204, "POST", "/api/auth/login", object{"login": "casey", "password": password})
 		// A link that waited too long is not used.
 		b = expect("/link-account", "2", "casey@example.test", "staff")
@@ -1071,7 +1071,7 @@ func TestInstance(t *testing.T) {
 		if text("SELECT count(*)::text FROM instance_history WHERE subject_id=$1 AND action='Linked Test provider after verifying the account'", casey) != "1" {
 			t.Fatal("the link is not in the history")
 		}
-		b.call(404, "GET", "/api/auth/pending-link", nil)
+		b.call(204, "GET", "/api/auth/pending-link", nil)
 		expect("/", "2", "casey@example.test", "staff")
 		settings["createPeople"] = false
 		save()

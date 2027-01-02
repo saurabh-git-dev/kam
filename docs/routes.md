@@ -38,7 +38,7 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | POST `/api/auth/setup/backups` | `internal/core/accounts/handlers_setup_restore.go` `SetupBackups` | accounts.SetupRestoreInput | 200 base.Page[core/backups.Backup] |
 | POST `/api/auth/setup/check` | `internal/core/accounts/handlers_setup_restore.go` `SetupCheck` | accounts.SetupRestoreInput | 200 accounts.SetupCheckAnswer |
 | POST `/api/auth/setup/restore` | `internal/core/accounts/handlers_setup_restore.go` `SetupRestore` | accounts.SetupRestoreInput | 202 |
-| GET `/api/auth/pending-link` | `internal/core/accounts/handlers_pending_link.go` `PendingLink` |  | 200 accounts.PendingLinkAnswer |
+| GET `/api/auth/pending-link` | `internal/core/accounts/handlers_pending_link.go` `PendingLink` |  | 200 accounts.PendingLinkAnswer, 204 |
 | POST `/api/auth/pending-link/cancel` | `internal/core/accounts/handlers_pending_link.go` `CancelPendingLink` |  | 204 |
 | POST `/api/auth/step/code` | `internal/core/accounts/handlers_two_step.go` `StepCode` | accounts.CodeInput | 204 |
 | POST `/api/auth/step/email` | `internal/core/accounts/handlers_two_step.go` `StepMail` |  | 204 |
