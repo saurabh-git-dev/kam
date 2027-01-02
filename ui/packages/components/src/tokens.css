@@ -49,6 +49,19 @@
     --ctl: 32px;
     --pad: 10px;
     --gap: 8px;
+
+    /* The small control (chips, icon buttons in rows) and the large one (quick add, a dialog's primary action). */
+    --ctl-sm: calc(var(--ctl) - 4px);
+    --ctl-lg: calc(var(--ctl) + 4px);
+
+    /* The one focus ring (R21): 2px of accent and a soft halo. */
+    --k-ring: 0 0 0 2px var(--k-primary), 0 0 0 5px var(--k-primary-soft);
+
+    /* Dialog widths (R24) and the tallest a dialog gets (R39). */
+    --k-dialog-sm: 420px;
+    --k-dialog-md: 600px;
+    --k-dialog-lg: 800px;
+    --k-dialog-max: calc(100dvh - 32px);
 }
 
 :root.dark,

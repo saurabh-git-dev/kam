@@ -47,6 +47,12 @@
     --text-2xl: calc(var(--fs) + 15px);
     --spacing-row: var(--row);
     --spacing-ctl: var(--ctl);
+    --spacing-ctl-sm: var(--ctl-sm);
+    --spacing-ctl-lg: var(--ctl-lg);
+    --spacing-dialog-max: var(--k-dialog-max);
+    --container-dialog-sm: var(--k-dialog-sm);
+    --container-dialog-md: var(--k-dialog-md);
+    --container-dialog-lg: var(--k-dialog-lg);
     --spacing-pad: var(--pad);
     --font-heading: "Manrope Variable", var(--font-sans);
     --font-sans: "Inter Variable", sans-serif;
@@ -141,6 +147,14 @@
     h2,
     h3 {
         font-family: var(--font-heading);
+    }
+}
+
+/* The focus ring of every control (R21), shown only on keyboard focus. */
+@utility focus-ring {
+    outline: none;
+    &:focus-visible {
+        box-shadow: var(--k-ring);
     }
 }
 

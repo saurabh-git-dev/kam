@@ -13,7 +13,7 @@ const larger = new Map([
     ["packages/components/src/shadcn.css", 629],
     ["src/shared/editor/EditorTools.tsx", 336],
     ["src/shared/editor/Markdown.tsx", 346],
-    ["packages/components/src/work.tsx", 356],
+    ["packages/components/src/work.tsx", 354],
 ])
 
 function lines(folder) {

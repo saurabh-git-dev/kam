@@ -22,6 +22,7 @@ import {
 import type { ReactNode } from "react"
 import { cn } from "cn"
 import { Button } from "./ui/button"
+import { Chip } from "./ui/chip"
 import { Progress } from "./ui/progress"
 import { PriorityIcon } from "./workflow"
 import {
@@ -64,25 +65,22 @@ export function PropertyChip({
     title?: string
 }) {
     return (
-        <span
-            title={title}
-            className="inline-flex h-5.5 max-w-full items-center gap-1.5 rounded-[5px] border bg-background px-1.5 text-[11px] leading-none font-medium whitespace-nowrap text-foreground/85"
-        >
+        <Chip title={title}>
             {Icon && <Icon aria-hidden className={cn("size-3.5 shrink-0", tone)} />}
             {children}
-        </span>
+        </Chip>
     )
 }
 
 export function LabelChip({ label }: { label: WorkLabel }) {
     return (
-        <PropertyChip title={label.name}>
+        <Chip variant="label" title={label.name}>
             <span
-                className="size-2 shrink-0 rounded-full ring-1 ring-black/5"
+                className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: label.color }}
             />
             <span className="max-w-28 truncate">{label.name}</span>
-        </PropertyChip>
+        </Chip>
     )
 }
 
