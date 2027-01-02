@@ -115,6 +115,31 @@
     }
 }
 
+/* A label's pill (R19): a soft wash of its own colour, and text mixed toward the ink so it stays readable (R33).
+   The pill sets --label-color from the label. */
+@utility label-tint {
+    background: color-mix(in oklab, var(--label-color, var(--k-ink-faint)) 14%, var(--k-panel));
+    color: color-mix(in oklab, var(--label-color, var(--k-ink-faint)) 55%, var(--k-ink));
+}
+
+/* A person's face measures itself: at 20 px and smaller it shows one initial at 60 % of its size, above that two
+   at 45 %. --face-text still sets the size where a list asks for it. */
+@utility face-initials {
+    container-type: inline-size;
+    & > [data-initials] {
+        font-size: var(--face-text, 45cqw);
+        line-height: 1;
+    }
+    @container (max-width: 20.5px) {
+        & > [data-initials] {
+            font-size: 60cqw;
+        }
+        & > [data-initials] > [data-second] {
+            display: none;
+        }
+    }
+}
+
 /* A slim scrollbar without arrow buttons. Firefox, which has no ::-webkit-scrollbar, takes its own thin one. */
 @utility slim-scrollbar {
     &::-webkit-scrollbar {

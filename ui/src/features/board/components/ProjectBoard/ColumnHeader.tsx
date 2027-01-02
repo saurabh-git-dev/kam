@@ -36,7 +36,10 @@ export function ColumnHeader({ column, menu }: { column: Column; menu?: React.Re
                     </span>
                 )}
                 <span className="ml-auto flex items-center">
-                    {menu}
+                    {/* The playground's heading has only its +; the column's menu shows on hover or focus. */}
+                    <span className="flex opacity-0 group-hover/column:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100">
+                        {menu}
+                    </span>
                     {data.canEdit && column.states && (
                         <Button
                             variant="ghost"

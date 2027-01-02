@@ -74,7 +74,7 @@ export function PropertyChip({
 
 export function LabelChip({ label }: { label: WorkLabel }) {
     return (
-        <Chip variant="label" title={label.name}>
+        <Chip variant="label" title={label.name} tint={label.color}>
             <span
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: label.color }}

@@ -8,7 +8,6 @@ import { confirm } from "../../../../shared/lib/confirm"
 import { useBoard } from "../../hooks/useBoard"
 import { ActionMenu, type MenuEntry } from "./ActionMenu"
 import { ViewDialogs, type ViewDialog } from "./ViewDialogs"
-import { ViewEditBar } from "./ViewEditBar"
 
 function useViewEntries(open: (dialog: ViewDialog) => void) {
     const { views } = useBoard()
@@ -63,7 +62,7 @@ function ViewTab({ view, entries, drag }: { view: View; entries: MenuEntry[]; dr
     return (
         <div
             {...drag}
-            className="group flex shrink-0 items-center rounded-md aria-selected:bg-bg aria-selected:shadow-[0_1px_4px_#0002]"
+            className="group flex shrink-0 items-center rounded-md hover:bg-hover aria-selected:bg-hover"
             aria-selected={selected}
             onContextMenu={(event) => {
                 event.preventDefault()
@@ -74,19 +73,13 @@ function ViewTab({ view, entries, drag }: { view: View; entries: MenuEntry[]; dr
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                className="flex h-7.5 items-center gap-1.5 pr-1 pl-2.5 text-sm whitespace-nowrap text-ink-faint aria-selected:font-medium aria-selected:text-ink max-[721px]:h-9"
+                className="flex h-ctl-sm items-center gap-1.5 pr-1 pl-2.5 text-sm font-medium whitespace-nowrap text-ink-faint aria-selected:text-ink max-md:h-ctl"
                 onClick={() => views.open(view.slug)}
             >
                 <WorkflowIcon icon={view.icon} />
                 {view.name}
-                {selected && views.changed && !views.editing && (
-                    <span
-                        className="size-1.5 rounded-full bg-primary"
-                        title="Changed since it was saved: Edit view to save it"
-                    />
-                )}
                 {!view.projectDefault && view.visibility === "project" && (
-                    <span className="text-[10px] text-ink-faint">Shared</span>
+                    <span className="text-xs font-normal text-ink-faint">Shared</span>
                 )}
             </button>
             <ActionMenu
@@ -133,35 +126,24 @@ export function ViewTabs() {
             : {}
     if (!views.views.length && !loading) return null
     return (
-        <div
-            data-editing={views.editing || undefined}
-            className="flex shrink-0 items-center gap-1 border-b border-line bg-hover/40 px-4.5 py-1 data-editing:bg-primary/8 data-editing:shadow-[inset_0_-2px_0_var(--k-primary)] max-[721px]:px-2"
-        >
-            <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
-                <div role="tablist" aria-label="Views" className="flex items-center gap-0.5">
-                    {loading && <ViewChip />}
-                    {views.views.map((view) => (
-                        <ViewTab
-                            key={view.id}
-                            view={view}
-                            entries={entries(view)}
-                            drag={drag(view)}
-                        />
-                    ))}
-                </div>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 text-ink-faint"
-                    title="New view"
-                    disabled={write.isPending || loading}
-                    onClick={views.create}
-                >
-                    <Plus size={14} />
-                    <span className="max-[721px]:sr-only">New view</span>
-                </Button>
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+            <div role="tablist" aria-label="Views" className="flex items-center gap-0.5">
+                {loading && <ViewChip />}
+                {views.views.map((view) => (
+                    <ViewTab key={view.id} view={view} entries={entries(view)} drag={drag(view)} />
+                ))}
             </div>
-            <ViewEditBar />
+            <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                title="New view"
+                disabled={write.isPending || loading}
+                onClick={views.create}
+            >
+                <Plus size={14} />
+                <span className="max-md:sr-only">New view</span>
+            </Button>
             <ViewDialogs dialog={dialog} close={() => setDialog(null)} />
         </div>
     )

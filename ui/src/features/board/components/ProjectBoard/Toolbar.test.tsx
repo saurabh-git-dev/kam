@@ -1,7 +1,7 @@
 import userEvent from "@testing-library/user-event"
 import { fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { FilterSummary } from "./FilterSummary"
+import { FilterChips } from "./FilterChips"
 import { Toolbar } from "./Toolbar"
 import { fakeBoard, fakeData, fakeItem, renderBoard } from "./boardFake"
 
@@ -50,26 +50,22 @@ describe("Toolbar", () => {
     })
 })
 
-describe("FilterSummary", () => {
+describe("FilterChips", () => {
     const items = [fakeItem(1, { labelIds: ["bug"] }), fakeItem(2)]
 
     it("is not there while nothing is filtered", () => {
-        const { container } = renderBoard(
-            <FilterSummary />,
-            fakeBoard({ data: fakeData({ items }) }),
-        )
+        const { container } = renderBoard(<FilterChips />, fakeBoard({ data: fakeData({ items }) }))
         expect(container.textContent).toBe("")
     })
 
-    it("counts what matches, names the filter and clears it", () => {
+    it("names the filter beside the views and clears it", () => {
         const resetFilters = vi.fn()
         renderBoard(
-            <FilterSummary />,
+            <FilterChips />,
             fakeBoard({ data: fakeData({ items }), resetFilters }, { label: "bug" }),
         )
-        expect(screen.getByText("1 item match")).toBeTruthy()
-        expect(screen.getByText("Bug")).toBeTruthy()
-        fireEvent.click(screen.getByRole("button", { name: "Show all items" }))
+        expect(screen.getAllByText("Bug").length).toBeGreaterThan(0)
+        fireEvent.click(screen.getByRole("button", { name: "Clear" }))
         expect(resetFilters).toHaveBeenCalled()
     })
 })

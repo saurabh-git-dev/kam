@@ -2,7 +2,6 @@ import { dayText } from "../../../../shared/lib/dates"
 import { useWindowedRows } from "../../../../shared/lib/windowedRows"
 import { DueDate } from "../../../items/DueDate"
 import { fieldText } from "../../../items/Fields"
-import { CopyKey } from "../../../items/KeyButton"
 import { Priority } from "../../../items/Priority"
 import type { Column, Item, Property } from "../../../items/boardDisplay"
 import { cardLine } from "../../liveChanges"
@@ -30,7 +29,7 @@ function Value({ property, item }: { property: Property; item: Item }) {
     if (canEdit) {
         const stateGroup = states.find((state) => state.id === item.stateId)?.stateGroup
         if (property === "state") return <InlineStatus item={item} />
-        if (property === "priority") return <InlinePriority item={item} />
+        if (property === "priority") return <InlinePriority item={item} named />
         if (property === "assignee") return <InlineAssignees item={item} />
         if (property === "dates") return <InlineDates item={item} stateGroup={stateGroup} />
         if (property === "labels") return <InlineLabels item={item} />
@@ -96,10 +95,13 @@ function ItemRow({
         >
             <td className="pr-3 whitespace-nowrap text-ink-faint">
                 {live.highlights.has(item.id) && <UpdateMark column={column} item={item} />}
-                <SelectBox item={item} /> <CopyKey itemKey={projectKey + "-" + item.number} />{" "}
-                <ChangeDot item={item} />
+                <span className="inline-flex items-center gap-1.5 text-sm">
+                    <SelectBox item={item} />
+                    {projectKey + "-" + item.number}
+                    <ChangeDot item={item} />
+                </span>
             </td>
-            <td className="pr-3 font-medium max-xl:min-w-56">
+            <td className="max-w-90 truncate pr-3 font-medium max-xl:min-w-56">
                 <ItemTitle column={column} item={item} />
                 {item.archivedAt && (
                     <span className="text-sm font-normal text-ink-faint">{" Archived"}</span>
@@ -111,19 +113,12 @@ function ItemRow({
                 )}
             </td>
             {properties.map((property) => (
-                <td
-                    key={property}
-                    className={
-                        "pr-3" +
-                        (property === "labels" ? " max-xl:min-w-44" : "") +
-                        (property === "priority" ? " whitespace-nowrap" : "")
-                    }
-                >
+                <td key={property} className="pr-3 whitespace-nowrap">
                     <Value property={property} item={item} />
                 </td>
             ))}
             {view.shownFields.map((field) => (
-                <td key={field.id} className="pr-3">
+                <td key={field.id} className="pr-3 whitespace-nowrap">
                     {fieldText(field, data.fieldValues[item.id]?.[field.id], data.people)}
                 </td>
             ))}

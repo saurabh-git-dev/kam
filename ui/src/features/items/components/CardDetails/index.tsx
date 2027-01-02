@@ -28,7 +28,9 @@ const restrictedProperty: Record<RestrictedRef["direction"], Property> = {
     "Blocked by": "blockers",
 }
 
-const row = cn("flex flex-wrap items-center gap-1.5 text-[11px] empty:hidden")
+// Under the title, as the playground draws it: priority, labels and the values that are set, then the counts. Both
+// rows wrap with the card's own gap, so no row sits tighter than another.
+const row = cn("flex flex-wrap items-center gap-1.5 text-sm empty:hidden")
 
 export function CardDetails({
     item,
@@ -81,7 +83,7 @@ export function CardDetails({
                 {shows("module") && module && <PlanChip plan={module} kind="module" {...plans} />}
                 {shows("cycle") && cycle && <PlanChip plan={cycle} kind="cycle" {...plans} />}
             </div>
-            <div className={"gap-1 text-ink-faint " + row}>
+            <div className={row}>
                 {restricted.map(
                     (entry) =>
                         shows(restrictedProperty[entry.direction]) && (
@@ -159,11 +161,9 @@ export function CardDates({ item, stateGroup }: { item: Item; stateGroup?: strin
             label={[start && "Starts " + dayText(start), due && "Due " + dayText(due)]
                 .filter(Boolean)
                 .join(" · ")}
-            icon={<CalendarDays size={13} />}
-            className={
-                "in-data-[slot=card-id]:min-w-0 in-data-[slot=card-id]:border-transparent in-data-[slot=card-id]:px-0.5 in-data-[slot=card-id]:py-px " +
-                (isOverdue(due, stateGroup) ? "text-bad" : "")
-            }
+            look="plain"
+            icon={<CalendarDays size={14} />}
+            className={isOverdue(due, stateGroup) ? "text-bad" : ""}
             value={[start ? dayText(start) : "", due ? dayText(due) : ""]
                 .filter(Boolean)
                 .join(" → ")}

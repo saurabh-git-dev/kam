@@ -59,6 +59,7 @@ export function PlanChip({
 }) {
     return (
         <DetailChip
+            look="plain"
             label={(kind === "cycle" ? "Cycle" : "Module") + " · " + plan.name}
             icon={kind === "cycle" ? <RefreshCw size={12} /> : <Box size={12} />}
             value={plan.name}

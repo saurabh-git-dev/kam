@@ -29,6 +29,7 @@ export function StatusPicker({
     look,
     chevron,
     label = "Status",
+    compact = false,
 }: {
     states: State[]
     selected?: State
@@ -40,12 +41,14 @@ export function StatusPicker({
     look?: string
     chevron?: boolean
     label?: string
+    /** The status's icon alone, its name only for the reader. */
+    compact?: boolean
 }) {
     return (
         <ItemPicker
             name="state"
             shortcut={fieldId || label !== "Status" ? undefined : "S"}
-            title={label}
+            title={compact && selected ? label + ": " + selected.name : label}
             fieldId={fieldId}
             container={container}
             look={look}
@@ -56,7 +59,7 @@ export function StatusPicker({
             onChoose={onChoose}
         >
             <WorkflowIcon {...selected} />
-            <span className="truncate">{selected?.name}</span>
+            <span className={compact ? "sr-only" : "truncate"}>{selected?.name}</span>
         </ItemPicker>
     )
 }

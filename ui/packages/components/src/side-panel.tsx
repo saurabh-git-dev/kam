@@ -46,7 +46,7 @@ export function SidePanel({
 
 /** A link in a `SidePanel`, marked while its page is open. */
 export const sidePanelLink =
-    "flex w-full not-last:mb-0.5 items-center gap-2 rounded-md p-2 text-[13px] font-medium transition-colors hover:bg-hover aria-[current=page]:bg-primary/12 aria-[current=page]:text-primary-text"
+    "flex h-ctl-sm w-full not-last:mb-px items-center gap-2 rounded-md px-2 text-sm font-medium text-ink-soft focus-ring transition-colors duration-120 ease-out hover:bg-hover aria-[current=page]:bg-active aria-[current=page]:text-ink motion-reduce:transition-none"
 
 /** The scrolling list of a `SidePanel`: its slim scrollbar sits against the panel's edge, past the padding. */
 export const sidePanelList = "-mr-3 min-h-0 grow overflow-y-auto pr-3 slim-scrollbar"

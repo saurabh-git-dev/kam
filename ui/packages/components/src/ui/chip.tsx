@@ -14,24 +14,32 @@ const chipVariants = cva(
                 dashed: "border-dashed border-line-strong px-1.5 text-ink-faint",
                 ghost: "border-transparent px-1.5",
                 meta: "gap-1 border-transparent px-0.5 font-normal text-ink-faint",
-                label: "gap-1.5 rounded-full border-line bg-panel pr-2 pl-1.5",
+                label: "gap-1.5 rounded-full border-transparent pr-2 pl-1.5 label-tint",
             },
         },
         defaultVariants: { variant: "default" },
     },
 )
 
+/** `tint` is a label's own colour, which its pill washes its background with. */
 function Chip({
     className,
     variant = "default",
     render,
+    tint,
     ...props
-}: React.ComponentProps<"span"> & { render?: RenderProp } & VariantProps<typeof chipVariants>) {
+}: React.ComponentProps<"span"> & {
+    render?: RenderProp
+    tint?: string
+} & VariantProps<typeof chipVariants>) {
     return renderElement(
         "span",
         mergeProps(
             { "data-slot": "chip", "data-variant": variant },
-            { className: cn(chipVariants({ variant }), className) },
+            {
+                className: cn(chipVariants({ variant }), className),
+                style: tint ? ({ "--label-color": tint } as React.CSSProperties) : undefined,
+            },
             props,
         ),
         render,
