@@ -15,13 +15,18 @@ import { useBoard } from "../../hooks/useBoard"
 import { DueMark, PeopleMark } from "./InlineMarks"
 import { LabelPill } from "./CardParts"
 
+/** A touch screen reaches a card's small pickers through a larger area around them, so the card keeps its look. */
+const touchArea =
+    " relative pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-2"
 export const inlineLook =
-    "inline-flex h-5.5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5"
+    "inline-flex h-5.5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink disabled:hover:bg-transparent [&_svg]:size-3.5" +
+    touchArea
 /** A picker with no value shows only on the card's hover or focus, so an empty card shows nothing (R19, R30). */
 export const quietLook =
     " opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
 const chipLook =
-    "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover [&_svg]:size-3.5"
+    "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover [&_svg]:size-3.5" +
+    touchArea
 
 const priorities = ["urgent", "high", "medium", "low", "none"]
 
@@ -149,6 +154,7 @@ export function InlineLabels({ item, most }: { item: Item; most?: number }) {
                 chosen.length
                     ? cn(
                           "inline-flex max-w-full min-w-0 items-center gap-1 rounded-md text-left text-ink-faint focus-ring",
+                          touchArea,
                           most === undefined && "flex-wrap",
                       )
                     : inlineLook + quietLook

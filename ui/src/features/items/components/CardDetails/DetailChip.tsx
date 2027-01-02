@@ -5,11 +5,12 @@ const chip = cn(
     "inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border align-middle text-xs leading-none font-medium whitespace-nowrap hover:border-line hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:border-line aria-expanded:bg-hover aria-expanded:text-ink [&_svg]:shrink-0",
 )
 
-// On a card and a row, meta is an icon and text, with no border (R19), at the size of a chip (R18).
+// On a card and a row, meta is an icon and text, with no border (R19), at the size of a chip (R18). A touch screen
+// reaches it through a larger area around it.
 export const chipLooks = {
     bordered: chip + "border-line px-1.25",
     plain: cn(
-        "inline-flex h-5.5 max-w-full items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:bg-hover aria-expanded:text-ink [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "relative inline-flex h-5.5 max-w-full items-center gap-1 rounded-md px-0.5 text-sm whitespace-nowrap text-ink-faint hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:bg-hover aria-expanded:text-ink pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2 [&_svg]:size-3.5 [&_svg]:shrink-0",
     ),
 }
 
