@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { itemsApi } from "../../../../shared/api/hooks/items"
@@ -83,16 +83,16 @@ describe("The related items in the side column", () => {
     })
 
     it("adds a relation in a dialog, once an item is chosen", async () => {
-        const setEditing = vi.fn()
+        const [setEditing, setKind, setOtherId] = [vi.fn(), vi.fn(), vi.fn()]
         renderPanel(<RelatedItems />, {
             ...(linked as object),
             relationEditor: {
                 editing: "new",
                 setEditing,
-                kind: "blocks",
-                setKind: vi.fn(),
+                kind: "related",
+                setKind,
                 otherId: "",
-                setOtherId: vi.fn(),
+                setOtherId,
                 manage: vi.fn(),
             },
         } as never)
@@ -100,6 +100,10 @@ describe("The related items in the side column", () => {
         expect(dialog.getByText("Add relation", { selector: "h2" })).toBeTruthy()
         const add = dialog.getByRole("button", { hidden: true, name: "Add relation" })
         expect((add as HTMLButtonElement).disabled).toBe(true)
+        fireEvent.click(dialog.getByRole("radio", { hidden: true, name: "Blocks" }))
+        expect(setKind).toHaveBeenCalledWith("blocks")
+        fireEvent.click(dialog.getByRole("option", { hidden: true, name: /Deploy/ }))
+        expect(setOtherId).toHaveBeenCalledWith("i3")
         await userEvent.click(dialog.getByRole("button", { hidden: true, name: "Cancel" }))
         expect(setEditing).toHaveBeenCalledWith(null)
     })

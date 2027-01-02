@@ -77,7 +77,7 @@ export function useRelationEditor(relations: Relation[]) {
     const [otherId, setOtherId] = useState("")
     function manage(target = "panel-Relations", editor: string | null = null) {
         const existing = relations.find((row) => row.id === editor)
-        setKind(existing ? relationKey(existing) : "blocks")
+        setKind(existing ? relationKey(existing) : "related")
         setOtherId(existing?.otherId ?? "")
         setEditing(editor)
         requestAnimationFrame(() => {
