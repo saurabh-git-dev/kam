@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
+import { useShortcuts } from "../../../shared/keyboard/useShortcuts"
 import type { Item } from "../../items/boardDisplay"
 
 export function useBoardSelection(shown: Item[], canEdit: boolean) {
@@ -17,24 +18,15 @@ export function useBoardSelection(shown: Item[], canEdit: boolean) {
         anchor.current = id
         setSelection(next.size ? next : null)
     }
-    useEffect(() => {
-        if (!canEdit) return
-        const keys = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement
-            if (target.closest("input,textarea,select,[contenteditable=true],[role=dialog]")) return
-            if (event.key === "Escape" && selecting) setSelection(null)
-            if (
-                event.key.toLowerCase() === "a" &&
-                (event.ctrlKey || event.metaKey) &&
-                shown.length
-            ) {
-                event.preventDefault()
-                setSelection(new Set(shown.map((item) => item.id)))
-            }
-        }
-        window.addEventListener("keydown", keys)
-        return () => window.removeEventListener("keydown", keys)
-    }, [canEdit, selecting, shown])
+    useShortcuts(
+        {
+            "board-select-none": selecting ? () => setSelection(null) : undefined,
+            "board-select-all": shown.length
+                ? () => setSelection(new Set(shown.map((item) => item.id)))
+                : undefined,
+        },
+        { enabled: canEdit },
+    )
     return { selection, setSelection, selecting, pick }
 }
 

@@ -6,6 +6,7 @@ import { confirm } from "../shared/lib/confirm"
 import { removeDrafts } from "../shared/lib/drafts"
 import { productName } from "../shared/lib/product"
 import { client } from "./client"
+import { forgetCopy } from "./localCopy"
 
 /** Stops and removes comments on their way, before the page may leave for the provider's. */
 async function forgetComments() {
@@ -27,6 +28,7 @@ export function useSignOut(at: string | undefined) {
         try {
             const answer = await logoutCall.mutateAsync({ provider: atProvider })
             client.clear()
+            forgetCopy()
             removeDrafts()
             await forgetComments()
             void import("../features/pilot/pilotAnswer").then((m) => m.leaveAnswers())

@@ -27,6 +27,7 @@ Tailwind. The generated `packages/api` is never formatted or linted.
 | `src/shared/editor` | The text editor, Markdown, and the blocks for diagrams, drawings and formulas |
 | `src/shared/files` | Attachments, previews and PDF pages |
 | `src/shared/api` | The setup of the generated `@kam/api` client and the TanStack Query hooks per area (`hooks/`) |
+| `src/shared/keyboard` | The registry of shortcuts (`shortcuts.ts`), the keys a person chose (`keyMap.ts`) and the one listener (`useShortcuts`) |
 | `src/shared/lib` | Helpers without a screen: refusals, dates, rights, drafts |
 | `src/providers/<point>/<vendor>` | What differs between the vendors of a point (`codehost`, `auth`): name, mark, words, setup. `providers/registry.ts` collects them; pages ask it instead of naming a vendor |
 | `packages/components` | Building blocks without any kam data, such as buttons and dialogs (`@kam/ui`) |

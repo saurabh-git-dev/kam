@@ -7,6 +7,7 @@ import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
 import {
+    isPersonalSection,
     isSettingsSection,
     openSections,
     personalSections,
@@ -84,7 +85,8 @@ export function Workspace({
     const shownKey = projects.data && !open ? undefined : projectKey
     const { logout, failed: logoutError } = useSignOut(person.data?.signOutAt)
     if (person.isError && (person.error as Refused).status === 401) return <Login />
-    if (person.isError)
+    // A failed refresh keeps the person's local copy on screen.
+    if (person.isError && !person.data)
         return (
             <main className="p-8" role="alert">
                 {productName} is temporarily unavailable.{" "}
@@ -209,11 +211,7 @@ export function Workspace({
                 <Suspense fallback={<Loading.LoadingSettings />}>
                     <SettingsFrame me={me} current={settings}>
                         <Suspense fallback={<LoadingRows label="Loading settings" />}>
-                            {settings === "notifications" ||
-                            settings === "security" ||
-                            settings === "accounts" ||
-                            settings === "linked-apps" ||
-                            settings === "memory" ? (
+                            {isPersonalSection(settings) ? (
                                 <PersonalSettings
                                     key={settings}
                                     section={settings}

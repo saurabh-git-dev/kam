@@ -65,7 +65,7 @@ export function ItemPanel(props: ItemPanelProps) {
     })
     const { write, refresh } = useItemPanelWrite(url, workspace, onSave)
     const outbox = useCommentOutbox(url, onSave)
-    const focusProperty = useItemPanelShortcuts({ dialog, canEdit })
+    useItemPanelShortcuts({ dialog, canEdit })
     const relationEditor = useRelationEditor(shown?.relations ?? [])
     const scroll = useItemPanelScroll({
         feed,
@@ -112,7 +112,6 @@ export function ItemPanel(props: ItemPanelProps) {
             >
                 <SheetContent
                     ref={dialog}
-                    onKeyDown={focusProperty}
                     showCloseButton={false}
                     data-item-sheet
                     className={sheet}

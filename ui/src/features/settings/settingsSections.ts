@@ -5,6 +5,7 @@ export const personalSections = [
     ["security", "Sign-in and security"],
     ["accounts", "Linked accounts"],
     ["linked-apps", "Linked apps"],
+    ["keyboard", "Keyboard"],
     ["memory", "Pilot memory"],
 ] as const
 
@@ -46,3 +47,7 @@ export const openSections = (me: Me) =>
 /** Whether this is a page of the workspace settings, open to the person or not. */
 export const isSettingsSection = (id: string): id is SettingsSection =>
     settingsSections.some(([one]) => one === id)
+
+/** Whether this is a page of the person's own settings. */
+export const isPersonalSection = (id: string): id is PersonalSection =>
+    personalSections.some(([one]) => one === id)
