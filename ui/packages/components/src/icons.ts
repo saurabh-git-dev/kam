@@ -138,4 +138,5 @@ export {
     SmilePlus,
     Keyboard,
     Command,
+    FileQuestion,
 } from "lucide-react"
