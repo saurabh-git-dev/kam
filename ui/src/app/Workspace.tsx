@@ -85,7 +85,8 @@ export function Workspace({
     const shownKey = projects.data && !open ? undefined : projectKey
     const { logout, failed: logoutError } = useSignOut(person.data?.signOutAt)
     if (person.isError && (person.error as Refused).status === 401) return <Login />
-    if (person.isError)
+    // A failed refresh keeps the person's local copy on screen.
+    if (person.isError && !person.data)
         return (
             <main className="p-8" role="alert">
                 {productName} is temporarily unavailable.{" "}
