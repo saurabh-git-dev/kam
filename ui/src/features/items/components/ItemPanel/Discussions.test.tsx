@@ -278,7 +278,7 @@ describe("The Discussions tab of an open item", () => {
         unmount()
         answer([])
         renderPanel(<Discussions />)
-        expect(await screen.findByText(/Nothing is linked/)).toBeTruthy()
+        expect(await screen.findByText(/Link a channel, or mention/)).toBeTruthy()
         expect(screen.getByRole("button", { name: "Link a channel" })).toBeTruthy()
     })
 })
