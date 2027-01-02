@@ -11,7 +11,7 @@ const boardsKept = 3
 // The build's own file name changes with every release, so a new version never reads an old copy.
 const version = new URL(import.meta.url).pathname
 
-let saving = 0
+let saving: number | undefined
 const restored: QueryKey[] = []
 
 type Me = { id: string; instance: string }
@@ -71,6 +71,8 @@ export function restoreCopy(client: QueryClient) {
     try {
         for (const entry of read(text) as Entry[]) {
             client.setQueryData(entry.key, entry.data, { updatedAt: entry.at })
+            // The copy may have missed the last change before a reload, so every page asks again when it opens.
+            client.invalidateQueries({ queryKey: entry.key, exact: true, refetchType: "none" })
             restored.push(entry.key)
         }
     } catch {
@@ -118,7 +120,15 @@ function save(client: QueryClient) {
 
 /** Keeps the copy up to date, a second after the answers change. */
 export function keepCopy(client: QueryClient) {
-    return client.getQueryCache().subscribe((event) => {
+    // A change in the last second before the page closes is still kept.
+    const flush = () => {
+        if (saving === undefined) return
+        window.clearTimeout(saving)
+        saving = undefined
+        save(client)
+    }
+    window.addEventListener("pagehide", flush)
+    const stop = client.getQueryCache().subscribe((event) => {
         if (
             event.type !== "updated" ||
             event.action.type !== "success" ||
@@ -126,6 +136,13 @@ export function keepCopy(client: QueryClient) {
         )
             return
         window.clearTimeout(saving)
-        saving = window.setTimeout(() => save(client), 1000)
+        saving = window.setTimeout(() => {
+            saving = undefined
+            save(client)
+        }, 1000)
     })
+    return () => {
+        stop()
+        window.removeEventListener("pagehide", flush)
+    }
 }
