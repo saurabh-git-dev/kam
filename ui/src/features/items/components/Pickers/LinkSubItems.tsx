@@ -7,7 +7,7 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    Input,
+    SearchInput,
     cn,
 } from "@kam/ui"
 import { Link2 } from "@kam/ui/icons"
@@ -118,10 +118,9 @@ function Choose<R extends Row>({
         <div className="contents" onKeyDown={keys}>
             <DialogHeader>
                 <DialogTitle>Link existing items</DialogTitle>
-                <Input
+                <SearchInput
                     ref={field}
                     autoFocus
-                    type="search"
                     className="mt-2"
                     aria-label="Find items"
                     aria-controls={list}
