@@ -59,6 +59,7 @@ export function PlanCard({
                             </>
                         )}
                         {count(planned.length, "item")}
+                        {planned.length > total && " · " + (planned.length - total) + " cancelled"}
                     </small>
                 </span>
                 <Faces people={busy} />
