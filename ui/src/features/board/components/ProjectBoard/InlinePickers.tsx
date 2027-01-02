@@ -88,14 +88,23 @@ export function InlineStatus({ item, compact = false }: { item: Item; compact?: 
 }
 
 /** `named` adds the priority's name, as a cell of the table does. */
-export function InlinePriority({ item, named = false }: { item: Item; named?: boolean }) {
+/** `quiet`: shown only while the card is hovered or focused, as when there is no priority to show. */
+export function InlinePriority({
+    item,
+    named = false,
+    quiet = false,
+}: {
+    item: Item
+    named?: boolean
+    quiet?: boolean
+}) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     return (
         <ItemPicker
             name="priority"
             title={"Priority: " + priorityName(item.priority)}
-            look={inlineLook}
+            look={inlineLook + (quiet ? quietLook : "")}
             chevron={false}
             disabled={!data.canEdit}
             busy={write.isPending}
