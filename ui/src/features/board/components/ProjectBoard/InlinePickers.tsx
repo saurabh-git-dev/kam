@@ -174,7 +174,8 @@ export function InlineLabels({ item, most }: { item: Item; most?: number }) {
                         <LabelPill key={label.id} label={label} />
                     ))}
                     <More count={chosen.length - shown.length} />
-                    <span className={cn("relative h-5.5 w-0", quietLook)}>
+                    {/* Shown on a touch screen, where it takes its own place. */}
+                    <span className={cn("relative h-5.5 w-0 pointer-coarse:w-4", quietLook)}>
                         <span className="absolute top-1/2 left-0.5 -translate-y-1/2 [&_svg]:size-3.5">
                             {tag}
                         </span>
