@@ -2,6 +2,7 @@ import { Button, Spinner } from "@kam/ui"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Paperclip, X } from "@kam/ui/icons"
+import { AttachFiles } from "./AttachFiles"
 import type { Attachment } from "../files/Attachments"
 import type { Written } from "../lib/outbox"
 import type { Mentionable } from "./Mentions"
@@ -75,7 +76,6 @@ export function FileForm({
     const [removed, setRemoved] = useState<string[]>([])
     const [drag, setDrag] = useState(false)
     const [notice, setNotice] = useState("")
-    const input = useRef<HTMLInputElement>(null)
     // Files that reached kam before something failed are not sent again.
     const uploaded = useRef(new Map<File, string>())
     const [sent, setSent] = useState(0)
@@ -230,32 +230,7 @@ export function FileForm({
             {post.error && <p role="alert">{post.error.message}</p>}
             <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
-                    {canAttach && (
-                        <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                title="Attach files below the text"
-                                aria-label={"Attach files to " + label.toLowerCase()}
-                                disabled={post.isPending}
-                                onClick={() => input.current?.click()}
-                            >
-                                <Paperclip size={15} />
-                            </Button>
-                            <input
-                                ref={input}
-                                type="file"
-                                hidden
-                                multiple
-                                aria-label={"Files for " + label.toLowerCase()}
-                                onChange={(event) => {
-                                    add(event.target.files ?? [])
-                                    event.target.value = ""
-                                }}
-                            />
-                        </>
-                    )}
+                    {canAttach && <AttachFiles label={label} disabled={post.isPending} add={add} />}
                     <small className="text-ink-faint" role="status">
                         {save && post.isPending && sent < files.length ? (
                             "Uploading " + (sent + 1) + " of " + files.length + "…"
