@@ -1,19 +1,6 @@
 import { Button } from "@kam/ui"
 import { Suspense } from "react"
-import {
-    BellRing,
-    BookOpen,
-    Inbox,
-    Keyboard,
-    ListChecks,
-    LogOut,
-    MessageSquare,
-    PanelLeft,
-    Search,
-    Settings2,
-    Sparkles,
-    UserRound,
-} from "@kam/ui/icons"
+import { Keyboard, LogOut, PanelLeft, Search, Settings2, Sparkles, UserRound } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { FrameButton } from "../shared/components/FrameButton"
@@ -21,22 +8,14 @@ import { openCommandMenu } from "../shared/components/CommandMenu"
 import { KeyCaps } from "../shared/components/KeyCaps"
 import { PoweredBy } from "../shared/components/PoweredBy"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
-import { useFeature } from "../shared/lib/features"
-import { can, useMe } from "../shared/lib/me"
+import { useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
 import { Faces, PilotDot, ReleaseDot } from "./pages"
 import { navLink, unreadBadge } from "./ProjectEntry"
 import { SidebarProjects, type SidebarProject } from "./SidebarProjects"
+import { useSidebarLinks } from "./sidebarLinks"
 import { SidebarScroll } from "./SidebarScroll"
 import { openShortcutSheet } from "./WorkspaceKeys"
-
-const links = [
-    ["Inbox", "inbox", Inbox],
-    ["My work", "my-work", ListChecks],
-    ["Wiki", "wiki", BookOpen],
-    ["Discussions", "discussions", MessageSquare],
-    ["Reminders", "reminders", BellRing],
-] as const
 
 export type SidebarProps = {
     name: string
@@ -56,7 +35,7 @@ export type SidebarProps = {
 export function Sidebar(props: SidebarProps) {
     const { name, heading, workspace, unread } = props
     const me = useMe().data
-    const wikiOn = useFeature("wiki")
+    const links = useSidebarLinks()
     const searchKeys = useShortcutKeys("command-menu")
     const sidebarKeys = useShortcutKeys("toggle-sidebar")
     const sheetKeys = useShortcutKeys("shortcuts")
@@ -91,29 +70,23 @@ export function Sidebar(props: SidebarProps) {
                 </span>
             </Button>
             <nav aria-label="Workspace">
-                {links
-                    .filter(
-                        ([, path]) =>
-                            (path !== "reminders" || can(me, "reminders.read")) &&
-                            (path !== "wiki" || wikiOn),
-                    )
-                    .map(([title, path, Icon]) => (
-                        <AppLink
-                            className={navLink}
-                            aria-current={heading === title ? "page" : undefined}
-                            key={path}
-                            href={"/" + path}
-                        >
-                            <Icon size={16} />
-                            {title}
-                            {path === "inbox" && unread > 0 && (
-                                <span className={"ml-auto " + unreadBadge}>
-                                    {unread > 99 ? "99+" : unread}
-                                    <span className="sr-only"> unread</span>
-                                </span>
-                            )}
-                        </AppLink>
-                    ))}
+                {links.map(([title, path, Icon]) => (
+                    <AppLink
+                        className={navLink}
+                        aria-current={heading === title ? "page" : undefined}
+                        key={path}
+                        href={"/" + path}
+                    >
+                        <Icon size={16} />
+                        {title}
+                        {path === "inbox" && unread > 0 && (
+                            <span className={"ml-auto " + unreadBadge}>
+                                {unread > 99 ? "99+" : unread}
+                                <span className="sr-only"> unread</span>
+                            </span>
+                        )}
+                    </AppLink>
+                ))}
             </nav>
             <AppLink
                 href="/projects"

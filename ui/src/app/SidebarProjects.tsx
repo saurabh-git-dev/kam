@@ -15,6 +15,14 @@ export type SidebarProjectsProps = {
     inProject: (key: string) => number
 }
 
+/** The projects the sidebar shows, in the person's order, from the preferences the page has already read. */
+export function useShownProjects<P extends SidebarProject>(projects: P[]) {
+    const sidebar =
+        useQuery<PreferencesAnswer>({ queryKey: preferencesKeys.mine, queryFn: skipToken }).data
+            ?.preferences.layout?.sidebar ?? {}
+    return { shown: inSidebarOrder(projects, sidebar), sidebar }
+}
+
 const SidebarArrange = lazy(() =>
     import("./SidebarArrange").then((m) => ({ default: m.SidebarArrange })),
 )
@@ -24,10 +32,7 @@ const SidebarArrange = lazy(() =>
  * hides and drags them loads after the first screen, which stays small, and then takes the list's place.
  */
 export function SidebarProjects(props: SidebarProjectsProps) {
-    const sidebar =
-        useQuery<PreferencesAnswer>({ queryKey: preferencesKeys.mine, queryFn: skipToken }).data
-            ?.preferences.layout?.sidebar ?? {}
-    const shown = inSidebarOrder(props.projects, sidebar)
+    const { shown, sidebar } = useShownProjects(props.projects)
     const listed = (
         <nav aria-label="Projects" className="min-h-0 flex-1">
             {shown.map((p) => (
