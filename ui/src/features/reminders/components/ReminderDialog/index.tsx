@@ -66,7 +66,7 @@ export function ReminderDialog({
                         className="mt-3"
                     />
                 </DialogHeader>
-                <DialogBody className="sm:h-104">
+                <DialogBody className="sm:min-h-104">
                     {step === 0 && <What form={form} editing={!!editing} />}
                     {step === 1 && <When form={form} />}
                     {step === 2 && (
