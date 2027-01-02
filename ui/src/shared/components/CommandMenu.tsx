@@ -1,6 +1,9 @@
 import { Button, Input } from "@kam/ui"
 import { cloneElement, lazy, Suspense, useEffect, useRef, useState } from "react"
 import { Search, X } from "@kam/ui/icons"
+import { ariaKeys } from "../keyboard/keys"
+import { useShortcutKeys } from "../keyboard/keyMap"
+import { useShortcuts } from "../keyboard/useShortcuts"
 
 export type ProjectCommand = { id: string; label: string; group?: string; run: () => void }
 
@@ -15,35 +18,19 @@ type CommandProps = { title: string; commands: () => ProjectCommand[] }
 
 export function CommandMenu({ title, commands }: CommandProps) {
     const [open, setOpen] = useState(false)
+    useShortcuts({ "command-menu": () => setOpen(true) })
     useEffect(() => {
-        function handleKey(event: KeyboardEvent) {
-            if (
-                !(event.ctrlKey || event.metaKey) ||
-                event.key.toLowerCase() !== "k" ||
-                event.defaultPrevented ||
-                event.repeat ||
-                event.altKey ||
-                event.isComposing ||
-                document.querySelector("dialog[open], [data-item-sheet]")
-            )
-                return
-            event.preventDefault()
-            setOpen(true)
-        }
         const show = () => setOpen(true)
-        window.addEventListener("keydown", handleKey)
         window.addEventListener("kam:command-menu", show)
-        return () => {
-            window.removeEventListener("keydown", handleKey)
-            window.removeEventListener("kam:command-menu", show)
-        }
+        return () => window.removeEventListener("kam:command-menu", show)
     }, [])
+    const keys = useShortcutKeys("command-menu")
     const button = (
         <Button
             variant="outline"
             size="icon-sm"
             aria-haspopup="dialog"
-            aria-keyshortcuts="Control+K Meta+K"
+            aria-keyshortcuts={ariaKeys(keys) || undefined}
             onClick={() => setOpen(true)}
             aria-label={title}
         />

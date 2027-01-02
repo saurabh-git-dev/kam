@@ -7,6 +7,7 @@ import { projectArea } from "../features/projects/projectArea"
 import { useShownArchived } from "../features/projects/archived"
 import { useProjects } from "../features/projects/useProjects"
 import {
+    isPersonalSection,
     isSettingsSection,
     openSections,
     personalSections,
@@ -209,11 +210,7 @@ export function Workspace({
                 <Suspense fallback={<Loading.LoadingSettings />}>
                     <SettingsFrame me={me} current={settings}>
                         <Suspense fallback={<LoadingRows label="Loading settings" />}>
-                            {settings === "notifications" ||
-                            settings === "security" ||
-                            settings === "accounts" ||
-                            settings === "linked-apps" ||
-                            settings === "memory" ? (
+                            {isPersonalSection(settings) ? (
                                 <PersonalSettings
                                     key={settings}
                                     section={settings}

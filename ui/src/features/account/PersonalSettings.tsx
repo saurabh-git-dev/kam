@@ -4,6 +4,7 @@ import { ConnectedApps } from "./ConnectedApps"
 import { ConnectGuide } from "./ConnectGuide"
 import { GitHubAccount } from "../integrations/GitHubAccount"
 import type { Me } from "../../shared/lib/me"
+import { KeyboardShortcuts } from "./KeyboardShortcuts"
 import { MyProviders } from "./MyProviders"
 import { Notifications } from "./Notifications"
 import { OwnApps, useOwnApps } from "./OwnApps"
@@ -43,6 +44,15 @@ export function PersonalSettings({
                 about="What Pilot remembers for you. It saves, changes or forgets a memory only when you ask."
             >
                 <PilotMemory workspace={workspace} />
+            </Section>
+        )
+    if (section === "keyboard")
+        return (
+            <Section
+                title="Keyboard"
+                about="The shortcuts and their keys. Press ? on any page to see them."
+            >
+                <KeyboardShortcuts />
             </Section>
         )
     if (section === "linked-apps")

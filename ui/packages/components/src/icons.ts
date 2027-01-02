@@ -134,4 +134,5 @@ export {
     Crop,
     RotateCcw,
     SmilePlus,
+    Keyboard,
 } from "lucide-react"

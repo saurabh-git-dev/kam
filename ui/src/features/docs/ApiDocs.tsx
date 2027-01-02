@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { ApiReferenceReact } from "@scalar/api-reference-react"
 import scalarStyles from "@scalar/api-reference-react/style.css?inline"
 import { openCommandMenu } from "../../shared/components/CommandMenu"
+import { useShortcuts } from "../../shared/keyboard/useShortcuts"
 import { useDark } from "../../shared/lib/theme"
 import { scalarConfig } from "./scalarConfig"
 
@@ -24,21 +25,7 @@ function useScalarStyles() {
 // Ctrl+K stays kam's command menu. Scalar listens for it on window too, and its search cannot be given no key, so
 // the key is caught before it reaches either, and the menu opened directly.
 function useKamCommandKey() {
-    useEffect(() => {
-        function catchKey(event: KeyboardEvent) {
-            if (
-                !(event.ctrlKey || event.metaKey) ||
-                event.altKey ||
-                event.key.toLowerCase() !== "k"
-            )
-                return
-            event.preventDefault()
-            event.stopPropagation()
-            if (!event.repeat && !document.querySelector("dialog[open]")) openCommandMenu()
-        }
-        window.addEventListener("keydown", catchKey, true)
-        return () => window.removeEventListener("keydown", catchKey, true)
-    }, [])
+    useShortcuts({ "command-menu": openCommandMenu }, { first: true })
 }
 
 export default function ApiDocs() {

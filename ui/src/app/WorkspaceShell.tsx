@@ -26,6 +26,7 @@ import { projectArea } from "../features/projects/projectArea"
 import { PilotDot, ReleaseDot, ThemeMenu } from "./pages"
 import { navLink, ProjectEntry, sectionURL, sections } from "./ProjectEntry"
 import { useUnread } from "./useUnread"
+import { WorkspaceKeys } from "./WorkspaceKeys"
 const links = [
     ["My work", "my-work", ListChecks],
     ["Inbox", "inbox", Inbox],
@@ -278,6 +279,7 @@ export function WorkspaceShell({
                 </header>
                 {children}
             </main>
+            <WorkspaceKeys />
         </div>
     )
 }
