@@ -22,10 +22,10 @@ export const floatingTopBar = cn(
 )
 
 export const iconButton = cn(
-    "inline-flex size-7 items-center justify-center gap-1.5 rounded-md font-medium text-ink-faint transition-colors duration-120 hover:bg-hover hover:text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-text [&_svg]:size-4",
+    "inline-flex size-7 items-center justify-center gap-1.5 rounded-md font-medium text-ink-faint focus-ring transition-colors duration-120 hover:bg-hover hover:text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-text [&_svg]:size-4",
 )
 export const textButton = cn(
-    "inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-ink-faint transition-colors duration-120 hover:bg-hover hover:text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-text",
+    "inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-ink-faint focus-ring transition-colors duration-120 hover:bg-hover hover:text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-text",
 )
 export const menuItem = cn(
     "flex h-row w-full items-center gap-2 rounded-md px-2 text-left text-sm text-ink not-last:mb-0.5 hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-45",
