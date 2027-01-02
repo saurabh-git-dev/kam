@@ -1,6 +1,6 @@
 import { Button } from "@kam/ui"
 import { Suspense } from "react"
-import { Keyboard, LogOut, PanelLeft, Search, Settings2, Sparkles, UserRound } from "@kam/ui/icons"
+import { ChevronsUpDown, PanelLeft, Search, Sparkles, UserRound } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { AppMark } from "../shared/components/AppMark"
 import { FrameButton } from "../shared/components/FrameButton"
@@ -11,11 +11,11 @@ import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
 import { Faces, PilotDot, ReleaseDot } from "./pages"
+import { AccountButton } from "./AccountButton"
 import { navLink, unreadBadge } from "./ProjectEntry"
 import { SidebarProjects, type SidebarProject } from "./SidebarProjects"
 import { useSidebarLinks } from "./sidebarLinks"
 import { SidebarScroll } from "./SidebarScroll"
-import { openShortcutSheet } from "./WorkspaceKeys"
 
 export type SidebarProps = {
     name: string
@@ -38,7 +38,6 @@ export function Sidebar(props: SidebarProps) {
     const links = useSidebarLinks()
     const searchKeys = useShortcutKeys("command-menu")
     const sidebarKeys = useShortcutKeys("toggle-sidebar")
-    const sheetKeys = useShortcutKeys("shortcuts")
     return (
         <aside className="fixed inset-y-0 z-40 slim-scrollbar flex w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-sub px-2 py-2.5 shadow-float lg:static lg:shadow-none">
             <div className="flex items-center gap-2.5 px-2 pt-1 pb-2.5">
@@ -117,7 +116,6 @@ export function Sidebar(props: SidebarProps) {
                 <div className="mt-1 flex items-center gap-0.5 border-t border-line pt-2 pl-2">
                     <AppLink
                         className="mr-auto flex h-ctl min-w-0 items-center gap-2.5 rounded-sm text-sm text-ink-soft focus-ring hover:text-ink"
-                        title="Your profile"
                         href="/settings/profile"
                     >
                         <Suspense fallback={<UserRound size={16} />}>
@@ -125,24 +123,14 @@ export function Sidebar(props: SidebarProps) {
                         </Suspense>
                         <span className="truncate">{props.person}</span>
                     </AppLink>
-                    <FrameButton
-                        label="Shortcuts"
-                        keys={sheetKeys}
-                        className="pointer-coarse:hidden"
-                        onClick={openShortcutSheet}
-                    >
-                        <Keyboard />
-                    </FrameButton>
-                    <FrameButton
-                        label="Settings"
-                        aria-current={heading === "Settings" ? "page" : undefined}
-                        render={<AppLink href="/settings/profile" />}
-                    >
-                        <Settings2 />
-                    </FrameButton>
-                    <FrameButton label="Sign out" onClick={props.logout}>
-                        <LogOut />
-                    </FrameButton>
+                    <AccountButton
+                        logout={props.logout}
+                        trigger={
+                            <FrameButton label="Account menu">
+                                <ChevronsUpDown />
+                            </FrameButton>
+                        }
+                    />
                 </div>
                 <div className="flex items-center gap-1 pt-1 pl-2">
                     <PoweredBy />

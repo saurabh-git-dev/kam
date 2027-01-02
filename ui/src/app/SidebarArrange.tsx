@@ -63,7 +63,7 @@ export function SidebarArrange({ projects, projectKey, area, inProject }: Sideba
                                 project={p}
                                 sidebar={sidebar}
                                 shown={shown}
-                                className="opacity-0 group-focus-within/project:opacity-100 group-hover/project:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100"
+                                className="opacity-0 not-can-hover:opacity-100 group-focus-within/project:opacity-100 group-hover/project:opacity-100 aria-expanded:opacity-100"
                             />
                         }
                     />

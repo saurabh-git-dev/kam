@@ -105,7 +105,7 @@ export function FormatBar({
             }}
             end={
                 <>
-                    <span className="pointer-coarse:hidden">
+                    <span className="not-can-hover:hidden">
                         <Kbd>/</Kbd> for everything
                     </span>
                     <CopyText

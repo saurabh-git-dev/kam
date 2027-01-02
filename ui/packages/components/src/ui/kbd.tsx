@@ -9,7 +9,7 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
         <kbd
             data-slot="kbd"
             className={cn(
-                "pointer-events-none inline-flex h-4.5 w-fit min-w-4.5 items-center justify-center gap-1 rounded-sm border border-b-2 border-line-strong bg-panel px-1 font-sans text-xs leading-none font-medium text-ink-faint select-none pointer-coarse:not-in-data-keys-shown:hidden [&_svg:not([class*='size-'])]:size-3",
+                "pointer-events-none inline-flex h-4.5 w-fit min-w-4.5 items-center justify-center gap-1 rounded-sm border border-b-2 border-line-strong bg-panel px-1 font-sans text-xs leading-none font-medium text-ink-faint select-none not-can-hover:not-in-data-keys-shown:hidden [&_svg:not([class*='size-'])]:size-3",
                 className,
             )}
             {...props}
@@ -22,7 +22,7 @@ function KbdGroup({ className, ...props }: React.ComponentProps<"div">) {
         <kbd
             data-slot="kbd-group"
             className={cn(
-                "inline-flex items-center gap-1 font-sans pointer-coarse:not-in-data-keys-shown:hidden",
+                "inline-flex items-center gap-1 font-sans not-can-hover:not-in-data-keys-shown:hidden",
                 className,
             )}
             {...props}

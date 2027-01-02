@@ -257,7 +257,7 @@ export function FileForm({
                     status={
                         <small className="text-ink-faint" role="status">
                             {status || (
-                                <span className="max-md:hidden pointer-coarse:hidden">
+                                <span className="not-can-hover:hidden max-md:hidden">
                                     Ctrl + Enter
                                 </span>
                             )}

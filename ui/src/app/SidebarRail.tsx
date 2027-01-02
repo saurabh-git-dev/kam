@@ -1,5 +1,5 @@
 import { cn } from "@kam/ui"
-import { Keyboard, Search, Settings2, Sparkles, UserRound } from "@kam/ui/icons"
+import { Search, Sparkles, UserRound } from "@kam/ui/icons"
 import { Suspense, type ReactNode } from "react"
 import { AppLink } from "../shared/components/AppLink"
 import { openCommandMenu } from "../shared/components/CommandMenu"
@@ -7,11 +7,11 @@ import { FrameButton } from "../shared/components/FrameButton"
 import { ProjectTile } from "../shared/components/ProjectTile"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
 import { useMe } from "../shared/lib/me"
+import { AccountButton } from "./AccountButton"
 import { Faces } from "./pages"
 import { unreadBadge } from "./ProjectEntry"
 import { useSidebarLinks } from "./sidebarLinks"
 import { useShownProjects, type SidebarProject } from "./SidebarProjects"
-import { openShortcutSheet } from "./WorkspaceKeys"
 
 const place = "relative size-ctl shrink-0 aria-[current]:bg-active aria-[current]:text-ink"
 
@@ -22,12 +22,12 @@ export function SidebarRail(props: {
     heading: string
     person: string
     unread: number
+    logout: () => void
 }) {
     const me = useMe().data
     const links = useSidebarLinks()
     const { shown } = useShownProjects(props.projects)
     const searchKeys = useShortcutKeys("command-menu")
-    const sheetKeys = useShortcutKeys("shortcuts")
     const link = (label: string, href: string, current: boolean, icon: ReactNode) => (
         <FrameButton
             key={href + label}
@@ -86,24 +86,16 @@ export function SidebarRail(props: {
                 props.heading === "Pilot chat",
                 <Sparkles className="text-brand" />,
             )}
-            <FrameButton
-                label="Shortcuts"
-                keys={sheetKeys}
-                side="right"
-                className={cn(place, "pointer-coarse:hidden")}
-                onClick={openShortcutSheet}
-            >
-                <Keyboard />
-            </FrameButton>
-            {link("Settings", "/settings/profile", props.heading === "Settings", <Settings2 />)}
-            {link(
-                "Your profile",
-                "/settings/profile",
-                false,
-                <Suspense fallback={<UserRound />}>
-                    <Faces people={[{ id: me?.id, name: props.person }]} />
-                </Suspense>,
-            )}
+            <AccountButton
+                logout={props.logout}
+                trigger={
+                    <FrameButton label="Account menu" side="right" className={place}>
+                        <Suspense fallback={<UserRound />}>
+                            <Faces people={[{ id: me?.id, name: props.person }]} />
+                        </Suspense>
+                    </FrameButton>
+                }
+            />
         </nav>
     )
 }
