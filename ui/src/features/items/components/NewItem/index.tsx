@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, CheckboxField } from "@kam/ui"
 import { Plus, Table2, X } from "@kam/ui/icons"
 import type { Ref } from "react"
 import type { Template } from "../../../projects/Templates"
@@ -113,29 +113,20 @@ export function NewItem({
                 />
                 {error && <p role="alert">{error}</p>}
                 <footer className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-3">
-                    <label
-                        className="mr-auto flex items-center gap-2 text-sm"
+                    <CheckboxField
+                        className="mr-auto"
+                        label="Watch this item"
                         title="You hear of every change. Without it, only when you are assigned or mentioned."
-                    >
-                        <input
-                            type="checkbox"
-                            checked={item.watch}
-                            disabled={busy}
-                            onChange={(event) => set({ watch: event.target.checked })}
-                        />
-                        Watch this item
-                    </label>
-                    <label
-                        className="flex items-center gap-2 text-sm"
+                        checked={item.watch}
+                        disabled={busy}
+                        onCheckedChange={(watch) => set({ watch })}
+                    />
+                    <CheckboxField
+                        label="Add another"
                         title="Keeps this open for the next item, with the same choices."
-                    >
-                        <input
-                            type="checkbox"
-                            checked={form.another}
-                            onChange={(event) => form.keepOpen(event.target.checked)}
-                        />
-                        Add another
-                    </label>
+                        checked={form.another}
+                        onCheckedChange={form.keepOpen}
+                    />
                     <Button type="submit" disabled={busy || !item.title.trim()}>
                         <Plus size={15} /> Add item
                     </Button>

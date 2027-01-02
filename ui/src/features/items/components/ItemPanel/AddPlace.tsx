@@ -1,13 +1,5 @@
 import type { SubscriptionPlaces } from "@kam/api"
-import {
-    Alert,
-    AlertDescription,
-    Button,
-    DialogBody,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -20,6 +12,7 @@ import { Listed, Popup, SwitchRow } from "../../../settings/SettingsParts"
 import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
 import { ItemPicker, type Option } from "../Pickers/ItemPicker"
 import { usePanel } from "./context"
+import { addDialogSize } from "./styles"
 import { placeName } from "./subscriptionPlace"
 
 type Choice = Option & {
@@ -85,13 +78,11 @@ function NoPlace({ onClose }: { onClose: () => void }) {
 function PlaceForm({
     places,
     linkId,
-    itemKey,
     add,
     onClose,
 }: {
     places: SubscriptionPlaces
     linkId?: number
-    itemKey: string
     add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
@@ -104,7 +95,6 @@ function PlaceForm({
         event.preventDefault()
         if (place) add.mutate({ ...place.body, comments }, { onSuccess: onClose })
     }
-    const where = place ? place.text : "the channel"
     return (
         <form aria-label="Add a place" onSubmit={submit} className="contents">
             <DialogBody className="gap-3">
@@ -132,29 +122,20 @@ function PlaceForm({
                         </span>
                     </ItemPicker>
                     <small className="text-xs text-ink-faint">
-                        A channel is listed once {productName}'s app is invited to it. A private one
-                        also needs your own account linked and in it.
+                        Lists the channels {productName}'s app is in and you can see.
                     </small>
                 </div>
                 <SwitchRow
                     name="Comments too"
                     about={
                         place?.thread
-                            ? "New comments are posted as replies in the thread."
-                            : "New comments are posted as replies under the item's card."
+                            ? "Posted as replies in the thread."
+                            : "Posted as replies to the item's card."
                     }
                     checked={comments}
                     disabled={add.isPending}
                     onChange={setComments}
                 />
-                <Alert>
-                    <AlertDescription>
-                        Everyone in {where} will see {itemKey}'s key, title, status and assignee,
-                        also people who may not open this project. Its comments too, while that is
-                        on.
-                    </AlertDescription>
-                </Alert>
-                <small>Updates are posted for as long as you may edit this item.</small>
                 <ErrorText error={add.error} />
             </DialogBody>
             <DialogFooter>
@@ -176,34 +157,26 @@ function PlaceForm({
 export function AddPlace({
     open,
     linkId,
-    itemKey,
     add,
     onClose,
 }: {
     open: boolean
     linkId?: number
-    itemKey: string
     add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
     const { url } = usePanel()
     const places = useQuery({ ...listSubscriptionPlacesOptions(url), enabled: open })
     return (
-        <Popup value={open || null} onClose={onClose}>
+        <Popup value={open || null} size={() => addDialogSize} onClose={onClose}>
             {() => (
                 <>
                     <DialogHeader>
-                        <DialogTitle>Add a place for {itemKey}</DialogTitle>
+                        <DialogTitle>Link a channel</DialogTitle>
                     </DialogHeader>
                     <Listed list={places}>
                         {(found) => (
-                            <PlaceForm
-                                places={found}
-                                linkId={linkId}
-                                itemKey={itemKey}
-                                add={add}
-                                onClose={onClose}
-                            />
+                            <PlaceForm places={found} linkId={linkId} add={add} onClose={onClose} />
                         )}
                     </Listed>
                 </>

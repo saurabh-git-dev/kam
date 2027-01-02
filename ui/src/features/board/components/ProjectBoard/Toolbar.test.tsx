@@ -44,7 +44,7 @@ describe("Toolbar", () => {
 
     it("offers the column editor only in edit mode, and hides the search there", () => {
         renderBoard(<Toolbar />)
-        expect(screen.queryByRole("button", { name: "Columns" })).toBeNull()
+        expect(screen.queryByRole("button", { name: "Status columns" })).toBeNull()
         expect(screen.getByRole("searchbox", { name: "Search items" })).toBeTruthy()
         const base = fakeBoard()
         const active = {
@@ -56,7 +56,7 @@ describe("Toolbar", () => {
             renderBoard(<Toolbar />, { ...base, views: { ...base.views, active, editing: true } })
                 .container,
         )
-        expect(edited.getByRole("button", { name: "Columns" })).toBeTruthy()
+        expect(edited.getByRole("button", { name: "Status columns" })).toBeTruthy()
         expect(edited.queryByRole("searchbox", { name: "Search items" })).toBeNull()
     })
 })

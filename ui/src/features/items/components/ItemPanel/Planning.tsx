@@ -30,7 +30,7 @@ export function Planning() {
                         chevron={false}
                         search
                         options={[
-                            { id: "", text: "Unassigned", selected: !currentId },
+                            { id: "", text: "None", selected: !currentId },
                             ...list.map((v) => ({
                                 id: v.id,
                                 text: v.name,

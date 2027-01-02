@@ -16,7 +16,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
             <strong>
                 <Name badge id={h.actorId} name={h.name} />
             </strong>
-            <Via entry={h} /> · <DateText at={h.at} />
+            <Via entry={h} /> · <DateText at={h.at} form="recent" />
             {h.editedAt && (
                 <span className="text-ink-faint" title={"Edited " + fullText(h.editedAt)}>
                     {" "}

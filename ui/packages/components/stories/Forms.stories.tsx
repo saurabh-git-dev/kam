@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 import { Pin, Bold, Italic, Code } from "lucide-react"
 import {
     Label,
     Checkbox as CheckboxRoot,
+    DateField as DateFieldRoot,
     Switch as SwitchRoot,
     RadioGroup as RadioGroupRoot,
     RadioGroupItem,
@@ -98,14 +100,17 @@ export const NativeSelect: StoryObj = {
     ),
 }
 
-export const DateInput: StoryObj = {
-    render: () => (
-        <Field>
-            <FieldLabel htmlFor="due">Due date</FieldLabel>
-            <Input type="date" id="due" />
-        </Field>
-    ),
+function DatePicking() {
+    const [day, setDay] = useState("2027-01-04")
+    return (
+        <div className="grid w-60 gap-2">
+            <DateFieldRoot label="Due date" value={day} onValueChange={setDay} />
+            <DateFieldRoot label="Start date" placeholder="No start" onValueChange={() => {}} />
+        </div>
+    )
 }
+
+export const DateField: StoryObj = { render: () => <DatePicking /> }
 
 export const FileInput: StoryObj = {
     render: () => (

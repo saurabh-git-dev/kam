@@ -15,11 +15,21 @@ const options = [
     { value: "done", label: "Done", group: "Finished" },
 ]
 
-async function openPicker(onChange = vi.fn(), multiple = false) {
+// Longer than 7, so its groups fold.
+const manyOptions = [
+    ...options,
+    ...["Shipped", "Closed", "Dropped", "Merged"].map((label) => ({
+        value: label.toLowerCase(),
+        label,
+        group: "Finished",
+    })),
+]
+
+async function openPicker(onChange = vi.fn(), multiple = false, list = options) {
     render(
         <Picker
             label="Status"
-            options={options}
+            options={list}
             value={multiple ? [] : "todo"}
             multiple={multiple}
             search
@@ -53,12 +63,27 @@ describe("Picker", () => {
         expect(onChange).not.toHaveBeenCalled()
     })
 
-    it("folds a group from its heading, and a search opens it again", async () => {
-        const search = await openPicker()
+    it("folds a group of a long list from its heading, and a search opens it again", async () => {
+        const search = await openPicker(vi.fn(), false, manyOptions)
+        expect(screen.getByText("Not started").textContent).toBe("Not started")
         await userEvent.click(screen.getByText("Not started"))
-        expect(optionNames()).toEqual(["In progress", "Done"])
+        expect(optionNames()).toEqual([
+            "In progress",
+            "Done",
+            "Shipped",
+            "Closed",
+            "Dropped",
+            "Merged",
+        ])
+        expect(screen.getByText("Not started").textContent).toBe("Not started2")
         fireEvent.change(search, { target: { value: "back" } })
         expect(optionNames()).toEqual(["Backlog"])
+    })
+
+    it("keeps every group of a short list open", async () => {
+        await openPicker()
+        await userEvent.click(screen.getByText("Not started"))
+        expect(optionNames()).toEqual(["Backlog", "Todo", "In progress", "Done"])
     })
 
     it("stays open for several values", async () => {

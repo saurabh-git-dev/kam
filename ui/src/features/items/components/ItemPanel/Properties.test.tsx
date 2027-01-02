@@ -43,12 +43,11 @@ describe("The properties of an open item", () => {
         })
         const dates = screen.getByRole("button", { name: "Edit dates" })
         expect(dates.textContent).toMatch(/1.* → .*24/)
-        expect(screen.queryByLabelText("Start date")).toBeNull()
+        expect(screen.queryByLabelText(/^Start date/)).toBeNull()
         await userEvent.click(dates)
-        const start = (await screen.findByLabelText("Start date")) as HTMLInputElement
-        expect(start.value).toBe("2026-12-01")
-        expect(start.max).toBe("2026-12-24")
-        expect((screen.getByLabelText("Due date") as HTMLInputElement).max).toBe("2199-12-31")
+        const start = await screen.findByLabelText("Start date, 2026-12-01")
+        expect(start.textContent).toMatch(/1/)
+        expect(screen.getByLabelText("Due date, 2026-12-24").textContent).toMatch(/24/)
     })
 
     it("says what is missing of the dates, and None for nobody assigned", () => {

@@ -15,12 +15,13 @@ import { Lock, MoreHorizontal } from "@kam/ui/icons"
 import { conversationService } from "../../../../providers/registry"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ConversationMark } from "../../../../shared/components/ConversationMark"
+import { DateText } from "../../../../shared/components/DateText"
 import { confirm } from "../../../../shared/lib/confirm"
 import { dayOnly } from "../../../../shared/lib/dates"
 import { channelPath } from "../../../discussions/hooks/useDiscussions"
 import { Row } from "../../../settings/SettingsParts"
 import type { ItemDiscussionActions } from "../../hooks/useItemDiscussions"
-import { placeAbout, placeTitle, placeWords } from "./discussionPlace"
+import { placeTitle, placeWords } from "./discussionPlace"
 import { KeptMessages } from "./KeptMessages"
 
 type Shown = { place: ItemPlace; canEdit: boolean; actions: ItemDiscussionActions }
@@ -82,6 +83,50 @@ function Halt({ place, canEdit, actions, service }: Shown & { service: string })
                 </Button>
             )}
         </p>
+    )
+}
+
+/**
+ * The place's name, and for a thread "· Thread" and its day. Who linked it is in the name's tooltip; the day keeps its
+ * own exact tooltip, so the two never stack.
+ */
+function PlaceName({ place }: { place: ItemPlace }) {
+    const name = placeTitle(place)
+    const thread = place.kind === "thread"
+    const title = (
+        <>
+            {place.channelId ? (
+                <AppLink href={channelPath(place.channelId)} className="truncate hover:underline">
+                    {name}
+                </AppLink>
+            ) : (
+                <span className="truncate">{name}</span>
+            )}
+            {thread && (
+                <span className="shrink-0 font-normal whitespace-nowrap text-ink-faint">
+                    · Thread
+                </span>
+            )}
+        </>
+    )
+    return (
+        <>
+            {place.linkedBy ? (
+                <Tooltip delay={400}>
+                    <TooltipTrigger render={<span className="flex min-w-0 items-center gap-1.5" />}>
+                        {title}
+                    </TooltipTrigger>
+                    <TooltipContent>Linked by {place.linkedBy}</TooltipContent>
+                </Tooltip>
+            ) : (
+                title
+            )}
+            {thread && place.startedAt && (
+                <span className="shrink-0 font-normal whitespace-nowrap text-ink-faint">
+                    · <DateText at={place.startedAt} form="day" />
+                </span>
+            )}
+        </>
     )
 }
 
@@ -189,16 +234,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                         <Lock size={15} className="text-ink-faint" aria-hidden />
                     )}
                     <strong className="flex min-w-0 flex-1 items-center gap-1.5 font-medium">
-                        {place.channelId ? (
-                            <AppLink
-                                href={channelPath(place.channelId)}
-                                className="truncate hover:underline"
-                            >
-                                {name}
-                            </AppLink>
-                        ) : (
-                            <span className="truncate">{name}</span>
-                        )}
+                        <PlaceName place={place} />
                         {place.stoppedAt && !place.archived && (
                             <Badge variant="destructive">Stopped</Badge>
                         )}
@@ -246,7 +282,6 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                 </div>
                 {/* The lines under the name start where the name does, past the mark. */}
                 <div className="grid gap-2 pl-6.25">
-                    <small className="block text-xs text-ink-faint">{placeAbout(place)}</small>
                     <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
                     <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
                     {place.kind === "thread" && <KeptMessages place={place} />}

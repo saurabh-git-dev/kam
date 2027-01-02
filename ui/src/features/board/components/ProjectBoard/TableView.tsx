@@ -22,7 +22,7 @@ const headCell = cn(
 const cornerCell = cn(headCell, "z-4")
 
 export function TableView() {
-    const { view, display } = useBoard()
+    const { view, display, data } = useBoard()
     const columnOlder = useColumnOlder()
     const shownColumns = tableProperties.filter((property) => !display.hidden.includes(property))
     const span = 2 + shownColumns.length + view.shownFields.length
@@ -38,6 +38,13 @@ export function TableView() {
             <thead>
                 <tr>
                     <th ref={pins.key} className={cn(cornerCell, "left-0")}>
+                        {/* The rows keep a place for their box before the key. */}
+                        {data.canEdit && (
+                            <span
+                                aria-hidden
+                                className="mr-1.5 inline-block w-4 pointer-coarse:hidden"
+                            />
+                        )}
                         Key
                     </th>
                     <th className={cn(cornerCell, "left-(--key)", pinnedEdge)}>Title</th>

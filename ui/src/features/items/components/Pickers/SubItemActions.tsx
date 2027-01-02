@@ -60,7 +60,7 @@ export function SubItemActions({
                 </DialogTrigger>
                 <DialogContent size={addDialogSize} className="z-100" overlayClassName="z-90">
                     <DialogHeader>
-                        <DialogTitle>Create sub-item</DialogTitle>
+                        <DialogTitle>Add sub-item</DialogTitle>
                         <DialogDescription>{"Add a sub-item to " + here + "."}</DialogDescription>
                     </DialogHeader>
                     <form
@@ -93,7 +93,7 @@ export function SubItemActions({
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={busy || !title.trim()}>
-                                Create sub-item
+                                Add sub-item
                             </Button>
                         </DialogFooter>
                     </form>

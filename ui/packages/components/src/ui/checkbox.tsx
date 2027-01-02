@@ -3,7 +3,7 @@
 import * as React from "react"
 import { CheckboxIndicator, Checkbox as CheckboxPrimitive } from "@ui-sdk/react/checkbox"
 import { cn } from "../lib/utils"
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, MinusIcon } from "lucide-react"
 
 function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive>) {
     return (
@@ -15,7 +15,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
             {...props}
         >
             <CheckboxIndicator className="grid place-content-center text-current transition-none [&>svg]:size-3 [&>svg]:stroke-3">
-                <CheckIcon />
+                {(state) => (state.indeterminate ? <MinusIcon /> : <CheckIcon />)}
             </CheckboxIndicator>
         </CheckboxPrimitive>
     )

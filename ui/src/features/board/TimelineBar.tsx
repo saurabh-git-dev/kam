@@ -39,7 +39,13 @@ export function TimelineBar({
     const days = itemDays(dates)
     if (!days && canMove)
         return (
-            <span className={none + " pointer-events-none inline-flex items-center"}>
+            // Shown on the row under the pointer or the focus, not on every row without dates at once.
+            <span
+                className={
+                    none +
+                    " pointer-events-none inline-flex items-center opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100"
+                }
+            >
                 No dates · click or drag here to set them
             </span>
         )

@@ -28,14 +28,16 @@ export function ViewSwitch() {
     const place = document.getElementById("page-views")
     if (!place) return null
     const extra = more.some(([value]) => value === layout)
+    // A layout chosen under More views joins the row while it is on, so the row always says which one is shown.
+    const row = [...views, ...others.filter(([value]) => value === layout)]
     return createPortal(
         <>
             <Segmented
                 aria-label="View"
-                value={extra ? [] : [layout]}
+                value={[layout]}
                 onValueChange={(values) => values[0] && setLayout(values[0] as Layout)}
             >
-                {views.map(([value, name, Icon]) => (
+                {row.map(([value, name, Icon]) => (
                     <SegmentedItem key={value} value={value} aria-label={name} title={name}>
                         <Icon size={16} />
                         <span className="max-xl:sr-only">{name}</span>

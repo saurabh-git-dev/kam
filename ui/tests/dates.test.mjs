@@ -3,6 +3,7 @@ import test from "node:test"
 import {
     agoText,
     clockText,
+    recentText,
     dateText,
     dayOf,
     dayOnly,
@@ -63,6 +64,22 @@ test("recent moments read as time ago, older ones as dates", () => {
     assert.equal(agoText(now - 3 * 3600_000, now), "3 hours ago")
     assert.equal(agoText(now - 24 * 3600_000, now), "yesterday")
     assert.equal(agoText(now - 8 * 24 * 3600_000, now), dateText(now - 8 * 24 * 3600_000))
+})
+
+test("a feed's moment is relative for 59 minutes, then its time, or its date and time", () => {
+    setDateZone("UTC")
+    const now = Date.parse("2026-06-10T12:00:00Z")
+    assert.equal(recentText(now - 30_000, now), "just now")
+    assert.equal(recentText(now - 10 * 60_000, now), "10 min ago")
+    assert.equal(recentText(now - 59 * 60_000, now), "59 min ago")
+    assert.equal(recentText(now - 60 * 60_000, now), timeText(now - 60 * 60_000))
+    assert.equal(
+        recentText(now - 30 * 3600_000, now),
+        dayText("2026-06-09") + ", " + timeText(now - 30 * 3600_000),
+    )
+    setDateSettings({ relative: false })
+    assert.equal(recentText(now - 10 * 60_000, now), timeText(now - 10 * 60_000))
+    setDateSettings({})
 })
 
 test("each person picks the format of days, times and recent moments", () => {

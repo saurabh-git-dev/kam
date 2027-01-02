@@ -1,5 +1,6 @@
 import { Button } from "./ui/button"
 import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip"
 import { useId, useState, type CSSProperties } from "react"
 import { AlarmClock } from "lucide-react"
 import { drawings } from "./workflowDrawings"
@@ -101,14 +102,20 @@ export function SnoozeControl({
         >
             <Popover open={expanded} onOpenChange={expand}>
                 {icon ? (
-                    <PopoverTrigger
-                        render={<Button variant="ghost" size="icon-sm" />}
-                        disabled={pending}
-                        title={label}
-                        aria-label={label}
-                    >
-                        <AlarmClock size={16} className={active ? "text-warn" : undefined} />
-                    </PopoverTrigger>
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <PopoverTrigger
+                                    render={<Button variant="ghost" size="icon-sm" />}
+                                    disabled={pending}
+                                    aria-label={label}
+                                />
+                            }
+                        >
+                            <AlarmClock size={16} className={active ? "text-warn" : undefined} />
+                        </TooltipTrigger>
+                        <TooltipContent>{label}</TooltipContent>
+                    </Tooltip>
                 ) : (
                     <PopoverTrigger className={action} disabled={pending}>
                         <AlarmClock size={14} className={active ? "text-warn" : "text-dot-1"} />

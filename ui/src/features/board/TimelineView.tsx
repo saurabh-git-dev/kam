@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react"
+import { CheckboxField, Segmented, SegmentedItem } from "@kam/ui"
 import { TriangleAlert } from "@kam/ui/icons"
 import { changeDays, dayAt, dayNumber, itemDays } from "../items/boardDisplay"
 import type { Dates, Item } from "../items/boardDisplay"
@@ -166,21 +167,22 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
     return (
         <>
             <div className={scheduleBar}>
-                <div className="flex gap-1" role="group" aria-label="Zoom">
+                <Segmented
+                    aria-label="Zoom"
+                    value={[zoom]}
+                    onValueChange={([one]) => {
+                        if (!one) return
+                        setZoom(one as Zoom)
+                        saveZoom(one as Zoom)
+                    }}
+                >
                     {(Object.keys(zooms) as Zoom[]).map((one) => (
-                        <button
-                            key={one}
-                            className={scheduleButton}
-                            aria-pressed={zoom === one}
-                            onClick={() => {
-                                setZoom(one)
-                                saveZoom(one)
-                            }}
-                        >
+                        <SegmentedItem key={one} value={one}>
                             {zooms[one].name}
-                        </button>
+                        </SegmentedItem>
                     ))}
-                </div>
+                </Segmented>
+                <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
                 <button
                     className={scheduleButton}
                     onClick={() =>
@@ -203,13 +205,14 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
                     Later
                 </button>
                 {undated > 0 && (
-                    <button
-                        className={scheduleButton}
-                        aria-pressed={undatedShown}
-                        onClick={() => setUndatedShown(!undatedShown)}
-                    >
-                        Without dates ({undated})
-                    </button>
+                    <>
+                        <span aria-hidden className="mx-1 h-5 w-px bg-line-strong" />
+                        <CheckboxField
+                            label={"Without dates (" + undated + ")"}
+                            checked={undatedShown}
+                            onCheckedChange={setUndatedShown}
+                        />
+                    </>
                 )}
                 {early.size > 0 && (
                     <span className="ml-auto inline-flex items-center gap-1.25 text-xs text-(--late)">

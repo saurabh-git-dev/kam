@@ -1,4 +1,4 @@
-import { Button, Chip } from "@kam/ui"
+import { Button, Checkbox, Chip, Spinner } from "@kam/ui"
 import { Faces } from "../../../../shared/components/People"
 import { fullText } from "../../../../shared/lib/dates"
 import type { Column, Item, Label, Property } from "../../../items/boardDisplay"
@@ -51,20 +51,17 @@ export function SelectBox({ item }: { item: Item }) {
     const { data, selection, selecting, pick, write, projectKey } = useBoard()
     if (!data.canEdit) return null
     return (
-        <input
-            type="checkbox"
-            // A card shows its box only while selecting, as the playground does, and to the keyboard; a row keeps
-            // the box's place and shows it on hover.
+        <Checkbox
+            // A card shows its box only while selecting, in the status icon's place, as the playground does, and to
+            // the keyboard; a row keeps the box's place and shows it on hover.
             className={
-                "w-auto" +
-                (selecting
-                    ? ""
-                    : " opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 in-data-card:sr-only in-data-card:focus-visible:not-sr-only pointer-coarse:hidden")
+                selecting
+                    ? undefined
+                    : "opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 in-data-card:sr-only in-data-card:focus-visible:not-sr-only pointer-coarse:hidden"
             }
             aria-label={"Select " + projectKey + "-" + item.number}
             checked={!!selection?.has(item.id)}
             disabled={write.isPending}
-            onChange={() => {}}
             onClick={(event) => pick(item.id, event.shiftKey)}
         />
     )
@@ -109,12 +106,13 @@ export function OlderButton({ stateIds, name = "" }: { stateIds: string[]; name?
     return (
         <Button
             size="sm"
-            variant="ghost"
-            // A quiet button under the last card, at the cards' gap, not a bar across the column.
+            variant="outline"
+            // A button under the last card, at the cards' gap, not a bar across the column.
             className="mx-auto mt-2 flex"
             disabled={board.isFetching}
             onClick={() => filters.setOlder((current) => showOlder(current, view.left, stateIds))}
         >
+            {board.isFetching && <Spinner aria-hidden />}
             {board.isFetching
                 ? "Loading…"
                 : "Show older" + (name ? " " + name : "") + " (" + n.toLocaleString() + ")"}

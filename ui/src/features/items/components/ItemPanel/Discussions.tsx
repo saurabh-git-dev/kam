@@ -49,10 +49,8 @@ export function Discussions() {
                 <section aria-label="Discussions" className="grid gap-3">
                     {!connected.length && <NotConnected />}
                     {connected.length > 0 && !places.length && (
-                        <p className={note}>
-                            Nothing is linked. Link a channel to post this item's status, assignee
-                            and comments there as they change. A thread is linked in its chat
-                            service: mention {productName} in the thread.
+                        <p className="text-sm text-ink-faint">
+                            Link a channel, or mention {productName} in a thread.
                         </p>
                     )}
                     {places.length > 0 && (
@@ -72,7 +70,7 @@ export function Discussions() {
                         <Button
                             variant="ghost"
                             size="xs"
-                            className="justify-self-start"
+                            className="-ml-2 justify-self-start"
                             onClick={() => setAdding(true)}
                         >
                             <Plus />
@@ -81,12 +79,7 @@ export function Discussions() {
                     )}
                     {/* While the dialog is open, it says itself why a place was refused. */}
                     <ErrorText error={adding ? null : actions.error} />
-                    <AddPlace
-                        open={adding}
-                        itemKey={itemKey}
-                        add={actions.add}
-                        onClose={() => setAdding(false)}
-                    />
+                    <AddPlace open={adding} add={actions.add} onClose={() => setAdding(false)} />
                 </section>
             )}
         </Listed>

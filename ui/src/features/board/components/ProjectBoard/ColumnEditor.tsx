@@ -7,6 +7,9 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
 } from "@kam/ui"
 import { Columns3, Plus } from "@kam/ui/icons"
 import { useState } from "react"
@@ -83,7 +86,7 @@ function ColumnEditor({ close }: { close: () => void }) {
     return (
         <>
             <DialogHeader>
-                <DialogTitle>Columns</DialogTitle>
+                <DialogTitle>Status columns</DialogTitle>
                 <DialogDescription>
                     Each column holds one or more statuses. Open a column to rename it, change its
                     statuses, or pick what a card dropped into it becomes.
@@ -171,14 +174,26 @@ function ColumnEditor({ close }: { close: () => void }) {
 export function ColumnsButton() {
     const { layout, display, loading } = useBoard()
     const [open, setOpen] = useState(false)
-    if ((layout !== "board" && layout !== "list") || !["state", "custom"].includes(display.group))
-        return null
+    if (layout !== "board" || !["state", "custom"].includes(display.group)) return null
     return (
         <>
-            <Button size="sm" variant="outline" disabled={loading} onClick={() => setOpen(true)}>
-                <Columns3 />
-                <span className="hidden sm:inline">Columns</span>
-            </Button>
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            aria-label="Status columns"
+                            disabled={loading}
+                            onClick={() => setOpen(true)}
+                        />
+                    }
+                >
+                    <Columns3 />
+                    <span className="hidden sm:inline">Columns</span>
+                </TooltipTrigger>
+                <TooltipContent>Status columns</TooltipContent>
+            </Tooltip>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent size="lg">
                     {open && <ColumnEditor close={() => setOpen(false)} />}

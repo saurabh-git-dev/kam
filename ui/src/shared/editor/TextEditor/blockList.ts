@@ -4,7 +4,9 @@ import {
     Bold,
     Code,
     Hash,
+    Heading1,
     Heading2,
+    Heading3,
     Image,
     Info,
     Italic,
@@ -38,9 +40,9 @@ export type MarkType = (typeof marks)[number][2]
 
 // In the order the / menu lists them: blocks first, then lists, what can be put in, Pilot and the marks of text.
 export const blocks = [
-    ["Heading 1", Heading2, "heading", 1],
+    ["Heading 1", Heading1, "heading", 1],
     ["Heading 2", Heading2, "heading", 2],
-    ["Heading 3", Heading2, "heading", 3],
+    ["Heading 3", Heading3, "heading", 3],
     ["Quote", Quote, "blockquote"],
     ["Code block", SquareCode, "codeBlock"],
     ["Divider", Minus, "horizontalRule"],

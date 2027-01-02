@@ -147,18 +147,25 @@ export function OptionList({
                         <div
                             key={`head-${row.group}`}
                             role="presentation"
-                            className="mt-0.5 flex h-7 cursor-default items-center gap-1.5 px-2 text-xs font-medium text-ink-faint select-none hover:text-ink-soft"
-                            onClick={() => list.toggleFold(row.group)}
+                            className={cn(
+                                "mt-0.5 flex h-7 cursor-default items-center gap-1.5 px-2 text-xs font-medium text-ink-faint select-none",
+                                row.foldable && "hover:text-ink-soft",
+                            )}
+                            onClick={row.foldable ? () => list.toggleFold(row.group) : undefined}
                         >
-                            <ChevronDownIcon
-                                aria-hidden
-                                className={cn(
-                                    "size-3 transition-transform duration-120",
-                                    row.folded && "-rotate-90",
-                                )}
-                            />
+                            {row.foldable && (
+                                <ChevronDownIcon
+                                    aria-hidden
+                                    className={cn(
+                                        "size-3 transition-transform duration-120",
+                                        row.folded && "-rotate-90",
+                                    )}
+                                />
+                            )}
                             {row.group}
-                            <span className="ml-auto tabular-nums">{row.count}</span>
+                            {row.folded && (
+                                <span className="ml-auto tabular-nums">{row.count}</span>
+                            )}
                         </div>
                     ) : (
                         <OptionRow

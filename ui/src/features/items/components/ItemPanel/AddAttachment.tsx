@@ -19,6 +19,7 @@ import { itemsApi } from "../../../../shared/api/hooks/items"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useItemPanelUpload } from "../../hooks/useItemPanelWrite"
 import { usePanel } from "./context"
+import { addDialogSize } from "./styles"
 
 export function AddAttachment({ close }: { close: () => void }) {
     const { detail, url, at, write, onSave } = usePanel()
@@ -39,7 +40,7 @@ export function AddAttachment({ close }: { close: () => void }) {
     }
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
-            <DialogContent size="sm" className="gap-3">
+            <DialogContent size={addDialogSize} className="gap-3">
                 <DialogHeader>
                     <DialogTitle>Add to this item</DialogTitle>
                 </DialogHeader>
@@ -48,7 +49,7 @@ export function AddAttachment({ close }: { close: () => void }) {
                     onValueChange={(next) => setTab(String(next))}
                     className="contents"
                 >
-                    <TabsList>
+                    <TabsList className="mx-5">
                         <TabsTrigger value="files" disabled={!files}>
                             Files
                         </TabsTrigger>
@@ -115,16 +116,24 @@ export function AddAttachment({ close }: { close: () => void }) {
                         </TabsContent>
                     </DialogBody>
                 </Tabs>
-                {tab === "link" && (
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={close}>
-                            Cancel
-                        </Button>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={close}>
+                        Cancel
+                    </Button>
+                    {tab === "link" ? (
                         <Button type="submit" form={linkForm} disabled={write.isPending}>
                             Add link
                         </Button>
-                    </DialogFooter>
-                )}
+                    ) : (
+                        <Button
+                            type="button"
+                            disabled={upload.isPending}
+                            onClick={() => input.current?.click()}
+                        >
+                            Choose files
+                        </Button>
+                    )}
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

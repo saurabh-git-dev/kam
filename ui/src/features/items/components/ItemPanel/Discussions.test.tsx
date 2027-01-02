@@ -82,13 +82,25 @@ describe("The Discussions tab of an open item", () => {
         const linked = await screen.findByRole("region", { name: "Discussions" })
         expect(within(linked).getAllByRole("listitem")).toHaveLength(2)
         const channel = await row("# planning")
-        expect(channel.textContent).toContain("Channel · linked by Asha Rao")
+        expect(channel.textContent).not.toContain("Channel")
+        expect(channel.textContent).not.toContain("Thread")
+        expect(channel.textContent).not.toContain("Linked by")
+        await userEvent.hover(within(channel).getByRole("link", { name: "# planning" }))
+        expect(
+            (await screen.findAllByText("Linked by Asha Rao")).every((e) => !e.closest("li")),
+        ).toBe(true)
         expect(within(channel).getByRole("img", { name: "Slack" })).toBeTruthy()
         expect(within(channel).getByRole("link", { name: "# planning" }).getAttribute("href")).toBe(
             "/discussions?channel=c1",
         )
         const inThread = await row("# support")
-        expect(inThread.textContent).toMatch(/Thread of .+ · 6 replies · linked by Asha Rao/)
+        expect(inThread.textContent).toMatch(/# support· Thread· 31 Dec/)
+        expect(inThread.textContent).not.toContain("Linked by")
+        expect(
+            within(inThread)
+                .getByText(/31 Dec/)
+                .getAttribute("datetime"),
+        ).toBe("2026-12-31T08:00:00Z")
         expect(inThread.textContent).toContain("Messages synced.")
         // A thread has no switch for keeping its messages: only Updates and Comments too.
         expect(within(inThread).getAllByRole("switch")).toHaveLength(2)
@@ -278,7 +290,7 @@ describe("The Discussions tab of an open item", () => {
         unmount()
         answer([])
         renderPanel(<Discussions />)
-        expect(await screen.findByText(/Nothing is linked/)).toBeTruthy()
+        expect(await screen.findByText(/Link a channel, or mention/)).toBeTruthy()
         expect(screen.getByRole("button", { name: "Link a channel" })).toBeTruthy()
     })
 })

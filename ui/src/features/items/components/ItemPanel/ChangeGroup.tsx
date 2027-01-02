@@ -26,7 +26,7 @@ export function ChangeGroup({ entries, below }: { entries: Entry[]; below?: Reac
                         {phrase}
                     </span>
                 ))}{" "}
-                · <DateText at={last.at} />
+                · <DateText at={last.at} form="recent" />
                 {below}
             </div>
         </li>

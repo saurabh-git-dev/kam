@@ -1,4 +1,13 @@
-import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import {
+    Button,
+    DateField,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@kam/ui"
 import type { ReactNode } from "react"
 import { dayText } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
@@ -39,21 +48,27 @@ export function Picker({
     entries: MenuEntry[]
 }) {
     return (
-        <ActionMenu
-            title={label}
-            entries={entries}
-            trigger={
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="max-w-44 gap-1.5 px-2"
-                    aria-label={label + ": " + value}
-                    title={label + ": " + value}
-                >
-                    {mark}
-                </Button>
-            }
-        />
+        <Tooltip>
+            <ActionMenu
+                title={label}
+                entries={entries}
+                trigger={
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="max-w-44 gap-1.5 px-2"
+                                aria-label={label + ": " + value}
+                            />
+                        }
+                    >
+                        {mark}
+                    </TooltipTrigger>
+                }
+            />
+            <TooltipContent>{label + ": " + value}</TooltipContent>
+        </Tooltip>
     )
 }
 
@@ -81,12 +96,12 @@ export function DuePicker({ items, due }: { items: Item[]; due: (day: string) =>
                 />
             </PopoverTrigger>
             <PopoverContent className="grid w-56 gap-2">
-                <Input
-                    type="date"
-                    aria-label="Due date"
+                <DateField
+                    label="Due date"
+                    placeholder="Pick a day"
                     min="2000-01-01"
                     max="2199-12-31"
-                    onChange={(e) => e.target.value && bulk.due(e.target.value)}
+                    onValueChange={(day) => day && bulk.due(day)}
                 />
                 <Button variant="outline" size="sm" onClick={() => bulk.due("")}>
                     Clear due date

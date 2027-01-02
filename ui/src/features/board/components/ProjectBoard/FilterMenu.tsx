@@ -1,4 +1,4 @@
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
+import { Button, CheckboxField, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { Filter } from "@kam/ui/icons"
 import { FieldFilter } from "../../../items/Fields"
 import { labelOption, personOption, useMeFirst } from "../../../items/ItemPickers"
@@ -126,15 +126,11 @@ export function FilterMenu() {
                         }
                     />
                 ))}
-                <label className="flex items-center gap-2">
-                    <input
-                        className="w-auto"
-                        type="checkbox"
-                        checked={filters.onlyMine}
-                        onChange={(e) => filters.setOnlyMine(e.target.checked)}
-                    />
-                    Assigned to me
-                </label>
+                <CheckboxField
+                    label="Assigned to me"
+                    checked={filters.onlyMine}
+                    onCheckedChange={filters.setOnlyMine}
+                />
             </PopoverContent>
         </Popover>
     )

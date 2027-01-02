@@ -1,7 +1,7 @@
 import { cn } from "@kam/ui"
 
 export const sheet =
-    "gap-0 overflow-hidden bg-panel text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
+    "gap-0 overflow-hidden bg-panel outline-none text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
 /**
  * Two columns, each with its own scroll. On a tablet the side comes first, with a scroll of its own too. On a phone

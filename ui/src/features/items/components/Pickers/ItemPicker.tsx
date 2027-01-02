@@ -1,6 +1,5 @@
 import { Picker, Tooltip, TooltipContent, TooltipTrigger, type ListOption } from "@kam/ui"
 import { ChevronDown } from "@kam/ui/icons"
-import { WorkflowIcon } from "@kam/ui/workflow"
 import type { ComponentProps, ReactNode } from "react"
 import { Faces } from "../../../../shared/components/People"
 import { useMe } from "../../../../shared/lib/me"
@@ -36,15 +35,22 @@ export function personOption(person: Assignee, selected: boolean): Option {
     }
 }
 
+/** A label in a picker, with the coloured dot it has on its pill (R19). */
 export function labelOption(
-    label: { id: string; name: string; icon?: string; color?: string },
+    label: { id: string; name: string; color?: string },
     selected: boolean,
 ): Option {
     return {
         id: label.id,
         text: label.name,
         selected,
-        icon: <WorkflowIcon icon={label.icon} color={label.color} />,
+        icon: (
+            <span
+                aria-hidden
+                className="m-1 size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: label.color }}
+            />
+        ),
     }
 }
 
@@ -150,7 +156,7 @@ export function ItemPicker({
                         data-look={own ? (multiple ? "multi" : "pick") : undefined}
                     >
                         {children}
-                        {(chevron || fieldId) && !multiple && !disabled && (
+                        {(fieldId || (chevron && !multiple)) && !disabled && (
                             <ChevronDown size={14} />
                         )}
                     </HintButton>

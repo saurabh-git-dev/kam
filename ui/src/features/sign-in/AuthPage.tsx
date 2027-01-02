@@ -12,7 +12,7 @@ export const bigLink = (variant: "default" | "outline" = "default") =>
 // The forms and alerts of every part shown in the frame, also from other features. 16px keeps phones from zooming
 // into a field.
 const frame = cn(
-    "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-panel px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]]:p-0",
+    "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-panel px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]:not([data-slot])]:p-0",
 )
 
 /** Where in a row of steps the pages inside are. They show it above their title. */

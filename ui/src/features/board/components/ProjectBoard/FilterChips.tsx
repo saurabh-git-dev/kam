@@ -3,7 +3,16 @@ import { WorkflowIcon } from "@kam/ui/workflow"
 import type { ReactNode } from "react"
 import { Priority } from "../../../items/Priority"
 import { useBoard } from "../../hooks/useBoard"
-import { LabelPill } from "./CardParts"
+
+/** A filter's chip says what it filters on, so a bare "None" or a label's name is not mistaken for another. */
+function Named({ kind, children }: { kind: string; children: ReactNode }) {
+    return (
+        <Chip>
+            <span className="text-ink-faint">{kind}</span>
+            {children}
+        </Chip>
+    )
+}
 
 /** The filters that are set, one chip each, in the row of the views. */
 function useFilterChips() {
@@ -14,35 +23,46 @@ function useFilterChips() {
     const add = (key: string, chip: ReactNode) => chips.push({ key, chip })
     for (const id of labelFilters) {
         const label = data.labels.find((one) => one.id === id)
-        add("label" + id, label ? <LabelPill label={label} /> : <Chip>No label</Chip>)
+        add(
+            "label" + id,
+            <Named kind="Label">
+                {label && (
+                    <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: label.color }}
+                    />
+                )}
+                <span className="max-w-28 truncate">{label ? label.name : "None"}</span>
+            </Named>,
+        )
     }
     for (const state of data.states.filter((one) => pickedStates.has(one.id)))
         add(
             "state" + state.id,
-            <Chip>
+            <Named kind="Status">
                 <WorkflowIcon {...state} size={14} />
                 {state.name}
-            </Chip>,
+            </Named>,
         )
     const lists = [
-        ["assignee", assigneeFilters.join(","), "Unassigned", view.assignable],
-        ["cycle", cycleFilter, "No cycle", data.cycles],
-        ["module", moduleFilter, "No module", data.modules],
+        ["assignee", "Assignee", assigneeFilters.join(","), "Unassigned", view.assignable],
+        ["cycle", "Cycle", cycleFilter, "None", data.cycles],
+        ["module", "Module", moduleFilter, "None", data.modules],
     ] as const
-    for (const [key, value, none, list] of lists) {
+    for (const [key, kind, value, none, list] of lists) {
         if (!value) continue
         const names = value.split(",").map((id) => {
             const one: { name: string } | undefined = list.find((entry) => entry.id === id)
             return id === "none" ? none : one?.name
         })
-        add(key, <Chip>{names.join(" or ")}</Chip>)
+        add(key, <Named kind={kind}>{names.join(" or ")}</Named>)
     }
     if (filters.priority)
         add(
             "priority",
-            <Chip>
+            <Named kind="Priority">
                 <Priority value={filters.priority} />
-            </Chip>,
+            </Named>,
         )
     if (filters.onlyMine) add("mine", <Chip>Assigned to me</Chip>)
     if (display.snooze === "snoozed") add("snoozed", <Chip>Snoozed</Chip>)

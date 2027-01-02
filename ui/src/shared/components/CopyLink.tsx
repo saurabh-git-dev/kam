@@ -1,4 +1,5 @@
-import { Button, buttonVariants } from "@kam/ui"
+import { Button, Tooltip, TooltipContent, TooltipTrigger, buttonVariants } from "@kam/ui"
+import type { ReactElement } from "react"
 import { useLocation } from "@tanstack/react-router"
 import { Check, Copy, Link2 } from "@kam/ui/icons"
 import { Copied, useCopied } from "./Loading"
@@ -75,25 +76,26 @@ export function CopyLink({
 }) {
     const [copied, setCopied] = useCopied()
     return (
-        <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            title={title}
-            aria-label={label}
-            onClick={async () => {
-                const url = link()
-                try {
-                    await copy(url)
-                    setCopied()
-                } catch {
-                    window.prompt("Copy this link", url)
-                }
-            }}
-        >
-            {copied ? <Check size={size} aria-hidden /> : <Link2 size={size} aria-hidden />}
-            <Copied show={copied} text="Link copied" />
-        </Button>
+        <Tip title={title}>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={label}
+                onClick={async () => {
+                    const url = link()
+                    try {
+                        await copy(url)
+                        setCopied()
+                    } catch {
+                        window.prompt("Copy this link", url)
+                    }
+                }}
+            >
+                {copied ? <Check size={size} aria-hidden /> : <Link2 size={size} aria-hidden />}
+                <Copied show={copied} text="Link copied" />
+            </Button>
+        </Tip>
     )
 }
 
@@ -117,26 +119,37 @@ export function CopyText({
     const [copied, setCopied] = useCopied()
     const [failed, setFailed] = useCopied()
     return (
-        <button
-            type="button"
-            className={className + " relative"}
-            title={title}
-            aria-label={label}
-            disabled={disabled}
-            onClick={async () => {
-                try {
-                    await copy(await text())
-                    setCopied()
-                } catch {
-                    setFailed()
-                }
-            }}
-        >
-            {copied ? <Check size={size} aria-hidden /> : <Copy size={size} aria-hidden />}
-            <Copied
-                show={copied || failed}
-                text={copied ? done : "The browser did not allow copying"}
-            />
-        </button>
+        <Tip title={title}>
+            <button
+                type="button"
+                className={className + " relative"}
+                aria-label={label}
+                disabled={disabled}
+                onClick={async () => {
+                    try {
+                        await copy(await text())
+                        setCopied()
+                    } catch {
+                        setFailed()
+                    }
+                }}
+            >
+                {copied ? <Check size={size} aria-hidden /> : <Copy size={size} aria-hidden />}
+                <Copied
+                    show={copied || failed}
+                    text={copied ? done : "The browser did not allow copying"}
+                />
+            </button>
+        </Tip>
+    )
+}
+
+/** kam's tooltip on a button, in place of the browser's own title. */
+function Tip({ title, children }: { title: string; children: ReactElement }) {
+    return (
+        <Tooltip>
+            <TooltipTrigger render={children} />
+            <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
     )
 }

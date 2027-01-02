@@ -21,7 +21,7 @@ export function ProofDialog({
 }) {
     return (
         <Dialog open={proof.asking} onOpenChange={(open) => !open && proof.cancel()}>
-            <DialogContent size="sm" className="**:[[role=alert]]:p-0">
+            <DialogContent size="sm" className="**:[[role=alert]:not([data-slot])]:p-0">
                 <DialogBody>
                     <Suspense fallback={<LoadingRows label="Loading" />}>
                         <ProofStep why={why} onDone={proof.proved} onLeave={onLeave} />

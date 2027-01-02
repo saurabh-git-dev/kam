@@ -1,4 +1,4 @@
-import { Button, cn, Spinner } from "@kam/ui"
+import { Button, cn, Spinner, Tooltip, TooltipContent, TooltipTrigger } from "@kam/ui"
 import { ArrowUp, Paperclip, X } from "@kam/ui/icons"
 import type { ReactNode, RefObject } from "react"
 import { keysText } from "../keyboard/keys"
@@ -66,17 +66,23 @@ export function FilePicker({
     return (
         <>
             {button && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Attach files below the text"
-                    aria-label={"Attach files to " + label.toLowerCase()}
-                    disabled={busy}
-                    onClick={() => input.current?.click()}
-                >
-                    <Paperclip size={15} />
-                </Button>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={"Attach files to " + label.toLowerCase()}
+                                disabled={busy}
+                                onClick={() => input.current?.click()}
+                            />
+                        }
+                    >
+                        <Paperclip size={15} />
+                    </TooltipTrigger>
+                    <TooltipContent>Attach files below the text</TooltipContent>
+                </Tooltip>
             )}
             <input
                 ref={input}
