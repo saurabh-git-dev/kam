@@ -129,17 +129,25 @@ export function InlineAssignees({ item }: { item: Item }) {
     )
 }
 
-/** Each label is its own pill, which opens the card like the rest of it; only the tag icon opens the picker. */
+/**
+ * Each label is its own pill, and a click on any of them opens the label picker, as on the card's other values. With
+ * no label only the tag icon is there, on the card's hover; after the pills it takes no width, so nothing moves.
+ */
 export function InlineLabels({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const chosen = data.labels.filter((label) => item.labelIds.includes(label.id))
-    const picker = (look: string) => (
+    const tag = <Tag size={14} aria-hidden />
+    return (
         <ItemPicker
             name="label"
             title="Labels"
-            hint={["Labels"]}
-            look={inlineLook + quietLook + look}
+            hint={chosen.length ? chosen.map((label) => label.name) : ["Labels"]}
+            look={
+                chosen.length
+                    ? "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md text-left text-ink-faint focus-ring"
+                    : inlineLook + quietLook
+            }
             multiple
             search
             disabled={!data.canEdit}
@@ -149,22 +157,21 @@ export function InlineLabels({ item }: { item: Item }) {
             )}
             onChoose={change.label}
         >
-            <Tag size={14} aria-hidden />
+            {chosen.length ? (
+                <>
+                    {chosen.map((label) => (
+                        <LabelPill key={label.id} label={label} />
+                    ))}
+                    <span className={cn("relative h-5.5 w-0", quietLook)}>
+                        <span className="absolute top-1/2 left-0.5 -translate-y-1/2 [&_svg]:size-3.5">
+                            {tag}
+                        </span>
+                    </span>
+                </>
+            ) : (
+                tag
+            )}
         </ItemPicker>
-    )
-    const last = chosen.at(-1)
-    if (!last) return picker("")
-    // Over the space after the last pill, so the hidden tag takes no width and nothing moves when it shows.
-    return (
-        <>
-            {chosen.slice(0, -1).map((label) => (
-                <LabelPill key={label.id} label={label} />
-            ))}
-            <span className="relative inline-flex max-w-full min-w-0">
-                <LabelPill label={last} />
-                {picker(" absolute top-0 left-full z-1 ml-0.5 bg-panel")}
-            </span>
-        </>
     )
 }
 

@@ -1,4 +1,4 @@
-import type { LayoutItemPanelEnum, LayoutMovedItemEnum } from "@kam/api"
+import type { LayoutMovedItemEnum } from "@kam/api"
 import { Button, Picker } from "@kam/ui"
 import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
@@ -9,10 +9,6 @@ const starts = [
     ["/my-work", "My work"],
     ["/projects", "Projects"],
 ] as const
-const panels = [
-    ["split", "Split"],
-    ["side", "Side"],
-] as const satisfies readonly (readonly [LayoutItemPanelEnum, string])[]
 const moves = [
     ["follow", "Follow"],
     ["flash", "Flash"],
@@ -39,7 +35,7 @@ export const cardFields = [
     ["development", "Code"],
 ] as const
 
-/** Where things are: the start page, the item panel, boards and what cards show. */
+/** Where things are: the start page, boards and what cards show. */
 export function LayoutFields(form: PreferencesForm) {
     const layout = form.value.layout ?? {}
     const set = (patch: typeof layout) => form.set({ layout: patch })
@@ -54,15 +50,6 @@ export function LayoutFields(form: PreferencesForm) {
                 disabled={form.disabled}
                 onChange={(startPage) => set({ startPage })}
                 aside={<Source form={form} path="layout.startPage" />}
-            />
-            <ChoiceRow
-                name="Item panel"
-                about="Split shares the screen with the board; side opens over it."
-                options={panels}
-                value={layout.itemPanel ?? "split"}
-                disabled={form.disabled}
-                onChange={(itemPanel) => set({ itemPanel })}
-                aside={<Source form={form} path="layout.itemPanel" />}
             />
             <ChoiceRow
                 name="When a change moves an item"

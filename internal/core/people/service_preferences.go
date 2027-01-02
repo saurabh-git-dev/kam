@@ -28,7 +28,6 @@ type Appearance struct {
 
 type Layout struct {
 	StartPage string   `json:"startPage,omitempty" check:"max=200" doc:"The address that opens first, such as /my-work."`
-	ItemPanel string   `json:"itemPanel,omitempty" enum:"split,side"`
 	SubItems  *bool    `json:"subItems,omitempty" doc:"Whether boards show sub-items as cards of their own."`
 	MovedItem string   `json:"movedItem,omitempty" enum:"follow,flash,top,hold" doc:"What happens when a change moves an item on the board."`
 	Fields    []string `json:"fields,omitempty" check:"max=30" doc:"The fields that cards and rows show."`

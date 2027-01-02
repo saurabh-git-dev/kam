@@ -54,6 +54,13 @@ describe("the pickers on a card", () => {
         })
     })
 
+    it("opens the label picker from a label's pill, as the card's other values do", async () => {
+        const labelled = { ...item, labelIds: ["bug"] }
+        renderBoard(<InlineLabels item={labelled} />, board())
+        await userEvent.click(screen.getAllByText("Bug")[0])
+        expect(screen.getByRole("combobox", { name: "Labels", hidden: true })).toBeTruthy()
+    })
+
     it("sets the due day and keeps the title and priority", () => {
         renderBoard(<InlineDates item={item} />, board())
         fireEvent.click(screen.getByRole("button", { name: "Dates" }))

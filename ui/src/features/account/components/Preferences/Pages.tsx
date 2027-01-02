@@ -91,10 +91,7 @@ export const LayoutPage = () => (
         about={"Where things are, for you only. " + saved}
         facts={({ value }) => {
             const l = value.layout ?? {}
-            return [
-                { label: "Start page", value: l.startPage ?? "/projects" },
-                { label: "Item panel", value: l.itemPanel === "side" ? "Side" : "Split" },
-            ]
+            return [{ label: "Start page", value: l.startPage ?? "/projects" }]
         }}
     >
         {(form) => <LayoutFields {...form} />}
