@@ -13,9 +13,10 @@ import {
     EmptyTitle,
     Switch,
 } from "@kam/ui"
-import { EyeOff, FolderKanban } from "@kam/ui/icons"
+import { EyeOff, FolderKanban, Plus } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
 import { ProjectTile } from "../../shared/components/ProjectTile"
+import { TopBarSlot } from "../../shared/components/TopBarSlot"
 import { LoadingProjects } from "../../shared/components/LoadingPages"
 import { can, type Me } from "../../shared/lib/me"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -38,9 +39,11 @@ function NewProject({
 }) {
     return (
         <>
-            <Button className="mb-5" onClick={() => setOpen(true)}>
-                New project
-            </Button>
+            <TopBarSlot place="page-primary">
+                <Button size="sm" onClick={() => setOpen(true)}>
+                    <Plus /> New project
+                </Button>
+            </TopBarSlot>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent size="sm">
                     <DialogHeader>

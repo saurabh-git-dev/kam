@@ -1,11 +1,15 @@
 import { Suspense, type ReactNode } from "react"
-import { ChevronRight, PanelLeft } from "@kam/ui/icons"
+import { ChevronRight, PanelLeft, Search, Sparkles } from "@kam/ui/icons"
 import { AppLink } from "../shared/components/AppLink"
 import { FrameButton } from "../shared/components/FrameButton"
 import { useShortcutKeys } from "../shared/keyboard/keyMap"
+import { topBarPlace } from "../shared/components/TopBarSlot"
 import { PilotDot } from "./pages"
 
-/** The bar above every page: the side bar's button, the crumbs, the page's views and its actions. */
+/**
+ * The bar above every page: the side bar's button, the crumbs and the page's views, then on the right the same icons
+ * on every page (search, Pilot and the commands) and at most one primary button, the page's own.
+ */
 export function TopBar({
     nav,
     toggleNav,
@@ -24,6 +28,7 @@ export function TopBar({
     commands: ReactNode
 }) {
     const keys = useShortcutKeys("toggle-sidebar")
+    const searchKeys = useShortcutKeys("go-search")
     return (
         <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 max-md:px-2">
             {!nav && (
@@ -60,11 +65,37 @@ export function TopBar({
             </h1>
             {/* The board puts its views and Display button here, after the crumbs. */}
             <div id="page-views" className="flex shrink-0 items-center gap-2 empty:hidden" />
-            <div
-                className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap"
-                id="page-actions"
-            >
-                {commands}
+            <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
+                <div
+                    ref={topBarPlace["page-actions"]}
+                    className="flex items-center gap-2 empty:hidden"
+                />
+                {/* Search and Pilot are in the phone's drawer too. */}
+                <FrameButton
+                    label="Search"
+                    keys={searchKeys}
+                    variant="outline"
+                    className="max-md:hidden"
+                    render={<AppLink href="/search" />}
+                >
+                    <Search />
+                </FrameButton>
+                {/* A project's pages put their own Pilot here, which knows the project. */}
+                <div ref={topBarPlace["page-pilot"]} className="flex empty:hidden max-md:hidden" />
+                {!projectKey && (
+                    <FrameButton
+                        label="Ask Pilot"
+                        variant="outline"
+                        className="max-md:hidden"
+                        render={<AppLink href="/pilot" />}
+                    >
+                        <Sparkles />
+                    </FrameButton>
+                )}
+                <div ref={topBarPlace["page-commands"]} className="flex empty:hidden">
+                    {commands}
+                </div>
+                <div ref={topBarPlace["page-primary"]} className="flex empty:hidden" />
             </div>
         </header>
     )
