@@ -9,6 +9,7 @@ import {
 import { useKeyOverrides, keysOf } from "../keyboard/keyMap"
 import { shortcutGroups, shortcuts } from "../keyboard/shortcuts"
 import { KeyCaps } from "./KeyCaps"
+import { PeekOver } from "../lively/PeekOver"
 
 /** The "?" list: every shortcut, by group, with the keys the person has now. */
 export function ShortcutSheet({ onDismiss }: { onDismiss: () => void }) {
@@ -16,6 +17,7 @@ export function ShortcutSheet({ onDismiss }: { onDismiss: () => void }) {
     return (
         <Dialog open onOpenChange={(open) => !open && onDismiss()}>
             <DialogContent size="md" data-keys-shown>
+                <PeekOver sheet="[data-keys-shown]" />
                 <DialogHeader>
                     <DialogTitle>Keyboard shortcuts</DialogTitle>
                     <DialogDescription>
