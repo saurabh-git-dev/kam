@@ -1,4 +1,3 @@
-import type { Session } from "@kam/api"
 import { useQuery } from "@tanstack/react-query"
 import { Badge, Button } from "@kam/ui"
 import { FoldBox } from "./components/FoldBox"
@@ -10,64 +9,10 @@ import {
     sessionsOptions,
 } from "../../shared/api/hooks/auth"
 import { ErrorText } from "../../shared/components/ErrorText"
-import { agoText, dayOnly } from "../../shared/lib/dates"
 import { confirm } from "../../shared/lib/confirm"
 import { productName } from "../../shared/lib/product"
-import { Aside, List, Listed, Row, RowText } from "../settings/components/Kit/Lists"
-
-export function SessionRows({
-    sessions,
-    busy,
-    onEnd,
-}: {
-    sessions: Session[]
-    busy: boolean
-    onEnd: (session: Session) => void
-}) {
-    return (
-        <List label="Sessions">
-            {sessions.map((one) => (
-                <Row key={one.id} className="py-2">
-                    <RowText
-                        title={
-                            <span className="flex items-center gap-2">
-                                {one.device || "Unknown device"}
-                                {one.current && <Badge variant="secondary">This device</Badge>}
-                            </span>
-                        }
-                        about={
-                            (one.provider || "Password") + " · Signed in " + dayOnly(one.createdAt)
-                        }
-                    />
-                    <Aside>{one.current ? "Active now" : "Active " + agoText(one.usedAt)}</Aside>
-                    {!one.current && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() =>
-                                confirm(
-                                    {
-                                        title: "Revoke this session?",
-                                        about:
-                                            (one.device || "That browser") +
-                                            " will have to sign in again.",
-                                        action: "Revoke",
-                                        danger: true,
-                                    },
-                                    () => onEnd(one),
-                                )
-                            }
-                        >
-                            Revoke
-                        </Button>
-                    )}
-                </Row>
-            ))}
-        </List>
-    )
-}
+import { Listed } from "../settings/components/Kit/Lists"
+import { SessionRows } from "./components/SessionRows"
 
 export function Sessions() {
     const sessions = useQuery(sessionsOptions())

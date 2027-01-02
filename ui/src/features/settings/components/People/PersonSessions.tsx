@@ -6,7 +6,7 @@ import {
     personSessionsOptions,
 } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { SessionRows } from "../../../account/Sessions"
+import { SessionRows } from "../../../account/components/SessionRows"
 import type { Person } from "../../hooks/useEditPerson"
 import { Listed } from "../Kit/Lists"
 import { Part } from "./Ask"
