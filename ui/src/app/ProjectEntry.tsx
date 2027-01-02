@@ -1,13 +1,17 @@
 import { useState } from "react"
 import { AppLink } from "../shared/components/AppLink"
-import { Box, ChevronRight, FolderKanban, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
+import { Box, ChevronRight, RefreshCw, Layers, Settings2 } from "@kam/ui/icons"
 import type { Area } from "../features/projects/projectArea"
 import { cn } from "@kam/ui"
 
 // A link in the side bar. A <summary> drops its marker.
 export const navLink = cn(
-    "flex w-full list-none items-center gap-2.25 rounded-[7px] p-2 text-[13px] font-medium transition-colors not-last:mb-0.5 hover:bg-muted aria-[current]:bg-primary/12 aria-[current]:text-(--link) [&::-webkit-details-marker]:hidden",
+    "flex h-ctl-sm w-full min-w-0 list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-ink-soft focus-ring transition-colors duration-120 ease-out not-last:mb-px hover:bg-hover aria-[current]:bg-active aria-[current]:text-ink motion-reduce:transition-none [&::-webkit-details-marker]:hidden",
 )
+
+/** A count of unread entries, after a link in the side bar. */
+export const unreadBadge =
+    "inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-primary-soft px-1 text-xs font-semibold text-primary-text tabular-nums"
 
 export const sections = [
     ["items", "Items", Layers],
@@ -19,36 +23,50 @@ export const sections = [
 export const sectionURL = (project: string, section: Area) =>
     project + (section === "items" ? "" : "?section=" + section)
 
+const dots = ["bg-dot-1", "bg-dot-2", "bg-dot-3", "bg-dot-4", "bg-dot-5", "bg-dot-6"]
+
+/** The same project keeps its colour wherever it is in the list. */
+const dotOf = (key: string) => dots[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 6]
+
 export function ProjectEntry({
     project,
     url,
     area,
-    color,
     unread,
 }: {
     project: { key: string; name: string }
     url: string
     area?: Area
-    color: string
     unread: number
 }) {
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(!!area && area !== "items")
     return (
         <div>
             <div className="relative">
                 <AppLink
-                    className={navLink + (unread > 0 ? " pr-17" : " pr-8")}
+                    className={cn(navLink, unread > 0 ? "pr-14" : "pr-8")}
                     href={url}
                     aria-current={area && !(open && area !== "items") ? "page" : undefined}
                 >
-                    <FolderKanban color={color} size={15} className="shrink-0" />
+                    <span
+                        aria-hidden
+                        className={cn(
+                            "grid size-4 shrink-0 place-items-center rounded-sm text-xs leading-none font-semibold text-brand-face",
+                            dotOf(project.key),
+                        )}
+                    >
+                        {project.name.slice(0, 1).toUpperCase()}
+                    </span>
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>
                 </AppLink>
                 {unread > 0 && (
                     <AppLink
-                        className="absolute top-1/2 right-8 -translate-y-1/2 rounded-sm bg-blue-500/10 px-1.5 text-xs font-medium text-accent hover:bg-blue-500/20 max-md:right-10 max-md:px-2 max-md:py-1.5"
+                        className={cn(
+                            unreadBadge,
+                            "absolute top-1/2 right-8 -translate-y-1/2 focus-ring hover:brightness-95",
+                        )}
                         href={url + "?unread=1"}
                         title="Show what is unread"
                         aria-label={unread + " unread in " + project.name}
@@ -57,19 +75,22 @@ export function ProjectEntry({
                     </AppLink>
                 )}
                 <button
-                    className="absolute top-1.5 right-1 rounded-sm p-1 text-muted hover:bg-soft hover:text-foreground max-md:top-0 max-md:right-0 max-md:p-2.75"
+                    className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-ink-faint focus-ring hover:bg-hover hover:text-ink"
                     aria-expanded={open}
                     aria-label={"Pages of " + project.name}
                     onClick={() => setOpen(!open)}
                 >
                     <ChevronRight
                         size={14}
-                        className={"transition-transform " + (open ? "rotate-90" : "")}
+                        className={cn(
+                            "transition-transform duration-120 motion-reduce:transition-none",
+                            open && "rotate-90",
+                        )}
                     />
                 </button>
             </div>
             {open && (
-                <div className="ml-3.5 border-l pl-2">
+                <div className="ml-4 border-l border-line pl-2">
                     {sections.slice(1).map(([value, title, Icon]) => (
                         <AppLink
                             key={value}
@@ -77,7 +98,7 @@ export function ProjectEntry({
                             aria-current={area === value ? "page" : undefined}
                             href={sectionURL(url, value)}
                         >
-                            <Icon size={15} />
+                            <Icon size={16} />
                             {title}
                         </AppLink>
                     ))}

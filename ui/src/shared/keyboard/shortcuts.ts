@@ -31,6 +31,13 @@ export const shortcuts = [
         group: "General",
         scope: "anywhere",
     },
+    {
+        id: "toggle-sidebar",
+        keys: "[",
+        label: "Show or hide the side bar",
+        group: "General",
+        scope: "anywhere",
+    },
     { id: "go-inbox", keys: "g i", label: "Go to the inbox", group: "Go to", scope: "anywhere" },
     { id: "go-my-work", keys: "g m", label: "Go to my work", group: "Go to", scope: "anywhere" },
     { id: "go-search", keys: "g s", label: "Go to search", group: "Go to", scope: "anywhere" },

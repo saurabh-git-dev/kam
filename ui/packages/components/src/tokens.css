@@ -38,6 +38,16 @@
 
     /* kam's own marks: helmet, wordmark, favicon, Pilot and the mascot. */
     --k-brand: #2f54d8;
+    /* The helmet's visor and the glint on it. */
+    --k-brand-face: #ffffff;
+    --k-brand-glint: #7a95ff;
+    /* The dots of projects in the side bar: white letters on each. */
+    --k-dot-1: #2f54d8;
+    --k-dot-2: #7c3aed;
+    --k-dot-3: #0f766e;
+    --k-dot-4: #c2410c;
+    --k-dot-5: #be185d;
+    --k-dot-6: #4d7c0f;
 
     --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06);
     --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.25), 0 2px 6px rgb(0 0 0 / 0.08);
@@ -93,6 +103,7 @@
     --k-bad-soft: color-mix(in oklab, var(--k-bg), var(--k-bad) 18%);
 
     --k-brand: #7a95ff;
+    --k-brand-glint: #c3cfff;
 
     --k-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.3);
     --k-shadow-float: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.08);

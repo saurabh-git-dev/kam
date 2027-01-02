@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event"
 import { fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { FilterSummary } from "./FilterSummary"
@@ -5,14 +6,20 @@ import { Toolbar } from "./Toolbar"
 import { fakeBoard, fakeData, fakeItem, renderBoard } from "./boardFake"
 
 describe("Toolbar", () => {
-    it("switches the layout and marks the chosen one", () => {
+    it("switches the layout in the top bar and marks the chosen one", async () => {
         const setLayout = vi.fn()
+        const views = document.body.appendChild(document.createElement("div"))
+        views.id = "page-views"
         renderBoard(<Toolbar />, fakeBoard({ layout: "list", setLayout }))
         expect(screen.getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe(
             "true",
         )
         fireEvent.click(screen.getByRole("button", { name: "Timeline" }))
         expect(setLayout).toHaveBeenCalledWith("timeline")
+        await userEvent.click(screen.getByRole("button", { name: "More views" }))
+        await userEvent.click(await screen.findByText("Calendar"))
+        expect(setLayout).toHaveBeenCalledWith("calendar")
+        views.remove()
     })
 
     it("searches as the person types", () => {

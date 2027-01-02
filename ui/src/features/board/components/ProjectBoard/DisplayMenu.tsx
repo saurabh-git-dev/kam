@@ -19,7 +19,7 @@ export function DisplayMenu() {
     const { fields, shownFields } = view
     return (
         <Popover>
-            <PopoverTrigger render={<Button size="sm" variant="outline" aria-label="Display" />}>
+            <PopoverTrigger render={<Button size="sm" variant="ghost" aria-label="Display" />}>
                 <SlidersHorizontal />
                 <span className="hidden sm:inline">Display</span>
             </PopoverTrigger>

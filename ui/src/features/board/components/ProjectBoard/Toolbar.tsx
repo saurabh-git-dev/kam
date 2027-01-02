@@ -1,50 +1,14 @@
-import { Button } from "@kam/ui"
-import { CalendarDays, ChartGantt, Columns3, List, Search, Table2 } from "@kam/ui/icons"
-import { layouts } from "../../../items/boardDisplay"
+import { Search } from "@kam/ui/icons"
 import { useBoard } from "../../hooks/useBoard"
 import { ColumnsButton } from "./ColumnEditor"
-import { DisplayMenu } from "./DisplayMenu"
 import { FilterMenu } from "./FilterMenu"
-
-const layoutIcons = {
-    board: Columns3,
-    list: List,
-    table: Table2,
-    calendar: CalendarDays,
-    timeline: ChartGantt,
-}
-
-function LayoutSwitch() {
-    const { layout, setLayout } = useBoard()
-    return (
-        <div className="flex rounded-lg border border-line bg-muted p-0.5 max-[721px]:mr-auto">
-            {layouts.map((l) => {
-                const Icon = layoutIcons[l]
-                const name = l[0].toUpperCase() + l.slice(1)
-                return (
-                    <Button
-                        key={l}
-                        variant="ghost"
-                        size={null}
-                        className="h-6.5 rounded-[5px] px-2 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-[0_1px_4px_#0002] max-[721px]:h-8.5 max-[360px]:min-w-8"
-                        title={name}
-                        aria-label={name}
-                        aria-pressed={layout === l}
-                        onClick={() => setLayout(l)}
-                    >
-                        <Icon size={15} />
-                    </Button>
-                )
-            })}
-        </div>
-    )
-}
+import { ViewSwitch } from "./ViewSwitch"
 
 export function Toolbar() {
     const { filters, searchInput, unreadOnly } = useBoard()
     return (
         <div className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4.5 py-1.75 max-[721px]:gap-1 max-[721px]:px-2">
-            <LayoutSwitch />
+            <ViewSwitch />
             <ColumnsButton />
             <label
                 hidden={unreadOnly}
@@ -62,7 +26,6 @@ export function Toolbar() {
                 />
             </label>
             {!unreadOnly && <FilterMenu />}
-            <DisplayMenu />
         </div>
     )
 }
