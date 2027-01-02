@@ -264,6 +264,13 @@ core goes `internal/core/router.go` → `internal/core/<area>/routes.go` → the
 | GET `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
 | DELETE `/mcp` | `internal/core/mcp/handlers_mcp.go` `RefuseMCP` |  |  |
 
+## people
+
+| Route | Handler | Reads | Answers |
+| --- | --- | --- | --- |
+| GET `/api/v1/me/preferences` | `internal/core/people/handlers_preferences.go` `ShowPreferences` |  | 200 people.PreferencesAnswer |
+| PATCH `/api/v1/me/preferences` | `internal/core/people/handlers_preferences.go` `ChangePreferences` | people.ChangePreferencesInput | 200 people.PreferencesAnswer |
+
 ## pilot
 
 | Route | Handler | Reads | Answers |
