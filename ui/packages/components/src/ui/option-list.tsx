@@ -129,7 +129,7 @@ export function OptionList({
                         autoComplete="off"
                         value={list.query}
                         onChange={(event) => list.setQuery(event.target.value)}
-                        className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
+                        className="m-0 h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-sm text-ink shadow-none outline-none placeholder:text-ink-faint focus-visible:shadow-none"
                     />
                 </label>
             )}
