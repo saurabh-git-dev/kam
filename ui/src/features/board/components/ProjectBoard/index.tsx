@@ -14,7 +14,6 @@ import { PlansArea, SettingsArea } from "./ProjectAreas"
 import { QuickCreate } from "./QuickCreate"
 import { Toolbar } from "./Toolbar"
 import { StatusChoice } from "./StatusChoice"
-import { ViewTabs } from "./ViewTabs"
 
 export function ProjectBoard({
     projectKey,
@@ -50,7 +49,6 @@ export function ProjectBoard({
                     <PlansArea />
                 ) : (
                     <>
-                        <ViewTabs />
                         <Toolbar />
                         <FilterSummary />
                         <BoardSurface />

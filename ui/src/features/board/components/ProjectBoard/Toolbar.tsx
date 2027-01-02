@@ -1,23 +1,39 @@
 import { Search } from "@kam/ui/icons"
 import { useBoard } from "../../hooks/useBoard"
 import { ColumnsButton } from "./ColumnEditor"
+import { FilterChips } from "./FilterChips"
 import { FilterMenu } from "./FilterMenu"
+import { ViewEditBar } from "./ViewEditBar"
 import { ViewSwitch } from "./ViewSwitch"
+import { ViewTabs } from "./ViewTabs"
 
+/**
+ * The one row under the top bar: the saved views and the filters that are set on the left, search, Filter and
+ * Columns on the right. While the view differs from its saved self, the edit bar lies over the left part, so the
+ * board stays where it is and the filters stay at hand.
+ */
 export function Toolbar() {
-    const { filters, searchInput, unreadOnly } = useBoard()
+    const { views, filters, searchInput, unreadOnly } = useBoard()
+    const editing = !!views.active && (views.editing || views.changed)
     return (
-        <div className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4.5 py-1.75 max-[721px]:gap-1 max-[721px]:px-2">
+        <div
+            data-editing={editing || undefined}
+            className="flex min-h-11 shrink-0 items-center gap-2 border-b border-line px-4 transition-colors duration-120 ease-out data-editing:bg-primary-soft motion-reduce:transition-none max-md:gap-1 max-md:px-2"
+        >
+            <div className="relative flex min-w-0 flex-1 items-center gap-2 self-stretch">
+                <ViewTabs />
+                <FilterChips />
+                {editing && <ViewEditBar />}
+            </div>
             <ViewSwitch />
-            <ColumnsButton />
             <label
                 hidden={unreadOnly}
-                className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-line bg-bg pl-2 text-ink-faint transition-[border-color,box-shadow] focus-within:border-primary focus-within:text-ink focus-within:ring-3 focus-within:ring-primary/25 max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-line-strong dark:bg-line-strong/30"
+                className="flex h-ctl-sm shrink-0 items-center gap-1.5 rounded-md border border-line-strong bg-panel pl-2 text-ink-faint focus-within:border-primary focus-within:text-ink"
             >
-                <Search size={15} className="shrink-0" />
+                <Search size={14} className="shrink-0" />
                 <input
                     type="search"
-                    className="m-0 w-[clamp(8rem,18vw,14rem)] border-none bg-transparent py-1.5 pr-2 text-xs outline-none focus-visible:outline-none max-[721px]:w-full"
+                    className="m-0 w-44 border-none bg-transparent pr-2 pl-0 text-sm outline-none focus-visible:outline-none max-md:w-24"
                     ref={searchInput}
                     aria-label="Search items"
                     placeholder="Search items"
@@ -26,6 +42,7 @@ export function Toolbar() {
                 />
             </label>
             {!unreadOnly && <FilterMenu />}
+            <ColumnsButton />
         </div>
     )
 }

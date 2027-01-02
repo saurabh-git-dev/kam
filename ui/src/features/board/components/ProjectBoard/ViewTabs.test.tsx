@@ -1,6 +1,7 @@
 import type { View } from "@kam/api"
 import { fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { Toolbar } from "./Toolbar"
 import { ViewEditBar } from "./ViewEditBar"
 import { ViewTabs } from "./ViewTabs"
 import { fakeBoard, fakeData, renderBoard } from "./boardFake"
@@ -66,9 +67,19 @@ describe("ViewTabs", () => {
 })
 
 describe("ViewEditBar", () => {
-    it("is there only in edit mode, even when the board differs from its view", () => {
-        const { container } = renderBoard(<ViewEditBar />, board({ changed: true }))
-        expect(container.textContent).toBe("")
+    it("lies over the views once the board differs from its view, and Cancel puts it back", () => {
+        const reset = vi.fn()
+        const stopEditing = vi.fn()
+        renderBoard(<Toolbar />, board({ changed: true, reset, stopEditing }))
+        expect(screen.getByRole("group", { name: "Editing All work" })).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+        expect(reset).toHaveBeenCalled()
+        expect(stopEditing).toHaveBeenCalled()
+    })
+
+    it("is not there while the board is its saved view", () => {
+        renderBoard(<Toolbar />, board())
+        expect(screen.queryByRole("group", { name: /^Editing/ })).toBeNull()
     })
 
     it("saves into a view the reader may edit, and leaves edit mode", () => {
@@ -80,7 +91,6 @@ describe("ViewEditBar", () => {
         )
         fireEvent.click(screen.getByRole("button", { name: "Save" }))
         expect(save).toHaveBeenCalled()
-        fireEvent.click(screen.getByRole("button", { name: "Done" }))
         expect(stopEditing).toHaveBeenCalled()
     })
 
