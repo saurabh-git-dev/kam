@@ -8,11 +8,28 @@ export const dragged = "application/x-kam-wiki-page"
 
 type To = { parentId?: string; private: boolean }
 
+/** The pages whose title holds the words, and the pages above them, so each match keeps its place in the tree. */
+function matching(pages: Entry[], byId: Map<string, Entry>, words: string) {
+    const shown = new Set<string>()
+    for (const page of pages) {
+        if (!page.title.toLowerCase().includes(words)) continue
+        for (let at: Entry | undefined = page; at && !shown.has(at.id);) {
+            shown.add(at.id)
+            at = at.parentId ? byId.get(at.parentId) : undefined
+        }
+    }
+    return shown
+}
+
 export function useWikiTree({ pages, byId, move, index }: WikiState) {
     const [closed, setClosed] = useState<Set<string>>(new Set())
     const [over, setOver] = useState("")
+    const [filter, setFilter] = useState("")
+    const words = filter.trim().toLowerCase()
+    const shown = words ? matching(pages, byId, words) : null
     const children = new Map<string | null, Entry[]>()
     for (const entry of pages) {
+        if (shown && !shown.has(entry.id)) continue
         const siblings = children.get(entry.parentId) ?? []
         siblings.push(entry)
         children.set(entry.parentId, siblings)
@@ -79,6 +96,15 @@ export function useWikiTree({ pages, byId, move, index }: WikiState) {
 
     return {
         children,
+        filter,
+        /** Filters the tree by title, and opens the pages above each match. */
+        setFilter(next: string) {
+            setFilter(next)
+            const found = next.trim() ? matching(pages, byId, next.trim().toLowerCase()) : null
+            if (found) setClosed((old) => new Set([...old].filter((one) => !found.has(one))))
+        },
+        /** Nothing matches the filter. */
+        empty: !!shown && shown.size === 0,
         isOpen: (id: string) => !closed.has(id),
         toggle,
         place,
