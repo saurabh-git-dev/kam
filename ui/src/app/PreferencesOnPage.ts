@@ -33,6 +33,7 @@ function apply({ preferences }: PreferencesAnswer) {
                 : undefined,
         timeFormat: formats.time,
         exactFormats: formats.tips,
+        tipPattern: formats.tip,
     })
     setKeyOverrides(keysFromServer(preferences.keyboard?.keys))
     const pilot = preferences.pilot

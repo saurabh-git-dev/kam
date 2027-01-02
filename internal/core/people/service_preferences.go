@@ -55,6 +55,7 @@ type Formats struct {
 	Date      string   `json:"date,omitempty" check:"max=40"`
 	Time      string   `json:"time,omitempty" enum:"12h,24h"`
 	WeekStart string   `json:"weekStart,omitempty" enum:"monday,sunday,saturday"`
+	Tip       string   `json:"tip,omitempty" check:"max=60" doc:"How the first line of the tooltip on a moment is written, as a pattern such as YYYY-MM-DD HH:mm:ss Z. Empty writes it in full."`
 	Tips      []string `json:"tips,omitzero" check:"max=4" enum:"iso8601,rfc3339,rfc2822,utc" doc:"The extra lines of the tooltip on a date."`
 }
 

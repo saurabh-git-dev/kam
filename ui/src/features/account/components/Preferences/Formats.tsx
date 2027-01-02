@@ -3,18 +3,19 @@ import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
 import { exactFormat } from "../../../../shared/lib/dates"
 import { Source } from "./Source"
+import { TipPattern } from "./TipPattern"
 
-const dates = [
+export const dates = [
     ["weekday", "Mon 4 Jan"],
     ["dmy", "04/01"],
     ["mdy", "01/04"],
     ["iso", "2027-01-04"],
 ] as const
-const times = [
+export const times = [
     ["24h", "24-hour"],
     ["12h", "12-hour"],
 ] as const satisfies readonly (readonly [FormatsTimeEnum, string])[]
-const weekStarts = [
+export const weekStarts = [
     ["monday", "Monday"],
     ["sunday", "Sunday"],
     ["saturday", "Saturday"],
@@ -28,7 +29,7 @@ const tips = [
 /** The moment the examples show, written in the person's own time zone. */
 const sample = Date.UTC(2027, 0, 4, 8, 30)
 
-/** How dates and times are written, and the extra lines in the tooltip on a date. */
+/** How dates and times are written, and what the tooltip on a date shows. */
 export function FormatsFields(form: PreferencesForm) {
     const formats = form.value.formats ?? {}
     const set = (patch: typeof formats) => form.set({ formats: patch })
@@ -63,11 +64,13 @@ export function FormatsFields(form: PreferencesForm) {
                 />
             </Rows>
             <div>
-                <h3 className="mb-1 font-semibold">Extra lines in date tooltips</h3>
+                <h3 className="mb-1 font-semibold">Date tooltips</h3>
                 <p className="mb-3 text-ink-faint">
-                    A date's tooltip always shows the full date and time in your time zone.
+                    Point at any date to see the exact moment. Set how it is written, and which
+                    other formats show below it.
                 </p>
                 <Rows>
+                    <TipPattern form={form} at={sample} />
                     {tips.map(([id, name]) => (
                         <SwitchRow
                             key={id}

@@ -9,6 +9,7 @@
 //   dayOnly    14 Dec · 14 Dec 2026. A moment written as its day, without the time.
 //   dayName    Today · Yesterday, then dayOnly. The heading over a day's entries in a feed.
 //   exactLines The tooltip of every date: to the second in the person's zone, then the extra formats they chose.
+//              tipLines in datePattern.ts writes the first line in the person's own pattern when they set one.
 
 type Moment = string | number | Date
 
@@ -24,6 +25,8 @@ export type DateSettings = {
     /** Off writes recent moments as dates too. */
     relative?: boolean
     exactFormats?: ExactFormat[]
+    /** The first line of a moment's tooltip as a pattern, such as YYYY-MM-DD HH:mm:ss Z. Empty writes it in full. */
+    tipPattern?: string
 }
 
 let zone: string | undefined
@@ -45,6 +48,8 @@ export function setDateZone(timeZone: string | undefined) {
 export function setDateSettings(settings: DateSettings) {
     chosen = { ...settings }
 }
+
+export const dateSettings = (): Readonly<DateSettings> => chosen
 
 /** For tests: write dates in one language whatever the machine's is. */
 export function setDateLocale(language: string | undefined) {
@@ -207,6 +212,12 @@ function offsetOf(at: Moment, part: Parts) {
 }
 const offsetText = (minutes: number, colon: string) =>
     (minutes < 0 ? "-" : "+") + pad(Math.abs(minutes) / 60) + colon + pad(Math.abs(minutes) % 60)
+
+/** A moment's parts in the person's zone, with the zone's offset in minutes east of UTC. */
+export function momentParts(at: Moment) {
+    const part = partsOf(at)
+    return { ...part, offset: offsetOf(at, part), zone: zone ?? browserTimeZone() }
+}
 
 const exactLabels: Record<ExactFormat, string> = {
     iso8601: "ISO 8601",

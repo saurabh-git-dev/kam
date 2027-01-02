@@ -141,4 +141,7 @@ export {
     Command,
     FileQuestion,
     FolderCog,
+    CircleHelp,
+    Pin,
+    PinOff,
 } from "lucide-react"
