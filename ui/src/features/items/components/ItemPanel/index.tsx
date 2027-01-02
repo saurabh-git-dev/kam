@@ -113,6 +113,8 @@ export function ItemPanel(props: ItemPanelProps) {
                     ref={dialog}
                     showCloseButton={false}
                     data-item-sheet
+                    // The panel takes focus itself, so no button shows a focus ring before a key is pressed.
+                    initialFocus="[data-item-sheet]"
                     className={sheet}
                 >
                     <SheetTitle className="sr-only">{item?.title ?? "Work item"}</SheetTitle>
