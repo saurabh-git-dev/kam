@@ -1,6 +1,7 @@
 import { Reply } from "@kam/ui/icons"
 import { Name } from "../../../../shared/components/People"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { safeLink } from "../../../../shared/lib/safeLink"
 import { DevelopmentEventRef, MergedBy } from "../../DevelopmentLinks"
 import type { ItemPanelHistory } from "../../hooks/useItemPanelHistory"
@@ -35,10 +36,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
             {h.replyTo && current === "Activities" && (
                 <span className="text-muted"> replied</span>
             )}{" "}
-            ·{" "}
-            <time dateTime={h.at} title={fullText(h.at)}>
-                {agoText(h.at)}
-            </time>
+            · <DateText at={h.at} />
             {h.editedAt && (
                 <span className="text-muted" title={"Edited " + fullText(h.editedAt)}>
                     {" "}

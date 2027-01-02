@@ -6,7 +6,7 @@ import { refetchReleasesOptions, releasesOptions } from "../../../../shared/api/
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingRows } from "../../../../shared/components/Loading"
-import { agoText, dayOnly, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { productName } from "../../../../shared/lib/product"
 
 /** What the last look for a newer release found, and a button to look again. It only tells: nothing is installed. */
@@ -65,13 +65,7 @@ function State({ state }: { state: ReleasesAnswer }) {
                     The newest release is v{latest.version}
                     {latest.publishedAt && (
                         <>
-                            , published{" "}
-                            <time
-                                dateTime={latest.publishedAt}
-                                title={fullText(latest.publishedAt)}
-                            >
-                                {dayOnly(latest.publishedAt)}
-                            </time>
+                            , published <DateText at={latest.publishedAt} form="day" />
                         </>
                     )}
                     .{" "}
@@ -93,11 +87,7 @@ function State({ state }: { state: ReleasesAnswer }) {
             <p className="text-xs text-muted">
                 {checkedAt ? (
                     <>
-                        Last checked{" "}
-                        <time dateTime={checkedAt} title={fullText(checkedAt)}>
-                            {agoText(checkedAt)}
-                        </time>
-                        .
+                        Last checked <DateText at={checkedAt} />.
                     </>
                 ) : (
                     "Not checked yet."

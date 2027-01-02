@@ -2,7 +2,7 @@ import type { InboxEntry } from "@kam/api"
 import { Button } from "@kam/ui"
 import { Bell, Check } from "@kam/ui/icons"
 import { AppLink } from "../../../../shared/components/AppLink"
-import { fullText, timeText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import type { Inbox } from "../../hooks/useInbox"
 
 /** What a row of one kind is given: its entries, newest first, and the inbox to mark them in. */
@@ -38,15 +38,7 @@ export function SeenButton({
 }
 
 export function EntryTime({ at, className = "" }: { at: string; className?: string }) {
-    return (
-        <time
-            className={"shrink-0 text-xs text-muted " + className}
-            title={fullText(at)}
-            dateTime={at}
-        >
-            {timeText(at)}
-        </time>
-    )
+    return <DateText at={at} form="time" className={"shrink-0 text-xs text-muted " + className} />
 }
 
 /** An entry of a kind this app does not know yet, by the title, text and link every entry has. */

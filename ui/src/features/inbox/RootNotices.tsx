@@ -1,4 +1,4 @@
-import { dateText, fullText } from "../../shared/lib/dates"
+import { DateText } from "../../shared/components/DateText"
 import { Button } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useAction } from "../../shared/api/useAction"
@@ -25,9 +25,7 @@ export function RootNotices() {
                         <strong>{n.title}</strong>
                         <span className="block wrap-break-word text-muted">{n.body}</span>
                         <span className="mt-1 block text-xs text-muted">
-                            <time dateTime={n.at} title={fullText(n.at)}>
-                                {dateText(n.at)}
-                            </time>
+                            <DateText at={n.at} form="date" />
                             {n.link && (
                                 <>
                                     {" · "}

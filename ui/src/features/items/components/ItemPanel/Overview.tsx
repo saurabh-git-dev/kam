@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { itemKeys } from "../../../../shared/api/hooks/items"
 import { Name } from "../../../../shared/components/People"
-import { agoText, dayOnly, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { Description } from "../../Description"
 import { DevelopmentSummary } from "../../DevelopmentLinks"
 import { DueDate } from "../../DueDate"
@@ -58,13 +58,8 @@ export function Overview() {
                 {" "}
                 <p className="mt-2 text-xs text-muted">
                     Created by <Name id={item.createdById} name={item.createdBy} /> on{" "}
-                    <time dateTime={item.createdAt} title={fullText(item.createdAt)}>
-                        {dayOnly(item.createdAt)}
-                    </time>
-                    , updated{" "}
-                    <time dateTime={item.updatedAt} title={fullText(item.updatedAt)}>
-                        {agoText(item.updatedAt)}
-                    </time>
+                    <DateText at={item.createdAt} form="day" />, updated{" "}
+                    <DateText at={item.updatedAt} />
                 </p>
                 <p className="text-xs text-muted">
                     {item.watchers.length

@@ -2,7 +2,7 @@ import { Button, cn } from "@kam/ui"
 import { useState } from "react"
 import { TextEditor } from "../../../../shared/editor/TextEditor"
 import type { LiveDraft } from "../../../../shared/editor/together/liveDraft"
-import { dateText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { usePilotWriter } from "../../../pilot/usePilotWriter"
 import { useTogether } from "../../hooks/useTogether"
 import { content } from "../../styles"
@@ -98,10 +98,7 @@ export function TogetherForm({
             )}
             <TitleField value={title} change={together.setTitle} autoFocus={!at} />
             <p className="mb-8 text-xs text-muted">
-                Edited by {page.editor} ·{" "}
-                <time dateTime={page.updatedAt} title={fullText(page.updatedAt)}>
-                    {dateText(page.updatedAt)}
-                </time>
+                Edited by {page.editor} · <DateText at={page.updatedAt} form="date" />
             </p>
             <div className={content}>
                 <TextEditor

@@ -2,7 +2,9 @@ import type { ShowMeAnswer } from "@kam/api"
 import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { authKeys, setTimeZoneOptions, showMeOptions } from "../api/hooks/auth"
-import { setDateZone } from "./dates"
+import { browserTimeZone, setDateZone } from "./dates"
+
+export { browserTimeZone }
 
 export type Me = ShowMeAnswer
 
@@ -10,8 +12,6 @@ export type Me = ShowMeAnswer
 export function useMe() {
     return useQuery(showMeOptions())
 }
-
-export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || ""
 
 let triedTimeZone = false
 

@@ -1,7 +1,7 @@
 import type { DevelopmentEvent } from "@kam/api"
 import { entryLook } from "../ItemPanel/styles"
 import { Faces, Name, useMarks } from "../../../../shared/components/People"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { HostMark } from "./Marks"
 import { kindIcons, kindName, mergedWord, mergeRequestsAt, short, stateTones } from "./words"
 
@@ -57,10 +57,7 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                 <strong>
                     <Name badge id={event.person || undefined} name={event.name} />
                 </strong>{" "}
-                ·{" "}
-                <time dateTime={event.at} title={fullText(event.at)}>
-                    {agoText(event.at)}
-                </time>
+                · <DateText at={event.at} />
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
                     <span>
                         {event.completed ? mergedWord(mergeRequestsAt(event.hostKind)) : said}

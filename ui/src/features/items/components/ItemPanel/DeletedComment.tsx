@@ -9,7 +9,7 @@ import {
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { confirm } from "../../../../shared/lib/confirm"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { usePanel } from "./context"
 import { VersionList, VersionsDialog } from "./TextVersions"
 
@@ -44,11 +44,7 @@ export function DeletedDialog({ comment, close }: { comment: DeletedLine; close:
             title={comment.author + "'s deleted comment"}
             about={
                 <>
-                    Deleted by {comment.deletedBy || "someone who is gone"}{" "}
-                    <time dateTime={when} title={fullText(when)}>
-                        {agoText(when)}
-                    </time>
-                    .
+                    Deleted by {comment.deletedBy || "someone who is gone"} <DateText at={when} />.
                 </>
             }
             close={close}

@@ -2,11 +2,11 @@ import { Button } from "@kam/ui"
 import { inboxKeys, snoozeNotificationsOptions } from "../../shared/api/hooks/inbox"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
+import { dayName, timeText } from "../../shared/lib/dates"
 import type { QuietDraft } from "./hooks/useNotificationDrafts"
 import { weekDays, type Quiet } from "./notificationRules"
 
-const until = (at: string) =>
-    new Date(at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })
+const until = (at: string) => dayName(at) + ", " + timeText(at)
 
 const snoozes = [
     ["hour", "1 hour"],

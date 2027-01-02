@@ -6,7 +6,7 @@ import { Faces, Name } from "../../../../shared/components/People"
 import { withoutFilesText } from "../../../../shared/editor/filesText"
 import { Markdown } from "../../../../shared/editor/Markdown"
 import { CommentFiles } from "../../../../shared/files/Attachments"
-import { agoText, fullText } from "../../../../shared/lib/dates"
+import { DateText } from "../../../../shared/components/DateText"
 import { usePanel, type Entry } from "./context"
 import { entryLook } from "./styles"
 import { VersionList, VersionsDialog } from "./TextVersions"
@@ -78,10 +78,7 @@ export function EventLine({
                 <strong>
                     <Name badge id={h.actorId} name={h.name} />
                 </strong>{" "}
-                <span className="text-muted">{said}</span> ·{" "}
-                <time dateTime={h.at} title={fullText(h.at)}>
-                    {agoText(h.at)}
-                </time>
+                <span className="text-muted">{said}</span> · <DateText at={h.at} />
                 {children}
             </div>
         </li>
@@ -104,13 +101,7 @@ function CommentDialog({
     return (
         <VersionsDialog
             title={first ? "Comment by " + first.editor : "Comment"}
-            about={
-                first && (
-                    <time dateTime={first.editedAt} title={fullText(first.editedAt)}>
-                        {agoText(first.editedAt)}
-                    </time>
-                )
-            }
+            about={first && <DateText at={first.editedAt} />}
             close={close}
         >
             <ErrorText error={versions.error} />
