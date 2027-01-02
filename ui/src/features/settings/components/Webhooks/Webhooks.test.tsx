@@ -43,9 +43,30 @@ const deliveryOf = (change: Partial<Delivery> = {}): Delivery => ({
     ...change,
 })
 
+const project = (key: string, name: string, archivedAt: string | null = null) =>
+    ({ key, name, archivedAt }) as never
+
 afterEach(() => vi.restoreAllMocks())
 
 describe("Webhooks", () => {
+    it("leaves archived projects out and tells projects of one name apart by key", () => {
+        renderSettings(inPopup(<AddWebhook onMade={vi.fn()} onClose={vi.fn()} />), {
+            known: [
+                [
+                    listProjectsOptions().queryKey,
+                    [
+                        project("SF", "Storefront"),
+                        project("WEB", "Storefront"),
+                        project("OLD", "Old shop", "2026-11-01T10:00:00Z"),
+                    ],
+                ],
+            ],
+        })
+        expect(screen.getByText("Storefront (SF)")).toBeTruthy()
+        expect(screen.getByText("Storefront (WEB)")).toBeTruthy()
+        expect(screen.queryByText(/Old shop/)).toBeNull()
+    })
+
     it("shows how to set one up while there are none", () => {
         renderSettings(<Webhooks />, { known: [[listWebhooksOptions().queryKey, []]] })
         expect(screen.getByRole("list", { name: "Set up a webhook" })).toBeTruthy()
