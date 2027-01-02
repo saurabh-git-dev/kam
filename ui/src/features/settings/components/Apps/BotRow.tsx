@@ -24,8 +24,8 @@ export function BotRow(props: {
     return (
         <li>
             <Collapsible open={open} onOpenChange={toggle}>
-                <CollapsibleTrigger className="group flex w-full min-w-0 items-center gap-3.5 px-4 py-2.75 text-left hover:bg-soft">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-soft">
+                <CollapsibleTrigger className="group flex w-full min-w-0 items-center gap-3.5 px-4 py-2.75 text-left hover:bg-hover">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-hover">
                         {props.logo}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -33,7 +33,7 @@ export function BotRow(props: {
                             {props.name}
                             <Badge variant="outline">{props.tag}</Badge>
                         </strong>
-                        <small className="block text-xs text-muted">{props.about}</small>
+                        <small className="block text-xs text-ink-faint">{props.about}</small>
                     </span>
                     {props.state && (
                         <Badge variant={props.state === "On" ? "secondary" : "outline"}>
@@ -43,7 +43,7 @@ export function BotRow(props: {
                     <ChevronRight
                         size={16}
                         aria-hidden
-                        className="shrink-0 text-muted transition-transform group-aria-expanded:rotate-90"
+                        className="shrink-0 text-ink-faint transition-transform group-aria-expanded:rotate-90"
                     />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="grid border-t">

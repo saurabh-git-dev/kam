@@ -35,9 +35,9 @@ export function lineChanges(before: string, after: string): Line[] {
 }
 
 const lineLooks = {
-    same: "text-muted-foreground",
-    added: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-    removed: "bg-rose-500/10 text-rose-800 line-through dark:text-rose-300",
+    same: "text-ink-faint",
+    added: "bg-ok/10 text-ok",
+    removed: "bg-bad/10 text-bad line-through",
 }
 const marks = { same: " ", added: "+", removed: "−" }
 
@@ -68,7 +68,7 @@ export function DescriptionEvent({ entry: h }: { entry: Entry }) {
 function Change({ url, entry }: { url: string; entry: number }) {
     const change = useQuery(descriptionChangeOptions(url, entry))
     if (change.error) return <ErrorText error={change.error} />
-    if (!change.data) return <p className="text-sm text-muted">Loading…</p>
+    if (!change.data) return <p className="text-sm text-ink-faint">Loading…</p>
     return (
         <pre className="max-h-80 overflow-auto rounded-lg border border-line p-2 font-sans text-[13px] whitespace-pre-wrap">
             {lineChanges(change.data.oldValue, change.data.newValue).map((line, n) => (

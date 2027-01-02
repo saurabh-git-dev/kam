@@ -19,7 +19,7 @@ function Linked({ one }: { one: CodeHostLogin }) {
                 href={one.address.replace(/\/$/, "") + "/" + one.login}
                 target="_blank"
                 rel="noreferrer"
-                className="text-accent underline-offset-2 hover:underline"
+                className="text-primary-text underline-offset-2 hover:underline"
             >
                 {one.login}
             </a>
@@ -56,7 +56,7 @@ export function Accounts({ admin, family }: { admin: boolean; family?: string })
                                     />
                                     <span className="min-w-0 flex-1">
                                         <strong>{one.name}</strong>
-                                        <small className="block text-xs text-muted">
+                                        <small className="block text-xs text-ink-faint">
                                             <Linked one={one} />
                                         </small>
                                     </span>

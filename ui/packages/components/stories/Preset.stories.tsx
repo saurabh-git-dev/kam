@@ -19,10 +19,10 @@ import {
 export default { title: "Lab/Foundations" } satisfies Meta
 export const Preset: StoryObj = {
     render: () => (
-        <section className="space-y-6 rounded-xl border bg-background p-6">
+        <section className="space-y-6 rounded-xl border bg-bg p-6">
             <Badge>Nova · b2BVEwLwm</Badge>
             <h1 className="text-3xl font-semibold tracking-tight">kam foundations</h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-ink-faint">
                 Inter Variable · Lucide · Small radius · Subtle menus
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">

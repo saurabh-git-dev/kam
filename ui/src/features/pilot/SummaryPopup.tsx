@@ -104,9 +104,9 @@ export function SummaryPopup({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent size="lg" className="z-100" overlayClassName="z-90">
                 <DialogHeader className="flex-row items-center gap-2">
-                    <Sparkles size={16} className="shrink-0 text-accent" aria-hidden />
+                    <Sparkles size={16} className="shrink-0 text-primary-text" aria-hidden />
                     <DialogTitle className="shrink-0">{title}</DialogTitle>
-                    <span className="min-w-0 grow truncate text-muted">{subject}</span>
+                    <span className="min-w-0 grow truncate text-ink-faint">{subject}</span>
                     {written && !busy && (
                         <TipButton label="Write again" onClick={again}>
                             <RefreshCw />
@@ -117,7 +117,7 @@ export function SummaryPopup({
                     {before}
                     <div aria-live="polite" className="grid min-w-0 gap-5">
                         {busy && (
-                            <p role="status" className="flex items-center gap-2 text-muted">
+                            <p role="status" className="flex items-center gap-2 text-ink-faint">
                                 <Spinner className="size-3.5" aria-hidden />
                                 {busy}
                             </p>
@@ -141,7 +141,7 @@ export function SummaryPopup({
                     </div>
                 </DialogBody>
                 {written && !busy && (
-                    <DialogFooter className="flex-row items-center gap-3 text-xs text-muted">
+                    <DialogFooter className="flex-row items-center gap-3 text-xs text-ink-faint">
                         <span className="grow">
                             Written by Pilot, {fullText(written)}. Check important details.
                         </span>

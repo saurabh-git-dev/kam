@@ -117,7 +117,7 @@ export const AspectRatio: StoryObj = {
     render: () => (
         <AspectRatioRoot
             ratio={16 / 9}
-            className="grid place-items-center rounded-lg bg-accent text-accent-foreground"
+            className="grid place-items-center rounded-lg bg-hover text-ink"
         >
             16:9 cover preview
         </AspectRatioRoot>

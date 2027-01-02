@@ -29,7 +29,7 @@ export function SvgSource({ file, src }: { file: Shown; src: string }) {
                 <CopyText label="Copy source" text={() => source} />
             </div>
             {open && (
-                <pre className="h-2/5 flex-none overflow-auto border-t bg-muted p-3.5 text-xs wrap-anywhere whitespace-pre-wrap">
+                <pre className="h-2/5 flex-none overflow-auto border-t bg-hover p-3.5 text-xs wrap-anywhere whitespace-pre-wrap">
                     {source.slice(0, maxShown)}
                     {source.length > maxShown && "\n… Shortened. Copy source gives all of it."}
                 </pre>

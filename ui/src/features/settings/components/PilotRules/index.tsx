@@ -21,7 +21,7 @@ export function PilotRules() {
                             <h3 className="font-semibold">Places</h3>
                             <Guide />
                         </div>
-                        <p className="text-muted">Where people can ask Pilot.</p>
+                        <p className="text-ink-faint">Where people can ask Pilot.</p>
                         <div className="overflow-hidden rounded-xl border border-line bg-panel">
                             {d.places.map((place) => (
                                 <SwitchRow

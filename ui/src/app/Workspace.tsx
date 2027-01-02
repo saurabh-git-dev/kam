@@ -191,7 +191,7 @@ export function Workspace({
                 <BlockedQuestion />
             </Suspense>
             {logoutError && (
-                <p className="px-6 pt-4 text-sm text-red-300" role="alert">
+                <p className="px-6 pt-4 text-sm text-bad" role="alert">
                     Sign-out failed. Try again.
                 </p>
             )}
@@ -263,7 +263,7 @@ export function Workspace({
                             {heading}
                             {inbox && (
                                 <AppLink
-                                    className="ml-auto text-sm font-medium text-accent"
+                                    className="ml-auto text-sm font-medium text-primary-text"
                                     href={"/settings/notifications"}
                                 >
                                     Notification settings

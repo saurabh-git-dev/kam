@@ -90,7 +90,7 @@ export function Accounts({ about }: { about: AIProviderPage }) {
                             </Summary>
                             <Steps label={"Set up " + about.label}>
                                 <Step number={1} title="Create a key">
-                                    <p className="text-muted">{about.keys}</p>
+                                    <p className="text-ink-faint">{about.keys}</p>
                                 </Step>
                                 <Step number={2} title="Add it as an account">
                                     <Button
@@ -118,7 +118,7 @@ export function Accounts({ about }: { about: AIProviderPage }) {
                                     <h3 id="ai-accounts" className="font-semibold">
                                         Accounts
                                     </h3>
-                                    <p className="text-muted">
+                                    <p className="text-ink-faint">
                                         Pilot uses the first that may use the model. When one has no
                                         balance left or rejects its key, it goes on to the next.
                                     </p>
@@ -130,7 +130,7 @@ export function Accounts({ about }: { about: AIProviderPage }) {
                             <List label="Accounts">
                                 {list.map((one, i) => (
                                     <Row key={one.id}>
-                                        <span className="w-4 text-muted">{i + 1}</span>
+                                        <span className="w-4 text-ink-faint">{i + 1}</span>
                                         <RowText title={one.name} about={facts(one)} />
                                         <AccountState account={one} />
                                         <IconAction
@@ -185,7 +185,10 @@ export function Accounts({ about }: { about: AIProviderPage }) {
                             {check.isSuccess && <p role="status">The key works.</p>}
                             <ErrorText error={order.error ?? check.error ?? remove.error} />
                         </section>
-                        <AppLink className="block text-accent" href="/settings/pilot?view=models">
+                        <AppLink
+                            className="block text-primary-text"
+                            href="/settings/pilot?view=models"
+                        >
                             Which models Pilot uses is in Pilot settings →
                         </AppLink>
                         {dialog}

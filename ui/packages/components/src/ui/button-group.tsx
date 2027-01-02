@@ -1,7 +1,7 @@
 import * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Separator } from "./separator"
 
@@ -49,7 +49,7 @@ function ButtonGroupText({
             { "data-slot": "button-group-text" },
             {
                 className: cn(
-                    "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+                    "flex items-center gap-2 rounded-lg border bg-hover px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
                     className,
                 ),
             },
@@ -69,7 +69,7 @@ function ButtonGroupSeparator({
             data-slot="button-group-separator"
             orientation={orientation}
             className={cn(
-                "relative self-stretch bg-input data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
+                "relative self-stretch bg-line-strong data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto",
                 className,
             )}
             {...props}

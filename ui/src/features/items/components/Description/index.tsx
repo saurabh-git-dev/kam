@@ -134,7 +134,7 @@ export function Description(props: Props) {
             <div ref={mark} aria-hidden />
             <div
                 className={
-                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-background py-1 " +
+                    "sticky -top-3.5 z-10 mb-1.5 flex items-center justify-between border-b bg-bg py-1 " +
                     (stuck ? "border-line" : "border-transparent")
                 }
             >
@@ -171,9 +171,9 @@ export function Description(props: Props) {
 
 function Reading({ text, start }: { text: string; start?: (spot?: Spot) => void }) {
     if (text) return <EditableText text={text} edit={start} />
-    if (!start) return <p className="text-muted">No description</p>
+    if (!start) return <p className="text-ink-faint">No description</p>
     return (
-        <button type="button" className="w-full text-left text-muted" onClick={() => start()}>
+        <button type="button" className="w-full text-left text-ink-faint" onClick={() => start()}>
             Add a description…
         </button>
     )

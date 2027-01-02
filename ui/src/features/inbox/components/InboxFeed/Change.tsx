@@ -15,7 +15,7 @@ function Value({ n, name, old }: { n: Notice; name: string; old: boolean }) {
         )
     return (
         <span
-            className="max-w-full truncate rounded-sm border border-line bg-soft px-1.5 py-0.5 text-xs"
+            className="max-w-full truncate rounded-sm border border-line bg-hover px-1.5 py-0.5 text-xs"
             title={name}
         >
             {name}
@@ -29,17 +29,17 @@ export function Change({ n }: { n: Notice }) {
         <>
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px]">
                 <strong>{n.actorName}</strong>
-                <span className="text-muted">{action}</span>
+                <span className="text-ink-faint">{action}</span>
                 {before && after && (
                     <>
                         <Value n={n} name={before} old />
-                        <ArrowRight size={13} className="text-muted" />
+                        <ArrowRight size={13} className="text-ink-faint" />
                         <Value n={n} name={after} old={false} />
                     </>
                 )}
             </span>
             {excerpt && (
-                <span className="mt-1.5 line-clamp-2 border-l-2 border-violet-400/60 pl-2 text-[13px] text-muted">
+                <span className="mt-1.5 line-clamp-2 border-l-2 border-dot-2/60 pl-2 text-[13px] text-ink-faint">
                     {excerpt}
                 </span>
             )}

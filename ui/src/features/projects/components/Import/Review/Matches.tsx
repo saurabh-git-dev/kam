@@ -30,7 +30,7 @@ export function Matches({
                 >
                     <span className="min-w-0 wrap-anywhere">
                         {one.name}
-                        {one.count && <span className="text-muted"> · {one.count}</span>}
+                        {one.count && <span className="text-ink-faint"> · {one.count}</span>}
                     </span>
                     <span className="flex min-w-0 items-center gap-2">
                         {children(one)}
@@ -45,7 +45,7 @@ export function Matches({
             <h4 className="font-semibold">{title}</h4>
             {open.length > 0 && (
                 <>
-                    <p className="text-sm text-muted">{about}</p>
+                    <p className="text-sm text-ink-faint">{about}</p>
                     {rows(open)}
                 </>
             )}

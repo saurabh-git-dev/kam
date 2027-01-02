@@ -36,7 +36,7 @@ export function NewCredentials({
             <section className="flex flex-wrap items-center gap-3" aria-label="Sign-in">
                 <div className="min-w-48 flex-1">
                     <h3 className="font-semibold">Sign-in</h3>
-                    <small className="text-xs text-muted">
+                    <small className="text-xs text-ink-faint">
                         {about.join(". ") || signIns[one.signIn][1]}
                     </small>
                 </div>
@@ -80,7 +80,7 @@ export function NewCredentials({
             )}
             {app && (
                 <>
-                    <small className="text-xs text-muted">
+                    <small className="text-xs text-ink-faint">
                         Leave the client ID empty to keep the one that is saved.
                     </small>
                     <AppFields />
@@ -98,7 +98,7 @@ export function NewCredentials({
             {own && (
                 <div className="grid gap-2">
                     <strong>Headers for every request</strong>
-                    <small className="text-xs text-muted">
+                    <small className="text-xs text-ink-faint">
                         These replace all saved headers. Remove every row to keep the saved ones.
                     </small>
                     <HeaderRows rows={rows} change={setRows} />

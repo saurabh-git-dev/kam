@@ -64,7 +64,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
         return field.new ? (
             <ins className={added}>{link}</ins>
         ) : (
-            <del className={added + " text-destructive"}>Remove link: {link}</del>
+            <del className={added + " text-bad"}>Remove link: {link}</del>
         )
     }
     if (field.name === "assignee" || field.name === "label")
@@ -77,7 +77,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
                         {field.newText}
                     </ins>
                 ) : (
-                    <del className={added + " text-destructive"}>remove {field.oldText}</del>
+                    <del className={added + " text-bad"}>remove {field.oldText}</del>
                 )}
             </>
         )
@@ -86,7 +86,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
             {label(field.name)}:{" "}
             {!isNew && (
                 <>
-                    <span className="text-muted">{shown(field, "old")}</span>{" "}
+                    <span className="text-ink-faint">{shown(field, "old")}</span>{" "}
                     <span aria-label="to">→</span>{" "}
                 </>
             )}
@@ -101,7 +101,7 @@ export function Change({ field, isNew, chat }: { field: Field; isNew: boolean; c
     )
 }
 
-const body = cn("max-h-70 overflow-auto rounded-lg bg-canvas px-3 py-2")
+const body = cn("max-h-70 overflow-auto rounded-lg bg-bg px-3 py-2")
 
 export function LongText({
     field,
@@ -126,7 +126,7 @@ export function LongText({
                     {heading}
                 </Tick>
             ) : (
-                <strong className="font-medium text-muted">{heading}</strong>
+                <strong className="font-medium text-ink-faint">{heading}</strong>
             )}
             {/* Focusable, so that a long text scrolls from the keyboard too. */}
             <div className={body} tabIndex={0} role="group" aria-label={heading}>
@@ -134,7 +134,7 @@ export function LongText({
             </div>
             {!isNew && before && !more && field.name === "description" && (
                 <Collapsible>
-                    <CollapsibleTrigger className="group/old flex items-center gap-1 font-medium text-muted">
+                    <CollapsibleTrigger className="group/old flex items-center gap-1 font-medium text-ink-faint">
                         <ChevronRight
                             size={13}
                             className="transition-transform group-aria-expanded/old:rotate-90"
@@ -153,7 +153,7 @@ export function LongText({
 
 export function Tick({ children }: { children: ReactNode }) {
     return (
-        <label className="flex w-fit items-baseline gap-2 has-[input]:cursor-pointer has-[input:not(:checked)]:text-muted-foreground [&_input]:size-3.5 [&_input]:flex-none [&_input]:translate-y-0.5">
+        <label className="flex w-fit items-baseline gap-2 has-[input]:cursor-pointer has-[input:not(:checked)]:text-ink-faint [&_input]:size-3.5 [&_input]:flex-none [&_input]:translate-y-0.5">
             {children}
         </label>
     )

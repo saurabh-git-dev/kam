@@ -6,7 +6,7 @@ export function PageFiles({ wiki }: { wiki: WikiState }) {
     const { files, change } = wiki
     return (
         <aside
-            className="px-6 pb-10 text-[13px] [&_h3]:mb-2 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3_small]:rounded-sm [&_h3_small]:bg-soft [&_h3_small]:px-1.25 [&_h3_small]:text-muted-foreground [&_section>p]:mb-2 [&_section>p]:text-xs [&_section>p]:text-muted-foreground"
+            className="px-6 pb-10 text-[13px] [&_h3]:mb-2 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3_small]:rounded-sm [&_h3_small]:bg-hover [&_h3_small]:px-1.25 [&_h3_small]:text-ink-faint [&_section>p]:mb-2 [&_section>p]:text-xs [&_section>p]:text-ink-faint"
             aria-label="Files on this page"
         >
             <div className="mt-5 border-t border-line pt-4">

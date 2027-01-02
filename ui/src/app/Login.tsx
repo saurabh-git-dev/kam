@@ -66,7 +66,7 @@ export function SlackConnect({ workspace }: { workspace: string }) {
         )
     return (
         <main className="mx-auto max-w-lg p-6">
-            <p className="mb-4 text-sm text-muted">
+            <p className="mb-4 text-sm text-ink-faint">
                 Signed in to {productName} as {person.data.email}
             </p>
             <Suspense>

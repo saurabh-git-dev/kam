@@ -46,7 +46,10 @@ export function MyWork({ workspace }: { workspace: string }) {
                     <EmptyDescription>Items you are assigned to appear here.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                    <AppLink href="/projects" className="font-medium text-accent hover:underline">
+                    <AppLink
+                        href="/projects"
+                        className="font-medium text-primary-text hover:underline"
+                    >
                         Go to Projects
                     </AppLink>
                 </EmptyContent>
@@ -63,7 +66,7 @@ export function MyWork({ workspace }: { workspace: string }) {
                         <h2
                             className={
                                 "text-xs font-semibold " +
-                                (group === "Overdue" ? "text-red-300" : "text-muted")
+                                (group === "Overdue" ? "text-bad" : "text-ink-faint")
                             }
                         >
                             {group} <span className="font-normal">{items.length}</span>
@@ -84,7 +87,7 @@ export function MyWork({ workspace }: { workspace: string }) {
                                     >
                                         {item.projectKey}-{item.number} · {item.title}
                                     </AppLink>
-                                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+                                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-faint">
                                         <span>{item.projectName}</span>
                                         <span>· {item.state}</span>
                                         {item.priority !== "none" && (

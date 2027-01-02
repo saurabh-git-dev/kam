@@ -66,7 +66,7 @@ export function EditPerson({
             <DialogBody>
                 <ErrorText error={edit.error} />
                 {edit.said && !edit.error && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         {edit.said}
                     </p>
                 )}
@@ -130,7 +130,7 @@ export function EditPerson({
                                 </div>
                                 {person.providers.some((one) => one.syncs) &&
                                     person.role !== "root" && (
-                                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                                        <p className="text-xs text-warn">
                                             {person.providers
                                                 .filter((one) => one.syncs)
                                                 .map((one) => one.name)

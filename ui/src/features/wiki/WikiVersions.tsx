@@ -101,9 +101,9 @@ export function WikiVersions({
                                     <button
                                         type="button"
                                         className={
-                                            "w-full rounded-md px-3 py-2 text-left hover:bg-sidebar " +
+                                            "w-full rounded-md px-3 py-2 text-left hover:bg-sub " +
                                             (one.revision === chosen
-                                                ? "bg-sidebar ring-1 ring-primary"
+                                                ? "bg-sub ring-1 ring-primary"
                                                 : "")
                                         }
                                         aria-current={one.revision === chosen || undefined}
@@ -112,7 +112,7 @@ export function WikiVersions({
                                         <span className="block text-sm font-medium">
                                             {fullText(one.editedAt)}
                                         </span>
-                                        <span className="block truncate text-xs text-muted">
+                                        <span className="block truncate text-xs text-ink-faint">
                                             {one.editor}
                                             {one.revision === page.revision && " · published now"}
                                         </span>
@@ -215,7 +215,7 @@ function Compared({ from, to }: Record<"from" | "to", { title: string; body: str
         <>
             {from.title !== to.title && from.title && (
                 <p className="mb-3 text-sm">
-                    Title: <del className="text-muted">{from.title}</del> →{" "}
+                    Title: <del className="text-ink-faint">{from.title}</del> →{" "}
                     <strong>{to.title}</strong>
                 </p>
             )}

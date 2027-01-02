@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { Markdown } from "../editor/Markdown"
 import { AppLink } from "./AppLink"
 
-const action = "inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+const action =
+    "inline-flex items-center gap-1.5 text-xs font-medium text-primary-text hover:underline"
 
 /** Markdown shown up to about 10 lines, with See more to open the rest in place, and a link to its Pilot chat. */
 export function LongText({ text, chatId }: { text: string; chatId?: string | null }) {

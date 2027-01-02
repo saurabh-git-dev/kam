@@ -27,7 +27,7 @@ export function Services() {
     return (
         <>
             <div className="mb-4 flex flex-wrap items-start gap-3">
-                <p className="min-w-60 flex-1 text-muted">
+                <p className="min-w-60 flex-1 text-ink-faint">
                     Let Pilot look things up in other systems, such as an error tracker or a
                     document store, through their MCP server. Pilot only reads there.
                 </p>
@@ -71,24 +71,24 @@ export function Services() {
                                 <li key={one.id}>
                                     <button
                                         type="button"
-                                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
+                                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover"
                                         onClick={() => setOpen(one.id)}
                                     >
                                         <StatusIcon tone={tone} label={label} />
                                         <span className="grid min-w-0 flex-1">
                                             <strong className="truncate">{one.name}</strong>
-                                            <small className="truncate text-xs text-muted">
+                                            <small className="truncate text-xs text-ink-faint">
                                                 {one.url}
                                             </small>
                                         </span>
                                         <LastErrorNote of={["service:" + one.id]} />
-                                        <span className="hidden text-sm text-muted sm:inline">
+                                        <span className="hidden text-sm text-ink-faint sm:inline">
                                             {label}
                                         </span>
                                         <ChevronRight
                                             size={16}
                                             aria-hidden
-                                            className="text-muted"
+                                            className="text-ink-faint"
                                         />
                                     </button>
                                 </li>

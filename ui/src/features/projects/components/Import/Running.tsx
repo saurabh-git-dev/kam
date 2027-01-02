@@ -18,7 +18,7 @@ export function Running({ projectKey, run }: { projectKey: string; run: Run }) {
                         : `Reading ${name}${run.found ? `: ${plural(run.found, "item")} so far` : "…"}`}
                 </span>
             </Progress>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 You can leave this page; the import goes on.{" "}
                 {importing && "Items brought over stay if you stop it."}
             </p>

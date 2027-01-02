@@ -79,7 +79,7 @@ export function Defaults() {
                                 label: "New people",
                                 content: (
                                     <div className="grid gap-6">
-                                        <p className="text-muted">
+                                        <p className="text-ink-faint">
                                             Everyone who hasn't chosen their own sees these.
                                         </p>
                                         <AppearanceFields {...form} />

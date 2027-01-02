@@ -65,7 +65,7 @@ export function PlanChip({
         >
             <PlanningPreview plan={plan} items={items} states={states} projectKey={projectKey} />
             <AppLink
-                className={popupRow + " text-accent"}
+                className={popupRow + " text-primary-text"}
                 href={"?section=" + kind + "s&" + kind + "=" + plan.id}
             >
                 Open {kind} <ExternalLink size={13} />

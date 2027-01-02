@@ -43,7 +43,7 @@ export function Suggestions({
     if (all.error) return <ErrorText error={all.error} />
     if (!rows.length)
         return (
-            <p className="text-sm text-muted" role="status">
+            <p className="text-sm text-ink-faint" role="status">
                 {all.isFetching
                     ? "Loading suggestions…"
                     : "These suggestions are no longer available."}
@@ -99,7 +99,7 @@ export function Suggestions({
             </ul>
             <ErrorText error={decide.error} />
             {open.length > 0 && (
-                <small className="text-muted">
+                <small className="text-ink-faint">
                     Nothing is saved until you {isNew ? "create" : "apply"} it.
                 </small>
             )}

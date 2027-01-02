@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Radio, RadioGroup as RadioGroupPrimitive, RadioIndicator } from "@ui-sdk/react/radio"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function RadioGroup({ className, ...props }: React.ComponentProps<typeof RadioGroupPrimitive>) {
     return <RadioGroupPrimitive className={cn("grid w-full gap-2", className)} {...props} />
@@ -19,7 +19,7 @@ function RadioGroupItem({ className, ...props }: React.ComponentProps<typeof Rad
         >
             <RadioIndicator className="flex size-4 items-center justify-center">
                 <span
-                    className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-primary-foreground"
+                    className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-primary-ink"
                     aria-hidden
                 />
             </RadioIndicator>

@@ -52,7 +52,7 @@ export function RestrictedLink({
                     <Lock size={11} aria-hidden />
                 </span>
             }
-            className="text-muted"
+            className="text-ink-faint"
         >
             <strong className="flex items-center gap-2">
                 <RelationIcon label={direction} />
@@ -62,7 +62,7 @@ export function RestrictedLink({
                 <WorkflowIcon icon={icon} color={color} />
                 {state}
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 This item belongs to a restricted project. Ask a project admin for access.
             </p>
             <Button

@@ -57,8 +57,8 @@ export function PageView({
                 </div>
             )}
             {current.writers.length > 0 && (
-                <p role="status" className="mb-3 flex items-center gap-2 text-xs text-muted">
-                    <span className="size-2 rounded-full bg-green-500" aria-hidden />
+                <p role="status" className="mb-3 flex items-center gap-2 text-xs text-ink-faint">
+                    <span className="size-2 rounded-full bg-ok" aria-hidden />
                     {current.writers.join(", ")} {current.writers.length === 1 ? "is" : "are"}{" "}
                     writing on this page now
                 </p>
@@ -86,14 +86,14 @@ export function PageView({
                         {hide.error.message}
                     </p>
                 )}
-            <p className="mb-8 text-xs text-muted">
+            <p className="mb-8 text-xs text-ink-faint">
                 Edited by {current.editor} · <DateText at={current.updatedAt} form="date" />
                 {current.revision > 1 && (
                     <>
                         {" · "}
                         <button
                             type="button"
-                            className="hover:text-foreground hover:underline"
+                            className="hover:text-ink hover:underline"
                             onClick={() => writing.setVersions(true)}
                         >
                             Versions
@@ -119,7 +119,7 @@ export function PageView({
                         <Markdown text={current.body} />
                     </WikiBlocks>
                 ) : (
-                    <p className="text-muted">This page is empty.</p>
+                    <p className="text-ink-faint">This page is empty.</p>
                 )}
             </div>
         </>

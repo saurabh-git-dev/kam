@@ -126,7 +126,7 @@ function AccountForm({
                         <fieldset>
                             <legend>Models it may use</legend>
                             {models.length === 0 ? (
-                                <p className="text-muted">
+                                <p className="text-ink-faint">
                                     The registry of {about.label} has no models.
                                 </p>
                             ) : (

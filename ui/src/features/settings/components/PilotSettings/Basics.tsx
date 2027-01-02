@@ -32,7 +32,7 @@ export function Basics() {
                         />
                     </div>
                     <Limits settings={d} save={save} />
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         {productName} sends the work items and wiki pages that an answer needs to
                         the AI provider. Likely passwords and keys are left out first. Each project
                         decides about itself under Project settings → Pilot.
@@ -99,7 +99,7 @@ function Limits({
                     value={d.teamMonthlyAllowance}
                 />
             </div>
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 {dollars(d.usage.reduce((sum, row) => sum + row.cost, 0))} spent this month. In US
                 dollars, by the prices in each provider's models registry. Leave one empty for no
                 limit. The call that passes an allowance is still answered.
@@ -116,7 +116,7 @@ function Limits({
                         min={1}
                         max={3650}
                     />
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Summaries and answers given in other places are kept as each person's Pilot
                         Sessions, and go the same way. A summary that someone continued is kept like
                         any other chat.

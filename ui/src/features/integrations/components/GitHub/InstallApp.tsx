@@ -11,13 +11,13 @@ function Permissions({ app }: { app: RegisteredGitHubApp }) {
     const { issues, pull_requests, contents, checks } = app.permissions
     return (
         <>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 Approved issues access {issues ?? "none"} · Approved pull request access{" "}
                 {pull_requests ?? "none"} · Approved code access {contents ?? "none"} · Approved
                 checks access {checks ?? "none"}
             </p>
             {!checks && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     To show how the checks of linked pull requests went, add{" "}
                     <strong>Checks: read</strong> under Manage permissions and events on GitHub,
                     then accept the new permission for the installation.
@@ -32,7 +32,7 @@ function Install({ app, setup }: { app: RegisteredGitHubApp; setup: GitHubSetup 
     return (
         <div className="grid gap-2">
             {!app.installed && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Waiting for installation. Select the repositories to connect on GitHub.
                 </p>
             )}
@@ -63,7 +63,7 @@ function Install({ app, setup }: { app: RegisteredGitHubApp; setup: GitHubSetup 
             </div>
             {app.repositoryAccessURL && (
                 <Advanced className="" title="Reinstall GitHub App">
-                    <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
+                    <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-faint">
                         <li>
                             <a className="underline" href={app.repositoryAccessURL}>
                                 Open the installation on GitHub
@@ -96,7 +96,9 @@ export function InstallApp({
             {app ? (
                 <Install app={app} setup={setup} />
             ) : (
-                <p className="text-sm text-muted">Create the GitHub App in step 1 to install it.</p>
+                <p className="text-sm text-ink-faint">
+                    Create the GitHub App in step 1 to install it.
+                </p>
             )}
             {pending && settings.configured ? (
                 <Advanced className="" title="Previous webhook-only connection">
@@ -106,7 +108,7 @@ export function InstallApp({
                 <Connection settings={settings} setup={setup} />
             )}
             {app?.installed && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Each project chooses its repositories in its own settings, under Repositories.
                 </p>
             )}

@@ -16,7 +16,7 @@ export function NoChannels({ page, add }: { page: DiscussionsPage; add: () => vo
             <div className="grid justify-items-center gap-3 p-12 text-center">
                 <MessageSquare aria-hidden />
                 <h2 className="text-[17px]">No chat service is connected.</h2>
-                <p className="max-w-md text-sm text-muted">
+                <p className="max-w-md text-sm text-ink-faint">
                     {productName} keeps the messages of the channels you choose, for the members of
                     each channel to read beside their work.
                 </p>
@@ -58,7 +58,7 @@ export function NoChannels({ page, add }: { page: DiscussionsPage; add: () => vo
             ) : (
                 <>
                     <h2 className="text-lg font-semibold">You are in no channel here</h2>
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         A channel is read by its members only.
                         {manages && " The channels you manage are under More."}
                     </p>

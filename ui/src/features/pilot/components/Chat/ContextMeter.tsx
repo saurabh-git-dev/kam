@@ -27,7 +27,7 @@ export function ContextMeter({
             aria-valuemax={100}
             aria-valuetext={words}
             title={words}
-            className="flex items-center gap-1 text-[13px] text-muted"
+            className="flex items-center gap-1 text-[13px] text-ink-faint"
         >
             <svg viewBox="0 0 20 20" className="size-4 -rotate-90" aria-hidden>
                 <circle cx="10" cy="10" r="8" fill="none" strokeWidth="3" className="stroke-line" />
@@ -38,9 +38,7 @@ export function ContextMeter({
                     fill="none"
                     strokeWidth="3"
                     strokeDasharray={`${part * 50.27} 50.27`}
-                    className={
-                        compactAt && used >= compactAt ? "stroke-amber-500" : "stroke-primary"
-                    }
+                    className={compactAt && used >= compactAt ? "stroke-warn" : "stroke-primary"}
                 />
             </svg>
             {part > 0 && part < 0.01 ? "<1" : Math.round(part * 100)}%

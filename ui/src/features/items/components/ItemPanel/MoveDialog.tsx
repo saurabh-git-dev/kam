@@ -55,7 +55,7 @@ export function MoveDialog({
                             <TargetChoices move={move} />
                         </div>
                         {!move.loading && move.projects.length === 0 && (
-                            <p className="text-sm text-muted">
+                            <p className="text-sm text-ink-faint">
                                 There is no other project where you can change work.
                             </p>
                         )}
@@ -91,7 +91,7 @@ export function MoveDialog({
                                 project={target}
                             />
                         )}
-                        <ErrorText error={move.error} className="text-sm text-destructive" />
+                        <ErrorText error={move.error} className="text-sm text-bad" />
                     </DialogBody>
                     <DialogFooter>
                         <Button type="button" variant="ghost" onClick={close}>

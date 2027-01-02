@@ -49,7 +49,7 @@ function Picked({
                 <span className="min-w-0 truncate">{file.name}</span>
             </div>
             {small && (
-                <p role="status" className="text-sm text-muted">
+                <p role="status" className="text-sm text-ink-faint">
                     This picture is smaller than {sharpFrom} pixels, so it will look blurry in
                     Slack.
                 </p>
@@ -82,7 +82,7 @@ export function SetIcon({ slack, workspace }: { slack: WorkspaceStatusAnswer; wo
                     alt="The app’s icon now"
                     className={picture}
                 />
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {slack.ownIcon
                         ? "The app uses the picture you uploaded."
                         : `The app uses the logo of this ${productName}. Set it again after you change the logo.`}
@@ -103,7 +103,7 @@ export function SetIcon({ slack, workspace }: { slack: WorkspaceStatusAnswer; wo
                     <label
                         className={cn(
                             buttonVariants({ variant: "outline" }),
-                            "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                            "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-primary",
                         )}
                     >
                         Upload icon
@@ -128,7 +128,7 @@ export function SetIcon({ slack, workspace }: { slack: WorkspaceStatusAnswer; wo
                     </Button>
                 </div>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 PNG or JPEG, up to 2 MB. {productName} makes it square and keeps it for later
                 installs.
             </p>

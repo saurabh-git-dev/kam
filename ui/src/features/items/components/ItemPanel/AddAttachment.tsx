@@ -59,8 +59,8 @@ export function AddAttachment({ close }: { close: () => void }) {
                             <button
                                 type="button"
                                 className={
-                                    "flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-line px-4 py-8 text-sm text-muted-foreground hover:bg-muted" +
-                                    (drag ? " outline-2 outline-(--link) outline-dashed" : "")
+                                    "flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-line px-4 py-8 text-sm text-ink-faint hover:bg-hover" +
+                                    (drag ? " outline-2 outline-primary outline-dashed" : "")
                                 }
                                 disabled={upload.isPending}
                                 onClick={() => input.current?.click()}

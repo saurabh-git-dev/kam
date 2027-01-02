@@ -5,5 +5,5 @@ export const listBox = cn(
 )
 
 export const emptyBox = cn(
-    "rounded-xl border border-dashed border-line px-4 py-10 text-center text-muted",
+    "rounded-xl border border-dashed border-line px-4 py-10 text-center text-ink-faint",
 )

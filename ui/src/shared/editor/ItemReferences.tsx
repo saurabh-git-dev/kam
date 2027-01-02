@@ -70,7 +70,7 @@ function Restricted({ label, item }: { label: string; item: ItemReference }) {
     const about = "Status: " + item.state + ". You can’t open this item."
     return (
         <span
-            className="mention item-reference cursor-default text-muted-foreground!"
+            className="mention item-reference cursor-default text-ink-faint!"
             title={about}
             aria-label={label + ", " + item.state + ". You can’t open this item."}
         >

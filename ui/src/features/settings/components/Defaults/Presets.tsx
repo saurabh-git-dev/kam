@@ -41,7 +41,7 @@ export function Presets({
         )
     return (
         <div className="grid gap-4">
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 Someone making a project picks one of these, which gives it statuses, labels,
                 fields, features and a default view, so it opens ready.
             </p>
@@ -62,7 +62,7 @@ export function Presets({
                     ))}
                 </List>
             ) : (
-                <p className="text-muted">
+                <p className="text-ink-faint">
                     No presets. New projects start with {productName}'s defaults.
                 </p>
             )}
@@ -70,7 +70,7 @@ export function Presets({
                 {presets.map((preset) => (
                     <p key={preset.key}>
                         <strong className="font-medium">{preset.name}</strong>
-                        <span className="block text-xs text-muted">{about(preset)}</span>
+                        <span className="block text-xs text-ink-faint">{about(preset)}</span>
                     </p>
                 ))}
                 <Button

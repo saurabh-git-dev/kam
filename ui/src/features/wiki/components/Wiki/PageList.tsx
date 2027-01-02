@@ -62,7 +62,9 @@ export function PageList({
                             start={start}
                         />
                         {personal && none && (
-                            <p className="px-2 text-xs text-muted">Only you can see pages here.</p>
+                            <p className="px-2 text-xs text-ink-faint">
+                                Only you can see pages here.
+                            </p>
                         )}
                     </section>
                 )

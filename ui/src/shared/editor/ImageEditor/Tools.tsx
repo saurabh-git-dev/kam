@@ -34,7 +34,7 @@ export function Tools({ pen, setPen }: { pen: Pen; setPen: (next: Pen) => void }
                 <button
                     key={value}
                     type="button"
-                    className="size-5 rounded-full border border-line aria-pressed:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--primary)]"
+                    className="size-5 rounded-full border border-line aria-pressed:shadow-[0_0_0_2px_var(--k-bg),0_0_0_4px_var(--k-primary)]"
                     style={{ background: value }}
                     aria-pressed={pen.color === value}
                     title={name}

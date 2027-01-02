@@ -8,9 +8,9 @@ export function ArchivedNotice({ workspace, project }: { workspace: string; proj
     return (
         <div
             role="status"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-soft px-4 py-2 text-sm"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-hover px-4 py-2 text-sm"
         >
-            <Archive size={15} className="shrink-0 text-muted" aria-hidden />
+            <Archive size={15} className="shrink-0 text-ink-faint" aria-hidden />
             <span className="min-w-0 flex-1">
                 This project is archived. You can read it, but not change it.
             </span>

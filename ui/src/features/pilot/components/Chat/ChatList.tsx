@@ -82,7 +82,7 @@ export function ChatList({
                     <Search
                         size={14}
                         aria-hidden
-                        className="pointer-events-none absolute top-2.5 left-2.5 text-muted"
+                        className="pointer-events-none absolute top-2.5 left-2.5 text-ink-faint"
                     />
                     <Input
                         type="search"
@@ -102,7 +102,7 @@ export function ChatList({
                 attention={!!all.data?.some((one) => needsAttention(one.state))}
             />
             {(filter.archived || filter.sessions) && (
-                <p className="px-2 text-xs font-medium text-muted">{filterName(filter)}</p>
+                <p className="px-2 text-xs font-medium text-ink-faint">{filterName(filter)}</p>
             )}
             <nav aria-label="Chats" className={sidePanelList}>
                 {list.isPending && <LoadingChats />}
@@ -121,7 +121,7 @@ export function ChatList({
                         <div key={chat.id} className="relative not-last:mb-0.5">
                             {row(chat, subs)}
                             <button
-                                className="absolute top-1.5 right-1 rounded-sm p-1 text-muted hover:bg-soft hover:text-foreground"
+                                className="absolute top-1.5 right-1 rounded-sm p-1 text-ink-faint hover:bg-hover hover:text-ink"
                                 aria-expanded={unfold}
                                 aria-label={"Sub sessions of " + chatTitle(chat.title)}
                                 onClick={() => setChosen({ ...chosen, [chat.id]: !unfold })}
@@ -142,7 +142,7 @@ export function ChatList({
                     )
                 })}
                 {list.data && !groups.length && (
-                    <p className="px-2 py-3 text-xs text-muted">{emptyText(shown, filter)}</p>
+                    <p className="px-2 py-3 text-xs text-ink-faint">{emptyText(shown, filter)}</p>
                 )}
             </nav>
         </SidePanel>

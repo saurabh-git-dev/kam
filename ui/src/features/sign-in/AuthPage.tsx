@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "@kam/ui/icons"
 import { AppMark } from "../../shared/components/AppMark"
 import { PoweredBy } from "../../shared/components/PoweredBy"
 
-export const quiet = cn("text-center text-sm text-muted-foreground hover:underline")
+export const quiet = cn("text-center text-sm text-ink-faint hover:underline")
 
 export const bigLink = (variant: "default" | "outline" = "default") =>
     buttonVariants({ variant, size: "lg", className: "w-full" })
@@ -12,7 +12,7 @@ export const bigLink = (variant: "default" | "outline" = "default") =>
 // The forms and alerts of every part shown in the frame, also from other features. 16px keeps phones from zooming
 // into a field.
 const frame = cn(
-    "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-card px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]]:p-0",
+    "grid w-full max-w-93 gap-4.5 rounded-[14px] border bg-panel px-7 pt-8 pb-7 shadow-[0_12px_40px_#070b1418] max-[400px]:px-5 [&_form]:grid [&_form]:gap-3.5 [&_input:not([type=checkbox],[type=radio])]:px-2.75 [&_input:not([type=checkbox],[type=radio])]:py-2.25 [&_input:not([type=checkbox],[type=radio])]:text-base sm:[&_input:not([type=checkbox],[type=radio])]:text-sm **:[[role=alert]]:p-0",
 )
 
 /** Where in a row of steps the pages inside are. They show it above their title. */
@@ -29,7 +29,7 @@ export function AuthPage({
 }) {
     const at = useContext(PageStep)
     return (
-        <main className="grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,color-mix(in_srgb,var(--link)_12%,transparent),transparent)] px-4 py-6">
+        <main className="grid min-h-dvh place-items-center bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,color-mix(in_srgb,var(--k-primary-text)_12%,transparent),transparent)] px-4 py-6">
             <div className="grid w-full justify-items-center gap-4">
                 <section aria-labelledby="auth-title" className={cn(frame, at && "max-w-110")}>
                     {at && (
@@ -39,7 +39,7 @@ export function AuthPage({
                             aria-valuetext={`Step ${at.step} of ${at.of}`}
                             className="gap-1.5"
                         >
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-xs text-ink-faint">
                                 Step {at.step} of {at.of}
                             </span>
                         </Progress>
@@ -49,7 +49,7 @@ export function AuthPage({
                         <h1 id="auth-title" className="text-[19px] font-semibold">
                             {title}
                         </h1>
-                        {about && <p className="text-muted-foreground">{about}</p>}
+                        {about && <p className="text-ink-faint">{about}</p>}
                     </header>
                     {children}
                 </section>
@@ -88,14 +88,14 @@ export function PasswordField({
                     type="button"
                     aria-label={shown ? "Hide password" : "Show password"}
                     aria-pressed={shown}
-                    className="absolute inset-y-0 right-0 mt-1 grid w-9.5 place-items-center text-muted-foreground hover:text-foreground"
+                    className="absolute inset-y-0 right-0 mt-1 grid w-9.5 place-items-center text-ink-faint hover:text-ink"
                     onClick={() => setShown(!shown)}
                 >
                     {shown ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
             </div>
             {fresh && (
-                <small id={id + "-rule"} className="text-muted-foreground">
+                <small id={id + "-rule"} className="text-ink-faint">
                     At least 12 characters.
                 </small>
             )}

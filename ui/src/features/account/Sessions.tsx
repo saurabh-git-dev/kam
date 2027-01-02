@@ -120,7 +120,7 @@ export function Sessions() {
                     </>
                 )}
             </Listed>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 To manage apps that can use {productName} as you, go to{" "}
                 <a className="underline" href="/settings/connections?tab=apps">
                     Linked apps

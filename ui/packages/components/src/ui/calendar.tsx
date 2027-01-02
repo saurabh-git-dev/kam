@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import * as CalendarPrimitive from "@ui-sdk/react/calendar"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { buttonVariants, type Button } from "./button"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
@@ -26,7 +26,7 @@ function Calendar({
             showOutsideDays={showOutsideDays}
             weekdayFormat={weekdayFormat}
             className={cn(
-                "group/calendar w-fit bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+                "group/calendar w-fit bg-bg p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
                 className,
             )}
             {...props}
@@ -110,7 +110,7 @@ function CalendarMonth({
                         {(index) => (
                             <CalendarPrimitive.CalendarWeekday
                                 index={index}
-                                className="flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none"
+                                className="flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-ink-faint select-none"
                             >
                                 {shortWeekdays ? (state) => state.label.slice(0, 2) : undefined}
                             </CalendarPrimitive.CalendarWeekday>
@@ -134,13 +134,13 @@ function CalendarDropdown({ kind }: { kind: "month" | "year" }) {
     return (
         <Select
             aria-label={kind === "month" ? "Month" : "Year"}
-            className="absolute inset-0 bg-popover opacity-0"
+            className="absolute inset-0 bg-panel opacity-0"
             render={(props, state) => (
-                <span className="relative rounded-(--cell-radius) border border-input has-focus:border-ring has-focus:ring-3 has-focus:ring-ring/50">
+                <span className="relative rounded-(--cell-radius) border border-line-strong has-focus:border-primary has-focus:ring-3 has-focus:ring-primary/50">
                     <select {...props} />
                     <span
                         aria-hidden="true"
-                        className="flex h-6 items-center gap-1 rounded-(--cell-radius) pr-1 pl-1.5 text-sm font-medium select-none [&>svg]:size-3.5 [&>svg]:text-muted-foreground"
+                        className="flex h-6 items-center gap-1 rounded-(--cell-radius) pr-1 pl-1.5 text-sm font-medium select-none [&>svg]:size-3.5 [&>svg]:text-ink-faint"
                     >
                         {state.options.find((option) => option.value === state.value)?.label ??
                             state.value}
@@ -162,12 +162,12 @@ function CalendarDay({
             className={cn(
                 "group/day relative aspect-square size-full rounded-(--cell-radius) p-0 text-center outline-none select-none",
                 "[&:first-child[data-selected]>span]:rounded-l-(--cell-radius) [&:last-child[data-selected]>span]:rounded-r-(--cell-radius)",
-                "data-today:rounded-(--cell-radius) data-today:bg-muted data-today:text-foreground data-today:data-selected:rounded-none",
-                "data-range-start:isolate data-range-start:z-0 data-range-start:rounded-l-(--cell-radius) data-range-start:bg-muted data-range-start:after:absolute data-range-start:after:inset-y-0 data-range-start:after:right-0 data-range-start:after:w-4 data-range-start:after:bg-muted",
+                "data-today:rounded-(--cell-radius) data-today:bg-hover data-today:text-ink data-today:data-selected:rounded-none",
+                "data-range-start:isolate data-range-start:z-0 data-range-start:rounded-l-(--cell-radius) data-range-start:bg-hover data-range-start:after:absolute data-range-start:after:inset-y-0 data-range-start:after:right-0 data-range-start:after:w-4 data-range-start:after:bg-hover",
                 "data-range-middle:rounded-none",
-                "data-range-end:isolate data-range-end:z-0 data-range-end:rounded-r-(--cell-radius) data-range-end:bg-muted data-range-end:after:absolute data-range-end:after:inset-y-0 data-range-end:after:left-0 data-range-end:after:w-4 data-range-end:after:bg-muted",
-                "data-outside:text-muted-foreground",
-                "data-unavailable:line-through data-disabled:text-muted-foreground data-disabled:opacity-50",
+                "data-range-end:isolate data-range-end:z-0 data-range-end:rounded-r-(--cell-radius) data-range-end:bg-hover data-range-end:after:absolute data-range-end:after:inset-y-0 data-range-end:after:left-0 data-range-end:after:w-4 data-range-end:after:bg-hover",
+                "data-outside:text-ink-faint",
+                "data-unavailable:line-through data-disabled:text-ink-faint data-disabled:opacity-50",
                 className,
             )}
             {...props}
@@ -184,7 +184,7 @@ function CalendarDay({
                         data-range-middle={isMiddle}
                         className={cn(
                             buttonVariants({ variant: "ghost", size: "icon" }),
-                            "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-focus-visible/day:relative group-focus-visible/day:z-10 group-focus-visible/day:border-ring group-focus-visible/day:ring-[3px] group-focus-visible/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+                            "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-focus-visible/day:relative group-focus-visible/day:z-10 group-focus-visible/day:border-primary group-focus-visible/day:ring-[3px] group-focus-visible/day:ring-primary/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-ink data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-hover data-[range-middle=true]:text-ink data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-ink data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-ink dark:hover:text-ink [&>span]:text-xs [&>span]:opacity-70",
                         )}
                     >
                         {typeof children === "function"

@@ -98,7 +98,7 @@ export function FieldRows(all: Rows) {
     if (!shown.length) return null
     const rows = shown.map((field) => (
         <Fragment key={field.id}>
-            <span className="min-w-0 text-muted" title={field.hint || undefined}>
+            <span className="min-w-0 text-ink-faint" title={field.hint || undefined}>
                 <span className="truncate">{field.name}</span>
             </span>
             <FieldInput

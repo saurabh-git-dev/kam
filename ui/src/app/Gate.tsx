@@ -31,7 +31,7 @@ export function Gate({
                 >
                     <LinkRequired />
                     {error}
-                    <button className="mt-2 text-sm text-muted underline" onClick={logout}>
+                    <button className="mt-2 text-sm text-ink-faint underline" onClick={logout}>
                         Sign out
                     </button>
                 </AuthPage>

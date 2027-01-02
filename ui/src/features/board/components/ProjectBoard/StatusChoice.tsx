@@ -21,14 +21,14 @@ export function StatusChoice() {
                     <>
                         <DialogHeader>
                             <DialogTitle className="grid gap-1">
-                                <span className="text-xs font-medium text-muted-foreground">
+                                <span className="text-xs font-medium text-ink-faint">
                                     {asking.key}
                                 </span>
                                 <span className="text-base/snug">{title}</span>
                             </DialogTitle>
                         </DialogHeader>
                         <DialogBody className="gap-2">
-                            <p className="text-sm text-muted">
+                            <p className="text-sm text-ink-faint">
                                 Which status of “{asking.column.name}” does it move to?
                             </p>
                             <div className="grid gap-1.5">

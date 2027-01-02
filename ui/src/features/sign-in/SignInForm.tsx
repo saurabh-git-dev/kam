@@ -104,7 +104,7 @@ export function SignInForm({
                 </div>
             )}
             {providers.length > 0 && options?.password && (
-                <p className="flex items-center gap-2.5 text-xs text-muted-foreground before:flex-1 before:border-t before:content-[''] after:flex-1 after:border-t after:content-['']">
+                <p className="flex items-center gap-2.5 text-xs text-ink-faint before:flex-1 before:border-t before:content-[''] after:flex-1 after:border-t after:content-['']">
                     or
                 </p>
             )}

@@ -18,18 +18,21 @@ export function RootNotices() {
             {notices.data.map((n) => (
                 <li
                     key={n.id}
-                    className="flex items-start gap-3 rounded-lg border border-red-500/40 bg-red-500/6 p-3 text-sm"
+                    className="flex items-start gap-3 rounded-lg border border-bad/40 bg-bad/6 p-3 text-sm"
                 >
-                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-red-500" />
+                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
                     <span className="min-w-0 flex-1">
                         <strong>{n.title}</strong>
-                        <span className="block wrap-break-word text-muted">{n.body}</span>
-                        <span className="mt-1 block text-xs text-muted">
+                        <span className="block wrap-break-word text-ink-faint">{n.body}</span>
+                        <span className="mt-1 block text-xs text-ink-faint">
                             <DateText at={n.at} form="date" />
                             {n.link && (
                                 <>
                                     {" · "}
-                                    <AppLink href={n.link} className="text-accent hover:underline">
+                                    <AppLink
+                                        href={n.link}
+                                        className="text-primary-text hover:underline"
+                                    >
                                         Open settings
                                     </AppLink>
                                 </>

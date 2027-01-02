@@ -3,7 +3,7 @@ import { Segmented, SegmentedItem } from "@kam/ui"
 import { Lock, LockOpen } from "@kam/ui/icons"
 import { largest, percentOf, resized, scaled, sizeOf, type Box, type Size } from "./geometry"
 
-const field = "h-7 w-18 rounded-md border border-line bg-background px-1.5 text-[13px] tabular-nums"
+const field = "h-7 w-18 rounded-md border border-line bg-bg px-1.5 text-[13px] tabular-nums"
 
 /** The size the picture is saved at, in pixels or as a share of the crop. The ratio is kept unless unlocked. */
 export function SizeFields({
@@ -54,7 +54,7 @@ export function SizeFields({
             {input("width", "Width")}
             <button
                 type="button"
-                className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
+                className="rounded-sm p-1 text-ink-faint hover:text-ink"
                 aria-pressed={locked}
                 aria-label="Keep the ratio"
                 title={locked ? "The ratio is kept" : "Width and height change apart"}

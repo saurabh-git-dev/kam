@@ -21,7 +21,7 @@ export function BrokenBoard({
                     <EmptyDescription>Ask a project admin to add you.</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
-                    <AppLink className="text-accent hover:underline" href="/projects">
+                    <AppLink className="text-primary-text hover:underline" href="/projects">
                         Back to Projects
                     </AppLink>
                 </EmptyContent>
@@ -61,7 +61,7 @@ export function UnavailableItem() {
     const { reference, selected, loading, openItem } = useBoard()
     if (!reference || selected || loading) return null
     return (
-        <p role="status" className="p-2 text-muted">
+        <p role="status" className="p-2 text-ink-faint">
             Work item unavailable.{" "}
             <button className="underline" onClick={() => openItem(null)}>
                 Dismiss

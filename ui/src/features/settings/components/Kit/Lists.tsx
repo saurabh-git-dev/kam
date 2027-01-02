@@ -64,7 +64,7 @@ export function RowButton({
             <button
                 type="button"
                 onClick={onClick}
-                className={row + " hover:bg-soft " + (dim ? "opacity-70" : "")}
+                className={row + " hover:bg-hover " + (dim ? "opacity-70" : "")}
             >
                 {children}
             </button>
@@ -84,14 +84,14 @@ export function RowText({
     return (
         <span className={"min-w-0 flex-1 max-md:basis-[calc(100%-2rem)] " + className}>
             <strong className="block font-medium">{title}</strong>
-            {about && <small className="block truncate text-xs text-muted">{about}</small>}
+            {about && <small className="block truncate text-xs text-ink-faint">{about}</small>}
         </span>
     )
 }
 
 export function Aside({ className = "", children }: { className?: string; children: ReactNode }) {
     return (
-        <small className={"max-w-52 flex-none truncate text-xs text-muted " + className}>
+        <small className={"max-w-52 flex-none truncate text-xs text-ink-faint " + className}>
             {children}
         </small>
     )
@@ -99,7 +99,7 @@ export function Aside({ className = "", children }: { className?: string; childr
 
 function EmptyNote({ children }: { children: ReactNode }) {
     return (
-        <div className="grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-muted">
+        <div className="grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center text-ink-faint">
             {children}
         </div>
     )

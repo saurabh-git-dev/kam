@@ -160,7 +160,7 @@ export function Guide() {
                             {groups.map((group) => (
                                 <section key={group.title} className="grid gap-2">
                                     <h3 className="font-semibold">{group.title}</h3>
-                                    {group.about && <p className="text-muted">{group.about}</p>}
+                                    {group.about && <p className="text-ink-faint">{group.about}</p>}
                                     {group.settings.length > 0 && (
                                         <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
                                             {group.settings.map(([name, does]) => (
@@ -169,7 +169,7 @@ export function Guide() {
                                                     className="grid gap-0.5 px-3.5 py-2.5"
                                                 >
                                                     <dt className="font-medium">{name}</dt>
-                                                    <dd className="text-[13px] text-muted">
+                                                    <dd className="text-[13px] text-ink-faint">
                                                         {does}
                                                     </dd>
                                                 </div>

@@ -6,9 +6,9 @@ import { count as amount, dollars } from "../PilotSettings/providers"
 export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
     const rows: [string, number, number, string][] = [
         ["Input", t.freshTokens, t.freshCost, "bg-primary"],
-        ["Read from the cache", t.cacheReadTokens, t.cacheReadCost, "bg-emerald-500"],
-        ["Written to the cache", t.cacheWriteTokens, t.cacheWriteCost, "bg-amber-500"],
-        ["Output", t.outputTokens, t.outputCost, "bg-sky-500"],
+        ["Read from the cache", t.cacheReadTokens, t.cacheReadCost, "bg-ok"],
+        ["Written to the cache", t.cacheWriteTokens, t.cacheWriteCost, "bg-warn"],
+        ["Output", t.outputTokens, t.outputCost, "bg-dot-1"],
     ]
     const all = rows.reduce((sum, [, count]) => sum + count, 0)
     return (
@@ -16,7 +16,7 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
             <h3 id="token-types" className="font-semibold">
                 Token types
             </h3>
-            <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-soft">
+            <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-hover">
                 {rows.map(([name, count, , colour]) => (
                     <span key={name} className={colour} style={{ flexGrow: count / (all || 1) }} />
                 ))}
@@ -28,7 +28,7 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                     <col className="w-32" />
                 </colgroup>
                 <thead>
-                    <tr className="border-b text-left text-muted">
+                    <tr className="border-b text-left text-ink-faint">
                         <th className="py-1 font-normal">Type</th>
                         <th className="py-1 text-right font-normal">Tokens</th>
                         <th className="py-1 text-right font-normal">Cost</th>
@@ -67,7 +67,7 @@ function ToolCalls({ totals: t }: { totals: AIUsageTotalsRow }) {
                 <col className="w-32" />
             </colgroup>
             <thead>
-                <tr className="border-b text-left text-muted">
+                <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">Tool</th>
                     <th className="py-1 text-right font-normal">Calls</th>
                     <th className="py-1 text-right font-normal">Cost</th>

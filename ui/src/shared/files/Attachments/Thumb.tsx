@@ -76,7 +76,7 @@ export function VideoFrame({
 }
 
 const tile = cn(
-    "relative grid aspect-[1.85] place-items-center overflow-hidden text-muted-foreground [&>img]:absolute [&>img]:size-full [&>img]:object-cover [&>svg]:size-8",
+    "relative grid aspect-[1.85] place-items-center overflow-hidden text-ink-faint [&>img]:absolute [&>img]:size-full [&>img]:object-cover [&>svg]:size-8",
 )
 const tiles = {
     grid: tile,
@@ -164,7 +164,7 @@ export function Thumb({
     return (
         <span
             ref={ref}
-            className={layout && tiles[layout] + (type === "pdf" ? " bg-[#e8eaf0]" : " bg-muted")}
+            className={layout && tiles[layout] + (type === "pdf" ? " bg-[#e8eaf0]" : " bg-hover")}
         >
             {shown}
             {type === "pdf" && !list && (

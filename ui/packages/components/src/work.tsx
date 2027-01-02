@@ -20,7 +20,7 @@ import {
     type LucideIcon,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { cn } from "cn"
+import { cn } from "./lib/utils"
 import { Button } from "./ui/button"
 import { Chip } from "./ui/chip"
 import { Progress } from "./ui/progress"
@@ -94,7 +94,7 @@ export function LabelStack({ labels, limit = 2 }: { labels: WorkLabel[]; limit?:
                 <Popover>
                     <PopoverTrigger
                         aria-label={"Show " + (labels.length - limit) + " more labels"}
-                        className="h-5.5 cursor-pointer rounded-[5px] border bg-background px-1.5 text-[11px] hover:bg-accent"
+                        className="h-5.5 cursor-pointer rounded-[5px] border bg-bg px-1.5 text-[11px] hover:bg-hover"
                     >
                         +{labels.length - limit}
                     </PopoverTrigger>
@@ -112,11 +112,11 @@ export function LabelStack({ labels, limit = 2 }: { labels: WorkLabel[]; limit?:
 }
 
 const statusIcons = {
-    backlog: [CircleDashed, "text-muted-foreground"],
-    todo: [Circle, "text-slate-400"],
-    active: [CircleFadingArrowUp, "text-amber-500"],
-    done: [CircleCheck, "text-emerald-600 dark:text-emerald-400"],
-    cancelled: [CircleX, "text-rose-500"],
+    backlog: [CircleDashed, "text-ink-faint"],
+    todo: [Circle, "text-ink-faint"],
+    active: [CircleFadingArrowUp, "text-warn"],
+    done: [CircleCheck, "text-ok"],
+    cancelled: [CircleX, "text-bad"],
 } as const
 export function StatusBadge({ state }: { state: WorkState }) {
     const [icon, tone] = statusIcons[state.kind]
@@ -138,10 +138,10 @@ export function PriorityBadge({ priority }: Pick<Work, "priority">) {
 
 export function PersonAvatar({ name }: { name?: string }) {
     const colors = [
-        "bg-violet-100 text-violet-800",
-        "bg-sky-100 text-sky-800",
-        "bg-amber-100 text-amber-900",
-        "bg-teal-100 text-teal-800",
+        "bg-dot-2/15 text-dot-2",
+        "bg-dot-1/15 text-dot-1",
+        "bg-dot-4/15 text-dot-4",
+        "bg-dot-3/15 text-dot-3",
     ]
     return (
         <span
@@ -152,7 +152,7 @@ export function PersonAvatar({ name }: { name?: string }) {
                 "inline-grid size-5.5 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
                 name
                     ? colors[name.charCodeAt(0) % colors.length]
-                    : "border border-dashed text-muted-foreground",
+                    : "border border-dashed text-ink-faint",
             )}
         >
             {name ? (
@@ -198,9 +198,9 @@ export function WorkProperties({
             {show("Due date") && item.due && (
                 <PropertyChip
                     icon={item.overdue ? CalendarClock : CalendarDays}
-                    tone={item.overdue ? "text-rose-500" : "text-muted-foreground"}
+                    tone={item.overdue ? "text-bad" : "text-ink-faint"}
                 >
-                    <span className={item.overdue ? "text-rose-700 dark:text-rose-300" : ""}>
+                    <span className={item.overdue ? "text-bad" : ""}>
                         {item.overdue && <span className="sr-only">Overdue </span>}
                         {item.due}
                     </span>
@@ -209,12 +209,12 @@ export function WorkProperties({
             {show("Assignee") && <PersonAvatar name={item.owner} />}
             {show("Labels") && item.labels && <LabelStack labels={item.labels} limit={limit} />}
             {show("Cycle") && item.cycle && (
-                <PropertyChip icon={Repeat2} tone="text-indigo-500">
+                <PropertyChip icon={Repeat2} tone="text-dot-1">
                     {item.cycle}
                 </PropertyChip>
             )}
             {show("Subtasks") && !!item.subtasks && (
-                <PropertyChip icon={Network} tone="text-muted-foreground" title="Subtasks">
+                <PropertyChip icon={Network} tone="text-ink-faint" title="Subtasks">
                     {item.subtasks}
                     <span className="sr-only"> subtasks</span>
                 </PropertyChip>
@@ -230,16 +230,16 @@ export function WorkProperties({
 }
 
 const types = {
-    Task: [SquareCheck, "text-sky-500"],
-    Feature: [Layers, "text-violet-500"],
-    Document: [FileText, "text-teal-600"],
-    Bug: [Bug, "text-rose-500"],
+    Task: [SquareCheck, "text-dot-1"],
+    Feature: [Layers, "text-dot-2"],
+    Document: [FileText, "text-dot-3"],
+    Bug: [Bug, "text-bad"],
 } as const
 export function WorkIdentifier({ item }: { item: Work }) {
     const [Icon, tone] = types[item.type ?? "Task"]
     return (
         <span
-            className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground"
+            className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-ink-faint"
             title={item.type}
         >
             <Icon size={14} className={tone} />
@@ -282,7 +282,7 @@ function MoveMenu({ item, states, onMove }: WorkProps) {
 export function WorkCard(props: WorkProps) {
     const { item, onOpen, visible } = props
     return (
-        <article className="space-y-2 rounded-lg border bg-background px-3 py-2.5 shadow-xs transition-colors hover:border-foreground/25">
+        <article className="space-y-2 rounded-lg border bg-bg px-3 py-2.5 shadow-xs transition-colors hover:border-ink/25">
             <div className="flex items-center justify-between">
                 <WorkIdentifier item={item} />
                 <MoveMenu {...props} />
@@ -301,7 +301,7 @@ export function WorkCard(props: WorkProps) {
 export function WorkRow(props: WorkProps) {
     const { item, onOpen, visible } = props
     return (
-        <article className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-background px-3 py-2 hover:bg-muted/50">
+        <article className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-bg px-3 py-2 hover:bg-hover/50">
             <WorkIdentifier item={item} />
             <button
                 className="min-w-40 flex-1 cursor-pointer text-left text-[13px] font-medium wrap-anywhere hover:text-primary"
@@ -330,7 +330,7 @@ export function PlanningSummary({
 }) {
     const percent = total ? Math.round((100 * completed) / total) : 0
     return (
-        <section className="space-y-3 rounded-xl border bg-background p-4">
+        <section className="space-y-3 rounded-xl border bg-bg p-4">
             <button
                 onClick={onOpen}
                 className="flex w-full cursor-pointer items-center justify-between text-left font-semibold hover:text-primary"
@@ -341,7 +341,7 @@ export function PlanningSummary({
                 </span>
                 <ChevronRight size={16} />
             </button>
-            <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-faint">
                 <span>{period}</span>
                 <span>
                     {completed} of {total} done · {percent}%

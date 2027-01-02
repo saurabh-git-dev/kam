@@ -49,7 +49,7 @@ export function ImageEditor({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keeps keys and clicks away from the text behind
         <dialog
             ref={root}
-            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-canvas p-0 text-foreground open:flex open:flex-col"
+            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-bg p-0 text-ink open:flex open:flex-col"
             aria-label={"Edit " + name}
             onCancel={(event) => event.preventDefault()}
             // Text is saved and closed when the focus leaves its form.

@@ -119,7 +119,7 @@ function Secrets({ slack, change }: Props) {
                 )
             }}
         >
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 Only after you regenerate a secret in Slack. Leave a field empty to keep it.
             </p>
             <label>

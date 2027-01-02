@@ -5,7 +5,7 @@ import { DownloadTool, Tool } from "./Tool"
 import { cn } from "@kam/ui"
 
 const buttons = {
-    grid: cn("flex-col items-stretch rounded-[9px] border hover:border-(--link)"),
+    grid: cn("flex-col items-stretch rounded-[9px] border hover:border-primary"),
     list: cn("flex-row items-center py-0.75 pr-13.75 pl-0.5"),
 }
 const tools = {
@@ -53,7 +53,7 @@ export function FileCard({
                         <Icon className={"size-3.75 flex-none " + (kindColors[type] ?? "")} />
                         <span className="block truncate">{file.fileName}</span>
                     </strong>
-                    <small className="mt-0.75 block truncate text-[10.5px] text-muted-foreground">
+                    <small className="mt-0.75 block truncate text-[10.5px] text-ink-faint">
                         {(file.version ?? 1) > 1 && "Version " + file.version + " · "}
                         {bytes(file.sizeBytes)}
                         {(file.missing || meta) && " · " + (file.missing ? lost : meta)}
@@ -62,7 +62,7 @@ export function FileCard({
             </button>
             <div
                 className={
-                    "absolute right-1.25 flex rounded-md bg-background shadow-[0_1px_3px_#0001] " +
+                    "absolute right-1.25 flex rounded-md bg-bg shadow-[0_1px_3px_#0001] " +
                     tools[layout]
                 }
             >

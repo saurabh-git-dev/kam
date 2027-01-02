@@ -6,7 +6,7 @@ import { iconsOptions } from "../api/hooks/projects"
 import { ErrorText } from "./ErrorText"
 
 const choice = cn(
-    "grid size-8 place-items-center rounded-[7px] border border-line text-muted hover:border-primary hover:bg-primary/12 aria-pressed:border-primary aria-pressed:bg-primary/12",
+    "grid size-8 place-items-center rounded-[7px] border border-line text-ink-faint hover:border-primary hover:bg-primary/12 aria-pressed:border-primary aria-pressed:bg-primary/12",
 )
 
 export function IconPicker({
@@ -38,7 +38,7 @@ export function IconPicker({
             <div className="grid max-h-64 gap-2 overflow-y-auto pr-1">
                 {groups.map((group) => (
                     <section key={group} aria-label={group}>
-                        <h3 className="mb-1 text-xs font-medium text-muted">{group}</h3>
+                        <h3 className="mb-1 text-xs font-medium text-ink-faint">{group}</h3>
                         <div className="flex flex-wrap gap-1.5">
                             {found
                                 .filter((one) => one.group === group)
@@ -62,7 +62,7 @@ export function IconPicker({
                     </section>
                 ))}
                 {icons.data && !found.length && (
-                    <p className="text-sm text-muted">No icon matches “{search}”.</p>
+                    <p className="text-sm text-ink-faint">No icon matches “{search}”.</p>
                 )}
             </div>
         </div>

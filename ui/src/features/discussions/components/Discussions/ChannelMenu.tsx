@@ -79,7 +79,7 @@ export function ChannelMenu({
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
-            <ErrorText error={archive.error} className="basis-full text-sm text-destructive" />
+            <ErrorText error={archive.error} className="basis-full text-sm text-bad" />
         </>
     )
 }

@@ -47,7 +47,7 @@ export function ServiceDialog({
         <>
             <DialogHeader>
                 <DialogTitle>{one.name}</DialogTitle>
-                <small className="text-xs break-all text-muted">
+                <small className="text-xs break-all text-ink-faint">
                     {one.url} · {signIns[one.signIn][0]}
                 </small>
             </DialogHeader>

@@ -29,7 +29,7 @@ function Rejection({ settings, app }: { settings: GitHubIntegrationAnswer; app: 
                 {productName} rejected a webhook for the{" "}
                 {app ? "connected GitHub App" : "webhook-only connection"} with HTTP 401
             </p>
-            <p className="text-sm text-muted">{fullText(status.lastRejectedAt)}</p>
+            <p className="text-sm text-ink-faint">{fullText(status.lastRejectedAt)}</p>
             <p>{why(status.lastRejection)}</p>
         </div>
     )
@@ -41,7 +41,7 @@ function Installed({ installed }: { installed: GitHubSetup["installed"] }) {
         <div className="grid gap-2">
             <h4 className="font-semibold">Installed repositories</h4>
             {installed.isFetching && (
-                <p role="status" className="text-sm text-muted">
+                <p role="status" className="text-sm text-ink-faint">
                     Loading installed repositories…
                 </p>
             )}
@@ -54,7 +54,7 @@ function Installed({ installed }: { installed: GitHubSetup["installed"] }) {
                 </ul>
             )}
             {done && installed.data.length === 0 && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Grant access to repositories in the GitHub App installation.
                 </p>
             )}
@@ -74,7 +74,7 @@ export function Connection({
     return (
         <>
             <div className="flex flex-wrap items-center gap-3">
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {app?.installed ? "Installed" : "Webhook-only installation"} ·{" "}
                     {settings.installationId}
                 </p>
@@ -86,7 +86,7 @@ export function Connection({
                 )}
             </div>
             {settings.webhookStatus?.lastPingAt && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Webhook ping verified {fullText(settings.webhookStatus.lastPingAt)}
                 </p>
             )}
@@ -94,7 +94,7 @@ export function Connection({
             {app?.installed && <Installed installed={installed} />}
             <div className="grid gap-2 border-t border-line pt-3">
                 <h4 className="font-semibold">Verify webhook delivery</h4>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Open or edit a test issue in an installed repository, then select{" "}
                     <strong>Refresh status</strong>.
                 </p>

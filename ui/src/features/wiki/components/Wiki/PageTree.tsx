@@ -5,7 +5,7 @@ import type { WikiState } from "../../hooks/useWiki"
 import { dragged, type WikiTree } from "../../hooks/useWikiTree"
 
 const link = cn(
-    "flex min-w-20 flex-1 items-center justify-start gap-2.25 rounded-[7px] px-1 py-2 text-[13px] font-medium text-muted hover:bg-soft aria-[current]:bg-primary/12 aria-[current]:text-(--link)",
+    "flex min-w-20 flex-1 items-center justify-start gap-2.25 rounded-[7px] px-1 py-2 text-[13px] font-medium text-ink-faint hover:bg-hover aria-[current]:bg-primary/12 aria-[current]:text-primary-text",
 )
 
 export function PageTree({

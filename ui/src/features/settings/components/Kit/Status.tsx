@@ -5,10 +5,10 @@ import { CircleAlert, CircleCheck, CircleDot, Clock } from "@kam/ui/icons"
 export type Tone = "ok" | "off" | "failed" | "waiting"
 
 const looks = {
-    ok: { Icon: CircleCheck, color: "text-emerald-600 dark:text-emerald-400" },
-    off: { Icon: CircleDot, color: "text-muted" },
-    failed: { Icon: CircleAlert, color: "text-destructive" },
-    waiting: { Icon: Clock, color: "text-amber-600 dark:text-amber-400" },
+    ok: { Icon: CircleCheck, color: "text-ok" },
+    off: { Icon: CircleDot, color: "text-ink-faint" },
+    failed: { Icon: CircleAlert, color: "text-bad" },
+    waiting: { Icon: Clock, color: "text-warn" },
 }
 
 export function StatusIcon({
@@ -53,7 +53,7 @@ export function StatusLine({
             <Icon size={20} aria-hidden className={"mt-px shrink-0 " + color} />
             <div className="grid min-w-0 flex-1 gap-1">
                 <p className="font-semibold">{title}</p>
-                {children && <div className="grid gap-1 text-sm text-muted">{children}</div>}
+                {children && <div className="grid gap-1 text-sm text-ink-faint">{children}</div>}
             </div>
         </section>
     )

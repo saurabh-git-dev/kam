@@ -26,7 +26,7 @@ export const scheduleBar = cn(
 export const scheduleButton = buttonVariants({
     variant: "outline",
     size: "sm",
-    className: cn("aria-pressed:bg-primary/12 aria-pressed:text-(--link)"),
+    className: cn("aria-pressed:bg-primary/12 aria-pressed:text-primary-text"),
 })
 
 const phone = () => matchMedia("(max-width: 720px)")
@@ -113,16 +113,14 @@ export function ScheduleItem({
             {...rest}
             data-item={item.id}
             className={
-                "flex min-w-0 items-center bg-[color-mix(in_srgb,var(--tone)_20%,var(--background))] text-xs select-none hover:bg-[color-mix(in_srgb,var(--tone)_32%,var(--background))] [&_input]:my-0 [&_input]:mr-0 [&_input]:ml-1.25 " +
+                "flex min-w-0 items-center bg-[color-mix(in_srgb,var(--tone)_20%,var(--k-bg))] text-xs select-none hover:bg-[color-mix(in_srgb,var(--tone)_32%,var(--k-bg))] [&_input]:my-0 [&_input]:mr-0 [&_input]:ml-1.25 " +
                 places[place] +
                 (before ? "" : " rounded-l-[5px] border-l-3 border-l-(--tone)") +
                 (after ? "" : " rounded-r-[5px]") +
                 " " +
                 className
             }
-            style={
-                { "--tone": state?.color || "var(--muted-foreground)", ...style } as CSSProperties
-            }
+            style={{ "--tone": state?.color || "var(--k-ink-faint)", ...style } as CSSProperties}
         >
             {schedule.selectItem(item)}
             {mark}
@@ -130,11 +128,7 @@ export function ScheduleItem({
                 className={
                     "h-full min-w-0 flex-1 truncate px-1.25 text-left @max-[44px]:text-transparent" +
                     (grab || rest.draggable ? " cursor-grab" : "") +
-                    (closed
-                        ? " text-muted-foreground line-through"
-                        : late
-                          ? " text-(--late)"
-                          : "") +
+                    (closed ? " text-ink-faint line-through" : late ? " text-(--late)" : "") +
                     (short ? " indent-[100%]" : "")
                 }
                 title={label}

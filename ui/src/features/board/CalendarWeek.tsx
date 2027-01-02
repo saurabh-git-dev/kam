@@ -76,7 +76,7 @@ export function CalendarWeek({
                             : weekday(day) % 6
                               ? ""
                               : " bg-(--weekend)") +
-                        (day < month.first || day > month.last ? " text-muted-foreground" : "")
+                        (day < month.first || day > month.last ? " text-ink-faint" : "")
                     }
                     style={{ gridColumn: i + 1, gridRow: "1 / -1" }}
                 >
@@ -85,7 +85,7 @@ export function CalendarWeek({
                         aria-label={fullName(day)}
                         className={
                             "inline-grid h-5.25 min-w-5.25 place-items-center rounded-[11px] px-1" +
-                            (day === now ? " bg-primary font-semibold text-primary-foreground" : "")
+                            (day === now ? " bg-primary font-semibold text-primary-ink" : "")
                         }
                     >
                         {Number(dayAt(day).slice(8))}
@@ -118,7 +118,7 @@ export function CalendarWeek({
                 return (
                     <Popover key={"more" + day}>
                         <PopoverTrigger
-                            className="z-1 mx-1 h-5.5 rounded-[5px] px-1.5 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="z-1 mx-1 h-5.5 rounded-[5px] px-1.5 text-left text-xs text-ink-faint hover:bg-hover hover:text-ink"
                             aria-label={`${more} more on ${fullName(day)}`}
                             style={{ gridColumn: i + 1, gridRow: LANES + 2 }}
                         >

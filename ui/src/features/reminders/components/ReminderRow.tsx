@@ -35,7 +35,7 @@ function Facts({ r }: { r: Reminder }) {
     if (r.endsOn && !ended(r)) facts.push("until " + dayOnly(r.endsOn))
     if (r.channels.length) facts.push("to " + r.channels.join(", "))
     if (r.projects.length) facts.push(r.projects.join(", "))
-    return <span className="block text-xs text-muted">{facts.join(" · ")}</span>
+    return <span className="block text-xs text-ink-faint">{facts.join(" · ")}</span>
 }
 
 /** Where it is posted, and the item it is about. A place is set only where it was asked for. */
@@ -43,7 +43,7 @@ function About({ r, page }: { r: Reminder; page: Reminders }) {
     const places = Object.values(r.places)
     if (!places.length && !r.item) return null
     return (
-        <span className="flex items-center gap-1.5 text-xs text-muted">
+        <span className="flex items-center gap-1.5 text-xs text-ink-faint">
             {r.item && <span>About {r.item}</span>}
             {r.item && places.length > 0 && " · "}
             {places.length > 0 && (
@@ -71,7 +71,7 @@ function LastRun({ r }: { r: Reminder }) {
     if (!r.lastAt || !r.lastStatus) return null
     const [tone, label] = tones[r.lastStatus]
     return (
-        <span className="flex items-center gap-1.5 text-xs text-muted">
+        <span className="flex items-center gap-1.5 text-xs text-ink-faint">
             <StatusIcon tone={tone} label={label} size={13} />
             Last run {agoText(r.lastAt)}
             {r.kind === "pilot" && r.lastCost > 0 && " · " + dollars(r.lastCost)}
@@ -97,14 +97,14 @@ export function ReminderRow({
     return (
         <li className="border-b border-line">
             <div className="flex items-start gap-3 px-2 py-3 sm:px-4">
-                <span className="mt-0.5 shrink-0 rounded-full bg-soft p-1.5 text-accent">
+                <span className="mt-0.5 shrink-0 rounded-full bg-hover p-1.5 text-primary-text">
                     <Icon size={15} aria-label={r.kind === "pilot" ? "Pilot" : "Note"} />
                 </span>
                 <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate text-sm font-semibold">{r.title}</span>
-                    <span className="line-clamp-1 text-sm text-muted">{r.body}</span>
+                    <span className="line-clamp-1 text-sm text-ink-faint">{r.body}</span>
                     {deleted ? (
-                        <span className="text-xs text-muted">
+                        <span className="text-xs text-ink-faint">
                             Deleted {dayOnly(r.deletedAt ?? "")} · gone for good on{" "}
                             {dayOnly(new Date(Date.parse(r.deletedAt ?? "") + kept).toISOString())}
                         </span>
@@ -155,7 +155,7 @@ export function ReminderRow({
                     className="pr-4 pb-3 pl-13"
                     onToggle={(e) => setOpen(e.currentTarget.open)}
                 >
-                    <summary className="w-fit cursor-pointer text-xs font-medium text-accent">
+                    <summary className="w-fit cursor-pointer text-xs font-medium text-primary-text">
                         History
                     </summary>
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -170,7 +170,7 @@ export function ReminderRow({
                         </Button>
                         {r.sessionId && (
                             <AppLink
-                                className="inline-flex items-center gap-1.5 px-2 text-sm font-medium text-accent"
+                                className="inline-flex items-center gap-1.5 px-2 text-sm font-medium text-primary-text"
                                 href={"/pilot?chat=" + r.sessionId}
                             >
                                 <MessageSquare size={14} />

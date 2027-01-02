@@ -42,7 +42,7 @@ export function StatusFilter() {
                                 />
                                 <WorkflowIcon icon={column.icon} color={column.color} />
                                 {column.name}
-                                <span className="text-xs font-normal text-muted">column</span>
+                                <span className="text-xs font-normal text-ink-faint">column</span>
                             </label>
                         )}
                         {members.map((state) => (
@@ -59,7 +59,7 @@ export function StatusFilter() {
                                 <WorkflowIcon icon={state.icon} color={state.color} />
                                 {state.name}
                                 {column.hidden && (
-                                    <span className="text-xs text-muted">hidden</span>
+                                    <span className="text-xs text-ink-faint">hidden</span>
                                 )}
                             </label>
                         ))}

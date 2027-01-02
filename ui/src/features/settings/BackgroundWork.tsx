@@ -49,14 +49,14 @@ export function BackgroundWork() {
                             <Row key={one.name}>
                                 <span className="min-w-0 flex-1">
                                     {kinds[one.name] ?? one.name}
-                                    <small className="block text-xs text-muted">
+                                    <small className="block text-xs text-ink-faint">
                                         Ran {fullText(one.ranAt)}
                                         {one.okAt
                                             ? ` · last went well ${fullText(one.okAt)}`
                                             : " · has not gone well yet"}
                                     </small>
                                     {one.error && one.errorAt && (
-                                        <small className="block text-xs wrap-break-word text-muted">
+                                        <small className="block text-xs wrap-break-word text-ink-faint">
                                             {one.doing} · {fullText(one.errorAt)}: {one.error}
                                         </small>
                                     )}

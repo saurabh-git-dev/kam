@@ -12,18 +12,18 @@ function Tools({ inbox }: { inbox: Inbox }) {
     const { filter, update, readAll, pending } = inbox
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="no-scrollbar flex max-w-full items-center overflow-auto rounded-lg border border-line bg-soft p-1">
+            <div className="no-scrollbar flex max-w-full items-center overflow-auto rounded-lg border border-line bg-hover p-1">
                 {filters.map((label) => (
                     <button
                         type="button"
                         key={label}
                         aria-pressed={filter === label}
                         onClick={() => inbox.setFilter(label)}
-                        className="flex items-center gap-1 rounded-md px-2 py-1.5 font-medium text-muted hover:text-foreground aria-pressed:bg-panel aria-pressed:text-foreground aria-pressed:shadow-sm"
+                        className="flex items-center gap-1 rounded-md px-2 py-1.5 font-medium text-ink-faint hover:text-ink aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-sm"
                     >
                         {label}
                         {label === "Unread" && (
-                            <span className="rounded-sm bg-blue-500/10 px-1 text-accent">
+                            <span className="rounded-sm bg-primary/10 px-1 text-primary-text">
                                 {inbox.unread}
                             </span>
                         )}
@@ -31,7 +31,7 @@ function Tools({ inbox }: { inbox: Inbox }) {
                 ))}
             </div>
             <div className="relative ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
-                <Search size={14} className="pointer-events-none absolute left-2 text-muted" />
+                <Search size={14} className="pointer-events-none absolute left-2 text-ink-faint" />
                 <Input
                     type="search"
                     aria-label="Search inbox"
@@ -91,8 +91,8 @@ export function InboxFeed({ workspace }: { workspace: string }) {
     return (
         <div>
             <Tools inbox={inbox} />
-            <ErrorText error={inbox.update.error} className="mt-3 text-red-500" />
-            <ErrorText error={inbox.readAll.error} className="mt-3 text-red-500" />
+            <ErrorText error={inbox.update.error} className="mt-3 text-bad" />
+            <ErrorText error={inbox.readAll.error} className="mt-3 text-bad" />
             <RootNotices />
             {entries.error && <p role="alert">{entries.error.message}</p>}
             {entries.isPending && (
@@ -104,7 +104,7 @@ export function InboxFeed({ workspace }: { workspace: string }) {
             {groups.map((group, i) => (
                 <div key={group[0].id}>
                     {(!i || dayName(groups[i - 1][0].at) !== dayName(group[0].at)) && (
-                        <h3 className="mt-6 mb-2 text-xs font-semibold text-muted">
+                        <h3 className="mt-6 mb-2 text-xs font-semibold text-ink-faint">
                             {dayName(group[0].at)}
                         </h3>
                     )}

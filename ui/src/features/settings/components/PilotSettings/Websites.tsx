@@ -42,7 +42,7 @@ export function Websites({ mode, sites }: { mode: Mode; sites: string[] }) {
                     />
                 </label>
             )}
-            <small className="text-muted">
+            <small className="text-ink-faint">
                 {about[web]}
                 {web !== "off" &&
                     " Pilot searches and reads pages in a chat where Web is turned on, with a model that can. Searches cost what the model lists in Models, and the text of a page makes an answer cost a little more. Pages behind a sign-in do not work."}

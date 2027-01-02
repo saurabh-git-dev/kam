@@ -28,9 +28,9 @@ function Side({ title, lines, chosen }: { title: string; lines: string[]; chosen
                 "min-w-0 rounded-md border p-3 " + (chosen ? "border-primary" : "border-line")
             }
         >
-            <p className="mb-1 text-xs font-semibold text-muted">{title}</p>
+            <p className="mb-1 text-xs font-semibold text-ink-faint">{title}</p>
             <p className="text-sm wrap-anywhere whitespace-pre-wrap">
-                {lines.join("\n").trim() || <em className="text-muted">Removed</em>}
+                {lines.join("\n").trim() || <em className="text-ink-faint">Removed</em>}
             </p>
         </div>
     )
@@ -49,7 +49,7 @@ function PartRow({
 }) {
     if (part.by === "nobody")
         return (
-            <p className="truncate border-l-2 border-line pl-3 text-xs text-muted">
+            <p className="truncate border-l-2 border-line pl-3 text-xs text-ink-faint">
                 {part.mine.find((line) => line.trim())?.slice(0, 120) ?? "…"}
                 {part.mine.length > 1 && " … " + part.mine.length + " lines without a conflict"}
             </p>
@@ -63,7 +63,7 @@ function PartRow({
             />
         )
     return (
-        <fieldset className="grid gap-2 rounded-md bg-sidebar p-3">
+        <fieldset className="grid gap-2 rounded-md bg-sub p-3">
             <legend className="sr-only">Both changed this part</legend>
             <div className="grid gap-2 md:grid-cols-2">
                 <Side
@@ -131,7 +131,7 @@ export function MergeTexts({
             className="mb-6 rounded-lg border border-line p-4"
         >
             <h3 className="font-semibold">{name} published this page while you were writing</h3>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-ink-faint">
                 {taken > 0 &&
                     (taken === 1 ? "One change is " : taken + " changes are ") +
                         "taken over without a question. "}
@@ -165,7 +165,7 @@ export function MergeTexts({
                     Not now
                 </Button>
                 {open > 0 && (
-                    <small className="text-muted">
+                    <small className="text-ink-faint">
                         {open === 1 ? "One choice left" : open + " choices left"}
                     </small>
                 )}

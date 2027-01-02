@@ -36,7 +36,7 @@ export function Side() {
     if (!detail) return null
     const stateGroup = states.find((state) => state.id === detail.stateId)?.stateGroup
     return (
-        <div className="[--face-ring:0_0_0_2px_var(--background)] [--face:23px]">
+        <div className="[--face-ring:0_0_0_2px_var(--k-bg)] [--face:23px]">
             <div className="px-4 py-3">
                 <Properties />
             </div>

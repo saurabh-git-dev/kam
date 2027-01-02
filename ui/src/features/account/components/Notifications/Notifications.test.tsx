@@ -99,10 +99,10 @@ describe("The notification settings", () => {
         show()
         const inbox = await screen.findByRole("tab", { name: "Inbox" })
         expect(inbox.querySelector("[title]")?.getAttribute("title")).toMatch(/^right away/)
-        expect(inbox.querySelector(".bg-emerald-500")).toBeTruthy()
+        expect(inbox.querySelector(".bg-ok")).toBeTruthy()
         const quiet = screen.getByRole("tab", { name: "Quiet hours and sound" })
         expect(quiet.querySelector("[title]")?.getAttribute("title")).toBe("Quiet hours off")
-        expect(quiet.querySelector(".bg-emerald-500, .bg-amber-500")).toBeNull()
+        expect(quiet.querySelector(".bg-ok, .bg-warn")).toBeNull()
         expect(screen.queryByRole("list", { name: "Where you are told now" })).toBeNull()
     })
 

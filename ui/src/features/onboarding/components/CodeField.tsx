@@ -20,7 +20,7 @@ export function CodeField({
                 required
                 autoFocus
             />
-            <small id="code-help" className="font-normal text-muted-foreground">
+            <small id="code-help" className="font-normal text-ink-faint">
                 {productName} writes it to the server log at every start.
             </small>
         </label>

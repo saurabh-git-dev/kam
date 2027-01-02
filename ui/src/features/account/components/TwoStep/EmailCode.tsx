@@ -26,7 +26,7 @@ export function EmailCode({
     if (ask.isError) status = ""
     return (
         <>
-            <p role="status" className="text-center text-sm text-muted">
+            <p role="status" className="text-center text-sm text-ink-faint">
                 {status}
             </p>
             <ErrorText error={ask.error} />

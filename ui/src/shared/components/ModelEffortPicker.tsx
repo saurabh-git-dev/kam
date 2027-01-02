@@ -6,13 +6,13 @@ import { effortName, EffortIcon, ProviderMark } from "./ModelSelect"
 
 const looks = {
     /** Plain, for a row of tools such as the chat's composer. */
-    bare: "inline-flex h-7 max-w-64 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] text-muted hover:bg-muted hover:text-foreground aria-expanded:bg-muted disabled:opacity-50",
-    field: "inline-flex h-8 max-w-80 min-w-0 items-center gap-1.5 rounded-[7px] border border-line bg-background px-2.5 text-sm hover:border-(--link) aria-expanded:border-(--link) disabled:opacity-50",
+    bare: "inline-flex h-7 max-w-64 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-[13px] text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover disabled:opacity-50",
+    field: "inline-flex h-8 max-w-80 min-w-0 items-center gap-1.5 rounded-[7px] border border-line bg-bg px-2.5 text-sm hover:border-primary aria-expanded:border-primary disabled:opacity-50",
 }
 const option = cn(
-    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] not-last:mb-0.5 hover:bg-accent focus-visible:bg-accent",
+    "flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left text-[13px] not-last:mb-0.5 hover:bg-hover focus-visible:bg-hover",
 )
-const caption = cn("flex items-center justify-between gap-3 px-2 py-1.5 text-xs text-muted")
+const caption = cn("flex items-center justify-between gap-3 px-2 py-1.5 text-xs text-ink-faint")
 
 const name = (one: Available) => one.name || one.model
 
@@ -67,11 +67,11 @@ export function ModelEffortPicker({
                 className={looks[look]}
             >
                 {chosen && <ProviderMark provider={chosen.provider} />}
-                <span className={cn("truncate", !chosen && "text-muted")}>
+                <span className={cn("truncate", !chosen && "text-ink-faint")}>
                     {chosen ? name(chosen) : placeholder}
                 </span>
                 {chosen && !!chosen.effortLevels?.length && (
-                    <span className="shrink-0 font-medium text-foreground">
+                    <span className="shrink-0 font-medium text-ink">
                         {value?.effort ? effortName(value.effort) : "Default"}
                     </span>
                 )}
@@ -81,7 +81,7 @@ export function ModelEffortPicker({
                 aria-label={label}
                 align="end"
                 className={cn(
-                    "z-60 flex max-h-[min(380px,65dvh,var(--available-height,65dvh))] w-auto max-w-[calc(100vw-24px)] flex-row gap-0 overflow-hidden p-0 shadow-[0_8px_26px_#0002,0_0_0_1px_var(--border)]",
+                    "z-60 flex max-h-[min(380px,65dvh,var(--available-height,65dvh))] w-auto max-w-[calc(100vw-24px)] flex-row gap-0 overflow-hidden p-0 shadow-[0_8px_26px_#0002,0_0_0_1px_var(--k-line)]",
                 )}
             >
                 <div className="flex min-h-0 w-60 min-w-0 flex-col p-1.25">
@@ -91,7 +91,7 @@ export function ModelEffortPicker({
                             <button
                                 key={one.id}
                                 type="button"
-                                className={cn(option, one.id === shown?.id && "bg-accent/60")}
+                                className={cn(option, one.id === shown?.id && "bg-hover/60")}
                                 aria-pressed={one.id === chosen?.id}
                                 onMouseEnter={() => setPointed(one.id)}
                                 onFocus={() => setPointed(one.id)}
@@ -100,7 +100,10 @@ export function ModelEffortPicker({
                                 <ProviderMark provider={one.provider} />
                                 <span className="truncate">{name(one)}</span>
                                 {one.id === chosen?.id && (
-                                    <Check className="ml-auto shrink-0 text-accent" size={14} />
+                                    <Check
+                                        className="ml-auto shrink-0 text-primary-text"
+                                        size={14}
+                                    />
                                 )}
                             </button>
                         ))}
@@ -127,7 +130,9 @@ export function ModelEffortPicker({
                                 >
                                     <EffortIcon level={level} />
                                     {effortName(level)}
-                                    {on && <Check className="ml-auto text-accent" size={14} />}
+                                    {on && (
+                                        <Check className="ml-auto text-primary-text" size={14} />
+                                    )}
                                 </button>
                             )
                         })}

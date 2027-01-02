@@ -71,12 +71,12 @@ export function Research({
         >
             <div className="space-y-1">
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
-                    <Icon size={18} className="shrink-0 text-accent" aria-hidden />
+                    <Icon size={18} className="shrink-0 text-primary-text" aria-hidden />
                     <span>
                         {title} <ItemKeyLink label={item} />
                     </span>
                 </h2>
-                <p className="text-sm text-muted">{text}</p>
+                <p className="text-sm text-ink-faint">{text}</p>
             </div>
             {off ? (
                 <p className="text-sm">
@@ -117,7 +117,7 @@ export function Research({
                                         <span className="min-w-0 wrap-break-word">
                                             {one.name}
                                             {one.problem && (
-                                                <span className="block text-muted">
+                                                <span className="block text-ink-faint">
                                                     {one.problem}
                                                 </span>
                                             )}
@@ -125,7 +125,7 @@ export function Research({
                                     </label>
                                 ))}
                                 {closed.map((one) => (
-                                    <p key={one.key} className="text-muted">
+                                    <p key={one.key} className="text-ink-faint">
                                         Pilot may not read the code of {one.key}.{" "}
                                         {one.canManage
                                             ? "Allow it in the settings of the project, under Pilot."
@@ -133,7 +133,7 @@ export function Research({
                                     </p>
                                 ))}
                                 {code.data.missing && (
-                                    <p className="text-muted">
+                                    <p className="text-ink-faint">
                                         There are repositories that you can only use with your own
                                         account.{" "}
                                         <AppLink href="/settings/connections?tab=accounts">
@@ -142,7 +142,7 @@ export function Research({
                                     </p>
                                 )}
                                 {!found.length && !closed.length && !code.data.missing && (
-                                    <p className="text-muted">
+                                    <p className="text-ink-faint">
                                         No repository is connected that you can open.
                                     </p>
                                 )}
@@ -179,7 +179,7 @@ export function Research({
                                   ? "Find the cause"
                                   : "Make the plan"}
                         </Button>
-                        <p className="min-w-0 flex-1 basis-60 text-xs text-muted">
+                        <p className="min-w-0 flex-1 basis-60 text-xs text-ink-faint">
                             This takes some minutes and costs more than a question. Pilot stops
                             looking at about $2. Nothing is changed until you apply it.
                         </p>

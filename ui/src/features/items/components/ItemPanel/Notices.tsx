@@ -21,7 +21,7 @@ const controls: Record<string, string> = {
 
 const swipeAway = 24
 const pill =
-    "pointer-events-auto max-w-full truncate rounded-full border border-line bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
+    "pointer-events-auto max-w-full truncate rounded-full border border-line bg-panel px-4 py-1.5 text-xs font-medium text-primary-text shadow-md hover:bg-hover max-[721px]:py-2.5"
 
 function useShowChange() {
     const { filter, setFilter } = usePanel()
@@ -75,7 +75,7 @@ export function Notices({
                 // Only light, with no edge: a line would cross the words below it.
                 <span
                     aria-hidden
-                    className="absolute inset-x-0 bottom-0 h-20 animate-pulse bg-[radial-gradient(ellipse_65%_100%_at_50%_100%,color-mix(in_srgb,var(--primary)_50%,transparent),color-mix(in_srgb,var(--primary)_18%,transparent)_45%,transparent)] animation-duration-[3s] motion-reduce:animate-none"
+                    className="absolute inset-x-0 bottom-0 h-20 animate-pulse bg-[radial-gradient(ellipse_65%_100%_at_50%_100%,color-mix(in_srgb,var(--k-primary)_50%,transparent),color-mix(in_srgb,var(--k-primary)_18%,transparent)_45%,transparent)] animation-duration-[3s] motion-reduce:animate-none"
                 />
             )}
             {/* There before it has words, so that a screen reader reads them when they come. */}

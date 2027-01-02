@@ -79,7 +79,7 @@ export function ThreadMessages({
                     <Runs messages={answers.slice(fold)} source={source} />
                 </div>
             )}
-            <ErrorText error={whole.error} className="text-sm text-destructive" />
+            <ErrorText error={whole.error} className="text-sm text-bad" />
         </div>
     )
 }

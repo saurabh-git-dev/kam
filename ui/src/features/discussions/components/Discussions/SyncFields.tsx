@@ -70,7 +70,7 @@ export function SyncFields({
                 <label className="flex items-center justify-between gap-3 text-sm font-normal">
                     <span>
                         Keep files
-                        <small className="block text-xs text-muted">
+                        <small className="block text-xs text-ink-faint">
                             {choice.keepFiles
                                 ? "Files of new messages are kept with them, for the members of the channel."
                                 : "Files of new messages are only named. Files kept already stay."}
@@ -97,7 +97,7 @@ export function SyncFields({
                 </div>
             )}
             {choice.sync === "channel" && stored && choice.importDays && (
-                <small className="text-xs text-muted">
+                <small className="text-xs text-ink-faint">
                     The messages of that period are read again, also those that are here already:
                     their text is brought up to date, and missing files are fetched.
                 </small>

@@ -88,7 +88,7 @@ export function FieldSettings({
                 }
             >
                 {!editing && <ErrorText error={write.error} />}
-                {!shown.length && <p className="p-4 text-muted">No fields of your own yet.</p>}
+                {!shown.length && <p className="p-4 text-ink-faint">No fields of your own yet.</p>}
                 <ul>
                     {shown.map((field, i) => (
                         <li key={field.id} className={row}>
@@ -129,7 +129,7 @@ export function FieldSettings({
             </PageOrCard>
             {archived.length > 0 && (
                 <More className="mt-6" title={"Archived fields (" + archived.length + ")"}>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         They are hidden, and items keep what was filled in.
                     </p>
                     <ul className="overflow-hidden rounded-xl border bg-panel">

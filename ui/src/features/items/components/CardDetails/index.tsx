@@ -81,7 +81,7 @@ export function CardDetails({
                 {shows("module") && module && <PlanChip plan={module} kind="module" {...plans} />}
                 {shows("cycle") && cycle && <PlanChip plan={cycle} kind="cycle" {...plans} />}
             </div>
-            <div className={"gap-1 text-muted " + row}>
+            <div className={"gap-1 text-ink-faint " + row}>
                 {restricted.map(
                     (entry) =>
                         shows(restrictedProperty[entry.direction]) && (
@@ -162,7 +162,7 @@ export function CardDates({ item, stateGroup }: { item: Item; stateGroup?: strin
             icon={<CalendarDays size={13} />}
             className={
                 "in-data-[slot=card-id]:min-w-0 in-data-[slot=card-id]:border-transparent in-data-[slot=card-id]:px-0.5 in-data-[slot=card-id]:py-px " +
-                (isOverdue(due, stateGroup) ? "text-rose-600 dark:text-rose-400" : "")
+                (isOverdue(due, stateGroup) ? "text-bad" : "")
             }
             value={[start ? dayText(start) : "", due ? dayText(due) : ""]
                 .filter(Boolean)

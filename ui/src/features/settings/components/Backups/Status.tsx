@@ -63,11 +63,11 @@ export function Status({ runs, settings }: { runs: Run[]; settings: Settings }) 
                     <Row key={run.kind}>
                         <span className="min-w-0 flex-1">
                             {names[run.kind]}
-                            <small className="block text-xs text-muted">
+                            <small className="block text-xs text-ink-faint">
                                 {lines(run, settings, on[run.kind], every[run.kind])}
                             </small>
                             {failing(run) && (
-                                <small className="block text-xs wrap-break-word text-red-600 dark:text-red-400">
+                                <small className="block text-xs wrap-break-word text-bad">
                                     Failed {when(run.finishedAt!)}: {run.error}
                                 </small>
                             )}

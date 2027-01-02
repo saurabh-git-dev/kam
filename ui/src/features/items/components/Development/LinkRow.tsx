@@ -33,10 +33,10 @@ export function LinkRow({
                     />
                 </span>
                 <span className="min-w-0 grow">
-                    <strong className="text-sm font-semibold group-hover:text-(--link)">
-                        {link.title} <ArrowUpRight size={13} className="inline text-muted" />
+                    <strong className="text-sm font-semibold group-hover:text-primary-text">
+                        {link.title} <ArrowUpRight size={13} className="inline text-ink-faint" />
                     </strong>
-                    <small className="block text-xs text-muted">
+                    <small className="block text-xs text-ink-faint">
                         {kindName(link)} ·{" "}
                         <span
                             className="inline-flex max-w-full min-w-0 items-center align-bottom whitespace-nowrap"

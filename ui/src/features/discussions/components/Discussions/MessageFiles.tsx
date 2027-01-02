@@ -34,22 +34,22 @@ function FileRow({
         <li
             className={
                 "flex max-w-md min-w-0 items-center gap-2 rounded-md border border-line px-2.5 py-1.5" +
-                (missing ? " border-dashed text-muted" : "")
+                (missing ? " border-dashed text-ink-faint" : "")
             }
         >
-            <Icon size={15} className="shrink-0 text-muted" />
+            <Icon size={15} className="shrink-0 text-ink-faint" />
             <span className="min-w-0 flex-1">
                 <span className="block truncate" title={file.name}>
                     {file.name}
                 </span>
-                <small className="block text-xs text-muted">{about.join(" · ")}</small>
+                <small className="block text-xs text-ink-faint">{about.join(" · ")}</small>
             </span>
             {missing && message.url && (
                 <a
                     href={message.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="shrink-0 text-xs text-(--link) hover:underline"
+                    className="shrink-0 text-xs text-primary-text hover:underline"
                 >
                     Open in {conversationService(source)?.name ?? "the chat service"}
                 </a>

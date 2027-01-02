@@ -87,13 +87,13 @@ function WayButton({ kind, onClick }: { kind: StepKind; onClick: () => void }) {
     return (
         <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left hover:bg-muted"
+            className="flex w-full items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left hover:bg-hover"
             onClick={onClick}
         >
-            <Icon size={18} className="shrink-0 text-accent" />
+            <Icon size={18} className="shrink-0 text-primary-text" />
             <span className="grid">
                 <strong>{name}</strong>
-                <small className="text-muted-foreground">{about}</small>
+                <small className="text-ink-faint">{about}</small>
             </span>
         </button>
     )

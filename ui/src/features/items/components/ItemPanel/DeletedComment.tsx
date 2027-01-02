@@ -19,7 +19,7 @@ export function DeletedComment({ comment, below }: { comment: DeletedLine; below
         <li id={"comment-" + comment.id} className="py-1">
             <button
                 type="button"
-                className="flex w-full items-center gap-3 text-xs text-muted hover:text-foreground"
+                className="flex w-full items-center gap-3 text-xs text-ink-faint hover:text-ink"
                 onClick={() => setOpen(true)}
             >
                 <span className="h-px grow bg-line" />

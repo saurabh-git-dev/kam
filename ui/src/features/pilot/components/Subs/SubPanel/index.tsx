@@ -14,7 +14,7 @@ import { Actions, Tell } from "./Actions"
 import { Body, Facts } from "./Body"
 
 const sheetClass =
-    "gap-0 overflow-hidden bg-background text-sm shadow-[-8px_0_32px_#0002] data-[side=right]:w-[min(100vw,560px)] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none min-[1280px]:data-[side=right]:w-160"
+    "gap-0 overflow-hidden bg-bg text-sm shadow-[-8px_0_32px_#0002] data-[side=right]:w-[min(100vw,560px)] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none min-[1280px]:data-[side=right]:w-160"
 
 function Panel({
     title,
@@ -136,19 +136,19 @@ export function AdvicePanel({ advice, close }: { advice: Advice; close: () => vo
             }
         >
             <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
-                <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                <h3 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">
                     What Pilot asked
                 </h3>
                 <p className="wrap-anywhere whitespace-pre-wrap">{advice.question}</p>
             </section>
             <section className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
-                <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                <h3 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">
                     What the advisor answered
                 </h3>
                 {advice.answer ? (
                     <Markdown text={advice.answer} pilot />
                 ) : (
-                    <p className="text-muted">It has not answered.</p>
+                    <p className="text-ink-faint">It has not answered.</p>
                 )}
             </section>
         </Panel>

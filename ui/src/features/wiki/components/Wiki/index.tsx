@@ -52,7 +52,7 @@ export function Wiki({ workspace }: { workspace: string }) {
                 onClick={(event) => (event.target as HTMLElement).closest("a") && setListed(false)}
                 className={
                     (listed ? "" : "max-md:hidden ") +
-                    "shrink-0 overflow-auto border-r bg-sidebar p-3 max-md:mx-4 max-md:mt-2 max-md:max-h-[60dvh] max-md:rounded-md max-md:border md:w-72"
+                    "shrink-0 overflow-auto border-r bg-sub p-3 max-md:mx-4 max-md:mt-2 max-md:max-h-[60dvh] max-md:rounded-md max-md:border md:w-72"
                 }
             >
                 <PageList
@@ -70,7 +70,7 @@ export function Wiki({ workspace }: { workspace: string }) {
                             adding={!!draft && !draft.id}
                         />
                         {!writing.writing && !writing.kept && current && (
-                            <div className="mb-6 flex items-center gap-2 text-xs text-muted">
+                            <div className="mb-6 flex items-center gap-2 text-xs text-ink-faint">
                                 {current.private ? <Lock size={14} /> : <UserRound size={14} />}
                                 {current.private
                                     ? "Only you can see this page"

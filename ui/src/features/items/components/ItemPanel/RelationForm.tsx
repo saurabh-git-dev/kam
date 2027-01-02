@@ -73,7 +73,7 @@ export function RelationForm({ search }: { search: RelationSearch }) {
                     icon: (
                         <>
                             <WorkflowIcon {...referenceState(row, states)} />
-                            <span className="text-xs text-muted">
+                            <span className="text-xs text-ink-faint">
                                 {(row.projectKey ?? projectKey) + "-" + row.number}
                             </span>
                         </>
@@ -85,7 +85,7 @@ export function RelationForm({ search }: { search: RelationSearch }) {
                     <TargetDisplay row={selected} />
                 ) : (
                     <>
-                        <Layers size={15} className="text-muted" />
+                        <Layers size={15} className="text-ink-faint" />
                         Select an item
                     </>
                 )}

@@ -86,18 +86,18 @@ function State({ state }: { state: ReleasesAnswer }) {
                         href={latest.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-primary-text hover:underline"
                     >
                         See the release on GitHub <ExternalLink size={12} />
                     </a>
                 </p>
             )}
             {state.failure && (
-                <p role="status" className="text-red-600 dark:text-red-400">
+                <p role="status" className="text-bad">
                     The last check failed: {state.failureText}
                 </p>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 {checkedAt ? (
                     <>
                         Last checked <DateText at={checkedAt} />.

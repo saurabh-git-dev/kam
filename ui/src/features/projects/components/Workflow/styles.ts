@@ -1,11 +1,11 @@
 import { cn } from "@kam/ui"
 
 export const form = cn(
-    "mt-1.5 grid gap-4.5 **:data-[slot=native-select-wrapper]:w-full [&_:is(label,legend)]:text-[13px] [&_:is(label,legend)]:font-medium [&_small]:mt-1.5 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground",
+    "mt-1.5 grid gap-4.5 **:data-[slot=native-select-wrapper]:w-full [&_:is(label,legend)]:text-[13px] [&_:is(label,legend)]:font-medium [&_small]:mt-1.5 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-ink-faint",
 )
 
 export const row = cn(
-    "flex items-center gap-3 py-2.5 pr-3 pl-4.5 not-first:border-t not-first:border-line hover:bg-soft/45 max-[480px]:gap-2 max-[480px]:pl-3",
+    "flex items-center gap-3 py-2.5 pr-3 pl-4.5 not-first:border-t not-first:border-line hover:bg-hover/45 max-[480px]:gap-2 max-[480px]:pl-3",
 )
 
-export const note = cn("text-xs font-normal text-muted")
+export const note = cn("text-xs font-normal text-ink-faint")

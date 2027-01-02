@@ -66,7 +66,7 @@ export function AddService({
                                 maxLength={1000}
                                 placeholder="https://mcp.example.com/mcp"
                             />
-                            <small className="text-xs text-muted">
+                            <small className="text-xs text-ink-faint">
                                 From the documentation of the service. It cannot be changed later.
                             </small>
                         </label>
@@ -84,7 +84,7 @@ export function AddService({
                                 }))}
                                 onChange={(next) => setSignIn(next as Connection["signIn"])}
                             />
-                            <small className="text-xs text-muted">{signIns[signIn][1]}</small>
+                            <small className="text-xs text-ink-faint">{signIns[signIn][1]}</small>
                         </div>
                         {keyed && <WaySelect way={way} change={setWay} />}
                         {signIn === "key" && !own && (
@@ -94,19 +94,19 @@ export function AddService({
                             <HeaderRows rows={rows} change={setRows} names={signIn === "own_key"} />
                         )}
                         {signIn === "key" && (
-                            <small className="text-xs text-muted">{readOnlyKey}</small>
+                            <small className="text-xs text-ink-faint">{readOnlyKey}</small>
                         )}
                         {signIn === "app" && <AppFields required />}
                     </Step>
                     <Step id="add-service" number={3} title="Add it, then choose who may use it">
-                        <p className="text-muted">
+                        <p className="text-ink-faint">
                             Only admins may use it at first. You choose who else after adding it.
                         </p>
                     </Step>
                 </Steps>
                 {signIn === "personal" && (
                     <Advanced className="" title="The service wants a registered app" keepMounted>
-                        <small className="text-xs text-muted">
+                        <small className="text-xs text-ink-faint">
                             Most services don't need this. Otherwise, register {productName} there
                             with this return address.
                         </small>
@@ -126,11 +126,11 @@ export function AddService({
                                         maxLength={1000}
                                         placeholder="read:docs read:issues"
                                     />
-                                    <small className="text-xs text-muted">
+                                    <small className="text-xs text-ink-faint">
                                         Leave this empty to use what the service suggests.
                                     </small>
                                 </label>
-                                <small className="text-xs text-muted">
+                                <small className="text-xs text-ink-faint">
                                     {productName} finds the sign-in addresses itself. Fill them in
                                     only when it says that it can't.
                                 </small>
@@ -148,7 +148,7 @@ export function AddService({
                         )}
                         <div className="grid gap-2">
                             <strong>Headers for every request</strong>
-                            <small className="text-xs text-muted">
+                            <small className="text-xs text-ink-faint">
                                 Only when the service asks for them next to the sign-in.
                             </small>
                             <HeaderRows rows={extra} change={setExtra} />

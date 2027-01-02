@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
     return (
@@ -30,7 +30,7 @@ const emptyMediaVariants = cva(
         variants: {
             variant: {
                 default: "bg-transparent",
-                icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-4",
+                icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-hover text-ink [&_svg:not([class*='size-'])]:size-4",
             },
         },
         defaultVariants: {
@@ -69,7 +69,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
         <div
             data-slot="empty-description"
             className={cn(
-                "text-sm/relaxed text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+                "text-sm/relaxed text-ink-faint [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
                 className,
             )}
             {...props}

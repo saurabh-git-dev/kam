@@ -20,7 +20,7 @@ export function CommentFiles({ files, base }: { files: Shown[]; base: string }) 
                     type="button"
                     title={f.fileName}
                     aria-label={"Preview " + f.fileName}
-                    className="block w-33 overflow-hidden rounded-lg border text-left hover:border-(--link)"
+                    className="block w-33 overflow-hidden rounded-lg border text-left hover:border-primary"
                     onClick={() => show(f.id)}
                 >
                     <Thumb file={f} src={base + f.id} report={() => {}} layout="grid" />

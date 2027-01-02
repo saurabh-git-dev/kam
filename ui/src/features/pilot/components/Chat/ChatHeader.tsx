@@ -32,7 +32,7 @@ export function ChatHeader({ chat, showList }: { chat: PilotChat; showList: () =
             {id && data?.parent && (
                 <AppLink
                     href={"/pilot?chat=" + data.parent.id}
-                    className="flex max-w-[40%] shrink-0 items-center gap-0.5 text-sm text-muted hover:text-foreground"
+                    className="flex max-w-[40%] shrink-0 items-center gap-0.5 text-sm text-ink-faint hover:text-ink"
                     aria-label={"Back to " + chatTitle(data.parent.title)}
                 >
                     <ChevronLeft size={15} aria-hidden />

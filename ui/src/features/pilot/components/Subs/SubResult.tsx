@@ -27,12 +27,12 @@ export function SubResult({ entry }: { entry: Entry }) {
                     {sub ? `Result of “${chatTitle(sub.title)}”` : "Result of a sub session"}
                 </span>
                 {sub && sub.state !== "done" && (
-                    <span className="shrink-0 text-muted">{states[sub.state].label}</span>
+                    <span className="shrink-0 text-ink-faint">{states[sub.state].label}</span>
                 )}
                 {sub && (
                     <button
                         type="button"
-                        className="ml-auto shrink-0 text-(--link) underline"
+                        className="ml-auto shrink-0 text-primary-text underline"
                         onClick={() => context?.open(sub.id)}
                     >
                         Open
@@ -45,7 +45,7 @@ export function SubResult({ entry }: { entry: Entry }) {
             {long && (
                 <button
                     type="button"
-                    className="justify-self-start text-[13px] text-(--link) underline"
+                    className="justify-self-start text-[13px] text-primary-text underline"
                     aria-expanded={all}
                     onClick={() => setAll(!all)}
                 >

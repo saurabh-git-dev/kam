@@ -93,7 +93,7 @@ export function AIUsage() {
 
 function Report({ data, days }: { data: UsageAnswer; days: number }) {
     const [measure, setMeasure] = useState<Measure>("cost")
-    if (data.totals.calls === 0) return <p className="text-muted">No calls in this time.</p>
+    if (data.totals.calls === 0) return <p className="text-ink-faint">No calls in this time.</p>
     return (
         <>
             <Headline now={data.totals} before={data.previous} days={days} />

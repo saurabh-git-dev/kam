@@ -59,8 +59,8 @@ export function AddRepository({
                     {
                         title: "Link your own account there",
                         children: chosen?.linked ? (
-                            <p className="flex items-center gap-1.5 text-sm text-muted">
-                                <Check size={14} className="text-emerald-600" aria-hidden />
+                            <p className="flex items-center gap-1.5 text-sm text-ink-faint">
+                                <Check size={14} className="text-ok" aria-hidden />
                                 Linked, so {productName} lists only what you can open at{" "}
                                 {chosen.name}.
                             </p>
@@ -82,7 +82,7 @@ export function AddRepository({
                                 add={add}
                             />
                         ) : (
-                            <p className="text-sm text-muted">After the two steps above.</p>
+                            <p className="text-sm text-ink-faint">After the two steps above.</p>
                         ),
                     },
                 ]}
@@ -90,7 +90,7 @@ export function AddRepository({
             <ErrorText error={add.error} />
             {chosen?.linked && !familyOf(chosen.kind)?.app && (
                 <More className="mt-6" title="How adding works">
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         {productName} adds a webhook to the repository with the account that
                         {productName} connected the host with, so that account must be an admin
                         there. The host must be able to reach {productName}. A repository that
@@ -155,7 +155,7 @@ function Choices({
                                             Add repository
                                         </Button>
                                     ) : (
-                                        <small className="text-xs text-muted">
+                                        <small className="text-xs text-ink-faint">
                                             The {host.name} account of {productName} is not an admin
                                             there
                                         </small>

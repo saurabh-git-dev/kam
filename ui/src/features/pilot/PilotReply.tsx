@@ -24,14 +24,14 @@ export type Reply = {
 export function PilotWaiting({ reply }: { reply?: Reply }) {
     if (reply?.status === "running")
         return (
-            <p role="status" className="mt-2 flex items-center gap-2 text-sm text-muted">
+            <p role="status" className="mt-2 flex items-center gap-2 text-sm text-ink-faint">
                 <Spinner className="size-3.5" />
                 Pilot is working on an answer…
             </p>
         )
     return reply?.status === "failed" && reply.message ? (
         <p role="alert" className="mt-2 text-sm">
-            {reply.message} <span className="text-muted">Only you see this.</span>
+            {reply.message} <span className="text-ink-faint">Only you see this.</span>
         </p>
     ) : null
 }
@@ -43,12 +43,12 @@ export function PilotPrivate({ reply, workspace }: { reply?: Reply; workspace: s
         <div className="mt-3 grid gap-2">
             {reply.suggests && (
                 <>
-                    <small className="text-muted">Only you see these suggestions.</small>
+                    <small className="text-ink-faint">Only you see these suggestions.</small>
                     <SessionSuggestions workspace={workspace} chat={reply.chat} />
                 </>
             )}
             <AppLink
-                className="justify-self-start text-sm text-accent hover:underline"
+                className="justify-self-start text-sm text-primary-text hover:underline"
                 href={"/pilot?chat=" + reply.chat}
             >
                 Continue privately in Pilot
@@ -68,7 +68,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
     const why =
         "Only visible to you. Pilot read with your access here, also what not everyone on this item can open, so this part is not posted for the others."
     return (
-        <li className="mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--background)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-muted-foreground">
+        <li className="mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--k-bg)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-ink-faint">
             <span className={faces} title="Pilot" aria-label="Pilot" role="img">
                 <span className={programFace + " " + botFace}>
                     <Bot aria-hidden />
@@ -78,7 +78,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                 <div className="flex items-start gap-1">
                     <div className="min-w-0 flex-1">
                         <strong>Pilot</strong>
-                        <span className="text-muted">
+                        <span className="text-ink-faint">
                             {" "}
                             asked by <Name id={reply.personId} name={reply.person} />
                         </span>
@@ -87,7 +87,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                                 render={
                                     <Badge
                                         variant="outline"
-                                        className="ml-1.5 text-muted"
+                                        className="ml-1.5 text-ink-faint"
                                         tabIndex={0}
                                         aria-label={"Private. " + why}
                                     />
@@ -99,7 +99,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                             <TooltipContent>{why}</TooltipContent>
                         </Tooltip>
                     </div>
-                    <div className="flex max-w-1/2 flex-wrap items-center text-muted-foreground [&_button]:size-5.5 max-[721px]:[&_button]:h-9 max-[721px]:[&_button]:w-8">
+                    <div className="flex max-w-1/2 flex-wrap items-center text-ink-faint [&_button]:size-5.5 max-[721px]:[&_button]:h-9 max-[721px]:[&_button]:w-8">
                         <CopyText
                             label="Copy Pilot’s answer as Markdown"
                             title="Copy as Markdown"
@@ -113,7 +113,7 @@ export function PilotPrivateAnswer({ reply }: { reply: Reply }) {
                 {reply.chat && (
                     <p className="mt-2 text-xs">
                         <AppLink
-                            className="text-accent hover:underline"
+                            className="text-primary-text hover:underline"
                             href={"/pilot?chat=" + reply.chat}
                         >
                             Continue privately in Pilot

@@ -52,7 +52,7 @@ export function RateAnswer({
                     <TipButton
                         key={name}
                         label={name}
-                        className={now === good ? "text-accent" : undefined}
+                        className={now === good ? "text-primary-text" : undefined}
                         aria-pressed={now === good}
                         disabled={save.isPending}
                         onClick={() => choose(good)}
@@ -108,7 +108,7 @@ export function RateAnswer({
                                 onChange={(event) => setNote(event.target.value)}
                             />
                         </div>
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-faint">
                             People who manage Pilot can read this. They do not see your name, your
                             question or the answer.
                         </p>

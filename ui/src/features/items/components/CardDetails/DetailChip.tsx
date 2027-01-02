@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger, cn } from "@kam/ui"
 import { useState, type ReactNode } from "react"
 
 const chip = cn(
-    "inline-flex max-w-full items-center gap-1 rounded-[5px] border py-0.5 text-[11px]/4 font-medium whitespace-nowrap hover:border-line hover:bg-soft hover:text-foreground focus-visible:bg-soft aria-expanded:border-line aria-expanded:bg-soft aria-expanded:text-foreground [&_svg]:shrink-0",
+    "inline-flex max-w-full items-center gap-1 rounded-[5px] border py-0.5 text-[11px]/4 font-medium whitespace-nowrap hover:border-line hover:bg-hover hover:text-ink focus-visible:bg-hover aria-expanded:border-line aria-expanded:bg-hover aria-expanded:text-ink [&_svg]:shrink-0",
 )
 
 export const chipLooks = {
@@ -11,7 +11,7 @@ export const chipLooks = {
 }
 
 export const popupRow = cn(
-    "flex items-center gap-2 rounded-[5px] p-1.5 text-left wrap-anywhere hover:bg-soft [&_small]:block [&_small]:text-[11px] [&_small]:text-muted-foreground [&_svg]:shrink-0",
+    "flex items-center gap-2 rounded-[5px] p-1.5 text-left wrap-anywhere hover:bg-hover [&_small]:block [&_small]:text-[11px] [&_small]:text-ink-faint [&_svg]:shrink-0",
 )
 
 const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()

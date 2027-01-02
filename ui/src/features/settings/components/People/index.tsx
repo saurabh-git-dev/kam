@@ -85,7 +85,7 @@ export function People() {
                     </label>
                 )}
                 {(words || role) && people.data && (
-                    <small className="ml-auto text-muted">
+                    <small className="ml-auto text-ink-faint">
                         {count(shown.length, "person", "people") + " of " + all}
                     </small>
                 )}

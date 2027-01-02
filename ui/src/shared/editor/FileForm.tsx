@@ -256,7 +256,7 @@ export function FileForm({
                             />
                         </>
                     )}
-                    <small className="text-muted" role="status">
+                    <small className="text-ink-faint" role="status">
                         {save && post.isPending && sent < files.length ? (
                             "Uploading " + (sent + 1) + " of " + files.length + "…"
                         ) : restored ? (

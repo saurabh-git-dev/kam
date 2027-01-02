@@ -30,7 +30,7 @@ const canRestore = (place: ItemPlace) =>
 function Halt({ place, canEdit, actions, service }: Shown & { service: string }) {
     if (place.archived)
         return (
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 This channel is archived, so updates are not posted. Restore it to post updates
                 again.{" "}
                 {canEdit && canRestore(place) && (
@@ -53,17 +53,19 @@ function Halt({ place, canEdit, actions, service }: Shown & { service: string })
         )
     if (place.stoppedAt)
         return (
-            <p className="text-xs text-destructive">
+            <p className="text-xs text-bad">
                 Stopped on <time dateTime={place.stoppedAt}>{dayOnly(place.stoppedAt)}</time>:{" "}
                 {service} can no longer post there.
             </p>
         )
     if (!place.updates) return null
     if (!place.connected)
-        return <p className="text-xs text-muted">{service} is disconnected. Nothing is posted.</p>
+        return (
+            <p className="text-xs text-ink-faint">{service} is disconnected. Nothing is posted.</p>
+        )
     if (!place.paused) return null
     return (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-warn">
             {place.subscribedBy} turned the updates on and may no longer edit this item, so nothing
             is posted.{" "}
             {canEdit && place.subscriptionId && (
@@ -111,7 +113,7 @@ function Switches({ place, canEdit, actions, itemKey }: Shown & { itemKey: strin
     const canStart = place.kind === "thread" ? !!place.linkId : !!place.channelKey
     const fixed = !canEdit || actions.isPending || place.archived
     return (
-        <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
+        <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-faint">
             <label className="flex items-center gap-1.5">
                 Updates
                 <Switch
@@ -171,7 +173,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                     {place.member ? (
                         <ConversationMark source={place.source} size={17} />
                     ) : (
-                        <Lock size={15} className="text-muted" aria-hidden />
+                        <Lock size={15} className="text-ink-faint" aria-hidden />
                     )}
                     <strong className="flex min-w-0 flex-1 items-center gap-1.5 font-medium">
                         {place.channelId ? (
@@ -188,9 +190,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                             <Badge variant="destructive">Stopped</Badge>
                         )}
                         {!place.archived && !place.stoppedAt && place.updates && place.paused && (
-                            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                                Paused
-                            </Badge>
+                            <Badge className="bg-warn/15 text-warn">Paused</Badge>
                         )}
                     </strong>
                     {(place.url || canEdit) && (
@@ -233,7 +233,7 @@ export function DiscussionRow({ place, canEdit, actions, itemKey }: Shown & { it
                 </div>
                 {/* The lines under the name start where the name does, past the mark. */}
                 <div className="grid gap-2 pl-6.25">
-                    <small className="block text-xs text-muted">{placeAbout(place)}</small>
+                    <small className="block text-xs text-ink-faint">{placeAbout(place)}</small>
                     <Halt place={place} canEdit={canEdit} actions={actions} service={service} />
                     <Switches place={place} canEdit={canEdit} actions={actions} itemKey={itemKey} />
                     {place.kind === "thread" && <KeptMessages place={place} />}

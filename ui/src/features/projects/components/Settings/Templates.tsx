@@ -5,9 +5,9 @@ import { TemplateForm } from "./TemplateForm"
 import { emptyBox, listBox } from "./styles"
 
 const trigger = cn(
-    "group flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium hover:bg-soft",
+    "group flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium hover:bg-hover",
 )
-const chevron = cn("text-muted transition-transform group-aria-expanded:rotate-90")
+const chevron = cn("text-ink-faint transition-transform group-aria-expanded:rotate-90")
 
 export function Templates({
     templates,

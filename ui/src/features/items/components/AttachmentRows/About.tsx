@@ -35,7 +35,7 @@ function About({ name, rows }: { name: string; rows: [string, ReactNode][] }) {
             <PopoverContent align="end" className="z-70 w-64 gap-1.5 text-[12px]">
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5">
                     {rows.map(([label, value]) => [
-                        <dt key={label + ":"} className="text-muted-foreground">
+                        <dt key={label + ":"} className="text-ink-faint">
                             {label}
                         </dt>,
                         <dd key={label} className="min-w-0 wrap-anywhere">
@@ -59,7 +59,7 @@ export function FileAbout({ file, comment }: { file: Attachment; comment?: strin
         rows.push([
             "From",
             comment ? (
-                <a key="from" href={comment} className="text-(--link) hover:underline">
+                <a key="from" href={comment} className="text-primary-text hover:underline">
                     a comment
                 </a>
             ) : (
@@ -84,7 +84,7 @@ export function LinkAbout({ link }: { link: ItemLink }) {
                         {link.url}{" "}
                         <button
                             type="button"
-                            className="inline-flex align-middle text-muted-foreground hover:text-(--link) [&_svg]:size-3.5"
+                            className="inline-flex align-middle text-ink-faint hover:text-primary-text [&_svg]:size-3.5"
                             aria-label="Copy the address"
                             title="Copy"
                             onClick={() => copy(link.url).then(setCopied, () => setFailed(true))}

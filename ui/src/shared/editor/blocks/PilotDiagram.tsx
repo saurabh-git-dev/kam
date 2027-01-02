@@ -20,7 +20,7 @@ export function DrawnFrom({ source, children }: { source: string; children: Reac
     const [open, setOpen] = useState(false)
     return (
         <>
-            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted">
+            <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-ink-faint">
                 <span className="mr-auto">Drawn from Pilot's answer</span>
                 <Button
                     type="button"

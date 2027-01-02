@@ -50,7 +50,7 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
             </DialogHeader>
             <DialogBody className="gap-3">
                 {channel.membersStale && (
-                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                    <p className="text-sm text-warn">
                         {service} has not confirmed its member list for a day. Until it does, only
                         people added in {productName} read this channel.
                     </p>
@@ -97,7 +97,7 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
                         </List>
                     )}
                 </Listed>
-                <ErrorText error={remove.error} className="text-sm text-destructive" />
+                <ErrorText error={remove.error} className="text-sm text-bad" />
                 {manages && members.data && (
                     <AddPerson channel={channel.id} members={members.data} service={service} />
                 )}

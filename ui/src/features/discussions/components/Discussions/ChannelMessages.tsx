@@ -44,7 +44,9 @@ export function ChannelMessages({ channel }: { channel: ChannelDetails }) {
                 </Button>
             )}
             {threads.length === 0 && channel.sync !== "off" && (
-                <p className="text-sm text-muted">No messages are kept from this channel yet.</p>
+                <p className="text-sm text-ink-faint">
+                    No messages are kept from this channel yet.
+                </p>
             )}
             {threads.map((thread, i) => {
                 const before = threads[i - 1]
@@ -52,7 +54,7 @@ export function ChannelMessages({ channel }: { channel: ChannelDetails }) {
                 return (
                     <div key={thread.key} className="grid gap-4">
                         {!sameDay && (
-                            <p className="flex items-center gap-3 text-xs font-medium text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+                            <p className="flex items-center gap-3 text-xs font-medium text-ink-faint before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
                                 {startedOn(thread)}
                             </p>
                         )}
@@ -69,11 +71,8 @@ export function ChannelMessages({ channel }: { channel: ChannelDetails }) {
                     </div>
                 )
             })}
-            <ErrorText
-                error={pages.data ? pages.error : null}
-                className="text-sm text-destructive"
-            />
-            <p ref={end} className="border-t pt-3 text-xs text-muted">
+            <ErrorText error={pages.data ? pages.error : null} className="text-sm text-bad" />
+            <p ref={end} className="border-t pt-3 text-xs text-ink-faint">
                 You can only read here. To answer, open the channel in {service}.
             </p>
         </div>

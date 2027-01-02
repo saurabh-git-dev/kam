@@ -97,7 +97,7 @@ export function TogetherForm({
                 </p>
             )}
             <TitleField value={title} change={together.setTitle} autoFocus={!at} />
-            <p className="mb-8 text-xs text-muted">
+            <p className="mb-8 text-xs text-ink-faint">
                 Edited by {page.editor} · <DateText at={page.updatedAt} form="date" />
             </p>
             <div className={content}>

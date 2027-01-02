@@ -22,7 +22,7 @@ export function LastError({ of }: { of: string }) {
     return (
         <section
             aria-label="Last error"
-            className="mb-5 grid gap-1 rounded-xl border bg-soft p-4 text-sm"
+            className="mb-5 grid gap-1 rounded-xl border bg-hover p-4 text-sm"
         >
             <div className="flex flex-wrap items-center gap-3">
                 <h3 className="flex-1 font-semibold">Last error</h3>
@@ -36,7 +36,7 @@ export function LastError({ of }: { of: string }) {
                     Clear
                 </Button>
             </div>
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 {last.doing} · {fullText(last.at)}
             </p>
             <p className="wrap-break-word">{last.message}</p>

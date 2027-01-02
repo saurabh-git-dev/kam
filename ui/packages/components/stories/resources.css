@@ -44,7 +44,7 @@
     button:focus-visible,
     a:focus-visible,
     summary:focus-visible {
-        outline: 2px solid var(--link);
+        outline: 2px solid var(--k-primary-text);
     }
     small {
         font-size: 11px;
@@ -102,7 +102,7 @@
     .ra-tool:hover,
     .ra-settings[open] summary {
         background: var(--wash);
-        color: var(--link);
+        color: var(--k-primary-text);
     }
     .ra-bar {
         height: 47px;
@@ -117,7 +117,7 @@
         display: flex;
         align-items: center;
         gap: 5px;
-        color: var(--link);
+        color: var(--k-primary-text);
         font-weight: 600;
         white-space: nowrap;
     }
@@ -167,7 +167,7 @@
     }
     .ra-toggle [aria-pressed="true"] {
         background: var(--bg);
-        color: var(--link);
+        color: var(--k-primary-text);
         box-shadow: 0 1px 3px #0002;
     }
     .ra-columns {
@@ -316,7 +316,7 @@
         border: 1px solid var(--line);
     }
     .ra-summary-links button:hover {
-        border-color: var(--link);
+        border-color: var(--k-primary-text);
     }
     .ra-summary-links svg {
         width: 13px;
@@ -340,7 +340,7 @@
     .ra-connection strong {
         flex: 1;
         font-weight: 500;
-        color: var(--link);
+        color: var(--k-primary-text);
     }
     .ra-desc p,
     .ra-feed p {
@@ -351,7 +351,7 @@
         flex: 1;
         min-width: 0;
         overflow-wrap: anywhere;
-        color: var(--link);
+        color: var(--k-primary-text);
         padding: 4px;
     }
     .ra-links form {
@@ -382,7 +382,7 @@
         border-bottom: 2px solid transparent;
     }
     nav button[aria-pressed="true"] {
-        color: var(--link);
+        color: var(--k-primary-text);
         border-color: currentColor;
     }
     .ra-feed {
@@ -452,7 +452,7 @@
     .ra-open {
         padding: 10px 16px;
         border: 1px solid var(--line);
-        color: var(--link);
+        color: var(--k-primary-text);
     }
     &.closed {
         align-items: center;
@@ -493,7 +493,7 @@
         border-bottom: 1px solid var(--line);
     }
     &.sidebar .ra-mobile .on {
-        color: var(--link);
+        color: var(--k-primary-text);
     }
 }
 .dark .ra-root {
@@ -563,7 +563,7 @@
         }
         .ra-mobile .on {
             background: var(--wash);
-            color: var(--link);
+            color: var(--k-primary-text);
         }
         .ra-mobile button:last-child {
             margin-left: auto;

@@ -21,7 +21,7 @@ import { colors, words, type Entry, type Kind } from "./words"
 import { productName } from "../../../../shared/lib/product"
 
 const swatch = cn(
-    "size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--primary)]",
+    "size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--k-panel),0_0_0_4px_var(--k-primary)]",
 )
 const choices = cn("mt-2 flex flex-wrap items-center gap-2")
 

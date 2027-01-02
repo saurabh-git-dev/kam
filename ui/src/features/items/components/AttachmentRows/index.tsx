@@ -17,16 +17,16 @@ const archive = /\.(zip|tar|gz|tgz|bz2|xz|7z|rar)$/i
 const documents = /\.(docx?|odt|rtf|xlsx?|ods|pptx?|odp)$/i
 
 export function FileIcon({ file }: { file: Attachment }) {
-    if (archive.test(file.fileName)) return <FileArchive className="text-muted-foreground" />
-    if (documents.test(file.fileName)) return <FileText className="text-muted-foreground" />
+    if (archive.test(file.fileName)) return <FileArchive className="text-ink-faint" />
+    if (documents.test(file.fileName)) return <FileText className="text-ink-faint" />
     const type = kind(file)
     const Icon = icons[type]
-    return <Icon className={kindColors[type] ?? "text-muted-foreground"} />
+    return <Icon className={kindColors[type] ?? "text-ink-faint"} />
 }
 
 const rowLook =
-    "flex min-h-8 items-center gap-1 rounded-md px-1.5 hover:bg-muted [&>svg]:mr-1 [&_svg]:size-3.75 [&_svg]:flex-none"
-const nameLook = "min-w-0 grow truncate text-left text-(--link) hover:underline"
+    "flex min-h-8 items-center gap-1 rounded-md px-1.5 hover:bg-hover [&>svg]:mr-1 [&_svg]:size-3.75 [&_svg]:flex-none"
+const nameLook = "min-w-0 grow truncate text-left text-primary-text hover:underline"
 
 function Name({ text, children }: { text: string; children: React.ReactElement }) {
     return (
@@ -71,7 +71,7 @@ export function LinkRow({ link, remove }: { link: ItemLink; remove?: () => void 
     const name = link.title ?? link.url
     return (
         <li className={rowLook}>
-            <Link2 className="text-muted-foreground" />
+            <Link2 className="text-ink-faint" />
             <Name text={name}>
                 <a href={link.url} target="_blank" rel="noopener noreferrer">
                     {name}

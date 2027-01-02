@@ -86,13 +86,13 @@ export function SuggestionRow({
                 <strong
                     className={
                         "min-w-0 wrap-anywhere" +
-                        (gone || status === "undone" ? " text-muted line-through" : "")
+                        (gone || status === "undone" ? " text-ink-faint line-through" : "")
                     }
                 >
                     {heading}
                 </strong>
                 {!open && (
-                    <span className="ml-auto inline-flex items-center gap-1 text-muted">
+                    <span className="ml-auto inline-flex items-center gap-1 text-ink-faint">
                         {status === "applied" && <Check size={13} aria-hidden />}
                         {outcome(suggestion)}
                     </span>
@@ -146,7 +146,7 @@ export function SuggestionRow({
                     ))}
                 </>
             )}
-            {open && suggestion.reason && <p className="text-muted">{suggestion.reason}</p>}
+            {open && suggestion.reason && <p className="text-ink-faint">{suggestion.reason}</p>}
             {problem && <p role="alert">{problem}</p>}
             <Offer
                 offer={offer}

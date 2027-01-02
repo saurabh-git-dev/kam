@@ -96,7 +96,7 @@ export function EditMachine({ machine, onClose }: { machine: Machine; onClose: (
                 {key && <ShownKey value={key} />}
                 <ErrorText error={change.error} />
                 {said && !change.error && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         {said}
                     </p>
                 )}

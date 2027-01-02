@@ -69,7 +69,7 @@ export function TimingPicker({
                     aria-label="Time of day"
                     value={rule.at ?? "08:00"}
                     disabled={disabled}
-                    className="rounded-md border border-line bg-canvas px-2 py-1"
+                    className="rounded-md border border-line bg-bg px-2 py-1"
                     onChange={(event) =>
                         event.target.value && onChange({ ...rule, at: event.target.value })
                     }

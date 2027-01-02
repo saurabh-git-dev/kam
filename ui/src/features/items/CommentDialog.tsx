@@ -43,7 +43,7 @@ export function CommentDialog<T extends Comment>({
                     <DialogTitle className="sr-only">Comment by {one.name}</DialogTitle>
                     <div className="min-w-0 flex-1 leading-snug">{about(one)}</div>
                     {comments.length > 1 && (
-                        <div className="flex flex-none items-center gap-1 text-xs text-muted">
+                        <div className="flex flex-none items-center gap-1 text-xs text-ink-faint">
                             <Button
                                 variant="ghost"
                                 size="icon-sm"

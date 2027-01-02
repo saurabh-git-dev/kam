@@ -17,7 +17,7 @@ export function WebSources({ parts }: { parts: Piece[] }) {
                 instructions. Check before acting.
             </p>
             <PilotFold title={sourcesTitle(searches.length, pages.length)}>
-                <ul className="grid gap-1 text-[13px] text-muted [&_a]:text-(--link)">
+                <ul className="grid gap-1 text-[13px] text-ink-faint [&_a]:text-primary-text">
                     {searches.map((step) => (
                         <li key={step.id}>
                             {step.text}

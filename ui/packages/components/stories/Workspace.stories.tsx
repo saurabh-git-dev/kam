@@ -44,9 +44,9 @@ export const Integrations: StoryObj = {
                 Project integrations
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-                <Hash size={16} className="text-violet-500" />
+                <Hash size={16} className="text-dot-2" />
                 Slack
-                <PropertyChip icon={CircleCheck} tone="text-emerald-500">
+                <PropertyChip icon={CircleCheck} tone="text-ok">
                     Connected
                 </PropertyChip>
                 <PropertyChip icon={Lock}>Private channel</PropertyChip>
@@ -56,7 +56,7 @@ export const Integrations: StoryObj = {
                 Send status updates to linked threads
             </Label>
             <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-                <GitPullRequest size={16} className="text-emerald-600" />
+                <GitPullRequest size={16} className="text-ok" />
                 GitHub<PropertyChip icon={ShieldCheck}>Repository access</PropertyChip>
             </div>
             <Label>
@@ -120,10 +120,10 @@ function Notifications() {
                     <div key={title} className="flex items-center gap-3 py-3 text-sm">
                         <Icon
                             size={16}
-                            className={["text-primary", "text-violet-500", "text-amber-600"][i]}
+                            className={["text-primary", "text-dot-2", "text-warn"][i]}
                         />
                         <div className="flex-1">
-                            <span className="text-xs text-muted-foreground">{title}</span>
+                            <span className="text-xs text-ink-faint">{title}</span>
                             <p>
                                 {
                                     [
@@ -171,7 +171,7 @@ function Results() {
                 </div>
             ))}
             {!list.length && (
-                <p role="status" className="text-sm text-muted-foreground">
+                <p role="status" className="text-sm text-ink-faint">
                     No matches
                 </p>
             )}
@@ -186,7 +186,7 @@ export const RelatedWork: StoryObj = {
             <PropertyChip icon={Link2} tone="text-primary">
                 Blocks UI-24
             </PropertyChip>
-            <PropertyChip icon={GitPullRequest} tone="text-emerald-500">
+            <PropertyChip icon={GitPullRequest} tone="text-ok">
                 PR #316
             </PropertyChip>
             <PropertyChip icon={Paperclip}>design.pdf</PropertyChip>

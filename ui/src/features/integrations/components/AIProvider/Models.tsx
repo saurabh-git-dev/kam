@@ -31,7 +31,7 @@ export function Models({ about }: { about: AIProviderPage }) {
                     <h3 id="ai-models" className="font-semibold">
                         Models
                     </h3>
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Prices are US dollars for a million tokens. Only a model with an input and
                         an output price can be on.
                     </p>
@@ -137,7 +137,7 @@ function OnSwitch({
         )
     return (
         <span className="flex items-center gap-2">
-            <small className="text-xs text-muted">{noPrice}</small>
+            <small className="text-xs text-ink-faint">{noPrice}</small>
             <Switch aria-label={label} checked={false} disabled />
         </span>
     )

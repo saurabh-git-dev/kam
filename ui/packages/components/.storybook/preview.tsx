@@ -34,12 +34,12 @@ export default {
             }, [globals.theme])
             return (
                 <div className={globals.theme === "dark" ? "dark" : ""}>
-                    <main className="min-h-screen bg-muted p-4 font-sans text-foreground sm:p-8">
+                    <main className="min-h-screen bg-hover p-4 font-sans text-ink sm:p-8">
                         <div
                             className={
                                 title.startsWith("Lab/")
                                     ? "mx-auto max-w-5xl"
-                                    : "mx-auto max-w-xl rounded-xl border bg-background p-6"
+                                    : "mx-auto max-w-xl rounded-xl border bg-bg p-6"
                             }
                         >
                             <Story />

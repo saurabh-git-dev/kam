@@ -9,7 +9,7 @@ import { cn } from "@kam/ui"
 // A face is 20 px; a list around it can set --face, --face-text and --face-ring.
 export const faces = cn("inline-flex shrink-0 items-center")
 const face = cn(
-    "grid size-(--face,20px) place-items-center rounded-full bg-[#465268] text-(length:--face-text,9px) font-semibold text-white [box-shadow:var(--face-ring,0_0_0_1px_var(--card))] not-first:-ml-1",
+    "grid size-(--face,20px) place-items-center rounded-full bg-[#465268] text-(length:--face-text,9px) font-semibold text-white [box-shadow:var(--face-ring,0_0_0_1px_var(--k-panel))] not-first:-ml-1",
 )
 export const programFace = face + " rounded-[28%] [&>svg]:size-[66%] [&>img]:size-[74%]"
 /** A bot's face, coloured like a person's: in light mode a mid tint of its violet with a darker sign, in dark mode the violet itself. */
@@ -19,7 +19,7 @@ export const botFace = cn(
 const kindFaces: Record<string, string> = {
     machine: cn("bg-[#56616f]"),
     bot: botFace,
-    system: cn("bg-white ring-1 ring-border dark:bg-[#232733]"),
+    system: cn("bg-white ring-1 ring-line dark:bg-[#232733]"),
 }
 
 export type Someone = { id?: string; name: string }
@@ -54,7 +54,7 @@ export function Badge({ className, children }: { className?: string; children: R
     return (
         <span
             className={cn(
-                "shrink-0 rounded-[5px] border border-line px-1.25 text-[11px] font-medium text-muted-foreground",
+                "shrink-0 rounded-[5px] border border-line px-1.25 text-[11px] font-medium text-ink-faint",
                 className,
             )}
         >
@@ -68,7 +68,7 @@ export function Name({ id, name, badge }: Someone & { badge?: boolean }) {
     return (
         <>
             <span
-                className={state === "deleted" ? "text-muted-foreground line-through" : undefined}
+                className={state === "deleted" ? "text-ink-faint line-through" : undefined}
                 title={about}
             >
                 {name}
@@ -159,7 +159,7 @@ export function FormerMentions() {
     return deleted?.length ? (
         <style>
             {deleted.join(",") +
-                "{color:var(--muted-foreground);background:var(--muted);text-decoration:line-through}"}
+                "{color:var(--k-ink-faint);background:var(--k-hover);text-decoration:line-through}"}
         </style>
     ) : null
 }

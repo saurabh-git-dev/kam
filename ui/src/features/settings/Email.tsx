@@ -27,7 +27,7 @@ export function Email() {
                             <SetUp />
                         )}
                         <Advanced title="Separate settings for notifications" className="mt-8">
-                            <p className="text-muted">
+                            <p className="text-ink-faint">
                                 Notifications, digests and reminders can go out another way than
                                 account email, such as from another address or provider. Without
                                 these, they use the account email settings.

@@ -36,7 +36,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                         <Byline entry={h} />
                         {h.replyTo && <Answers one={h} all={history.comments} />}
                     </div>
-                    <div className="flex max-w-1/2 flex-wrap items-center text-muted-foreground [&_button:not([role=dialog]_*)]:size-5.5 max-[721px]:[&_button:not([role=dialog]_*)]:h-9 max-[721px]:[&_button:not([role=dialog]_*)]:w-8">
+                    <div className="flex max-w-1/2 flex-wrap items-center text-ink-faint [&_button:not([role=dialog]_*)]:size-5.5 max-[721px]:[&_button:not([role=dialog]_*)]:h-9 max-[721px]:[&_button:not([role=dialog]_*)]:w-8">
                         {" "}
                         <CommentActions entry={h} />
                     </div>
@@ -87,7 +87,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
 const NewLine = () => (
     <li
         data-new-line
-        className="mb-2 flex items-center gap-2 text-[11px] font-medium text-accent before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current"
+        className="mb-2 flex items-center gap-2 text-[11px] font-medium text-primary-text before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current"
     >
         New
     </li>

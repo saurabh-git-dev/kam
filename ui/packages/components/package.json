@@ -13,7 +13,8 @@
     },
     "scripts": {
         "storybook": "storybook dev -p 6006 --host 127.0.0.1 --exact-port --disable-telemetry",
-        "build:storybook": "tsc --noEmit && storybook build --disable-telemetry"
+        "build:storybook": "tsc --noEmit && storybook build --disable-telemetry",
+        "cn-tables": "cn build --full --no-css --config cn.config.mjs --out src/lib/cnTables.ts"
     },
     "dependencies": {
         "@fontsource-variable/inter": "5.3.1",

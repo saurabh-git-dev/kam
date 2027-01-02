@@ -30,7 +30,7 @@ export function ViewTabs({ label, views }: { label: string; views: View[] }) {
                     keepMounted
                     key={view.id}
                     value={view.id}
-                    className="mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                    className="mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
                 >
                     {view.content}
                 </TabsContent>

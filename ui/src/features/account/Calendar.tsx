@@ -29,7 +29,7 @@ export function Calendar() {
                     <h2 id="calendar-title" className="text-base font-semibold">
                         Calendar
                     </h2>
-                    <p className="mt-1 text-muted">
+                    <p className="mt-1 text-ink-faint">
                         Your open work items with a due date, and the cycles of your projects, in
                         Google Calendar, Outlook or Apple Calendar. They only read. Signing out
                         everywhere ends the link.
@@ -43,7 +43,7 @@ export function Calendar() {
             </div>
             {link.isPending && <Skeleton className="h-14 w-full" />}
             {data && !data.on && (
-                <p role="status" className="rounded-xl border bg-panel px-4 py-3 text-muted">
+                <p role="status" className="rounded-xl border bg-panel px-4 py-3 text-ink-faint">
                     Calendar links are switched off in this {productName}. Yours does not work now.
                 </p>
             )}
@@ -51,7 +51,7 @@ export function Calendar() {
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-panel px-4 py-3">
                     <span className="min-w-40 flex-1">
                         <strong className="block font-medium">Calendar link</strong>
-                        <small className="text-muted">
+                        <small className="text-ink-faint">
                             Created {day(data.link.createdAt)} ·{" "}
                             {data.link.usedAt
                                 ? "last read " + dateText(data.link.usedAt)
@@ -81,7 +81,7 @@ export function Calendar() {
             {make.data && (
                 <div className="grid gap-3 rounded-xl border bg-panel p-4">
                     <CopyField label="Your calendar link" value={make.data.url} />
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Copy it now, it is not shown again. Keep it to yourself: whoever has it can
                         read these dates and titles.
                     </p>
@@ -110,7 +110,7 @@ export function Calendar() {
             )}
             {data?.on && data.link && (
                 <Advanced className="" title="A new link">
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         When the link got out, make a new one. The present link stops working, and
                         calendars that use it need the new one.
                     </p>

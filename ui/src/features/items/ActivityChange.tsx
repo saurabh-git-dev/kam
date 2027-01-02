@@ -65,7 +65,7 @@ export function ActivityChange({
     if (field === "created")
         return (
             <span className={chipLook}>
-                <CirclePlus size={12} className="text-emerald-500" />
+                <CirclePlus size={12} className="text-ok" />
                 Created
             </span>
         )
@@ -103,7 +103,7 @@ export function ActivityChange({
     if (field.startsWith("field:"))
         return (
             <p className="flex flex-wrap items-center gap-2">
-                <span className="text-muted">{field.slice(6)}</span>
+                <span className="text-ink-faint">{field.slice(6)}</span>
                 <span className="wrap-break-word">{oldValue || "Empty"}</span>
                 <ArrowRight size={12} />
                 <strong className="wrap-break-word">{newValue || "Empty"}</strong>
@@ -117,7 +117,7 @@ export function ActivityChange({
                 {newValue === "overdue"
                     ? "Reminded the people assigned that this is overdue"
                     : "Reminded the people assigned that this is due soon"}{" "}
-                <span className="text-muted">({oldValue})</span>
+                <span className="text-ink-faint">({oldValue})</span>
             </p>
         )
     if (field === "merge") return <p>Merged, but other work still blocks this item</p>
@@ -136,7 +136,7 @@ export function ActivityChange({
                     <span className="inline-flex items-center gap-2">
                         Unassigned{" "}
                         <span className={chipLook}>
-                            <UserRoundMinus size={13} className="text-red-500" />
+                            <UserRoundMinus size={13} className="text-bad" />
                             <Name id={oldPerson} name={oldValue} />
                         </span>
                     </span>
@@ -145,7 +145,7 @@ export function ActivityChange({
                     <span className="inline-flex items-center gap-2">
                         Assigned{" "}
                         <span className={chipLook}>
-                            <UserRoundPlus size={13} className="text-emerald-500" />
+                            <UserRoundPlus size={13} className="text-ok" />
                             <Name id={newPerson} name={newValue} />
                         </span>
                     </span>
@@ -180,7 +180,7 @@ export function ActivityChange({
             )
         return (
             <p className="flex flex-wrap items-center gap-2">
-                <span className="text-muted capitalize">{word}</span>
+                <span className="text-ink-faint capitalize">{word}</span>
                 {badge(oldValue)}
                 <ArrowRight size={12} />
                 {badge(newValue)}
@@ -190,7 +190,7 @@ export function ActivityChange({
     if (newValue === none)
         return (
             <p>
-                Removed the {word} <span className="text-muted">{name(oldValue)}</span>
+                Removed the {word} <span className="text-ink-faint">{name(oldValue)}</span>
             </p>
         )
     if (oldValue === none)
@@ -201,7 +201,7 @@ export function ActivityChange({
         )
     return (
         <p>
-            Changed the {word} from <span className="text-muted">{name(oldValue)}</span> to{" "}
+            Changed the {word} from <span className="text-ink-faint">{name(oldValue)}</span> to{" "}
             <strong>{name(newValue)}</strong>
         </p>
     )

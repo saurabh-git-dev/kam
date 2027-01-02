@@ -30,7 +30,7 @@ export function LinkedItem({
             onOpen={row.projectKey ? undefined : () => openItem(row.id)}
             preview={
                 <>
-                    <div className="flex w-full items-center gap-2 border-b pb-2 font-semibold text-muted">
+                    <div className="flex w-full items-center gap-2 border-b pb-2 font-semibold text-ink-faint">
                         <RelationIcon label={label} />
                         {label}
                     </div>
@@ -46,19 +46,19 @@ export function LinkedItem({
         >
             {chip && (
                 <span
-                    className="inline-flex items-center border-r border-r-[color-mix(in_srgb,var(--muted-foreground)_45%,transparent)] pr-1.25 text-muted [&_svg]:size-3!"
+                    className="inline-flex items-center border-r border-r-[color-mix(in_srgb,var(--k-ink-faint)_45%,transparent)] pr-1.25 text-ink-faint [&_svg]:size-3!"
                     data-relation={label}
                 >
                     <RelationIcon label={label} />
                 </span>
             )}
             <WorkflowIcon {...state} />
-            <span className="shrink-0 text-xs text-muted">{key}</span>
+            <span className="shrink-0 text-xs text-ink-faint">{key}</span>
             <span className={chip ? "sr-only" : "truncate"}>
                 {chip && label + " "}
                 {row.title}
             </span>
-            {row.archivedAt && <span className="text-muted">Archived</span>}
+            {row.archivedAt && <span className="text-ink-faint">Archived</span>}
         </PreviewLink>
     )
 }
@@ -87,7 +87,7 @@ export function TargetDisplay({ row }: { row: RelatedItem }) {
     return (
         <>
             <WorkflowIcon {...referenceState(row, states)} />
-            <span className="shrink-0 text-xs text-muted">
+            <span className="shrink-0 text-xs text-ink-faint">
                 {row.projectKey ?? projectKey}-{row.number}
             </span>
             <span className="truncate">{row.title}</span>

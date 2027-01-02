@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger, cn } from "@kam/ui"
 
 export const toolLook = cn(
-    "inline-flex size-6.75 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-(--link) aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-muted aria-pressed:text-(--link) [&_svg]:size-3.75",
+    "inline-flex size-6.75 flex-none items-center justify-center rounded-md text-ink-faint hover:bg-hover hover:text-primary-text aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:bg-hover aria-pressed:text-primary-text [&_svg]:size-3.75",
 )
 
 export function Tool({

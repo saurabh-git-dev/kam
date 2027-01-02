@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 import { OptionList } from "./option-list"

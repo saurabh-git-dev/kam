@@ -167,7 +167,7 @@ function Project({ startList = false }: { startList?: boolean }) {
     const Entry = list ? WorkRow : WorkCard
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-bg px-3 py-2.5">
                 <h1 className="flex items-center gap-2 text-sm font-semibold">
                     <Layers size={17} className="text-primary" />
                     Work items<Badge variant="secondary">{work.length}</Badge>
@@ -176,13 +176,13 @@ function Project({ startList = false }: { startList?: boolean }) {
                     <div className="w-40">
                         <SearchField label="Find work" value={query} onChange={setQuery} />
                     </div>
-                    <div className="inline-flex rounded-md bg-muted p-0.5">
+                    <div className="inline-flex rounded-md bg-hover p-0.5">
                         {[LayoutList, Columns3].map((Icon, i) => (
                             <Button
                                 key={i}
                                 variant="ghost"
                                 size="icon-sm"
-                                className="aria-pressed:bg-background aria-pressed:shadow-xs"
+                                className="aria-pressed:bg-bg aria-pressed:shadow-xs"
                                 aria-label={i ? "Board" : "List"}
                                 aria-pressed={list === (i === 0)}
                                 onClick={() => setList(i === 0)}
@@ -226,7 +226,7 @@ function Project({ startList = false }: { startList?: boolean }) {
                             Display
                         </PopoverTrigger>
                         <PopoverContent align="end">
-                            <h2 className="text-xs font-medium text-muted-foreground">
+                            <h2 className="text-xs font-medium text-ink-faint">
                                 Display properties
                             </h2>
                             <div className="flex flex-wrap gap-1.5">
@@ -235,7 +235,7 @@ function Project({ startList = false }: { startList?: boolean }) {
                                         key={field}
                                         size="xs"
                                         variant="outline"
-                                        className="aria-pressed:bg-muted"
+                                        className="aria-pressed:bg-hover"
                                         aria-pressed={visible.includes(field)}
                                         onClick={() =>
                                             setVisible(
@@ -282,16 +282,10 @@ function Project({ startList = false }: { startList?: boolean }) {
                             <h2 className="flex items-center gap-2 p-2 text-[13px] font-semibold">
                                 <Icon
                                     size={15}
-                                    className={
-                                        [
-                                            "text-muted-foreground",
-                                            "text-amber-500",
-                                            "text-emerald-500",
-                                        ][index]
-                                    }
+                                    className={["text-ink-faint", "text-warn", "text-ok"][index]}
                                 />
                                 {state.label}
-                                <span className="text-xs font-normal text-muted-foreground">
+                                <span className="text-xs font-normal text-ink-faint">
                                     {matches.length}
                                 </span>
                             </h2>
@@ -321,7 +315,7 @@ function Project({ startList = false }: { startList?: boolean }) {
                                 />
                             ))}
                             {!matches.length && (
-                                <div className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground">
+                                <div className="rounded-lg border border-dashed p-4 text-xs text-ink-faint">
                                     No matching items
                                 </div>
                             )}
@@ -354,7 +348,7 @@ function Project({ startList = false }: { startList?: boolean }) {
                                         return (
                                             <button
                                                 key={label.name}
-                                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-transparent p-1 hover:bg-muted aria-pressed:border-primary"
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-transparent p-1 hover:bg-hover aria-pressed:border-primary"
                                                 aria-pressed={!!active}
                                                 onClick={() =>
                                                     setWork(
@@ -393,7 +387,7 @@ function Project({ startList = false }: { startList?: boolean }) {
 export const List: StoryObj = { render: () => <Project startList /> }
 export const LabelsAndChips: StoryObj = {
     render: () => (
-        <div className="divide-y rounded-xl border bg-background px-5">
+        <div className="divide-y rounded-xl border bg-bg px-5">
             {[
                 ["Labels", <LabelStack key="labels" labels={labels} limit={7} />],
                 ["Compact labels", <LabelStack key="compact" labels={labels} />],
@@ -417,11 +411,11 @@ export const LabelsAndChips: StoryObj = {
                     "Planning",
                     <>
                         <PropertyChip icon={CalendarDays}>Dec 18</PropertyChip>
-                        <PropertyChip icon={Repeat2} tone="text-indigo-500">
+                        <PropertyChip icon={Repeat2} tone="text-dot-1">
                             Cycle 04
                         </PropertyChip>
                         <PropertyChip icon={Timer}>3h</PropertyChip>
-                        <PropertyChip icon={Gauge} tone="text-amber-500">
+                        <PropertyChip icon={Gauge} tone="text-warn">
                             5 points
                         </PropertyChip>
                     </>,
@@ -429,11 +423,11 @@ export const LabelsAndChips: StoryObj = {
                 [
                     "Linked work",
                     <>
-                        <PropertyChip icon={GitPullRequest} tone="text-emerald-500">
+                        <PropertyChip icon={GitPullRequest} tone="text-ok">
                             #428
                         </PropertyChip>
                         <PropertyChip icon={Link2}>2 links</PropertyChip>
-                        <PropertyChip icon={FileText} tone="text-sky-500">
+                        <PropertyChip icon={FileText} tone="text-dot-1">
                             Release notes
                         </PropertyChip>
                         <PropertyChip icon={Lock}>Restricted</PropertyChip>
@@ -442,13 +436,13 @@ export const LabelsAndChips: StoryObj = {
                 [
                     "Workspace",
                     <>
-                        <PropertyChip icon={BookOpen} tone="text-sky-500">
+                        <PropertyChip icon={BookOpen} tone="text-dot-1">
                             Wiki
                         </PropertyChip>
-                        <PropertyChip icon={Inbox} tone="text-violet-500">
+                        <PropertyChip icon={Inbox} tone="text-dot-2">
                             Inbox
                         </PropertyChip>
-                        <PropertyChip icon={Bell} tone="text-amber-500">
+                        <PropertyChip icon={Bell} tone="text-warn">
                             Following
                         </PropertyChip>
                         <PropertyChip icon={Users}>Members</PropertyChip>
@@ -457,13 +451,13 @@ export const LabelsAndChips: StoryObj = {
                 ],
                 [
                     "Attention",
-                    <PropertyChip key="attention" icon={TriangleAlert} tone="text-rose-500">
+                    <PropertyChip key="attention" icon={TriangleAlert} tone="text-bad">
                         Blocked
                     </PropertyChip>,
                 ],
             ].map(([title, children]) => (
                 <div key={String(title)} className="flex flex-wrap items-center gap-3 py-4">
-                    <h2 className="w-32 text-xs font-medium text-muted-foreground">{title}</h2>
+                    <h2 className="w-32 text-xs font-medium text-ink-faint">{title}</h2>
                     <div className="flex min-w-48 flex-1 flex-wrap gap-1.5">{children}</div>
                 </div>
             ))}
@@ -486,7 +480,7 @@ function Planning({ module = false }: { module?: boolean }) {
                 onOpen={() => setShow(!show)}
             />
             {show && (
-                <div className="rounded-xl border bg-background p-4">
+                <div className="rounded-xl border bg-bg p-4">
                     <Checklist
                         entries={entries}
                         onChange={(id, done) =>
@@ -504,7 +498,7 @@ export const Cycle: StoryObj = { render: () => <Planning /> }
 export const Module: StoryObj = { render: () => <Planning module /> }
 export const Properties: StoryObj = {
     render: () => (
-        <div className="space-y-4 rounded-xl border bg-background p-5">
+        <div className="space-y-4 rounded-xl border bg-bg p-5">
             {items.slice(2).map((item) => (
                 <div className="flex flex-wrap items-center gap-4" key={item.id}>
                     <Badge variant="secondary">{item.id}</Badge>

@@ -47,20 +47,20 @@ export function PlanningPreview({
     const percent = total ? Math.round((100 * done) / total) : 0
     return (
         <div className="grid w-full min-w-0 gap-2.5">
-            <div className="flex items-center gap-1.5 text-xs text-muted">
+            <div className="flex items-center gap-1.5 text-xs text-ink-faint">
                 {cycle ? (
-                    <RefreshCw size={14} className="text-accent" />
+                    <RefreshCw size={14} className="text-primary-text" />
                 ) : (
-                    <Box size={14} className="text-accent" />
+                    <Box size={14} className="text-primary-text" />
                 )}
                 {cycle ? "Cycle" : "Module"}
                 {phase && (
-                    <span className="ml-auto rounded-sm bg-muted px-1.5 py-0.5">{phase}</span>
+                    <span className="ml-auto rounded-sm bg-hover px-1.5 py-0.5">{phase}</span>
                 )}
             </div>
             <strong className="text-sm wrap-break-word">{plan.name}</strong>
             {cycle && (
-                <div className="flex items-center gap-1.5 text-muted">
+                <div className="flex items-center gap-1.5 text-ink-faint">
                     <CalendarDays size={13} />
                     {dayText(cycle.startsOn)} – {dayText(cycle.endsOn)}
                 </div>
@@ -73,39 +73,41 @@ export function PlanningPreview({
                         </span>
                         <strong>{percent}%</strong>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-hover">
                         <div
-                            className="h-full rounded-full bg-emerald-500"
+                            className="h-full rounded-full bg-ok"
                             style={{ width: percent + "%" }}
                         />
                     </div>
                 </div>
             )}
             <div className="grid min-w-0 gap-2 border-t pt-2">
-                <span className="text-muted">
+                <span className="text-ink-faint">
                     {linked.length} work {linked.length === 1 ? "item" : "items"}
                     {cancelled > 0 && " · " + cancelled + " cancelled"}
                 </span>
                 {linked.slice(0, 3).map((item) => (
                     <div key={item.id} className="flex min-w-0 items-center gap-1.5">
                         <WorkflowIcon {...byState.get(item.stateId)} />
-                        <span className="shrink-0 text-muted">
+                        <span className="shrink-0 text-ink-faint">
                             {projectKey}-{item.number}
                         </span>
                         <span className="truncate">{item.title}</span>
-                        {item.archivedAt && <span className="text-muted">Archived</span>}
+                        {item.archivedAt && <span className="text-ink-faint">Archived</span>}
                     </div>
                 ))}
-                {linked.length > 3 && <span className="text-muted">+{linked.length - 3} more</span>}
+                {linked.length > 3 && (
+                    <span className="text-ink-faint">+{linked.length - 3} more</span>
+                )}
             </div>
         </div>
     )
 }
 const shared = cn(
-    "flex min-w-0 items-center gap-1.75 overflow-hidden rounded-md text-[13px] font-medium hover:bg-soft hover:text-(--link) focus-visible:bg-soft focus-visible:text-(--link) [&_svg]:size-3.75",
+    "flex min-w-0 items-center gap-1.75 overflow-hidden rounded-md text-[13px] font-medium hover:bg-hover hover:text-primary-text focus-visible:bg-hover focus-visible:text-primary-text [&_svg]:size-3.75",
 )
 const look = shared + " w-full px-1.5 py-1.75"
-const compactLook = shared + " w-fit max-w-full px-1.25 py-0.75 text-(--link)"
+const compactLook = shared + " w-fit max-w-full px-1.25 py-0.75 text-primary-text"
 
 export function PreviewLink({
     href,
@@ -137,7 +139,7 @@ export function PreviewLink({
             <TooltipContent
                 side={compact ? "bottom" : "left"}
                 sideOffset={10}
-                className="z-110 max-h-(--available-height,90dvh) w-[min(294px,calc(100vw-24px))] max-w-none flex-col items-stretch gap-2.5 overflow-auto rounded-[10px] bg-popover p-3.5 wrap-anywhere text-popover-foreground shadow-[0_10px_32px_#0003,0_0_0_1px_var(--border)] [&>.rotate-45]:hidden"
+                className="z-110 max-h-(--available-height,90dvh) w-[min(294px,calc(100vw-24px))] max-w-none flex-col items-stretch gap-2.5 overflow-auto rounded-[10px] bg-panel p-3.5 wrap-anywhere text-ink shadow-[0_10px_32px_#0003,0_0_0_1px_var(--k-line)] [&>.rotate-45]:hidden"
             >
                 {preview}
             </TooltipContent>
@@ -163,7 +165,7 @@ export function ItemPreview({
             : people.filter((person) => item.assigneeIds.includes(person.id))
     return (
         <div className="grid w-full min-w-0 gap-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-muted">
+            <div className="flex flex-wrap items-center gap-2 text-ink-faint">
                 <span>{itemKey}</span>
                 {item.archivedAt && "Archived"}
                 {state && (
@@ -181,7 +183,7 @@ export function ItemPreview({
                         <Chip key={l.id} entry={l} />
                     ))}
             </div>
-            <div className="flex items-center gap-2 border-t pt-2 text-muted">
+            <div className="flex items-center gap-2 border-t pt-2 text-ink-faint">
                 <Faces people={assigned} />
                 <span className="wrap-break-word">
                     {assigned.length
@@ -195,7 +197,7 @@ export function ItemPreview({
                 </span>
             </div>
             {(item.startDate || item.dueDate) && (
-                <div className="flex flex-wrap items-center gap-1.5 text-muted">
+                <div className="flex flex-wrap items-center gap-1.5 text-ink-faint">
                     <CalendarDays size={13} />
                     {item.startDate && "Starts " + dayText(item.startDate)}
                     {item.startDate && item.dueDate && " · "}

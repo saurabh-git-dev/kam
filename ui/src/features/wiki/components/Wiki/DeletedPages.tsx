@@ -11,7 +11,7 @@ export function DeletedPages({ wiki }: { wiki: WikiState }) {
         <>
             {deleted.length > 0 && (
                 <details className="mt-3 border-t border-line px-2 pt-2.5 text-xs">
-                    <summary className="cursor-pointer text-muted">
+                    <summary className="cursor-pointer text-ink-faint">
                         Deleted pages ({deleted.length})
                     </summary>
                     <ul>

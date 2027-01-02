@@ -9,7 +9,7 @@ import { PilotFold, StepList } from "../../../PilotSteps"
 import { stepsTitle } from "../../Chat/answerBlocks"
 import { ranFor } from "../states"
 
-const headingClass = "text-xs font-semibold tracking-wide text-muted uppercase"
+const headingClass = "text-xs font-semibold tracking-wide text-ink-faint uppercase"
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -35,12 +35,12 @@ export function Facts({
         about.tokens > 0 && tokens(about.tokens) + " · " + dollars(about.cost),
     ].filter(Boolean)
     return (
-        <div className="grid gap-0.5 text-[13px] text-muted">
+        <div className="grid gap-0.5 text-[13px] text-ink-faint">
             <p title={fullText(about.startedAt)}>{facts.join(" · ")}</p>
             {parent && (
                 <p className="truncate">
                     Parent:{" "}
-                    <AppLink className="text-(--link)" href={"/pilot?chat=" + parent.id}>
+                    <AppLink className="text-primary-text" href={"/pilot?chat=" + parent.id}>
                         {chatTitle(parent.title)}
                     </AppLink>
                 </p>
@@ -65,7 +65,7 @@ function Task({ text }: { text: string }) {
             {long && (
                 <button
                     type="button"
-                    className="justify-self-start text-[13px] text-(--link) underline"
+                    className="justify-self-start text-[13px] text-primary-text underline"
                     aria-expanded={all}
                     onClick={() => setAll(!all)}
                 >
@@ -123,7 +123,7 @@ export function Body({ chat, canRunAgain }: { chat: ShowSessionAnswer; canRunAga
                 </Section>
             )}
             {reason && (
-                <p role="status" className="rounded-lg bg-soft px-3 py-2">
+                <p role="status" className="rounded-lg bg-hover px-3 py-2">
                     {reason}
                 </p>
             )}
@@ -154,9 +154,9 @@ export function Body({ chat, canRunAgain }: { chat: ShowSessionAnswer; canRunAga
                     <ul className="grid gap-1">
                         {told.map((entry, i) => (
                             <li key={i} className="wrap-anywhere">
-                                <span className="text-muted">{timeText(entry.at)}</span>{" "}
+                                <span className="text-ink-faint">{timeText(entry.at)}</span>{" "}
                                 {entry.parts[0]?.text}
-                                {entry.waiting && <span className="text-muted"> (waits)</span>}
+                                {entry.waiting && <span className="text-ink-faint"> (waits)</span>}
                             </li>
                         ))}
                     </ul>

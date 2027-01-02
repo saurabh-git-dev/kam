@@ -63,7 +63,7 @@ export function ReminderDialog({
                                     aria-current={step === i ? "step" : undefined}
                                     disabled={ready.slice(0, i).some((ok) => !ok)}
                                     onClick={() => setStep(i)}
-                                    className="rounded-md px-2 py-1 font-medium text-muted disabled:opacity-50 aria-[current=step]:bg-soft aria-[current=step]:text-foreground"
+                                    className="rounded-md px-2 py-1 font-medium text-ink-faint disabled:opacity-50 aria-[current=step]:bg-hover aria-[current=step]:text-ink"
                                 >
                                     {i + 1}. {name}
                                 </button>

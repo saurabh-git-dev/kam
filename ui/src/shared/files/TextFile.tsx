@@ -19,10 +19,10 @@ const placed = cn(
 const frame = placed + " inline-block"
 const shown = cn("m-0 block size-auto max-h-120 max-w-full rounded-lg border")
 export const card =
-    placed + " inline-flex items-center gap-2 border px-2.5 py-1.75 text-foreground no-underline"
-const hover = cn("hover:border-(--link)")
+    placed + " inline-flex items-center gap-2 border px-2.5 py-1.75 text-ink no-underline"
+const hover = cn("hover:border-primary")
 export const title = cn("truncate text-[13px] font-medium")
-export const note = cn("text-[11px] whitespace-nowrap text-muted-foreground")
+export const note = cn("text-[11px] whitespace-nowrap text-ink-faint")
 
 function TextStart({ src }: { src: string }) {
     const [text, setText] = useState("")
@@ -154,7 +154,7 @@ export function TextFile({
                     aria-label={label}
                     onClick={show}
                 >
-                    <span className="block h-32.5 overflow-hidden bg-muted [&_b]:hidden [&_canvas]:block [&_canvas]:size-auto [&_canvas]:max-h-120 [&_canvas]:max-w-full [&_canvas]:rounded-lg [&_canvas]:border">
+                    <span className="block h-32.5 overflow-hidden bg-hover [&_b]:hidden [&_canvas]:block [&_canvas]:size-auto [&_canvas]:max-h-120 [&_canvas]:max-w-full [&_canvas]:rounded-lg [&_canvas]:border">
                         {type === "pdf" ? (
                             <Thumb file={file} src={src} report={setMeta} />
                         ) : (

@@ -66,7 +66,7 @@ export function HostLinks({
                 <h3 className="text-sm font-semibold">{name}</h3>
                 {status === "ready" && (
                     <>
-                        <span className="text-xs text-muted">{links.length}</span>
+                        <span className="text-xs text-ink-faint">{links.length}</span>
                         {canEdit && (
                             <Button
                                 variant="outline"
@@ -84,11 +84,11 @@ export function HostLinks({
                 )}
             </header>
             {status === "unavailable" && (
-                <p className="text-sm text-muted">{name} is unavailable for this project.</p>
+                <p className="text-sm text-ink-faint">{name} is unavailable for this project.</p>
             )}
             {signedOut && hiddenList}
             {signedOut && !hidden.length && (
-                <p className="my-2 text-sm text-muted">
+                <p className="my-2 text-sm text-ink-faint">
                     <a className="underline" href={accountPath}>
                         {status === "unlinked" ? "Connect" : "Reconnect"} your account at {name}
                     </a>{" "}
@@ -98,13 +98,13 @@ export function HostLinks({
             {status === "ready" && (
                 <>
                     {unverified && (
-                        <p role="status" className="my-2 text-sm text-muted">
+                        <p role="status" className="my-2 text-sm text-ink-faint">
                             {name} did not confirm your access to every repository, so some links
                             may be missing.
                         </p>
                     )}
                     {links.length === 0 && !hidden.length && !unverified && (
-                        <p className="my-2 text-sm text-muted">
+                        <p className="my-2 text-sm text-ink-faint">
                             Mention {itemKey} in a {request} or issue{" "}
                             {kind?.mentions ?? "title, description, branch name or commit message"}{" "}
                             to link it here.
@@ -112,7 +112,7 @@ export function HostLinks({
                     )}
                     {canEdit && adding && (
                         <form className="flex items-end gap-2" onSubmit={submit}>
-                            <label className="min-w-0 grow text-xs text-muted">
+                            <label className="min-w-0 grow text-xs text-ink-faint">
                                 Issue, {request}, branch or commit URL
                                 <Input
                                     autoFocus

@@ -7,7 +7,7 @@ function ProjectName({ project }: { project: Project }) {
     return (
         <>
             <span className="truncate">{project.name}</span>
-            <span className="shrink-0 text-xs text-muted">
+            <span className="shrink-0 text-xs text-ink-faint">
                 {project.key}
                 {project.archivedAt && " · Archived"}
             </span>
@@ -67,7 +67,7 @@ export function CopySettingsFields({
                             </label>
                         ))}
                     </div>
-                    <p className="text-xs text-muted">
+                    <p className="text-xs text-ink-faint">
                         Whatever you leave out starts with the defaults. Work items are never
                         copied.
                     </p>

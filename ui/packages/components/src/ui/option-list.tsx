@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, SearchIcon } from "lucide-react"
 
 import { Kbd } from "./kbd"
@@ -49,7 +49,7 @@ function OptionRow({
                     aria-hidden
                     className={cn(
                         "grid size-4 place-items-center rounded-sm border border-line-strong",
-                        option.selected && "border-primary bg-primary text-primary-foreground",
+                        option.selected && "border-primary bg-primary text-primary-ink",
                     )}
                 >
                     {option.selected && <CheckIcon className="size-3" />}

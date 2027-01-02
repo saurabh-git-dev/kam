@@ -107,14 +107,11 @@ export function SnoozeControl({
                         title={label}
                         aria-label={label}
                     >
-                        <AlarmClock size={16} className={active ? "text-amber-500" : undefined} />
+                        <AlarmClock size={16} className={active ? "text-warn" : undefined} />
                     </PopoverTrigger>
                 ) : (
                     <PopoverTrigger className={action} disabled={pending}>
-                        <AlarmClock
-                            size={14}
-                            className={active ? "text-amber-500" : "text-sky-500"}
-                        />
+                        <AlarmClock size={14} className={active ? "text-warn" : "text-dot-1"} />
                         {label}
                     </PopoverTrigger>
                 )}
@@ -191,7 +188,7 @@ export function PriorityIcon({
                 "shrink-0 " +
                 (color
                     ? "text-(--icon) dark:text-[color-mix(in_srgb,var(--icon)_70%,white)] "
-                    : "text-muted-foreground ") +
+                    : "text-ink-faint ") +
                 className
             }
             style={color ? ({ "--icon": color } as CSSProperties) : undefined}

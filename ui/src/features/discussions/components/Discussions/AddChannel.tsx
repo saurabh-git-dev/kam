@@ -24,7 +24,7 @@ function PlaceName({ place }: { place: Place }) {
         <>
             <ConversationMark source={place.source} size={14} />
             <span className="truncate"># {place.name}</span>
-            {place.private && <Lock size={12} className="text-muted" aria-label="Private" />}
+            {place.private && <Lock size={12} className="text-ink-faint" aria-label="Private" />}
         </>
     )
 }
@@ -44,7 +44,7 @@ function options(places: Place[], chosen?: Place) {
                     : "Channels"
                 : undefined,
             icon: <ConversationMark source={one.source} size={14} />,
-            hint: one.private && <Lock size={12} className="text-muted" aria-label="Private" />,
+            hint: one.private && <Lock size={12} className="text-ink-faint" aria-label="Private" />,
         }))
 }
 
@@ -97,10 +97,10 @@ function Form({ close }: { close: () => void }) {
                                     {chosen ? (
                                         <PlaceName place={chosen} />
                                     ) : (
-                                        <span className="text-muted">Choose a channel</span>
+                                        <span className="text-ink-faint">Choose a channel</span>
                                     )}
                                 </ItemPicker>
-                                <small className="text-xs text-muted">
+                                <small className="text-xs text-ink-faint">
                                     A channel is listed once {productName}'s app is invited to it. A
                                     private one also needs your own account linked and in it.
                                 </small>
@@ -114,7 +114,7 @@ function Form({ close }: { close: () => void }) {
                         </>
                     )}
                 </Listed>
-                <ErrorText error={add.error} className="text-sm text-destructive" />
+                <ErrorText error={add.error} className="text-sm text-bad" />
             </DialogBody>
             <DialogFooter>
                 <Button variant="outline" type="button" onClick={close}>

@@ -5,24 +5,24 @@ export type State = SessionFacts["state"]
 
 /** How each state reads and looks. Colour never says it alone: every mark has its words. */
 export const states: Record<State, { label: string; Icon: typeof Check; color: string }> = {
-    working: { label: "Working", Icon: RefreshCw, color: "text-(--link)" },
-    done: { label: "Done", Icon: Check, color: "text-emerald-600 dark:text-emerald-400" },
+    working: { label: "Working", Icon: RefreshCw, color: "text-primary-text" },
+    done: { label: "Done", Icon: Check, color: "text-ok" },
     empty: {
         label: "Ended without an answer",
         Icon: TriangleAlert,
-        color: "text-amber-600 dark:text-amber-400",
+        color: "text-warn",
     },
-    failed: { label: "Failed", Icon: CircleAlert, color: "text-destructive" },
-    stopped: { label: "Stopped", Icon: Square, color: "text-muted" },
+    failed: { label: "Failed", Icon: CircleAlert, color: "text-bad" },
+    stopped: { label: "Stopped", Icon: Square, color: "text-ink-faint" },
     timed_out: {
         label: "Ran out of time",
         Icon: Clock,
-        color: "text-amber-600 dark:text-amber-400",
+        color: "text-warn",
     },
     interrupted: {
         label: "Interrupted by a restart",
         Icon: CircleAlert,
-        color: "text-destructive",
+        color: "text-bad",
     },
 }
 

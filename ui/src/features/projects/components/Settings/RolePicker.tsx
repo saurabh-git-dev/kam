@@ -33,7 +33,7 @@ export function RolePicker({
             busy={busy}
             disabled={busy}
         >
-            <span className={chosen ? "truncate" : "text-muted"}>{chosen?.name ?? "Role"}</span>
+            <span className={chosen ? "truncate" : "text-ink-faint"}>{chosen?.name ?? "Role"}</span>
         </ItemPicker>
     )
 }

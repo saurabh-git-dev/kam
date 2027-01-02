@@ -61,17 +61,17 @@ export function Hosts({ family }: { family: string }) {
                                     <li key={one.id}>
                                         <button
                                             type="button"
-                                            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
+                                            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover"
                                             onClick={() => setOpen(one.id)}
                                         >
                                             <span className="min-w-0 flex-1">
                                                 <strong>{one.name}</strong>
-                                                <small className="block truncate text-xs text-muted">
+                                                <small className="block truncate text-xs text-ink-faint">
                                                     {one.address}
                                                 </small>
                                             </span>
                                             <LastErrorNote of={["host:" + one.id]} />
-                                            <small className="text-xs text-muted">
+                                            <small className="text-xs text-ink-faint">
                                                 {codeHost(one.kind)!.name} ·{" "}
                                                 {count(
                                                     one.repositories.length,
@@ -82,7 +82,7 @@ export function Hosts({ family }: { family: string }) {
                                             <ChevronRight
                                                 size={16}
                                                 aria-hidden
-                                                className="text-muted"
+                                                className="text-ink-faint"
                                             />
                                         </button>
                                     </li>
@@ -91,7 +91,7 @@ export function Hosts({ family }: { family: string }) {
                         ) : (
                             <Steps label={"Connect " + name}>
                                 <Step id={family} number={1} title="Make a token at the host">
-                                    <p className="text-muted">
+                                    <p className="text-ink-faint">
                                         Use an account that is {token!.admin}, {token!.adminRights}.
                                     </p>
                                 </Step>

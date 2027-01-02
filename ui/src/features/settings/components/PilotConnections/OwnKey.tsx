@@ -29,7 +29,7 @@ export function OwnKey({
                 values={values}
                 change={setValues}
             />
-            <small className="text-xs text-muted">{readOnlyKey}</small>
+            <small className="text-xs text-ink-faint">{readOnlyKey}</small>
             <ErrorText error={save.error} />
             <Button type="submit" className="justify-self-start" disabled={save.isPending}>
                 Save key

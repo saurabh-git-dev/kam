@@ -71,7 +71,7 @@ function About({ channel }: { channel: ChannelInfo }) {
             <>
                 {problem}{" "}
                 {href && (
-                    <AppLink className="text-accent hover:underline" href={href}>
+                    <AppLink className="text-primary-text hover:underline" href={href}>
                         Set it up
                     </AppLink>
                 )}

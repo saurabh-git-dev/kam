@@ -20,7 +20,7 @@ const threadName = (threads: ItemLink[], index: number) =>
 export function SharedCopyNote({ itemURL, commentId }: { itemURL: string; commentId: number }) {
     const threads = useSharedThreads(itemURL)
     return threads.some((thread) => thread.shared?.includes(commentId)) ? (
-        <p className="text-xs text-muted">The copy already shared to Slack won’t change.</p>
+        <p className="text-xs text-ink-faint">The copy already shared to Slack won’t change.</p>
     ) : null
 }
 
@@ -30,7 +30,7 @@ export function SharedComment({ itemURL, commentId }: { itemURL: string; comment
     const copies = useSlackMessages(itemURL, shared ? commentId : 0, true)
     return threads.map((thread, index) =>
         thread.shared?.includes(commentId) ? (
-            <span key={thread.id} className="mr-3 text-xs text-muted">
+            <span key={thread.id} className="mr-3 text-xs text-ink-faint">
                 {copies.length === 1 ? (
                     <a href={copies[0].url} target="_blank" rel="noreferrer" title="Open in Slack">
                         Shared to {threadName(threads, index)}{" "}

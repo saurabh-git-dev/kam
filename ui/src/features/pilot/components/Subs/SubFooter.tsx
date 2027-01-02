@@ -8,7 +8,7 @@ export function SubFooter({ workspace, sub }: { workspace: string; sub: string }
     const panel = useSubPanel(workspace, sub)
     if (!panel.canTell && !panel.canStop && !panel.canRunAgain)
         return (
-            <p className="shrink-0 border-t border-line px-4 py-3 text-center text-[13px] text-muted">
+            <p className="shrink-0 border-t border-line px-4 py-3 text-center text-[13px] text-ink-faint">
                 A sub session works on one task. Ask in the session that opened it.
             </p>
         )

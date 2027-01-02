@@ -67,7 +67,7 @@ export function ParentPicker({
             </h4>
             <div className="flex min-w-0 items-center gap-1">
                 {parentLink}
-                {!canEdit && !parentLink && <span className="text-muted">None</span>}
+                {!canEdit && !parentLink && <span className="text-ink-faint">None</span>}
                 {canEdit && (
                     <Picker
                         label={title}

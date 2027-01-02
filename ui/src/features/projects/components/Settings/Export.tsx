@@ -31,7 +31,7 @@ export function Export({ projectKey }: { projectKey: string }) {
                                         />
                                         Include the attached files
                                     </label>
-                                    <p className="text-sm text-muted">
+                                    <p className="text-sm text-ink-faint">
                                         Items in other projects are named only if you can open them.
                                         People are listed by their names.
                                     </p>

@@ -74,7 +74,7 @@ export { states, labels, people, colors, Chip, type Item }
 export function AssigneeStack({ ids, compact = false }: { ids: number[]; compact?: boolean }) {
     const size = compact
         ? "size-5 text-[9px] ring-1 ring-card"
-        : "size-7 text-[10px] ring-2 ring-background"
+        : "size-7 text-[10px] ring-2 ring-bg"
     const fullNames = ids.map((id) => names[id]).join(", ")
     return (
         <span
@@ -98,7 +98,7 @@ export function AssigneeStack({ ids, compact = false }: { ids: number[]; compact
             {ids.length > 2 && (
                 <span
                     className={
-                        "grid shrink-0 place-items-center rounded-full bg-muted font-semibold text-foreground " +
+                        "grid shrink-0 place-items-center rounded-full bg-hover font-semibold text-ink " +
                         size
                     }
                 >

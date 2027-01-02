@@ -14,7 +14,7 @@ import { productName } from "../../shared/lib/product"
 type Guide = { name: string; about: string; steps: (address: string) => ReactNode }
 
 const signIn = (
-    <p className="text-sm text-muted">
+    <p className="text-sm text-ink-faint">
         The sign-in opens {productName} in your browser. There you choose what it may do. Then start
         a new session.
     </p>
@@ -32,7 +32,7 @@ const guides: Guide[] = [
                 />
                 <CopyField label="2. Sign in" value={`claude mcp login ${productName}`} />
                 {signIn}
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     This also works for Claude Code in the Claude desktop app.
                 </p>
             </>
@@ -57,7 +57,7 @@ const guides: Guide[] = [
         about: "The MCP address",
         steps: () => (
             <>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Add it as a remote MCP server (streamable HTTP) with OAuth. The tool has to
                     describe itself at a web address, as Claude Code and Codex do. If it asks for a
                     client ID instead, add an app under Your own apps.
@@ -75,12 +75,15 @@ export function ConnectGuide({ problem }: { problem: string }) {
             <h2 id="connect-guide-title" className="text-base font-semibold">
                 Guide to connect
             </h2>
-            <p className="mt-1 text-muted">
+            <p className="mt-1 text-ink-faint">
                 Let an AI tool use {productName} as you. It works in projects where AI is allowed,
                 and what it reads goes to the AI service behind it.
             </p>
             {problem ? (
-                <p role="status" className="mt-4 rounded-lg border bg-panel px-4 py-3 text-muted">
+                <p
+                    role="status"
+                    className="mt-4 rounded-lg border bg-panel px-4 py-3 text-ink-faint"
+                >
                     {problem}
                 </p>
             ) : (
@@ -89,7 +92,7 @@ export function ConnectGuide({ problem }: { problem: string }) {
                         {guides.map((guide) => (
                             <RowButton key={guide.name} onClick={() => setOpen(guide)}>
                                 <RowText title={guide.name} about={guide.about} />
-                                <ChevronRight size={16} className="text-muted" aria-hidden />
+                                <ChevronRight size={16} className="text-ink-faint" aria-hidden />
                             </RowButton>
                         ))}
                     </List>

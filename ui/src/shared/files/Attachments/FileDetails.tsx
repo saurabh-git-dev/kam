@@ -27,7 +27,7 @@ export function FileDetails({
         ["SHA-256", file.sha256],
     ]
     return (
-        <aside className="w-62 overflow-auto border-l bg-background p-4.5 max-[760px]:absolute max-[760px]:inset-y-0 max-[760px]:right-0">
+        <aside className="w-62 overflow-auto border-l bg-bg p-4.5 max-[760px]:absolute max-[760px]:inset-y-0 max-[760px]:right-0">
             <h3 className="flex items-center justify-between text-sm font-semibold">
                 File details
                 <Tool name="Hide details" onClick={onClose}>
@@ -38,7 +38,7 @@ export function FileDetails({
                 ([label, value]) =>
                     value && (
                         <div key={label} className="py-2.5 wrap-anywhere">
-                            <small className="text-[11px] text-muted-foreground">{label}</small>
+                            <small className="text-[11px] text-ink-faint">{label}</small>
                             <p>{value}</p>
                         </div>
                     ),
@@ -46,7 +46,7 @@ export function FileDetails({
             <a
                 href={src}
                 download={file.fileName}
-                className="mt-3.75 inline-flex items-center gap-1.5 text-(--link) [&_svg]:size-3.75"
+                className="mt-3.75 inline-flex items-center gap-1.5 text-primary-text [&_svg]:size-3.75"
             >
                 <Download /> Download file
             </a>

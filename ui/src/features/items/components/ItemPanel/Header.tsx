@@ -8,7 +8,7 @@ import { usePanel } from "./context"
 import { HeaderActions } from "./HeaderActions"
 
 const bar = cn(
-    "flex min-h-11.5 items-center gap-1 border-b-0 px-3.75 py-2 text-muted-foreground **:data-[size=icon-sm]:flex-none max-[620px]:flex-wrap max-[620px]:gap-x-px max-[620px]:gap-y-0 max-[620px]:p-1.5 max-[620px]:**:data-[size=icon-sm]:size-10 max-[359px]:**:data-[size=icon-sm]:w-8.5 max-[359px]:**:data-[size=icon-sm]:min-w-0 [&_.item-number]:mr-1.5 [&_.item-number]:font-[550] [&_.item-number]:whitespace-nowrap [&_.item-number]:text-(--link) max-[620px]:[&_.item-number]:mr-auto max-[620px]:[&_.item-number]:ml-2",
+    "flex min-h-11.5 items-center gap-1 border-b-0 px-3.75 py-2 text-ink-faint **:data-[size=icon-sm]:flex-none max-[620px]:flex-wrap max-[620px]:gap-x-px max-[620px]:gap-y-0 max-[620px]:p-1.5 max-[620px]:**:data-[size=icon-sm]:size-10 max-[359px]:**:data-[size=icon-sm]:w-8.5 max-[359px]:**:data-[size=icon-sm]:min-w-0 [&_.item-number]:mr-1.5 [&_.item-number]:font-[550] [&_.item-number]:whitespace-nowrap [&_.item-number]:text-primary-text max-[620px]:[&_.item-number]:mr-auto max-[620px]:[&_.item-number]:ml-2",
 )
 export function Header() {
     const { items, id, projectKey, close, itemLink } = usePanel()

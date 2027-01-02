@@ -42,7 +42,7 @@ export function MemoryDialog({ page }: { page: Memories }) {
                             placeholder="Release notes are written in British English."
                             onChange={(event) => setText(event.target.value)}
                         />
-                        <span className="text-xs text-muted">
+                        <span className="text-xs text-ink-faint">
                             {text.length} of {limit} characters
                         </span>
                         <ErrorText error={page.saveError} />

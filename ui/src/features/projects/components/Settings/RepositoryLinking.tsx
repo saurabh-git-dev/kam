@@ -26,7 +26,7 @@ export function RepositoryLinking({
     const pending = (kind: Kind) => (write.isPending ? write.variables[kind] : undefined)
     return (
         <div className="w-full">
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 Link automatically when a title, branch or message names an item's key
             </p>
             <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">

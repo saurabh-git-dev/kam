@@ -1,6 +1,6 @@
 import * as React from "react"
 import * as CommandPrimitive from "@ui-sdk/react/command"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./dialog"
 import { InputGroup, InputGroupAddon } from "./input-group"

@@ -22,11 +22,13 @@ export function PushDevice({ workspace }: { workspace: string }) {
             <Bell size={16} aria-hidden className="mt-0.5" />
             <div className="min-w-40 flex-1">
                 <strong>Web Push</strong>
-                <p className="text-muted">{query.error?.message ?? state(settings, supported)}</p>
+                <p className="text-ink-faint">
+                    {query.error?.message ?? state(settings, supported)}
+                </p>
                 <ErrorText error={device.error} />
-                <ErrorText error={test.error} className="mt-1 text-destructive" />
+                <ErrorText error={test.error} className="mt-1 text-bad" />
                 {test.isSuccess && settings?.registered && (
-                    <p role="status" className="mt-1 text-accent">
+                    <p role="status" className="mt-1 text-primary-text">
                         Push service accepted the test. Check your device notifications.
                     </p>
                 )}

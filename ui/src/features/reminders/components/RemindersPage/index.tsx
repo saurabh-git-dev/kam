@@ -14,14 +14,14 @@ export function Reminders({ workspace }: { workspace: string }) {
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
-                <div className="flex items-center rounded-lg border border-line bg-soft p-1">
+                <div className="flex items-center rounded-lg border border-line bg-hover p-1">
                     {tabs.map((label) => (
                         <button
                             type="button"
                             key={label}
                             aria-pressed={tab === label}
                             onClick={() => page.setTab(label)}
-                            className="rounded-md px-2 py-1.5 font-medium text-muted hover:text-foreground aria-pressed:bg-panel aria-pressed:text-foreground aria-pressed:shadow-sm"
+                            className="rounded-md px-2 py-1.5 font-medium text-ink-faint hover:text-ink aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-sm"
                         >
                             {label}
                         </button>
@@ -43,7 +43,7 @@ export function Reminders({ workspace }: { workspace: string }) {
                         ))}
                     </ul>
                 ) : tab === "Deleted" ? (
-                    <p className="mt-6 text-sm text-muted">
+                    <p className="mt-6 text-sm text-ink-faint">
                         Nothing was deleted in the last 90 days.
                     </p>
                 ) : (

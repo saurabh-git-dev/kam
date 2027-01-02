@@ -9,7 +9,7 @@ export const modelReadsWeb = (chat: PilotChat) => !!chat.chosen.model?.web.lengt
 /** The web for this chat, offered only where the workspace allows it. The chat keeps the choice. */
 /** How a switch of the composer, such as Research or Web, shows that it is on. */
 export const switchedOn =
-    "aria-pressed:bg-primary/15 aria-pressed:text-(--link) aria-pressed:hover:bg-primary/20"
+    "aria-pressed:bg-primary/15 aria-pressed:text-primary-text aria-pressed:hover:bg-primary/20"
 
 export function WebButton({ chat, disabled }: { chat: PilotChat; disabled: boolean }) {
     if (!chat.ai.data?.web) return null

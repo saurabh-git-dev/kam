@@ -41,14 +41,10 @@ export function LinkRequired() {
                             <span className="min-w-0 flex-1 truncate">
                                 {one.name}
                                 {mine.account && (
-                                    <span className="text-muted"> · {mine.account}</span>
+                                    <span className="text-ink-faint"> · {mine.account}</span>
                                 )}
                             </span>
-                            <CircleCheck
-                                size={16}
-                                className="text-green-600 dark:text-green-400"
-                                aria-label="Linked"
-                            />
+                            <CircleCheck size={16} className="text-ok" aria-label="Linked" />
                         </p>
                     )
                 })}

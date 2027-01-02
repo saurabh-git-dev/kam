@@ -27,11 +27,11 @@ export function ScanCode({ secret }: { secret: AppSetup }) {
         <div className="grid justify-items-center gap-3">
             <QRCode text={secret.address} />
             <Collapsible className="w-full text-center">
-                <CollapsibleTrigger className="text-sm text-muted hover:underline">
+                <CollapsibleTrigger className="text-sm text-ink-faint hover:underline">
                     Can’t scan it?
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                    <p className="mt-2 text-muted">Enter this key in your app:</p>
+                    <p className="mt-2 text-ink-faint">Enter this key in your app:</p>
                     <code className="break-all select-all">
                         {secret.key.match(/.{1,4}/g)!.join(" ")}
                     </code>

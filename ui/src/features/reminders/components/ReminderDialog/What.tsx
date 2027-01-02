@@ -48,7 +48,7 @@ export function What({ form, editing }: { form: ReminderForm; editing: boolean }
                     </div>
                 </>
             )}
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 {pilot
                     ? "Pilot answers your prompt at each run, with what you can see then, and sends its answer. Each run costs a little."
                     : "The text is sent as it is, at each run."}

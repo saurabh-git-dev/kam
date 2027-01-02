@@ -21,14 +21,14 @@ export function SaveBar({
                 <Button disabled={!dirty || busy} onClick={onSave}>
                     {busy ? "Saving…" : "Save"}
                 </Button>
-                {dirty && !busy && <span className="text-xs text-muted">Unsaved changes</span>}
+                {dirty && !busy && <span className="text-xs text-ink-faint">Unsaved changes</span>}
                 {!dirty && saved && (
-                    <span role="status" className="text-xs text-muted">
+                    <span role="status" className="text-xs text-ink-faint">
                         Saved.
                     </span>
                 )}
             </div>
-            <ErrorText error={error} className="text-rose-500" />
+            <ErrorText error={error} className="text-bad" />
         </div>
     )
 }

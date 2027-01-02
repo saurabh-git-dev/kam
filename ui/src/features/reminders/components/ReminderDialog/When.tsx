@@ -13,7 +13,7 @@ const repeats: [Repeat, string, string][] = [
     ["month", "Monthly", "months"],
 ]
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const field = "w-40 max-w-full rounded-md border border-line bg-canvas px-2 py-1"
+const field = "w-40 max-w-full rounded-md border border-line bg-bg px-2 py-1"
 
 function toggle(list: number[], one: number) {
     return list.includes(one)
@@ -158,18 +158,18 @@ export function When({ form }: { form: ReminderForm }) {
                         value={draft.endsOn}
                         onChange={(e) => change({ endsOn: e.target.value })}
                     />
-                    <span className="text-xs text-muted">Leave empty to keep it going.</span>
+                    <span className="text-xs text-ink-faint">Leave empty to keep it going.</span>
                 </Label>
             )}
             <Zone form={form} shown={preview.data?.zone ?? ""} />
             <div
-                className="rounded-lg border border-line bg-soft px-3 py-2 text-sm"
+                className="rounded-lg border border-line bg-hover px-3 py-2 text-sm"
                 aria-live="polite"
             >
                 {preview.isSuccess && (
                     <>
                         <strong>{preview.data.words}</strong>
-                        <ul className="mt-1 text-xs text-muted">
+                        <ul className="mt-1 text-xs text-ink-faint">
                             {preview.data.next.length ? (
                                 preview.data.next.map((at) => (
                                     <li key={at}>{fullText(at, preview.data.zone)}</li>

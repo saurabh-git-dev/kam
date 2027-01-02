@@ -19,7 +19,7 @@ export function Section({
             <div className="mb-4.5 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                     <h2 className="text-lg font-semibold">{title}</h2>
-                    <p className="mt-0.5 text-muted">{about}</p>
+                    <p className="mt-0.5 text-ink-faint">{about}</p>
                 </div>
                 {action && <div className="flex flex-none items-center gap-2">{action}</div>}
             </div>
@@ -72,10 +72,10 @@ export type Fact = {
 }
 
 const dots = {
-    good: cn("bg-emerald-500"),
-    bad: cn("bg-destructive"),
-    warn: cn("bg-amber-500"),
-    off: cn("bg-muted-foreground/40"),
+    good: cn("bg-ok"),
+    bad: cn("bg-bad"),
+    warn: cn("bg-warn"),
+    off: cn("bg-ink-faint/40"),
 }
 
 export function Summary(
@@ -95,7 +95,7 @@ export function Summary(
         >
             {facts.map((fact) => (
                 <div key={fact.label} className="min-w-0 bg-panel px-4 py-3">
-                    <dt className="text-xs text-muted">{fact.label}</dt>
+                    <dt className="text-xs text-ink-faint">{fact.label}</dt>
                     <dd className="mt-0.5 flex min-w-0 items-center gap-2 font-medium">
                         {fact.tone && (
                             <span
@@ -127,12 +127,12 @@ export function Steps({
             {steps
                 ? steps.map((step, i) => (
                       <li key={i} className="flex gap-3">
-                          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border bg-soft text-xs font-semibold">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border bg-hover text-xs font-semibold">
                               {step.done ? <Check size={13} aria-label="Done" /> : i + 1}
                           </span>
                           <div className="grid min-w-0 flex-1 gap-0.5 pt-0.5">
                               <strong className="font-medium">{step.title}</strong>
-                              {step.about && <div className="text-muted">{step.about}</div>}
+                              {step.about && <div className="text-ink-faint">{step.about}</div>}
                               {step.children && (
                                   <div className="mt-1.5 grid gap-2">{step.children}</div>
                               )}
@@ -167,9 +167,7 @@ export function Step({
                 aria-hidden
                 className={
                     "flex size-7 items-center justify-center rounded-full " +
-                    (done
-                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                        : "bg-soft text-sm font-semibold")
+                    (done ? "bg-ok/15 text-ok" : "bg-hover text-sm font-semibold")
                 }
             >
                 {done ? <Check size={15} /> : number}
@@ -177,7 +175,7 @@ export function Step({
             <h3 id={heading} className="self-center text-base font-semibold">
                 {title}
                 {done && " "}
-                {done && <span className="ml-1 text-sm font-normal text-muted">Done</span>}
+                {done && <span className="ml-1 text-sm font-normal text-ink-faint">Done</span>}
             </h3>
             {children && <div className="col-start-2 grid gap-3">{children}</div>}
         </li>
@@ -203,11 +201,11 @@ export function Advanced({
             defaultOpen={defaultOpen}
             className={"rounded-xl border bg-panel " + className}
         >
-            <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left font-medium hover:bg-soft">
+            <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-xl px-4 py-3 text-left font-medium hover:bg-hover">
                 <ChevronRight
                     size={15}
                     aria-hidden
-                    className="text-muted transition-transform group-aria-expanded:rotate-90"
+                    className="text-ink-faint transition-transform group-aria-expanded:rotate-90"
                 />
                 {title}
             </CollapsibleTrigger>
@@ -220,11 +218,11 @@ export function Advanced({
 
 export function Notes({ rows }: { rows: [string, ReactNode][] }) {
     return (
-        <dl className="mb-4.5 grid gap-1.5 rounded-xl bg-soft px-4 py-3">
+        <dl className="mb-4.5 grid gap-1.5 rounded-xl bg-hover px-4 py-3">
             {rows.map(([name, text]) => (
                 <div key={name} className="grid gap-0 md:grid-cols-[120px_minmax(0,1fr)] md:gap-3">
                     <dt className="font-medium">{name}</dt>
-                    <dd className="text-muted">{text}</dd>
+                    <dd className="text-ink-faint">{text}</dd>
                 </div>
             ))}
         </dl>
@@ -244,7 +242,7 @@ export function More({
 }) {
     return (
         <Collapsible defaultOpen={defaultOpen} className={"text-sm " + className}>
-            <CollapsibleTrigger className="group flex items-center gap-1 text-muted hover:text-foreground">
+            <CollapsibleTrigger className="group flex items-center gap-1 text-ink-faint hover:text-ink">
                 <ChevronRight
                     size={14}
                     aria-hidden

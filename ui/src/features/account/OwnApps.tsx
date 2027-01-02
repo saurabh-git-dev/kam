@@ -45,7 +45,7 @@ export function OwnApps({ own }: { own: Own }) {
                     <h2 id="own-apps-title" className="text-base font-semibold">
                         Your own apps
                     </h2>
-                    <p className="mt-1 text-muted">
+                    <p className="mt-1 text-ink-faint">
                         For a program of your own that uses the {productName} API. It gets an ID,
                         and a secret if it runs on a server. Only you can sign in with it.
                     </p>
@@ -57,7 +57,10 @@ export function OwnApps({ own }: { own: Own }) {
                 )}
             </div>
             {own.problem && (
-                <p role="status" className="mt-4 rounded-lg border bg-panel px-4 py-3 text-muted">
+                <p
+                    role="status"
+                    className="mt-4 rounded-lg border bg-panel px-4 py-3 text-ink-faint"
+                >
                     {own.problem} These apps do not work now.
                 </p>
             )}
@@ -67,7 +70,7 @@ export function OwnApps({ own }: { own: Own }) {
                         {own.apps.map((app) => (
                             <RowButton key={app.id} onClick={() => setOpen(app)}>
                                 <RowText title={app.name} about={rightsText(app.rights)} />
-                                <small className="max-w-52 flex-none truncate text-xs text-muted">
+                                <small className="max-w-52 flex-none truncate text-xs text-ink-faint">
                                     {app.usedAt ? "Used " + day(app.usedAt) : "Not used"}
                                 </small>
                             </RowButton>

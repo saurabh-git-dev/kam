@@ -11,6 +11,7 @@
     },
     "ignorePatterns": [
         "packages/api/**",
+        "packages/components/src/lib/cnTables.ts",
         "**/node_modules/**",
         "**/storybook-static/**",
         "test-results/**",
@@ -34,7 +35,7 @@
         "better-tailwindcss/no-duplicate-classes": "error",
         "better-tailwindcss/no-deprecated-classes": "error",
         "better-tailwindcss/no-unknown-classes": [
-            "warn",
+            "error",
             {
                 "ignore": [
                     "^ra-",

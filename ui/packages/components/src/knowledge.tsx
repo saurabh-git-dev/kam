@@ -3,7 +3,7 @@ import { ChevronRight, FileText, Search, X } from "lucide-react"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible"
-import { cn } from "cn"
+import { cn } from "./lib/utils"
 
 export type PageNode = { id: string; title: string; children?: PageNode[] }
 
@@ -23,8 +23,8 @@ export function PageTree({
                     <Collapsible defaultOpen>
                         <div
                             className={cn(
-                                "flex items-center gap-1 rounded-md px-1 hover:bg-muted",
-                                page.id === current && "bg-accent text-accent-foreground",
+                                "flex items-center gap-1 rounded-md px-1 hover:bg-hover",
+                                page.id === current && "bg-hover text-ink",
                             )}
                         >
                             {page.children?.length ? (
@@ -41,7 +41,7 @@ export function PageTree({
                                     <ChevronRight />
                                 </CollapsibleTrigger>
                             ) : (
-                                <FileText size={15} className="mx-1 shrink-0 text-sky-500" />
+                                <FileText size={15} className="mx-1 shrink-0 text-dot-1" />
                             )}
                             <button
                                 className="flex-1 cursor-pointer truncate py-2 text-left"
@@ -78,7 +78,7 @@ export function SearchField({
 }) {
     return (
         <div className="relative min-w-0 flex-1">
-            <Search className="absolute top-2 left-3 size-4 text-muted-foreground" />
+            <Search className="absolute top-2 left-3 size-4 text-ink-faint" />
             <Input
                 aria-label={label}
                 className="px-9"
@@ -117,7 +117,7 @@ export function Checklist({
                         checked={entry.done}
                         onCheckedChange={(value) => onChange(entry.id, value === true)}
                     />
-                    <span className={entry.done ? "text-muted-foreground line-through" : ""}>
+                    <span className={entry.done ? "text-ink-faint line-through" : ""}>
                         {entry.label}
                     </span>
                 </li>

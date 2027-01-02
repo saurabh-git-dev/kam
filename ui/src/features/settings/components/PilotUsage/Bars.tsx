@@ -37,7 +37,7 @@ export function Bars({
         `${format(one.value)}, ${one.count} ${one.count === 1 ? counted[0] : counted[1]}`
     return (
         <figure>
-            <figcaption className="mb-1 flex flex-wrap justify-between gap-2 text-muted">
+            <figcaption className="mb-1 flex flex-wrap justify-between gap-2 text-ink-faint">
                 <span>
                     {title} per {unit}
                 </span>
@@ -74,7 +74,7 @@ export function Bars({
                     </button>
                 ))}
             </div>
-            <div className="mt-1 flex justify-between text-xs text-muted">
+            <div className="mt-1 flex justify-between text-xs text-ink-faint">
                 <span>{date(bars[0].day)}</span>
                 <span>{date(bars[bars.length - 1].day)}</span>
             </div>

@@ -42,7 +42,7 @@ export function WebPush() {
                                 defaultValue={settings.contact}
                                 placeholder="admin@example.com"
                             />
-                            <small className="text-xs text-muted">
+                            <small className="text-xs text-ink-faint">
                                 The browsers' push services get this address, to reach you about
                                 problems.
                             </small>
@@ -52,17 +52,17 @@ export function WebPush() {
                         </Button>
                         <ErrorText error={save.error} />
                         {save.isSuccess && <p role="status">Saved</p>}
-                        <p className="text-muted">
+                        <p className="text-ink-faint">
                             Turn it on or off for everyone in{" "}
                             <AppLink
-                                className="text-accent hover:underline"
+                                className="text-primary-text hover:underline"
                                 href="/settings/delivery?tab=channels"
                             >
                                 Channels
                             </AppLink>
                             . Each person then turns it on for their own browser in{" "}
                             <AppLink
-                                className="text-accent hover:underline"
+                                className="text-primary-text hover:underline"
                                 href="/settings/notifications"
                             >
                                 Personal settings

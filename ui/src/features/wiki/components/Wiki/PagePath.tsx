@@ -6,7 +6,7 @@ export function PagePath({ trail, adding }: { trail: Entry[]; adding: boolean })
     return (
         <nav
             aria-label="Page path"
-            className="mb-4 flex flex-wrap items-center gap-1 text-xs text-muted"
+            className="mb-4 flex flex-wrap items-center gap-1 text-xs text-ink-faint"
         >
             <BookOpen size={14} /> Wiki
             {trail.map((entry) => (

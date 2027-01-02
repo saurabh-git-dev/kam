@@ -87,7 +87,7 @@ export function AddMember({
                                     disabled={set.isPending}
                                 >
                                     {person ? <Faces people={[person]} /> : <UserRound size={14} />}
-                                    <span className={person ? "truncate" : "text-muted"}>
+                                    <span className={person ? "truncate" : "text-ink-faint"}>
                                         {person?.name ?? "Choose a person"}
                                     </span>
                                 </ItemPicker>

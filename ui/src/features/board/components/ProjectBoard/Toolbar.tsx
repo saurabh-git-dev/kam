@@ -12,7 +12,7 @@ export function Toolbar() {
             <ColumnsButton />
             <label
                 hidden={unreadOnly}
-                className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-border bg-background pl-2 text-muted-foreground transition-[border-color,box-shadow] focus-within:border-ring focus-within:text-foreground focus-within:ring-3 focus-within:ring-ring/25 max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-input dark:bg-input/30"
+                className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-line bg-bg pl-2 text-ink-faint transition-[border-color,box-shadow] focus-within:border-primary focus-within:text-ink focus-within:ring-3 focus-within:ring-primary/25 max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-line-strong dark:bg-line-strong/30"
             >
                 <Search size={15} className="shrink-0" />
                 <input

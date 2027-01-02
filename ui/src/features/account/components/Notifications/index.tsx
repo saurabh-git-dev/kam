@@ -22,7 +22,7 @@ export function Notifications({ workspace, email }: { workspace: string; email: 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 text-sm">
             <div>
                 <h2 className="text-lg font-semibold">Notifications</h2>
-                <p className="mt-1 text-muted">
+                <p className="mt-1 text-ink-faint">
                     Choose where {productName} tells you about work, what counts, and how often.
                     Each place is set up on its own. Anything you've already seen in {productName}{" "}
                     isn't sent again.

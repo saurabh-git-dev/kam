@@ -64,7 +64,9 @@ export function Search({ workspace }: { workspace: string }) {
                                 >
                                     {page.title}
                                 </AppLink>
-                                {page.private && <small className="ml-2 text-muted">Private</small>}
+                                {page.private && (
+                                    <small className="ml-2 text-ink-faint">Private</small>
+                                )}
                                 {page.excerpt && (
                                     <p className="mt-1 text-sm wrap-break-word">{page.excerpt}</p>
                                 )}
@@ -72,7 +74,7 @@ export function Search({ workspace }: { workspace: string }) {
                         ))}
                     </ul>
                     {found.data.pages[0].total > found.data.pages.length && (
-                        <p className="mt-2 text-sm text-muted">
+                        <p className="mt-2 text-sm text-ink-faint">
                             Showing {found.data.pages.length} of {found.data.pages[0].total} pages.
                         </p>
                     )}
@@ -81,11 +83,11 @@ export function Search({ workspace }: { workspace: string }) {
             {!!found.data?.items.length && !!found.data.pages.length && (
                 <h2 className="font-semibold">Work items</h2>
             )}
-            <ul className="rounded-xl border border-line bg-card">
+            <ul className="rounded-xl border border-line bg-panel">
                 {found.data?.items.map((item) => (
                     <li key={item.id} className="border-b border-line px-4.5 py-3 last:border-b-0">
                         <AppLink
-                            className="text-sm font-medium hover:text-(--link) hover:underline"
+                            className="text-sm font-medium hover:text-primary-text hover:underline"
                             href={
                                 "/projects/" +
                                 item.projectKey +
@@ -97,7 +99,7 @@ export function Search({ workspace }: { workspace: string }) {
                         >
                             {item.projectKey}-{item.number} · {item.title}
                         </AppLink>
-                        <p className="mt-1 text-sm text-muted">
+                        <p className="mt-1 text-sm text-ink-faint">
                             {[
                                 item.projectName,
                                 item.state,
@@ -118,7 +120,7 @@ export function Search({ workspace }: { workspace: string }) {
                         {item.excerpt && (
                             <p className="mt-1 text-sm wrap-break-word">
                                 {item.inComment && (
-                                    <span className="text-muted">In a comment: </span>
+                                    <span className="text-ink-faint">In a comment: </span>
                                 )}
                                 {item.excerpt}
                             </p>
@@ -127,7 +129,7 @@ export function Search({ workspace }: { workspace: string }) {
                 ))}
             </ul>
             {found.data?.more && (
-                <p className="mt-4 text-muted">
+                <p className="mt-4 text-ink-faint">
                     Showing the first 50. Add words to narrow it down.
                 </p>
             )}

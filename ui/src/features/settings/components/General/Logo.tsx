@@ -21,7 +21,7 @@ export function Logo({ className = "mb-5 max-w-md" }: { className?: string }) {
                 <label
                     className={cn(
                         buttonVariants({ variant: "outline" }),
-                        "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                        "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-primary",
                     )}
                 >
                     Upload a logo
@@ -45,7 +45,7 @@ export function Logo({ className = "mb-5 max-w-md" }: { className?: string }) {
                     Use {productName}’s
                 </Button>
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 PNG or JPEG, at least 192 pixels on its longer side. A square picture fits best.
             </p>
             <ErrorText error={changes.error ?? shown} />

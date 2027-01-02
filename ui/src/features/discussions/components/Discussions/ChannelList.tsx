@@ -27,8 +27,8 @@ function Links({ channels, current }: { channels: Channel[]; current?: string })
                         className={
                             "flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm " +
                             (one.id === current
-                                ? "bg-soft font-medium text-accent"
-                                : "hover:bg-soft")
+                                ? "bg-hover font-medium text-primary-text"
+                                : "hover:bg-hover")
                         }
                     >
                         <ConversationMark source={one.source} size={14} />
@@ -58,7 +58,7 @@ export function ChannelList({ page, add }: { page: DiscussionsPage; add: () => v
     return (
         <nav aria-label="Channels" className="grid content-start gap-3">
             <div className="flex items-center justify-between gap-2 px-2">
-                <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                <h2 className="text-xs font-semibold tracking-wide text-ink-faint uppercase">
                     Channels
                 </h2>
                 {manages && page.connected.length > 0 && (
@@ -71,7 +71,7 @@ export function ChannelList({ page, add }: { page: DiscussionsPage; add: () => v
             {main.length > 0 ? (
                 <Links channels={main} current={id} />
             ) : (
-                <p className="px-2 text-xs text-muted">No channel is kept whole.</p>
+                <p className="px-2 text-xs text-ink-faint">No channel is kept whole.</p>
             )}
             {rest.length > 0 && (
                 <More

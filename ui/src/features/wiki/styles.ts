@@ -16,5 +16,5 @@ export const content = cn("text-sm/[1.8] wrap-anywhere")
 
 /** As tall as the line it replaces, so text stays put when someone clicks into it. */
 export const draftBar = cn(
-    "sticky top-2 z-5 -mt-3 mb-2.5 flex min-h-10.5 flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel py-1 pr-1.5 pl-3 [&>small]:flex-1 [&>small]:text-muted-foreground",
+    "sticky top-2 z-5 -mt-3 mb-2.5 flex min-h-10.5 flex-wrap items-center gap-2 rounded-[10px] border border-line bg-panel py-1 pr-1.5 pl-3 [&>small]:flex-1 [&>small]:text-ink-faint",
 )

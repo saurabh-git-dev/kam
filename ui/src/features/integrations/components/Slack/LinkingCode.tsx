@@ -13,7 +13,7 @@ export function LinkingCode({
 }) {
     return (
         <Advanced className="" title="Use a linking code" defaultOpen={account.codePending}>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 In {account.teamName}, open your Slack profile and choose{" "}
                 <strong>More → Copy member ID</strong>. {productName} will send a code to you in
                 Slack.

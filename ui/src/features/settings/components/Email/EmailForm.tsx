@@ -86,7 +86,7 @@ export function EmailForm({
         >
             <Body dialog={dialog}>
                 {saved?.unreadable && (
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         The saved password or keys were sealed with another KAM_SECRET_KEY. Enter
                         them again.
                     </p>
@@ -190,7 +190,7 @@ export function EmailForm({
                                 placeholder={keyKept ? savedHint : ""}
                             />
                         </label>
-                        <p className="text-muted sm:col-span-2">
+                        <p className="text-ink-faint sm:col-span-2">
                             Use the keys of a user that may only call ses:SendEmail.
                         </p>
                         <div className="sm:col-span-2">

@@ -25,7 +25,7 @@ export function SwitchRow({
         >
             <span className="min-w-0">
                 {name}
-                <small className="mt-px block text-xs font-normal text-muted">{about}</small>
+                <small className="mt-px block text-xs font-normal text-ink-faint">{about}</small>
             </span>
             <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />
         </label>
@@ -78,7 +78,7 @@ export function Given({ children }: { children: ReactNode }) {
     return (
         <div
             role="status"
-            className="mb-3.5 grid gap-2 rounded-lg border border-[color-mix(in_srgb,var(--link)_45%,var(--border))] bg-[color-mix(in_srgb,var(--link)_8%,transparent)] px-3.5 py-3"
+            className="mb-3.5 grid gap-2 rounded-lg border border-[color-mix(in_srgb,var(--k-primary-text)_45%,var(--k-line))] bg-[color-mix(in_srgb,var(--k-primary-text)_8%,transparent)] px-3.5 py-3"
         >
             {children}
         </div>

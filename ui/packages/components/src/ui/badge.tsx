@@ -1,7 +1,7 @@
 import type * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 // A count or a short state beside a name, such as the unread count in the sidebar. Labels use Chip, not Badge.
 const badgeVariants = cva(

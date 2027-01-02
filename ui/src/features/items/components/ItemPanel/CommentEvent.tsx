@@ -19,7 +19,7 @@ export const commentFields = new Set([
     "reaction",
 ])
 
-export const linkLook = "underline underline-offset-2 hover:text-(--link)"
+export const linkLook = "underline underline-offset-2 hover:text-primary-text"
 
 export function CommentEvent({ entry: h, below }: { entry: Entry; below?: ReactNode }) {
     const [open, setOpen] = useState(false)
@@ -78,7 +78,7 @@ export function EventLine({
                 <strong>
                     <Name badge id={h.actorId} name={h.name} />
                 </strong>{" "}
-                <span className="text-muted">{said}</span> · <DateText at={h.at} />
+                <span className="text-ink-faint">{said}</span> · <DateText at={h.at} />
                 {children}
             </div>
         </li>
@@ -106,13 +106,15 @@ function CommentDialog({
         >
             <ErrorText error={versions.error} />
             {deleted && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {versions.data?.length === 0
                         ? "This comment was deleted for good."
                         : "This comment is deleted. The Comments tab can bring it back."}
                 </p>
             )}
-            {!versions.data && !versions.error && <p className="text-sm text-muted">Loading…</p>}
+            {!versions.data && !versions.error && (
+                <p className="text-sm text-ink-faint">Loading…</p>
+            )}
             {versions.data?.[0] && (
                 <Markdown text={withoutFilesText(versions.data[0].body)} pilot={pilot} />
             )}

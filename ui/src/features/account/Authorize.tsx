@@ -76,12 +76,12 @@ export function Authorize({ signIn }: { signIn: ReactNode }) {
                 disabled={answer.isPending}
                 onChange={setTicked}
             />
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 It never gets more than you have
                 {app.agent && ", and works only in projects where AI is allowed"}. You can change
                 this or disconnect it in your settings, under Linked apps.
             </p>
-            <p className="rounded-[10px] bg-muted px-3 py-2.5 text-[13px] wrap-anywhere">
+            <p className="rounded-[10px] bg-hover px-3 py-2.5 text-[13px] wrap-anywhere">
                 {app.from ? (
                     <>
                         The app calls itself “{app.name}”. It comes from <strong>{app.from}</strong>

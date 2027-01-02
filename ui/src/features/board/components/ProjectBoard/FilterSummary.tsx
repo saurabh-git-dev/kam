@@ -29,7 +29,7 @@ export function FilterSummary() {
                 {view.visibleItems.length
                     ? count(view.visibleItems.length) + " with unread notifications"
                     : "Nothing is unread in this project"}
-                <button className="text-accent" onClick={leaveUnread}>
+                <button className="text-primary-text" onClick={leaveUnread}>
                     Back to the view
                 </button>
             </div>
@@ -80,7 +80,7 @@ export function FilterSummary() {
             })}
             {priority && <Priority value={priority} />} {onlyMine && "Assigned to me"}{" "}
             {display.snooze === "snoozed" && "Snoozed"}
-            <button className="text-accent" onClick={resetFilters}>
+            <button className="text-primary-text" onClick={resetFilters}>
                 Show all items
             </button>
         </div>

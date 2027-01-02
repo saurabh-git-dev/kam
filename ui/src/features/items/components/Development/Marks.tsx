@@ -7,7 +7,7 @@ import { kindIcons, kindName, short, stateIcons, stateNames, stateTones } from "
 import { cn } from "@kam/ui"
 
 const cardStack = cn(
-    "inline-flex flex-none items-center text-foreground [&>svg+svg]:-ml-px [&>svg+svg]:rounded-full [&>svg+svg]:bg-card [&>svg+svg]:shadow-[0_0_0_1px_var(--card)]",
+    "inline-flex flex-none items-center text-ink [&>svg+svg]:-ml-px [&>svg+svg]:rounded-full [&>svg+svg]:bg-panel [&>svg+svg]:shadow-[0_0_0_1px_var(--k-panel)]",
 )
 
 export function hostCounts(links: DevelopmentLink[]) {
@@ -38,7 +38,7 @@ export function HostMark({ kind, size = 16 }: { kind?: string; size?: number }) 
 
 export function ProviderIcon({ kind }: { kind?: string }) {
     return (
-        <span className="inline-flex flex-none items-center border-r border-muted-foreground/45 pr-1.25 text-foreground">
+        <span className="inline-flex flex-none items-center border-r border-ink-faint/45 pr-1.25 text-ink">
             <HostMark kind={kind} size={13} />
         </span>
     )
@@ -56,10 +56,10 @@ export function StateMark({ state }: { state: DevelopmentLink["state"] }) {
 const reviewIcons = {
     approved: { Icon: CircleCheck, tone: stateTones.open },
     changes_requested: { Icon: CircleAlert, tone: stateTones.closed },
-    pending: { Icon: Eye, tone: "text-muted" },
+    pending: { Icon: Eye, tone: "text-ink-faint" },
 }
 const checkIcons = {
-    running: { Icon: Clock, tone: "text-muted" },
+    running: { Icon: Clock, tone: "text-ink-faint" },
     passed: { Icon: Check, tone: stateTones.open },
     failed: { Icon: X, tone: stateTones.closed },
 }

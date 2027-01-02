@@ -10,16 +10,16 @@ import { RelationForm } from "./RelationForm"
 import { relationConflict, relationLabel } from "./relationKinds"
 
 const kindBox = cn(
-    "inline-flex items-center gap-1 rounded-sm border border-line bg-muted px-1.5 py-0.5 text-xs text-muted",
+    "inline-flex items-center gap-1 rounded-sm border border-line bg-hover px-1.5 py-0.5 text-xs text-ink-faint",
 )
 
 export function RelatedItems({ search }: { search: RelationSearch }) {
     const { canEdit, openItem, write, at, relationEditor } = usePanel()
     const { linkedRows, relations, restrictedBlocks } = useItemPanelLinks()
     return (
-        <section aria-label="Relationships" className="mb-5 border-t border-(--border) pt-3">
+        <section aria-label="Relationships" className="mb-5 border-t border-line pt-3">
             <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-                <Network size={15} className="text-muted" />
+                <Network size={15} className="text-ink-faint" />
                 Related items
             </div>
             {search.failed && <p role="alert">Could not load other projects.</p>}
@@ -53,7 +53,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                     {label}
                                 </span>
                                 {relation.locked && (
-                                    <small className="text-xs text-muted">
+                                    <small className="text-xs text-ink-faint">
                                         Reopen the duplicate to unlink
                                     </small>
                                 )}
@@ -74,7 +74,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-muted"
+                                    className="text-ink-faint"
                                     aria-label={"Edit relationship with " + other}
                                     title="Edit relationship"
                                     onClick={() =>
@@ -88,7 +88,7 @@ export function RelatedItems({ search }: { search: RelationSearch }) {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-muted hover:text-red-500"
+                                    className="text-ink-faint hover:text-bad"
                                     title="Remove relationship"
                                     aria-label={"Remove relationship with " + other}
                                     disabled={write.isPending}

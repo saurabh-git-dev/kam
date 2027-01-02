@@ -52,7 +52,7 @@ function NotOpen() {
                 <EmptyTitle>You can't open this part of Settings.</EmptyTitle>
                 <EmptyDescription>Ask an admin.</EmptyDescription>
             </EmptyHeader>
-            <AppLink className="text-sm text-accent" href="/settings/profile">
+            <AppLink className="text-sm text-primary-text" href="/settings/profile">
                 Go to your own settings
             </AppLink>
         </Empty>

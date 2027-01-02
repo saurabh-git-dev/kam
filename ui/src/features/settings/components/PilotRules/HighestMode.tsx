@@ -19,7 +19,7 @@ export function HighestMode({
     return (
         <section className="grid gap-3">
             <h3 className="font-semibold">Projects</h3>
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 Each project chooses what Pilot may do there, under Project settings → Pilot. A
                 project's choice above this one counts as this one.
             </p>

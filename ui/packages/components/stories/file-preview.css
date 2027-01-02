@@ -1,6 +1,6 @@
 .ra-files {
     .ra-files.dragging {
-        outline: 2px dashed var(--link);
+        outline: 2px dashed var(--k-primary-text);
     }
     .ra-attach {
         font-size: 12px;
@@ -30,7 +30,7 @@
         border-radius: 9px;
     }
     .ra-file > button:hover {
-        border-color: var(--link);
+        border-color: var(--k-primary-text);
     }
     .ra-thumb {
         position: relative;
@@ -264,7 +264,7 @@
         overflow-wrap: anywhere;
     }
     aside a {
-        color: var(--link);
+        color: var(--k-primary-text);
         margin-top: 15px;
     }
 }

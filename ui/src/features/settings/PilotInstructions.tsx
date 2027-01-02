@@ -28,7 +28,7 @@ export function PilotInstructions() {
                     <Now data={data} />
                     <Write key={data.sessions + "\n\n" + data.summaries} data={data} />
                     <Advanced className="" title="Fixed rules">
-                        <p className="text-muted">
+                        <p className="text-ink-faint">
                             Pilot always gets these too. They keep your data safe and the answers
                             readable, so they cannot be changed, and they win when an instruction
                             says something else.
@@ -36,7 +36,7 @@ export function PilotInstructions() {
                         {data.rules.map((rule) => (
                             <section key={rule.name} aria-label={ruleNames[rule.name]}>
                                 <h4 className="font-medium">{ruleNames[rule.name]}</h4>
-                                <p className="mt-1 max-h-96 overflow-y-auto text-xs whitespace-pre-wrap text-muted">
+                                <p className="mt-1 max-h-96 overflow-y-auto text-xs whitespace-pre-wrap text-ink-faint">
                                     {rule.text}
                                 </p>
                             </section>
@@ -78,7 +78,7 @@ function Write({ data }: { data: Instructions }) {
                 save.mutate({ sessions: chats, summaries })
             }}
         >
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 Tell Pilot about your words, your style and how your team works. It counts for
                 everyone, from the next question on. Longer text makes each question cost a little
                 more.
@@ -132,7 +132,7 @@ function Text({
                 placeholder={example}
                 onChange={(event) => change(event.target.value)}
             />
-            <small className="text-right text-muted tabular-nums">
+            <small className="text-right text-ink-faint tabular-nums">
                 {value.length.toLocaleString()} of {most.toLocaleString()} characters
             </small>
         </label>

@@ -149,7 +149,7 @@ export function Thread({ chat, ask }: { chat: PilotChat; ask: (idea: string) => 
                 {chat.working && (
                     <LiveAnswer>
                         <Working label="Pilot is working" />
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-faint">
                             Pilot is still working on this. You can close this page and come back
                             later.
                         </p>

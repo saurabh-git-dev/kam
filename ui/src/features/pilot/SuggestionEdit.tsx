@@ -199,7 +199,7 @@ function LongField({
             <div
                 className={
                     inline
-                        ? "rounded-lg border border-input py-2 pr-3 pl-7 wrap-anywhere"
+                        ? "rounded-lg border border-line-strong py-2 pr-3 pl-7 wrap-anywhere"
                         : undefined
                 }
             >

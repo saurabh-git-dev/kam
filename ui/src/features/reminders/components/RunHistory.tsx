@@ -21,7 +21,7 @@ function RunLine({ run, chatId }: { run: Run; chatId?: string | null }) {
     const [tone, label] = tones[run.status]
     return (
         <li className="grid gap-1 py-2">
-            <span className="flex items-center gap-2 text-xs text-muted">
+            <span className="flex items-center gap-2 text-xs text-ink-faint">
                 <StatusIcon tone={tone} label={label} size={14} />
                 <time dateTime={run.dueAt}>{fullText(run.dueAt)}</time>
                 {run.cost > 0 && <span>· {dollars(run.cost)}</span>}
@@ -29,10 +29,10 @@ function RunLine({ run, chatId }: { run: Run; chatId?: string | null }) {
             {run.status === "sent" ? (
                 <div>
                     <LongText text={run.body} chatId={chatId} />
-                    {run.reason && <p className="mt-1 text-xs text-muted">{run.reason}</p>}
+                    {run.reason && <p className="mt-1 text-xs text-ink-faint">{run.reason}</p>}
                 </div>
             ) : (
-                <p className="text-sm text-muted">{run.reason || run.body}</p>
+                <p className="text-sm text-ink-faint">{run.reason || run.body}</p>
             )}
         </li>
     )
@@ -52,7 +52,7 @@ export function RunHistory({
     if (runs.isPending) return <LoadingRows label="Loading runs" />
     if (runs.error) return <ErrorText error={runs.error} />
     const items = runs.data.pages.flatMap((page) => page.items)
-    if (!items.length) return <p className="text-sm text-muted">It has not run yet.</p>
+    if (!items.length) return <p className="text-sm text-ink-faint">It has not run yet.</p>
     return (
         <div>
             <ol className="divide-y divide-line" aria-label="Runs">

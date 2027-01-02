@@ -44,7 +44,7 @@ export function OwnServices() {
             <h2 id="own-services-title" className="text-base font-semibold">
                 Services for Pilot
             </h2>
-            <p className="mt-1 text-muted">
+            <p className="mt-1 text-ink-faint">
                 Sign in, and Pilot can look things up there for you. It uses your sign-in only in
                 your own private chats.
             </p>
@@ -56,7 +56,7 @@ export function OwnServices() {
                         <li key={one.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                             <div className="min-w-48 flex-1">
                                 <strong>{one.name}</strong>
-                                <p className="break-all text-muted">
+                                <p className="break-all text-ink-faint">
                                     {one.allowed
                                         ? one.host
                                         : "You can no longer use this service. You can still sign out."}

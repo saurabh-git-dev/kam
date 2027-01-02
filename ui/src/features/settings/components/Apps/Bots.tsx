@@ -68,7 +68,7 @@ export function Bots() {
             </List>
             <ErrorText error={bots.error ?? set.error} />
             {manages && bots.data && bots.data.length < 2 && (
-                <p className="mt-3 text-sm text-muted">
+                <p className="mt-3 text-sm text-ink-faint">
                     Each code host gets a bot of its own when it’s connected in{" "}
                     <AppLink className="underline" href="/settings/integrations">
                         Integrations

@@ -47,7 +47,7 @@ export function AddPerson({
                         disabled={add.isPending}
                     >
                         {person ? <Faces people={[person]} /> : <UserRound size={14} />}
-                        <span className={person ? "truncate" : "text-muted"}>
+                        <span className={person ? "truncate" : "text-ink-faint"}>
                             {person?.name ?? "Add a person"}
                         </span>
                     </ItemPicker>
@@ -61,12 +61,12 @@ export function AddPerson({
                 </Button>
             </div>
             {person && (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-ink-faint">
                     {person.name} is not in this channel in {service}. They will read its messages
                     in {productName}, the earlier ones too. Nobody in {service} is told.
                 </p>
             )}
-            <ErrorText error={people.error ?? add.error} className="text-sm text-destructive" />
+            <ErrorText error={people.error ?? add.error} className="text-sm text-bad" />
         </div>
     )
 }

@@ -26,14 +26,14 @@ export function WayList({ data, state }: { data: TwoStepAnswer; state: TwoStepSe
                 return (
                     <li key={kind} className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                            <Icon className="shrink-0 text-accent" size={18} aria-hidden />
+                            <Icon className="shrink-0 text-primary-text" size={18} aria-hidden />
                             <div className="min-w-40 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <strong>{name}</strong>
                                     {has[kind] && <Badge variant="secondary">Added</Badge>}
                                     {first && <Badge variant="outline">Asked for first</Badge>}
                                 </div>
-                                <p className="text-muted">{note(kind)}</p>
+                                <p className="text-ink-faint">{note(kind)}</p>
                             </div>
                             <div className="flex items-center gap-1">
                                 {usable.length > 1 && usable.includes(kind) && !first && (
@@ -70,7 +70,7 @@ export function WayList({ data, state }: { data: TwoStepAnswer; state: TwoStepSe
                                     <li key={key.id} className="flex items-center gap-3">
                                         <span className="min-w-0 flex-1 truncate">
                                             {key.name}
-                                            <span className="text-muted">
+                                            <span className="text-ink-faint">
                                                 {" · "}
                                                 {key.usedAt
                                                     ? "used " + dayOnly(key.usedAt)

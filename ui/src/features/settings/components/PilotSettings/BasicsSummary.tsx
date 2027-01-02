@@ -16,13 +16,13 @@ export function BasicsSummary({ settings: d }: { settings: SettingsAnswer }) {
         return (
             <Steps label="Set up Pilot">
                 <Step number={1} title="Add an account of an AI provider">
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Create a key at one of them and add it on its page:{" "}
                         {aiProviders.map((one, i) => (
                             <span key={one.id}>
                                 {i > 0 && (i === aiProviders.length - 1 ? " or " : ", ")}
                                 <AppLink
-                                    className="text-accent hover:underline"
+                                    className="text-primary-text hover:underline"
                                     href={"/settings/integrations/" + one.id}
                                 >
                                     {one.label}
@@ -33,12 +33,12 @@ export function BasicsSummary({ settings: d }: { settings: SettingsAnswer }) {
                     </p>
                 </Step>
                 <Step number={2} title="Choose the models">
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Under Models: one for chats, and those for summaries and other questions.
                     </p>
                 </Step>
                 <Step number={3} title={`Turn on Pilot in this ${productName}`}>
-                    <p className="text-muted">With the switch below.</p>
+                    <p className="text-ink-faint">With the switch below.</p>
                 </Step>
             </Steps>
         )

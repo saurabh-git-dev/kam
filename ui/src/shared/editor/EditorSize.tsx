@@ -29,7 +29,7 @@ export function SizeGrip({
     const lastTap = useRef(0)
     return (
         <div
-            className="h-2.5 flex-none cursor-ns-resize touch-none before:mx-auto before:mt-1 before:mb-0.75 before:block before:h-0.75 before:w-9 before:rounded-[3px] before:bg-input hover:before:bg-primary focus-visible:before:bg-primary in-[.composer]:order-first"
+            className="h-2.5 flex-none cursor-ns-resize touch-none before:mx-auto before:mt-1 before:mb-0.75 before:block before:h-0.75 before:w-9 before:rounded-[3px] before:bg-line-strong hover:before:bg-primary focus-visible:before:bg-primary in-[.composer]:order-first"
             role="separator"
             tabIndex={0}
             aria-orientation="horizontal"

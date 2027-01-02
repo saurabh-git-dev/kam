@@ -1,7 +1,7 @@
 import * as React from "react"
 import { mergeProps, renderElement, type RenderProp } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "../lib/utils"
 
 import { Separator } from "./separator"
 
@@ -31,13 +31,13 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
 }
 
 const itemVariants = cva(
-    "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted",
+    "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/50 [a]:transition-colors [a]:hover:bg-hover",
     {
         variants: {
             variant: {
                 default: "border-transparent",
-                outline: "border-border",
-                muted: "border-transparent bg-muted/50",
+                outline: "border-line",
+                muted: "border-transparent bg-hover/50",
             },
             size: {
                 default: "gap-2.5 px-3 py-2.5",
@@ -134,7 +134,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
         <p
             data-slot="item-description"
             className={cn(
-                "line-clamp-2 text-left text-sm/normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+                "line-clamp-2 text-left text-sm/normal font-normal text-ink-faint group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
                 className,
             )}
             {...props}

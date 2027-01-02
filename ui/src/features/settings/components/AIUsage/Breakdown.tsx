@@ -31,7 +31,7 @@ export function Breakdown({ groups, total }: { groups: UsageGroup[]; total: numb
             </div>
             <table className="w-full">
                 <thead>
-                    <tr className="border-b text-left text-muted">
+                    <tr className="border-b text-left text-ink-faint">
                         <th className="py-1 font-normal">
                             {kinds
                                 .find((one) => one.value === kind)!

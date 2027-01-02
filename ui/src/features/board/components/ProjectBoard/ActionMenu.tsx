@@ -71,7 +71,10 @@ export function ActionMenu({
                                 entry === "-" ? (
                                     <hr key={i} className="my-1 border-line" />
                                 ) : "heading" in entry ? (
-                                    <p key={i} className="px-3 pt-2 text-xs font-medium text-muted">
+                                    <p
+                                        key={i}
+                                        className="px-3 pt-2 text-xs font-medium text-ink-faint"
+                                    >
                                         {entry.heading}
                                     </p>
                                 ) : (
@@ -79,8 +82,8 @@ export function ActionMenu({
                                         key={i}
                                         type="button"
                                         className={
-                                            "flex min-h-12 items-center gap-2 rounded-md px-3 text-left text-[15px] hover:bg-soft" +
-                                            (entry.danger ? " text-destructive" : "")
+                                            "flex min-h-12 items-center gap-2 rounded-md px-3 text-left text-[15px] hover:bg-hover" +
+                                            (entry.danger ? " text-bad" : "")
                                         }
                                         onClick={() => {
                                             setShown(false)
@@ -90,7 +93,9 @@ export function ActionMenu({
                                         {entry.icon && <entry.icon size={16} />}
                                         <span className="flex-1">{entry.label}</span>
                                         {entry.hint && (
-                                            <span className="text-xs text-muted">{entry.hint}</span>
+                                            <span className="text-xs text-ink-faint">
+                                                {entry.hint}
+                                            </span>
                                         )}
                                         {entry.checked && <Check size={16} aria-label="Chosen" />}
                                     </button>
@@ -112,10 +117,7 @@ export function ActionMenu({
                     entry === "-" ? (
                         <DropdownMenuSeparator key={i} />
                     ) : "heading" in entry ? (
-                        <div
-                            key={i}
-                            className="px-1.5 py-1 text-xs font-medium text-muted-foreground"
-                        >
+                        <div key={i} className="px-1.5 py-1 text-xs font-medium text-ink-faint">
                             {entry.heading}
                         </div>
                     ) : (
@@ -126,7 +128,9 @@ export function ActionMenu({
                         >
                             {entry.icon && <entry.icon />}
                             <span className="flex-1">{entry.label}</span>
-                            {entry.hint && <span className="text-xs text-muted">{entry.hint}</span>}
+                            {entry.hint && (
+                                <span className="text-xs text-ink-faint">{entry.hint}</span>
+                            )}
                             {entry.checked && <Check aria-label="Chosen" />}
                         </DropdownMenuItem>
                     ),
