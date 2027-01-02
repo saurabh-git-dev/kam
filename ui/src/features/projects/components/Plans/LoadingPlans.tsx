@@ -15,7 +15,7 @@ export function LoadingPlans({ kind }: { kind: Kind }) {
                     <header className="flex items-start justify-between gap-4">
                         <div>
                             <h2 className="text-xl font-semibold">{title}</h2>
-                            <p className="text-xs text-muted">{about}</p>
+                            <p className="text-xs text-ink-faint">{about}</p>
                         </div>
                         <Button size="sm" disabled>
                             <Plus /> New {kind}
@@ -27,7 +27,7 @@ export function LoadingPlans({ kind }: { kind: Kind }) {
                                 key={name}
                                 className={
                                     "-mb-px flex items-center border-b-2 px-3 py-2 text-[13px] font-medium " +
-                                    (i ? "border-transparent text-muted" : "border-primary")
+                                    (i ? "border-transparent text-ink-faint" : "border-primary")
                                 }
                             >
                                 {tabNames[name]}

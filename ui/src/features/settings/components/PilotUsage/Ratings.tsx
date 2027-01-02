@@ -19,7 +19,7 @@ export function Ratings({ ratings, notes }: Pick<PilotUsageAnswer, "ratings" | "
         <section className="space-y-4">
             <div>
                 <h3 className="font-semibold">What people think of the answers</h3>
-                <p className="text-muted">
+                <p className="text-ink-faint">
                     From the thumbs under an answer in a chat, without names and questions.
                 </p>
             </div>
@@ -44,7 +44,7 @@ export function Ratings({ ratings, notes }: Pick<PilotUsageAnswer, "ratings" | "
                     {notes.map((one, i) => (
                         <li key={i} className="px-4 py-2 wrap-break-word">
                             {one.note}
-                            <small className="block text-xs text-muted">
+                            <small className="block text-xs text-ink-faint">
                                 {one.reason && reasons[one.reason] + " · "}
                                 {fullText(one.createdAt)}
                             </small>

@@ -98,7 +98,7 @@ function AddPasskey({ paths, onDone }: { paths: SecondSteps; onDone: Done }) {
                     required
                     autoFocus
                 />
-                <small id={id + "-about"} className="font-normal text-muted">
+                <small id={id + "-about"} className="font-normal text-ink-faint">
                     So you know later which one it is.
                 </small>
             </div>

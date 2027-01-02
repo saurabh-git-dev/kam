@@ -33,7 +33,7 @@ export function ConnectedApps() {
             <h2 id="connected-apps-title" className="text-base font-semibold">
                 Connected apps
             </h2>
-            <p className="mt-1 text-muted">
+            <p className="mt-1 text-ink-faint">
                 They act as you and do only what you ticked. When your role changes, they lose what
                 you lose.
             </p>
@@ -50,7 +50,7 @@ export function ConnectedApps() {
                                 />
                                 {app.stopped && <Badge variant="destructive">Stopped</Badge>}
                                 <Badge variant="outline">{app.mcp ? "MCP" : "API"}</Badge>
-                                <small className="max-w-52 flex-none truncate text-xs text-muted">
+                                <small className="max-w-52 flex-none truncate text-xs text-ink-faint">
                                     Used {day(app.usedAt)}
                                 </small>
                             </RowButton>
@@ -58,7 +58,7 @@ export function ConnectedApps() {
                     </List>
                 </div>
             ) : (
-                <p className="mt-4 rounded-lg border bg-panel px-4 py-3 text-muted">
+                <p className="mt-4 rounded-lg border bg-panel px-4 py-3 text-ink-faint">
                     None yet. An app shows here after you sign in with it.
                 </p>
             )}

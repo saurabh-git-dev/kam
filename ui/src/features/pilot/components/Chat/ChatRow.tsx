@@ -44,7 +44,7 @@ export function ChatRow({
             <span className="grow truncate">
                 {chatTitle(chat.title)}
                 {under.length > 0 && (
-                    <small className="block truncate text-muted">{under.join(" · ")}</small>
+                    <small className="block truncate text-ink-faint">{under.join(" · ")}</small>
                 )}
             </span>
             {subs.length > 0 && <SubCount subs={subs} />}
@@ -58,7 +58,7 @@ function SubCount({ subs }: { subs: Row[] }) {
     const state = worst(subs.map((sub) => sub.state))
     return (
         <span
-            className="flex shrink-0 items-center gap-1 text-xs text-muted tabular-nums"
+            className="flex shrink-0 items-center gap-1 text-xs text-ink-faint tabular-nums"
             aria-label={
                 subs.length +
                 (subs.length === 1 ? " sub session" : " sub sessions") +

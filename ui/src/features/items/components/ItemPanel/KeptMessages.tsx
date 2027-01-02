@@ -32,12 +32,12 @@ export function KeptMessages({ place }: { place: ItemPlace }) {
     if (!place.messages) {
         if (syncOff) return <SyncOff />
         return place.importing ? (
-            <p className="text-xs text-muted">Its messages are being brought in.</p>
+            <p className="text-xs text-ink-faint">Its messages are being brought in.</p>
         ) : null
     }
     return (
         <div className="grid gap-2.5">
-            <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-faint">
                 {place.synced && "Messages synced."}
                 <Button
                     variant="link"
@@ -59,7 +59,7 @@ export function KeptMessages({ place }: { place: ItemPlace }) {
                     />
                 </div>
             )}
-            {open && <ErrorText error={thread.error} className="text-xs text-destructive" />}
+            {open && <ErrorText error={thread.error} className="text-xs text-bad" />}
         </div>
     )
 }

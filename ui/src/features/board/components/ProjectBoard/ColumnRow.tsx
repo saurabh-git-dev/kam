@@ -21,7 +21,7 @@ function Look({
                     <button
                         type="button"
                         aria-label={"Icon and colour of " + column.name}
-                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line hover:border-(--link)"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg border border-line hover:border-primary"
                         style={{ background: (column.color ?? "#64748b") + "1f" }}
                     />
                 }
@@ -34,7 +34,7 @@ function Look({
                         <button
                             type="button"
                             key={value}
-                            className="size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--primary)]"
+                            className="size-6 rounded-full aria-pressed:shadow-[0_0_0_2px_var(--k-panel),0_0_0_4px_var(--k-primary)]"
                             style={{ background: value }}
                             aria-label={"Colour " + value}
                             aria-pressed={column.color?.toLowerCase() === value}
@@ -60,9 +60,9 @@ const tool = (label: string, icon: ReactNode, run: () => void, off = false) => (
 
 const Part = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
     <section className="grid gap-1.5">
-        <h4 className="text-xs font-medium text-muted">{label}</h4>
+        <h4 className="text-xs font-medium text-ink-faint">{label}</h4>
         {children}
-        {hint && <p className="text-xs text-muted">{hint}</p>}
+        {hint && <p className="text-xs text-ink-faint">{hint}</p>}
     </section>
 )
 
@@ -99,7 +99,7 @@ export function ColumnRow({
             aria-label={column.name}
             className={
                 "rounded-xl border transition-colors " +
-                (open ? "border-(--link)/50 bg-soft/40" : "border-line")
+                (open ? "border-primary/50 bg-hover/40" : "border-line")
             }
         >
             <div className="flex items-center gap-2 p-2">
@@ -109,18 +109,18 @@ export function ColumnRow({
                     aria-expanded={open}
                     aria-label={(open ? "Close " : "Open ") + column.name}
                     onClick={toggle}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left hover:bg-soft"
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left hover:bg-hover"
                 >
                     <span className="min-w-0 flex-1">
                         <span
                             className={
                                 "block truncate text-sm font-medium" +
-                                (column.hidden ? " text-muted" : "")
+                                (column.hidden ? " text-ink-faint" : "")
                             }
                         >
                             {column.name || "Untitled"}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-faint">
                             {members.length ? (
                                 members.map((state) => (
                                     <span key={state.id} className="inline-flex items-center gap-1">
@@ -142,7 +142,8 @@ export function ColumnRow({
                     <ChevronDown
                         size={15}
                         className={
-                            "shrink-0 text-muted transition-transform" + (open ? " rotate-180" : "")
+                            "shrink-0 text-ink-faint transition-transform" +
+                            (open ? " rotate-180" : "")
                         }
                     />
                 </button>

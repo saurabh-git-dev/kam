@@ -30,21 +30,21 @@ export function ChatStart({
 }) {
     return (
         <div className="grid justify-items-center gap-3 pt-[9vh] text-center">
-            <Sparkles size={26} className="text-accent" aria-hidden />
+            <Sparkles size={26} className="text-primary-text" aria-hidden />
             <h2 className="text-xl font-semibold">
                 {item ? <>Ask about {item}</> : "Ask about your team’s work"}
             </h2>
             {enabled === false ? (
-                <p className="max-w-115 leading-normal text-muted">
+                <p className="max-w-115 leading-normal text-ink-faint">
                     Pilot is turned off. Someone who manages Pilot can turn it on in{" "}
-                    <AppLink className="text-(--link)" href="/settings/pilot">
+                    <AppLink className="text-primary-text" href="/settings/pilot">
                         Settings
                     </AppLink>
                     .
                 </p>
             ) : (
                 <>
-                    <p className="max-w-115 leading-normal text-muted">
+                    <p className="max-w-115 leading-normal text-ink-faint">
                         Pilot reads work items and wiki pages you can open, and shows where each
                         answer comes from. Ask it to prepare new work or changes too. Nothing is
                         saved until you apply it.

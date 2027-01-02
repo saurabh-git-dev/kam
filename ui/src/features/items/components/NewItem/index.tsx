@@ -73,7 +73,7 @@ export function NewItem({
                             onChoose={form.chooseTemplate}
                         >
                             <Table2 size={14} />
-                            <span className={template ? "truncate" : "text-muted"}>
+                            <span className={template ? "truncate" : "text-ink-faint"}>
                                 {template?.name ?? "Template"}
                             </span>
                         </ItemPicker>

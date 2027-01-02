@@ -78,7 +78,7 @@ export function ReactionPicker({
                             ))}
                         </div>
                         {found.length === 0 && (
-                            <p className="text-xs text-muted-foreground">No emoji match.</p>
+                            <p className="text-xs text-ink-faint">No emoji match.</p>
                         )}
                     </>
                 )}

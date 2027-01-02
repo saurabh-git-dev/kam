@@ -64,7 +64,7 @@ function AllPeople({ people }: { people: Person[] }) {
                         rows={shown.map((one) => ({ ...one, kind: "person" }))}
                     />
                 ) : (
-                    <p className="text-muted">Nobody with this name.</p>
+                    <p className="text-ink-faint">Nobody with this name.</p>
                 )}
             </DialogBody>
         </>

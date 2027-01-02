@@ -40,7 +40,7 @@ export function Review({
                     <h3 className="text-base font-semibold">
                         Found {plural(run.found, "item")} in {run.label || "the other tracker"}
                     </h3>
-                    <p className="text-sm text-muted">{state(run, preview, review)}</p>
+                    <p className="text-sm text-ink-faint">{state(run, preview, review)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     {run.found > 0 && (
@@ -57,7 +57,7 @@ export function Review({
                             disabled={busy || reading || suggest.isPending}
                             onClick={() => suggest.mutate(run.id)}
                         >
-                            <Sparkles className="text-accent" aria-hidden />
+                            <Sparkles className="text-primary-text" aria-hidden />
                             {suggest.isPending ? "Matching…" : "Match with Pilot"}
                         </Button>
                     )}
@@ -66,12 +66,12 @@ export function Review({
                     </Button>
                 </div>
                 {review.byPilot.size > 0 && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         Pilot filled in what is marked Pilot below. Check it before you import.
                     </p>
                 )}
                 {review.foundNothing && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         Pilot found nothing it was sure of.
                     </p>
                 )}

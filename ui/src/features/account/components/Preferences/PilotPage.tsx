@@ -36,7 +36,7 @@ export function PilotPage({ workspace, me }: { workspace: string; me: Me }) {
                         <div className="flex items-center justify-between gap-5 px-4 py-3">
                             <div className="min-w-0">
                                 Default chat model
-                                <small className="mt-px block text-xs text-muted">
+                                <small className="mt-px block text-xs text-ink-faint">
                                     A chat can still change it.
                                 </small>
                             </div>

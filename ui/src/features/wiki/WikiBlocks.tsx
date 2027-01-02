@@ -175,7 +175,7 @@ export function WikiBlocks({
             }}
         >
             {missing && (
-                <p role="status" className="mb-4 text-sm text-muted">
+                <p role="status" className="mb-4 text-sm text-ink-faint">
                     The part this link points to is no longer on this page.
                 </p>
             )}
@@ -184,7 +184,7 @@ export function WikiBlocks({
             <span
                 // Reached with Tab: it shows once it has the focus. A phone has little room beside the text.
                 className={
-                    "block-link absolute -translate-x-full -translate-y-1/2 pr-0.5 text-muted **:data-[slot=button]:size-5.5" +
+                    "block-link absolute -translate-x-full -translate-y-1/2 pr-0.5 text-ink-faint **:data-[slot=button]:size-5.5" +
                     (at ? "" : " not-focus-within:pointer-events-none not-focus-within:opacity-0")
                 }
                 style={{ top: at?.top ?? 0 }}

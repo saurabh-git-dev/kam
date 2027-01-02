@@ -42,15 +42,15 @@ export function TimelineHead({ scale }: { scale: Scale }) {
         return { left: x(from), width: x(next) - x(from) }
     }
     return (
-        <div className="sticky top-0 z-5 flex h-11 border-b border-line bg-background">
-            <div className="sticky left-0 z-4 flex w-(--names) shrink-0 items-center gap-1.75 border-r border-line bg-background px-3 text-muted">
+        <div className="sticky top-0 z-5 flex h-11 border-b border-line bg-bg">
+            <div className="sticky left-0 z-4 flex w-(--names) shrink-0 items-center gap-1.75 border-r border-line bg-bg px-3 text-ink-faint">
                 Work item
             </div>
             <div className="relative shrink-0 text-[11px]" style={{ width: total }} aria-hidden>
                 {large.map((day, i) => (
                     <span
                         key={day}
-                        className={mark + " top-0 font-semibold text-foreground"}
+                        className={mark + " top-0 font-semibold text-ink"}
                         style={place(day, large[i + 1])}
                     >
                         <span className="sticky left-[calc(var(--names)+5px)] inline-block">
@@ -72,8 +72,8 @@ export function TimelineHead({ scale }: { scale: Scale }) {
                                 mark +
                                 " top-5.5" +
                                 (now >= day && now < (next ?? last + 1)
-                                    ? " font-bold text-(--link)"
-                                    : " text-muted-foreground")
+                                    ? " font-bold text-primary-text"
+                                    : " text-ink-faint")
                             }
                             style={place(day, next)}
                         >
@@ -105,7 +105,7 @@ export function TimelineBack({ scale, names }: { scale: Scale; names: number }) 
             {monthsOf(scale)
                 .filter((day) => day >= first)
                 .map((day) => (
-                    <span key={day} className="w-px bg-border" style={{ left: x(day) }} />
+                    <span key={day} className="w-px bg-line" style={{ left: x(day) }} />
                 ))}
             <span className="z-1 w-0.5 bg-primary" style={{ left: x(now) + width / 2 - 1 }} />
         </div>

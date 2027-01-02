@@ -191,7 +191,7 @@ export function PriorityIcon({
                 "shrink-0 " +
                 (color
                     ? "text-(--icon) dark:text-[color-mix(in_srgb,var(--icon)_70%,white)] "
-                    : "text-muted-foreground ") +
+                    : "text-ink-faint ") +
                 className
             }
             style={color ? ({ "--icon": color } as CSSProperties) : undefined}

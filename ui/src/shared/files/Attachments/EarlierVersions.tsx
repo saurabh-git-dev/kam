@@ -20,7 +20,7 @@ export function EarlierVersions({
 }) {
     return (
         <details className="pb-2 pl-3 text-xs">
-            <summary className="cursor-pointer py-1 text-muted-foreground">
+            <summary className="cursor-pointer py-1 text-ink-faint">
                 {files.length === 1 ? "1 earlier version" : files.length + " earlier versions"}
             </summary>
             <ul>
@@ -40,9 +40,7 @@ export function EarlierVersions({
                                 onClick={() => onOpen(file)}
                             >
                                 <b>Version {file.version}</b>
-                                <span className="text-muted-foreground">
-                                    {" · " + about.join(" · ")}
-                                </span>
+                                <span className="text-ink-faint">{" · " + about.join(" · ")}</span>
                             </button>
                             <DownloadTool
                                 name={"Download " + name}

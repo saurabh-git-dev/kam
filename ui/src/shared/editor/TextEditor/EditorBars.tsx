@@ -100,14 +100,14 @@ export function SourceBar({
 export function MarkdownAsk({ format, keep }: { format: () => void; keep: () => void }) {
     return (
         <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-3 py-1.5 text-xs/normal text-muted-foreground"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-3 py-1.5 text-xs/normal text-ink-faint"
             role="status"
         >
             <span>Looks like Markdown. Saving formats it.</span>
-            <button type="button" className="font-medium text-(--link)" onClick={format}>
+            <button type="button" className="font-medium text-primary-text" onClick={format}>
                 Format now
             </button>
-            <button type="button" className="font-medium text-(--link)" onClick={keep}>
+            <button type="button" className="font-medium text-primary-text" onClick={keep}>
                 Keep as text
             </button>
         </div>

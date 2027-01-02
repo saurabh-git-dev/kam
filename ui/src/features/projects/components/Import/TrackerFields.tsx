@@ -4,7 +4,7 @@ import { Notes } from "../../../settings/SettingsParts"
 import { productName } from "../../../../shared/lib/product"
 
 const field = cn("grid gap-1 text-sm font-medium")
-const note = cn("text-sm font-normal text-muted")
+const note = cn("text-sm font-normal text-ink-faint")
 const tokenNote = `Used for this import only. ${productName} does not save it.`
 
 /** Tokens are never filled in. */

@@ -34,7 +34,7 @@ export function Reactions({ entry: h }: { entry: Entry }) {
                         className={cn(
                             chipLooks.bordered,
                             "h-6 text-xs",
-                            g.mine && "border-(--link) bg-soft text-foreground",
+                            g.mine && "border-primary bg-hover text-ink",
                         )}
                         onClick={() => toggle(g.emoji)}
                     >

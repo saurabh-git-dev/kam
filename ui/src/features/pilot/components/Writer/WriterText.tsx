@@ -23,7 +23,7 @@ function TextChoice({ writer: w }: { writer: WriterChat }) {
                     >
                         <ChevronLeft />
                     </TipButton>
-                    <span className="text-xs text-muted" aria-live="polite">
+                    <span className="text-xs text-ink-faint" aria-live="polite">
                         Text {at + 1} of {texts.length}
                     </span>
                     <TipButton
@@ -70,7 +70,7 @@ export function WriterText({ writer: w }: { writer: WriterChat }) {
     return (
         <>
             {busy && !text && (
-                <p role="status" className="flex items-center gap-2 text-sm text-muted">
+                <p role="status" className="flex items-center gap-2 text-sm text-ink-faint">
                     <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" />{" "}
                     Pilot is writing…
                 </p>
@@ -103,7 +103,7 @@ export function WriterText({ writer: w }: { writer: WriterChat }) {
                 <p role="status">Pilot had no text for this.</p>
             )}
             {!busy && text && w.steps.some((step) => !step.failed) && (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-ink-faint">
                     Pilot read what you can open. Check that everyone who can read this page may see
                     it too.
                 </p>

@@ -29,7 +29,7 @@ export function SeenButton({
             title={label}
         >
             {seen ? (
-                <Check size={15} className="text-muted" />
+                <Check size={15} className="text-ink-faint" />
             ) : (
                 <span className="size-2 rounded-full bg-blue-500" />
             )}
@@ -38,7 +38,9 @@ export function SeenButton({
 }
 
 export function EntryTime({ at, className = "" }: { at: string; className?: string }) {
-    return <DateText at={at} form="time" className={"shrink-0 text-xs text-muted " + className} />
+    return (
+        <DateText at={at} form="time" className={"shrink-0 text-xs text-ink-faint " + className} />
+    )
 }
 
 /** An entry of a kind this app does not know yet, by the title, text and link every entry has. */
@@ -48,7 +50,7 @@ export function PlainRow({ group, inbox }: RowProps) {
         <>
             <div
                 className={
-                    "flex items-center gap-2 px-2 py-1 hover:bg-soft sm:px-4 " +
+                    "flex items-center gap-2 px-2 py-1 hover:bg-hover sm:px-4 " +
                     (group.every((one) => one.seen) ? "" : "bg-blue-500/4.5")
                 }
             >
@@ -56,13 +58,13 @@ export function PlainRow({ group, inbox }: RowProps) {
                     href={entry.link || "/inbox"}
                     className="flex min-w-0 flex-1 items-start gap-3 py-3"
                 >
-                    <span className="mt-0.5 shrink-0 rounded-full bg-soft p-1.5 text-accent">
+                    <span className="mt-0.5 shrink-0 rounded-full bg-hover p-1.5 text-primary-text">
                         <Bell size={15} aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1 pl-1">
                         <span className="block truncate text-sm font-semibold">{entry.title}</span>
                         {entry.text && (
-                            <span className="mt-1 line-clamp-2 text-[13px] text-muted">
+                            <span className="mt-1 line-clamp-2 text-[13px] text-ink-faint">
                                 {entry.text}
                             </span>
                         )}

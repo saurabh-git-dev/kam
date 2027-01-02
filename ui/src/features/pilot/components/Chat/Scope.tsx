@@ -36,7 +36,7 @@ export function Scope({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="max-w-55 min-w-0 font-normal text-muted"
+                        className="max-w-55 min-w-0 font-normal text-ink-faint"
                         aria-label={"Projects Pilot may use: " + (names?.join(", ") ?? "all")}
                     />
                 }
@@ -49,7 +49,7 @@ export function Scope({
                 <ChevronDown />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="z-50 w-72" align="start">
-                <p className="px-2 py-1.5 text-xs text-muted">
+                <p className="px-2 py-1.5 text-xs text-ink-faint">
                     Where Pilot may look from the next question on. It can always read the wiki.
                 </p>
                 <DropdownMenuCheckboxItem checked={!value} onCheckedChange={() => change(null)}>

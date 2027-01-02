@@ -52,7 +52,7 @@ export function PermissionGrid({
             )}
             <fieldset>
                 <legend>{project ? "In the project" : "In every project"}</legend>
-                {!project && <p className="text-muted">{everyProject}</p>}
+                {!project && <p className="text-ink-faint">{everyProject}</p>}
                 {boxes(projectPermissions)}
             </fieldset>
         </>

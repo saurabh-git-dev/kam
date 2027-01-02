@@ -16,7 +16,7 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
             <h3 id="token-types" className="font-semibold">
                 Token types
             </h3>
-            <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-soft">
+            <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-hover">
                 {rows.map(([name, count, , colour]) => (
                     <span key={name} className={colour} style={{ flexGrow: count / (all || 1) }} />
                 ))}
@@ -28,7 +28,7 @@ export function TokenTypes({ totals: t }: { totals: AIUsageTotalsRow }) {
                     <col className="w-32" />
                 </colgroup>
                 <thead>
-                    <tr className="border-b text-left text-muted">
+                    <tr className="border-b text-left text-ink-faint">
                         <th className="py-1 font-normal">Type</th>
                         <th className="py-1 text-right font-normal">Tokens</th>
                         <th className="py-1 text-right font-normal">Cost</th>
@@ -67,7 +67,7 @@ function ToolCalls({ totals: t }: { totals: AIUsageTotalsRow }) {
                 <col className="w-32" />
             </colgroup>
             <thead>
-                <tr className="border-b text-left text-muted">
+                <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">Tool</th>
                     <th className="py-1 text-right font-normal">Calls</th>
                     <th className="py-1 text-right font-normal">Cost</th>

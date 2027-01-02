@@ -47,7 +47,7 @@ export function RegistrationForm({
                     defaultValue={shownAddress(address)}
                 />
             </label>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 github.com, or the address of your GitHub Enterprise server.
             </p>
             <label>
@@ -79,12 +79,12 @@ export function RegistrationForm({
                 />
             </label>
             {localRelay && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {productName} will use the configured development webhook URL if you leave this
                     blank.
                 </p>
             )}
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 GitHub will ask you to approve App creation. {productName} requests read access to
                 Issues and Pull requests.
             </p>

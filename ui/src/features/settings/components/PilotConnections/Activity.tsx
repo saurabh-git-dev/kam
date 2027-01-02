@@ -14,7 +14,7 @@ const outcomes: Record<ToolCall["outcome"], [Tone, string]> = {
 
 export function Activity() {
     const calls = useInfiniteQuery(toolCallsOptions())
-    if (calls.isPending) return <p className="text-muted">Loading…</p>
+    if (calls.isPending) return <p className="text-ink-faint">Loading…</p>
     if (calls.isError) return <ErrorText error={calls.error} />
     const items = calls.data.pages.flatMap((page) => page.items)
     if (!items.length)
@@ -26,7 +26,7 @@ export function Activity() {
         )
     return (
         <div className="grid gap-3">
-            <small className="text-xs text-muted">
+            <small className="text-xs text-ink-faint">
                 Who asked, which tool, and what came of it. What was sent and answered is never
                 kept.
             </small>
@@ -42,7 +42,7 @@ export function Activity() {
                                 <strong className="truncate">
                                     {call.connectionName} · {call.toolTitle || call.tool}
                                 </strong>
-                                <small className="text-xs text-muted">
+                                <small className="text-xs text-ink-faint">
                                     {call.personName || "A removed person"} · {fullText(call.at)}
                                 </small>
                             </span>

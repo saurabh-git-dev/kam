@@ -64,7 +64,7 @@ export function Tiles({ rows }: { rows: [string, string][] }) {
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {rows.map(([name, value]) => (
                 <div key={name} className="rounded-lg border bg-panel px-4 py-3">
-                    <dt className="text-muted">{name}</dt>
+                    <dt className="text-ink-faint">{name}</dt>
                     <dd className="text-2xl font-semibold">{value}</dd>
                 </div>
             ))}
@@ -84,7 +84,7 @@ export function Counts({
     return (
         <table className="w-full max-w-lg">
             <thead>
-                <tr className="border-b text-left text-muted">
+                <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">{title}</th>
                     <th className="py-1 text-right font-normal">{unit}</th>
                 </tr>
@@ -103,7 +103,7 @@ export function Counts({
 
 function Cost({ group }: { group: Group }) {
     // A model without a price has no cost.
-    if (!group.priced) return <span className="text-muted">–</span>
+    if (!group.priced) return <span className="text-ink-faint">–</span>
     return <>{dollars(group.cost)}</>
 }
 
@@ -113,7 +113,7 @@ export function Groups({ title, rows }: { title: string; rows: Group[] }) {
     return (
         <table className="w-full">
             <thead>
-                <tr className="border-b text-left text-muted">
+                <tr className="border-b text-left text-ink-faint">
                     <th className="py-1 font-normal">{title}</th>
                     <th className="py-1 text-right font-normal">Requests</th>
                     <th className="py-1 text-right font-normal">Failed</th>

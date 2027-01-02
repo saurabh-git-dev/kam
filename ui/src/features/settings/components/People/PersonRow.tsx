@@ -29,9 +29,9 @@ export function PersonRow({
                 <span className="min-w-0 flex-1">
                     <strong className="block font-medium">
                         {person.name}
-                        {you && <span className="font-normal text-muted"> (you)</span>}
+                        {you && <span className="font-normal text-ink-faint"> (you)</span>}
                     </strong>
-                    <small className="block truncate text-xs text-muted">
+                    <small className="block truncate text-xs text-ink-faint">
                         {[person.email, person.username].filter(Boolean).join(" · ")}
                     </small>
                 </span>
@@ -44,7 +44,7 @@ export function PersonRow({
                             variant={strong ? "outline" : "secondary"}
                             className={
                                 strong
-                                    ? "w-24 justify-center border-accent text-accent"
+                                    ? "w-24 justify-center border-primary text-primary-text"
                                     : "w-24 justify-center"
                             }
                         >
@@ -82,7 +82,7 @@ function WaysIn({ person }: { person: Person }) {
         <Tooltip>
             <TooltipTrigger
                 render={<span />}
-                className="flex items-center gap-1.5 text-muted"
+                className="flex items-center gap-1.5 text-ink-faint"
                 aria-label={ways.join(", ")}
             >
                 {person.providers.map((one) => {

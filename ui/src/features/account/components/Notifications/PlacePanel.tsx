@@ -28,7 +28,7 @@ const whenItArrives: Record<string, string> = {
 }
 
 const marks: Record<string, ReactNode> = {
-    inbox: <Inbox size={16} className="text-accent" />,
+    inbox: <Inbox size={16} className="text-primary-text" />,
     slack: <SlackMark />,
     email: <Inbox size={16} />,
     web: <Bell size={16} />,
@@ -66,7 +66,7 @@ export function PlacePanel({
     else if (rules.length) example = " (for example, bundle low-priority changes every hour)"
     return (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-            <div className="flex gap-2 rounded-xl bg-soft px-4 py-3">
+            <div className="flex gap-2 rounded-xl bg-hover px-4 py-3">
                 <span className="mt-0.5 shrink-0">{marks[provider] ?? <Bell size={16} />}</span>
                 {whenItArrives[provider] && (
                     <p>
@@ -113,7 +113,7 @@ export function PlacePanel({
             {rules.length < 10 && (
                 <Button
                     variant="outline"
-                    className="h-auto justify-start border-dashed py-2 text-left whitespace-normal text-muted"
+                    className="h-auto justify-start border-dashed py-2 text-left whitespace-normal text-ink-faint"
                     disabled={disabled}
                     onClick={() => change({ rules: [...rules, newRule(channel, place)] })}
                 >
@@ -122,7 +122,7 @@ export function PlacePanel({
                 </Button>
             )}
             {!rules.length && (
-                <p className="text-xs text-muted">
+                <p className="text-xs text-ink-faint">
                     {channel.leastMinutes
                         ? "No rules, so nothing is sent."
                         : "No rules, so " + name + " tells you nothing."}
@@ -143,7 +143,7 @@ export function PlacePanel({
             />
             {place.customized && (
                 <Advanced className="" title="Defaults">
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         Your rules for {name} differ from the defaults of this {productName}.
                     </p>
                     <div>

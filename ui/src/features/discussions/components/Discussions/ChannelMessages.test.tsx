@@ -74,8 +74,8 @@ describe("A channel's messages", () => {
         show(<ChannelMessages channel={detailsOf()} />)
         expect((await screen.findByText("Deploy")).tagName).toBe("STRONG")
         expect(screen.getAllByText("Asha Rao")).toHaveLength(2)
-        expect(screen.getByText("@Alex Rivera").className).toContain("text-accent")
-        expect(screen.getByText("File: plan.pdf").closest(".text-muted")).toBeTruthy()
+        expect(screen.getByText("@Alex Rivera").className).toContain("text-primary-text")
+        expect(screen.getByText("File: plan.pdf").closest(".text-ink-faint")).toBeTruthy()
         // The time of a message that goes on is there for who points at it.
         expect(screen.getAllByRole("time")).toHaveLength(3)
     })
@@ -112,14 +112,14 @@ describe("A channel's messages", () => {
         const [card, inThread] = await screen.findAllByRole("link", { name: /Fix login/ })
         expect(card.getAttribute("href")).toBe("/projects/ATL?item=ATL-7")
         expect(screen.getAllByText("Fix login")).toHaveLength(2)
-        const changes = within(card.closest(".border-accent") as HTMLElement)
+        const changes = within(card.closest(".border-primary") as HTMLElement)
         expect(changes.getByText("Local Admin set status Todo")).toBeTruthy()
         expect(changes.getByText("hi").tagName).toBe("STRONG")
         expect(changes.queryByText("Thanks")).toBeNull()
         expect(changes.queryByText(/ATL-7 · Fix login/)).toBeNull()
         expect(screen.getByText("Thanks")).toBeTruthy()
         // A post in a thread of people names the item once, above its change.
-        const posted = within(inThread.closest(".border-accent") as HTMLElement)
+        const posted = within(inThread.closest(".border-primary") as HTMLElement)
         expect(posted.getByText("Local Admin set status Done")).toBeTruthy()
         expect(posted.queryByText(/ATL-7 · Fix login/)).toBeNull()
         // kam's own posts carry its mark; another app keeps its tag.

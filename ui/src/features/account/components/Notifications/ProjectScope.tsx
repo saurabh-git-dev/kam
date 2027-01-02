@@ -17,7 +17,7 @@ export function ProjectScope({
     return (
         <div className="grid gap-1.5">
             <div role="group" aria-label="Projects" className="flex flex-wrap items-center gap-1.5">
-                <span aria-hidden className="w-24 shrink-0 text-xs text-muted">
+                <span aria-hidden className="w-24 shrink-0 text-xs text-ink-faint">
                     Projects
                 </span>
                 <Pill
@@ -62,7 +62,7 @@ export function ProjectScope({
                         )
                     })}
                     {!rule.projects.length && (
-                        <small className="text-xs text-muted">
+                        <small className="text-xs text-ink-faint">
                             No project chosen, so this rule sends nothing.
                         </small>
                     )}

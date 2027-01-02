@@ -49,7 +49,7 @@ function Credentials({ slack, change }: { slack: WorkspaceStatusAnswer; change: 
                     Create Slack app
                 </a>
             ) : (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Slack needs a public HTTPS address for {productName} before the app can be
                     created.
                 </p>
@@ -105,7 +105,7 @@ export function CreateStep({
         <Step id="slack" number={1} title="Create the Slack app" done={saved}>
             {saved ? (
                 <>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         The app’s credentials are saved
                         {slack.appConnected && ", with the app configuration token"}.
                     </p>

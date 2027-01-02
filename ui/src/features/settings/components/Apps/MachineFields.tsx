@@ -27,7 +27,7 @@ export function summary(permissions: string[]) {
 export function KeyExpires({ value }: { value?: string }) {
     return (
         <label>
-            Key expires <span className="font-normal text-muted">(optional)</span>
+            Key expires <span className="font-normal text-ink-faint">(optional)</span>
             <input name="expiresOn" type="date" defaultValue={value} />
             <small>The last day it works. Empty: never.</small>
         </label>

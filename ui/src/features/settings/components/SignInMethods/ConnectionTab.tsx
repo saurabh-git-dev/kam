@@ -10,7 +10,7 @@ import { Group } from "./providerKinds"
 function Address({ name, value }: { name: string; value?: string }) {
     return (
         <>
-            <dt className="text-muted">{name}</dt>
+            <dt className="text-ink-faint">{name}</dt>
             <dd className="m-0 flex min-w-0 items-center gap-1">
                 {value ? (
                     <>
@@ -18,7 +18,7 @@ function Address({ name, value }: { name: string; value?: string }) {
                         <CopyText label={"Copy " + name.toLowerCase()} text={() => value} />
                     </>
                 ) : (
-                    <span className="text-muted">Shown once you save</span>
+                    <span className="text-ink-faint">Shown once you save</span>
                 )}
             </dd>
         </>
@@ -50,7 +50,7 @@ export function ConnectionTab({
                     {
                         title: "Give it these addresses",
                         about: (
-                            <dl className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border p-3 text-sm text-foreground">
+                            <dl className="m-0 mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border p-3 text-sm text-ink">
                                 <Address name={kind.returnName} value={redirectUrl} />
                                 {open && (
                                     <>

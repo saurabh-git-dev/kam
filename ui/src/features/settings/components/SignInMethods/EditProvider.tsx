@@ -56,7 +56,8 @@ export function EditProvider({
                                 disabled={!id && i > form.reached}
                                 className="flex-none px-3"
                             >
-                                {!id && <span className="text-muted">{i + 1}.</span>} {step.label}
+                                {!id && <span className="text-ink-faint">{i + 1}.</span>}{" "}
+                                {step.label}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -73,7 +74,7 @@ export function EditProvider({
                     </p>
                 )}
                 {form.said && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         {form.said}
                     </p>
                 )}

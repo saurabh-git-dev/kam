@@ -63,8 +63,7 @@ export function Attachments({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- files dropped anywhere on the list
         <section
             className={
-                "@container text-[13px]" +
-                (drag ? " outline-2 outline-(--link) outline-dashed" : "")
+                "@container text-[13px]" + (drag ? " outline-2 outline-primary outline-dashed" : "")
             }
             aria-label="Attachments"
             onDragOver={(e) => {
@@ -81,7 +80,7 @@ export function Attachments({
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold [&>svg]:size-3.75">
                 <Paperclip />
                 Files
-                <small className="rounded-sm bg-soft px-1.25 text-[11px] font-normal text-muted-foreground">
+                <small className="rounded-sm bg-hover px-1.25 text-[11px] font-normal text-ink-faint">
                     {files.length}
                 </small>
                 <span className="grow" />

@@ -40,7 +40,7 @@ export function ExternalApps() {
                 )}
             </Listed>
             <ErrorText error={change.error} />
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-sm text-ink-faint">
                 Roles decide who may: <strong>Use MCP</strong> and{" "}
                 <strong>Create OAuth apps</strong>. Switching something off, or giving someone
                 another role, also stops apps that are connected already.

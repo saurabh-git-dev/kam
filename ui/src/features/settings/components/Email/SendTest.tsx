@@ -45,7 +45,7 @@ export function SendTest({
             </form>
             <ErrorText error={test.error} />
             {test.isSuccess && (
-                <p role="status" className={main ? "text-muted" : "mt-2 text-muted"}>
+                <p role="status" className={main ? "text-ink-faint" : "mt-2 text-ink-faint"}>
                     Sent. Check that inbox.
                 </p>
             )}

@@ -19,7 +19,7 @@ import { count, dollars, failures, nameOf } from "../PilotSettings/providers"
 const seconds = (ms: number | null) => (ms == null ? "–" : (ms / 1000).toFixed(1) + " s")
 const number = (n: number | null) => (n == null ? "–" : count(n))
 
-const note = "block text-xs text-muted"
+const note = "block text-xs text-ink-faint"
 
 const badge =
     "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
@@ -33,7 +33,7 @@ function Outcome({ call, open }: { call: AIUsageCallsRow; open: () => void }) {
             </span>
         )
     if (call.status === "stopped")
-        return <span className={cn(badge, "bg-muted text-muted")}>Stopped</span>
+        return <span className={cn(badge, "bg-hover text-ink-faint")}>Stopped</span>
     return (
         <button
             type="button"
@@ -64,7 +64,7 @@ function Failure({ call }: { call: AIUsageCallsRow }) {
                 {why && <p>{why}</p>}
                 <div className="grid gap-1">
                     <strong className="font-medium">What the provider said</strong>
-                    <p className="rounded-md bg-muted/50 px-3 py-2 font-mono text-xs wrap-anywhere">
+                    <p className="rounded-md bg-hover/50 px-3 py-2 font-mono text-xs wrap-anywhere">
                         {call.failureDetail || "Nothing more is known."}
                     </p>
                     {!why && (
@@ -98,7 +98,7 @@ export function Calls({ calls }: { calls: AIUsageCallsRow[] }) {
                         <col className="w-18" />
                     </colgroup>
                     <thead>
-                        <tr className="border-b text-left text-muted">
+                        <tr className="border-b text-left text-ink-faint">
                             <th className="py-1 font-normal">When</th>
                             <th className="py-1 font-normal">Model</th>
                             <th className="py-1 font-normal">Outcome</th>
@@ -180,7 +180,7 @@ function ToolCalls({ call }: { call: { webSearches: number; webFetches: number }
             ["Web page read", call.webFetches],
         ] as [string, number][]
     ).filter(([, calls]) => calls > 0)
-    if (!used.length) return <span className="text-muted">–</span>
+    if (!used.length) return <span className="text-ink-faint">–</span>
     const all = used.map(([name, calls]) => name + ": " + calls).join(", ")
     return (
         <Tooltip>

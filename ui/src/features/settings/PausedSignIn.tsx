@@ -35,7 +35,7 @@ export function PausedSignIn() {
     return (
         <section aria-label="Turned off after a restore" className="mb-5">
             <h3 className="mb-1 font-semibold">Turned off after a restore</h3>
-            <p className="mb-3 text-muted">
+            <p className="mb-3 text-ink-faint">
                 These may not have worked on this server, so the restore turned them off. Nothing
                 was deleted. Turn each on again once it works here, for example after adding this
                 address at the provider.

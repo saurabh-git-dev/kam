@@ -61,7 +61,7 @@ export function FormatsFields(form: PreferencesForm) {
             </Rows>
             <div>
                 <h3 className="mb-1 font-semibold">Extra lines in date tooltips</h3>
-                <p className="mb-3 text-muted">
+                <p className="mb-3 text-ink-faint">
                     A date's tooltip always shows the full date and time in your time zone.
                 </p>
                 <Rows>

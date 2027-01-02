@@ -41,7 +41,7 @@ export function LinkRequired() {
                             <span className="min-w-0 flex-1 truncate">
                                 {one.name}
                                 {mine.account && (
-                                    <span className="text-muted"> · {mine.account}</span>
+                                    <span className="text-ink-faint"> · {mine.account}</span>
                                 )}
                             </span>
                             <CircleCheck

@@ -71,7 +71,7 @@ function NewProject({
 function ShowInMenu({ project }: { project: Project }) {
     const shown = useShownArchived()
     return (
-        <span className="flex shrink-0 items-center gap-2 text-sm font-normal text-muted">
+        <span className="flex shrink-0 items-center gap-2 text-sm font-normal text-ink-faint">
             <span aria-hidden className="max-sm:hidden">
                 Show in menu
             </span>
@@ -88,14 +88,15 @@ function Rows({ projects }: { projects: Project[] }) {
     return (
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
             {projects.map((project) => (
-                <li className="flex items-center gap-3 px-5 py-4 hover:bg-soft" key={project.id}>
+                <li className="flex items-center gap-3 px-5 py-4 hover:bg-hover" key={project.id}>
                     <FolderKanban
                         size={18}
                         className={
-                            "shrink-0 " + (project.archivedAt ? "text-muted" : "text-accent")
+                            "shrink-0 " +
+                            (project.archivedAt ? "text-ink-faint" : "text-primary-text")
                         }
                     />
-                    <span className="text-xs text-muted">{project.key}</span>
+                    <span className="text-xs text-ink-faint">{project.key}</span>
                     <span className="min-w-0 grow">
                         <AppLink
                             className="font-medium hover:underline"
@@ -104,7 +105,7 @@ function Rows({ projects }: { projects: Project[] }) {
                             {project.name}
                         </AppLink>
                         {project.description && (
-                            <span className="block truncate text-sm text-muted">
+                            <span className="block truncate text-sm text-ink-faint">
                                 {project.description}
                             </span>
                         )}
@@ -165,7 +166,7 @@ export function ProjectList({ workspace, me }: { workspace: string; me: Me }) {
             {!!archived?.length && (
                 <div className="mt-6">
                     <details>
-                        <summary className="mx-5 w-fit cursor-pointer text-xs! font-normal! text-muted">
+                        <summary className="mx-5 w-fit cursor-pointer text-xs! font-normal! text-ink-faint">
                             Archived ({archived.length})
                         </summary>
                         <div className="mt-3">

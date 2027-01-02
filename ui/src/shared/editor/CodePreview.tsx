@@ -96,7 +96,7 @@ export function CodeLinesPreview({ href }: { href: string }) {
             </figcaption>
             <pre>
                 <span
-                    className="shrink-0 text-right whitespace-pre text-muted-foreground select-none"
+                    className="shrink-0 text-right whitespace-pre text-ink-faint select-none"
                     aria-hidden
                 >
                     {numbers.join("\n")}
@@ -106,7 +106,7 @@ export function CodeLinesPreview({ href }: { href: string }) {
                 </code>
             </pre>
             {lines.more > 0 && (
-                <p className="m-0 border-t border-line px-3 py-1 text-[11px] text-muted-foreground">
+                <p className="m-0 border-t border-line px-3 py-1 text-[11px] text-ink-faint">
                     {lines.more} more {lines.more === 1 ? "line" : "lines"} at the link.
                 </p>
             )}
@@ -141,7 +141,7 @@ export function CodeSubjectCard({ answer }: { answer: CodePreviewAnswer }) {
           : GitPullRequest
     return (
         <>
-            <div className="flex items-center gap-1.5 text-muted-foreground [&>b]:font-medium [&>b]:text-foreground">
+            <div className="flex items-center gap-1.5 text-ink-faint [&>b]:font-medium [&>b]:text-ink">
                 <HostMark answer={answer} /> <b>{answer.repository}</b>
                 <span>
                     {pull
@@ -155,11 +155,11 @@ export function CodeSubjectCard({ answer }: { answer: CodePreviewAnswer }) {
             <strong>{subject.title}</strong>
             <p
                 className={
-                    "flex items-center gap-1 text-muted-foreground " +
+                    "flex items-center gap-1 text-ink-faint " +
                     (subject.state === "merged"
                         ? "[&_svg]:text-[#8250df]"
                         : subject.state === "closed"
-                          ? "[&_svg]:text-destructive"
+                          ? "[&_svg]:text-bad"
                           : subject.state === "open"
                             ? "[&_svg]:text-(--success,#1a7f37)"
                             : "")

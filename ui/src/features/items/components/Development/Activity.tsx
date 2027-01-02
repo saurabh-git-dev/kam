@@ -7,7 +7,7 @@ import { kindIcons, kindName, mergedWord, mergeRequestsAt, short, stateTones } f
 
 export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
     const Icon = kindIcons[event.kind]
-    let tone = "text-muted"
+    let tone = "text-ink-faint"
     if (event.linked) tone = stateTones.open
     if (event.completed) tone = stateTones.merged
     return (
@@ -15,7 +15,7 @@ export function DevelopmentEventRef({ event }: { event: DevelopmentEvent }) {
             href={event.url}
             target="_blank"
             rel="noreferrer"
-            className="flex max-w-full items-center gap-1 rounded-[5px] border border-line bg-soft px-1.5 py-0.5 text-[11px] text-foreground hover:border-(--link)"
+            className="flex max-w-full items-center gap-1 rounded-[5px] border border-line bg-hover px-1.5 py-0.5 text-[11px] text-ink hover:border-primary"
             title={event.repository + short(event)}
         >
             <Icon size={14} className={`flex-none ${tone}`} />
@@ -29,7 +29,7 @@ export function MergedBy({ event, actor }: { event?: DevelopmentEvent; actor?: s
     const { host } = useMarks()(actor)
     const mergeRequests = mergeRequestsAt(event ? event.hostKind : host)
     return (
-        <span className="inline-flex flex-wrap items-center gap-1.5 text-muted">
+        <span className="inline-flex flex-wrap items-center gap-1.5 text-ink-faint">
             {mergedWord(mergeRequests)}
             {event && <DevelopmentEventRef event={event} />}
         </span>
@@ -45,7 +45,7 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                 <span className="relative shrink-0">
                     <Faces people={[{ id: event.person, name: event.name }]} />
                     {!event.automatic && (
-                        <span className="absolute -right-1 -bottom-1 flex rounded-full bg-canvas p-px">
+                        <span className="absolute -right-1 -bottom-1 flex rounded-full bg-bg p-px">
                             <HostMark kind={event.hostKind} size={10} />
                         </span>
                     )}
@@ -69,7 +69,7 @@ export function DevelopmentActivity({ event }: { event: DevelopmentEvent }) {
                         </span>
                     )}
                     {event.automatic && !event.completed && (
-                        <span className="text-xs text-muted">via mention</span>
+                        <span className="text-xs text-ink-faint">via mention</span>
                     )}
                 </div>
             </div>

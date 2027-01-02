@@ -27,7 +27,7 @@ export function SentAt({ message, className }: { message: Message; className?: s
     const time = <time dateTime={message.sentAt}>{timeText(message.sentAt)}</time>
     return (
         <span
-            className={"text-xs text-muted " + (className ?? "")}
+            className={"text-xs text-ink-faint " + (className ?? "")}
             title={fullText(message.sentAt)}
         >
             {message.url ? (
@@ -65,7 +65,7 @@ function Body({ message, source }: { message: Message; source: string }) {
         <div className="wrap-anywhere">
             {words && <Markdown text={words} plain />}
             {files && (
-                <div className="text-xs text-muted">
+                <div className="text-xs text-ink-faint">
                     <Markdown text={files} plain />
                 </div>
             )}

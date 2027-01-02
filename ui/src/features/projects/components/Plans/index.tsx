@@ -36,7 +36,7 @@ export function Plans({
             <header className="flex items-start justify-between gap-4">
                 <div>
                     <h2 className="text-xl font-semibold">{title}</h2>
-                    <p className="text-xs text-muted">{about}</p>
+                    <p className="text-xs text-ink-faint">{about}</p>
                 </div>
                 {canEdit && (
                     <Button size="sm" onClick={() => state.open({ form: "edit" })}>
@@ -53,12 +53,12 @@ export function Plans({
                     <button
                         type="button"
                         key={name}
-                        className="-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-muted hover:text-foreground aria-pressed:border-primary aria-pressed:text-foreground"
+                        className="-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-ink-faint hover:text-ink aria-pressed:border-primary aria-pressed:text-ink"
                         aria-pressed={tab === name}
                         onClick={() => state.setTab(name)}
                     >
                         {tabNames[name]}{" "}
-                        <span className="ml-1 rounded-[9px] bg-soft px-1.5 py-px text-[11px]">
+                        <span className="ml-1 rounded-[9px] bg-hover px-1.5 py-px text-[11px]">
                             {state.rows.filter((one) => one.tab === name).length}
                         </span>
                     </button>
@@ -66,7 +66,7 @@ export function Plans({
             </div>
             {!state.dialog && <ErrorText error={state.write.error} />}
             {!shown.length && (
-                <div className="grid justify-items-center gap-2 rounded-xl border border-dashed border-line px-4 py-12 text-muted">
+                <div className="grid justify-items-center gap-2 rounded-xl border border-dashed border-line px-4 py-12 text-ink-faint">
                     <Icon size={22} />
                     <p>{empty[tab]}</p>
                 </div>

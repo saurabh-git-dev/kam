@@ -18,11 +18,11 @@ import { productName } from "../../../../shared/lib/product"
 
 type Board = { items: Item[]; states: State[]; labels: Label[]; people: Person[] }
 
-const site = cn("flex items-center gap-1.5 text-muted [&_svg]:shrink-0")
-const clamped = cn("line-clamp-4 text-muted")
+const site = cn("flex items-center gap-1.5 text-ink-faint [&_svg]:shrink-0")
+const clamped = cn("line-clamp-4 text-ink-faint")
 
 function Note({ children }: { children: ReactNode }) {
-    return <p className="text-muted">{children}</p>
+    return <p className="text-ink-faint">{children}</p>
 }
 
 export function TargetCard({ target }: { target: Target }) {
@@ -98,7 +98,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
                 />
             )}
             <div className={site}>
-                <Globe size={14} /> <b className="font-medium text-foreground">{url.hostname}</b>
+                <Globe size={14} /> <b className="font-medium text-ink">{url.hostname}</b>
                 {page?.site && page.site.toLowerCase() !== url.hostname && <span>{page.site}</span>}
             </div>
             {page && <strong>{page.title}</strong>}
@@ -118,7 +118,7 @@ function WebCard({ target }: { target: Extract<Target, { kind: "web" }> }) {
                     <TriangleAlert size={14} className="shrink-0" /> {text}
                 </p>
             ))}
-            <small className="truncate text-muted">
+            <small className="truncate text-ink-faint">
                 {url.host + url.pathname + (url.search && "?…")}
             </small>
         </>

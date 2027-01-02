@@ -41,7 +41,7 @@ export function TogetherBar({
             </small>
             {others.length > 0 && (
                 <span
-                    className="flex items-center gap-1.5 text-xs text-muted"
+                    className="flex items-center gap-1.5 text-xs text-ink-faint"
                     title={names + " also write here"}
                 >
                     <Faces people={others} />

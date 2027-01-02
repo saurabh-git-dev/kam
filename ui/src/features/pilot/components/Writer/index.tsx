@@ -52,7 +52,7 @@ export function Writer({
                     {/* The wish and its buttons stay below the part that scrolls. */}
                     <DialogBody className="gap-3">
                         {place.selected && !busy && !text && (
-                            <blockquote className="line-clamp-3 border-l-2 pl-3 text-sm text-muted">
+                            <blockquote className="line-clamp-3 border-l-2 pl-3 text-sm text-ink-faint">
                                 {place.selected}
                             </blockquote>
                         )}

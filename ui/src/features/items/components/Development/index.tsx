@@ -18,7 +18,7 @@ export function DevelopmentLinks(props: LinksProps) {
         : hosts.filter((host) => host.status !== "unavailable")
     return (
         <>
-            {isPending && <p className="text-sm text-muted">Checking the code hosts…</p>}
+            {isPending && <p className="text-sm text-ink-faint">Checking the code hosts…</p>}
             <ErrorText error={error} />
             {shown.map((host) => (
                 <HostLinks

@@ -12,7 +12,7 @@ function FromSlack({ team, command }: { team: string; command: string }) {
     const connectCommand = command + " connect"
     return (
         <div className="grid gap-2">
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 Or in {team}: open the <strong>{productName}</strong> app, go to its{" "}
                 <strong>Messages</strong> tab, send this and open the link it answers with.
             </p>
@@ -45,7 +45,7 @@ export function Linked({
                     href={"https://app.slack.com/client/" + account.teamId}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-accent underline-offset-2 hover:underline"
+                    className="font-semibold text-primary-text underline-offset-2 hover:underline"
                 >
                     {account.teamName}
                 </a>
@@ -72,7 +72,7 @@ export function Linked({
                 Unlink Slack account
             </Button>
             {place === "setup" && account.signInReady && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Everyone else links their own account under Linked accounts in their settings,
                     or by sending <code>{account.command} connect</code> to the {productName} app in
                     Slack.
@@ -102,7 +102,7 @@ export function NotLinked({
         <>
             {account.signInReady ? (
                 <>
-                    <p className="text-sm text-muted">{signInWords[place]}</p>
+                    <p className="text-sm text-ink-faint">{signInWords[place]}</p>
                     <Button
                         className="w-fit"
                         disabled={action.isPending}
@@ -118,7 +118,7 @@ export function NotLinked({
                     )}
                 </>
             ) : (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {connect
                         ? "Ask an admin to configure Sign in with Slack."
                         : "Ask an admin to configure Sign in with Slack, or use a private linking code."}

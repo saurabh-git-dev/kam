@@ -22,14 +22,14 @@ function State({ account }: { account: GitHubAccountStatusAnswer }) {
                     href={"https://github.com/" + account.login}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-accent underline-offset-2 hover:underline"
+                    className="font-semibold text-primary-text underline-offset-2 hover:underline"
                 >
                     {account.login}
                 </a>
             </p>
         )
-    if (account.available) return <p className="text-muted">Not connected yet.</p>
-    return <p className="text-muted">Available after the GitHub App is created.</p>
+    if (account.available) return <p className="text-ink-faint">Not connected yet.</p>
+    return <p className="text-ink-faint">Available after the GitHub App is created.</p>
 }
 
 /** From is where linking started, which GitHub comes back to. */
@@ -111,7 +111,7 @@ export function GitHubAccount({ workspace }: { workspace: string }) {
             className="grid gap-2 rounded-xl border border-line bg-panel p-4"
         >
             <h2 className="text-base font-semibold">GitHub</h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 For seeing issues, pull requests and commits that are linked to work items, and for
                 linking them. You only see repositories that you can open on GitHub. Pilot reads
                 them as you too.

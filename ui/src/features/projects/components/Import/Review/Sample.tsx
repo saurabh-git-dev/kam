@@ -46,9 +46,9 @@ export function Sample({
                         <li key={item.key} className="grid gap-1 px-4 py-2.5 text-sm">
                             <span className="font-medium wrap-anywhere">{item.title}</span>
                             {item.description && (
-                                <span className="truncate text-muted">{item.description}</span>
+                                <span className="truncate text-ink-faint">{item.description}</span>
                             )}
-                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-faint">
                                 <span className="inline-flex items-center gap-1.5">
                                     <WorkflowIcon {...state} />
                                     {state?.name}
@@ -73,7 +73,7 @@ export function Sample({
             {made.map(
                 ([kind, names]) =>
                     names.length > 0 && (
-                        <p key={kind} className="text-sm text-muted">
+                        <p key={kind} className="text-sm text-ink-faint">
                             Adds {plural(names.length, kind)}: {names.slice(0, 10).join(", ")}
                             {names.length > 10 && ` and ${names.length - 10} more`}
                         </p>

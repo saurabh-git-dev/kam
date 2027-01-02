@@ -5,7 +5,7 @@ import { cn } from "../lib/utils"
 
 // primary, secondary, ghost and danger are kam's looks. default, outline and destructive are their older names, kept
 // while the screens move over: default is primary, outline is secondary, destructive is a soft danger.
-const primary = "bg-primary text-primary-foreground hover:brightness-110"
+const primary = "bg-primary text-primary-ink hover:brightness-110"
 const secondary =
     "border-line-strong bg-panel text-ink shadow-raised hover:bg-hover aria-expanded:bg-hover"
 

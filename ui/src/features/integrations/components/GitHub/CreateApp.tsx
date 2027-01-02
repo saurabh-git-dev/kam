@@ -46,7 +46,7 @@ export function CreateApp({
                         Manage permissions and events on GitHub
                     </a>
                     <Advanced className="" title="OAuth callback URL">
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-ink-faint">
                             Apps created before account linking need this callback added in their
                             GitHub App settings.
                         </p>
@@ -62,7 +62,7 @@ export function CreateApp({
                         </label>
                     </Advanced>
                     <Advanced className="" title="Recreate GitHub App" defaultOpen={!!failed}>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-ink-faint">
                             After GitHub approves the new App, {productName} switches to it. Install
                             the replacement and reconnect personal accounts.
                         </p>

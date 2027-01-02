@@ -118,7 +118,7 @@ function ModelForm({
             <DialogBody className="gap-3">
                 <Fields>
                     {model ? (
-                        <p className="text-muted">
+                        <p className="text-ink-faint">
                             {about.label} knows it as <code>{model.model}</code>.
                         </p>
                     ) : (

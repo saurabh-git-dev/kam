@@ -50,7 +50,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
             <DialogBody>
                 {step === "where" ? (
                     <Fields>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-ink-faint">
                             Where {productName} keeps the backups: any S3-compatible storage, such
                             as AWS, MinIO, Cloudflare R2 or Backblaze.
                         </p>
@@ -81,7 +81,7 @@ export function SetUp({ saved, onClose }: { saved: Settings; onClose: () => void
                             disabled={!saved.fileStorage}
                             onChange={setFiles}
                         />
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-ink-faint">
                             {productName} backs up every 12 hours and keeps backups for 14 days. You
                             can change that later.
                         </p>

@@ -76,7 +76,7 @@ export function Repositories({ projectKey }: { projectKey: string }) {
                                                     className={
                                                         "text-xs " +
                                                         (repo.state === "connected"
-                                                            ? "text-muted"
+                                                            ? "text-ink-faint"
                                                             : "text-red-600 dark:text-red-400")
                                                     }
                                                 >

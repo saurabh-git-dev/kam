@@ -31,9 +31,9 @@ export function General({ workspace, project }: { workspace: string; project: Pr
                 onSubmit={submit}
                 onChange={() => setSaved(false)}
             >
-                <p className="text-sm text-muted">
-                    Key <strong className="font-semibold text-foreground">{project.key}</strong>. It
-                    stays the same, so item keys and links keep working.
+                <p className="text-sm text-ink-faint">
+                    Key <strong className="font-semibold text-ink">{project.key}</strong>. It stays
+                    the same, so item keys and links keep working.
                 </p>
                 <label className={field} htmlFor={id + "name"}>
                     Name
@@ -61,7 +61,7 @@ export function General({ workspace, project }: { workspace: string; project: Pr
                         Save
                     </Button>
                     {saved && (
-                        <span role="status" className="text-sm text-muted">
+                        <span role="status" className="text-sm text-ink-faint">
                             Saved.
                         </span>
                     )}

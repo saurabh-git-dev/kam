@@ -29,7 +29,7 @@ const TimelineView = lazy(() =>
 )
 
 const scheduleSurface = cn(
-    "flex flex-col overflow-hidden [--late:#b3293a] [--weekend:color-mix(in_srgb,var(--muted)_55%,transparent)] dark:[--late:#fca5a5] [&>p]:px-4",
+    "flex flex-col overflow-hidden [--late:#b3293a] [--weekend:color-mix(in_srgb,var(--k-hover)_55%,transparent)] dark:[--late:#fca5a5] [&>p]:px-4",
 )
 
 function useSchedule(): Schedule {
@@ -102,7 +102,7 @@ export function BoardSurface() {
                             </Button>
                             {data.canManage && (
                                 <AppLink
-                                    className="text-sm text-(--link) hover:underline"
+                                    className="text-sm text-primary-text hover:underline"
                                     href={
                                         "/projects/" +
                                         encodeURIComponent(projectKey) +

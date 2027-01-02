@@ -21,7 +21,7 @@ function ScheduleRow(props: {
             <div className="flex w-full items-center gap-3">
                 <span className="min-w-0 flex-1">
                     {props.name}
-                    <small className="block text-xs text-muted">{props.about}</small>
+                    <small className="block text-xs text-ink-faint">{props.about}</small>
                 </span>
                 <Switch
                     aria-label={props.name + " backups"}
@@ -127,7 +127,7 @@ export function Schedule({ saved }: { saved: Settings }) {
                     {save.isPending ? "Saving…" : "Save"}
                 </Button>
                 {save.isSuccess && (
-                    <span role="status" className="text-sm text-muted">
+                    <span role="status" className="text-sm text-ink-faint">
                         Saved.
                     </span>
                 )}

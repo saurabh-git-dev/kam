@@ -71,7 +71,7 @@ export function Tools({
             )}
             {waits && one.signIn === "own_key" && <OwnKey one={one} />}
             {one.loadedAt && (
-                <small className="text-xs text-muted">
+                <small className="text-xs text-ink-faint">
                     Loaded on {day(one.loadedAt)}. New tools stay off, and so do those that changed,
                     until you allow them.
                 </small>
@@ -137,7 +137,7 @@ function ToolRoles({
         })
     return (
         <details className="px-3 pb-2 text-sm">
-            <summary className="cursor-pointer text-muted">
+            <summary className="cursor-pointer text-ink-faint">
                 Who can use it:{" "}
                 {names.length ? names.join(", ") : "everyone who may use this service"}
             </summary>
@@ -155,7 +155,7 @@ function ToolRoles({
                         </label>
                     ))}
                 </div>
-                <small className="text-muted">
+                <small className="text-ink-faint">
                     With none chosen, everyone who may use this service may use it. A role also
                     needs the service itself, and Root always may. A change counts at once, also for
                     an answer that is under way.

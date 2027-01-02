@@ -28,12 +28,12 @@ export type Work = {
 const tones: Record<string, string> = {
     warn: cn("[--tone:#f19127]"),
     done: cn("[--tone:#22c55e]"),
-    next: cn("[--tone:var(--link)]"),
+    next: cn("[--tone:var(--k-primary-text)]"),
 }
 
 // Work item keys inside a sentence flow with the text. PreviewLink draws them as a block, so this says otherwise.
 const inline = cn(
-    "[&>.preview-link]:mx-px [&>.preview-link]:inline-flex! [&>.preview-link]:w-auto! [&>.preview-link]:gap-1! [&>.preview-link]:overflow-visible! [&>.preview-link]:rounded-[5px]! [&>.preview-link]:border [&>.preview-link]:border-line [&>.preview-link]:bg-muted [&>.preview-link]:px-1.5! [&>.preview-link]:py-0! [&>.preview-link]:align-baseline [&>.preview-link]:text-xs! [&>.preview-link]:leading-4.5 [&>.preview-link]:whitespace-nowrap [&>.preview-link_svg]:size-3! [&>.preview-link:hover]:border-(--link)",
+    "[&>.preview-link]:mx-px [&>.preview-link]:inline-flex! [&>.preview-link]:w-auto! [&>.preview-link]:gap-1! [&>.preview-link]:overflow-visible! [&>.preview-link]:rounded-[5px]! [&>.preview-link]:border [&>.preview-link]:border-line [&>.preview-link]:bg-hover [&>.preview-link]:px-1.5! [&>.preview-link]:py-0! [&>.preview-link]:align-baseline [&>.preview-link]:text-xs! [&>.preview-link]:leading-4.5 [&>.preview-link]:whitespace-nowrap [&>.preview-link_svg]:size-3! [&>.preview-link:hover]:border-primary",
 )
 
 const lead = "m-0 text-sm leading-[1.6] " + inline
@@ -61,7 +61,7 @@ function ItemLink({ work, item, full }: { work: Work; item: Item; full?: boolean
             }
         >
             <WorkflowIcon {...state} />
-            <span className={"flex-none text-xs " + (full ? "text-muted" : "text-foreground")}>
+            <span className={"flex-none text-xs " + (full ? "text-ink-faint" : "text-ink")}>
                 {key}
             </span>
             {full && <span className="truncate">{item.title}</span>}
@@ -116,7 +116,7 @@ export function ItemNoteView({ note, work }: { note: ItemNote; work: Work }) {
         rows.map((row, i) => (
             <Line key={i} text={<Linked text={row.text} work={work} />}>
                 {row.who && (
-                    <span className="inline-flex items-center gap-1.25 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1.25 text-xs text-ink-faint">
                         <Faces people={[whoever(row.who)]} />
                         <Name {...whoever(row.who)} />
                     </span>
@@ -146,7 +146,7 @@ export function ItemNoteView({ note, work }: { note: ItemNote; work: Work }) {
                 </Part>
             )}
             {note.since && (
-                <p className="m-0 text-xs text-muted">
+                <p className="m-0 text-xs text-ink-faint">
                     There was too much to read, so this leaves out the threads that started before{" "}
                     {dayText(note.since)}.
                 </p>
@@ -168,7 +168,7 @@ function TopicCard({ topic, work, tone }: { topic: Topic; work: Work; tone: stri
             }
         >
             <strong>{topic.title}</strong>
-            <p className={"m-0 leading-[1.55] text-muted " + inline}>
+            <p className={"m-0 leading-[1.55] text-ink-faint " + inline}>
                 <Linked text={topic.text} work={work} />
             </p>
             {rows.length > 0 && (
@@ -187,7 +187,7 @@ function TopicCard({ topic, work, tone }: { topic: Topic; work: Work; tone: stri
                     {rows.length > shown.length && (
                         <button
                             type="button"
-                            className="justify-self-start py-1 text-xs text-accent"
+                            className="justify-self-start py-1 text-xs text-primary-text"
                             onClick={() => setAll(true)}
                         >
                             Show {rows.length - shown.length} more
@@ -222,7 +222,7 @@ export function ProjectFacts({ work, blocked }: { work: Work; blocked: (item: It
                 </span>
                 <strong>{percent}%</strong>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-border">
+            <div className="h-1.5 overflow-hidden rounded-full bg-line">
                 <div
                     className="h-full rounded-full bg-[#22c55e]"
                     style={{ width: percent + "%" }}
@@ -234,7 +234,7 @@ export function ProjectFacts({ work, blocked }: { work: Work; blocked: (item: It
                         key={name}
                         className="flex flex-col-reverse rounded-lg border border-line bg-panel px-2.5 py-2"
                     >
-                        <dt className="text-[11px] text-muted">{name}</dt>
+                        <dt className="text-[11px] text-ink-faint">{name}</dt>
                         <dd
                             className={
                                 "m-0 text-lg font-semibold " + (count ? factTones[tone] : "")

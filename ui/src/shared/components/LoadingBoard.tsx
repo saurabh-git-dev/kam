@@ -26,24 +26,19 @@ export function ViewChip() {
 export function LoadingBoard() {
     return (
         <div className="flex min-h-0 flex-1 flex-col" role="status" aria-label="Loading project">
-            <div className="flex shrink-0 items-center gap-1 border-b border-line bg-muted/40 px-4.5 py-1 max-[721px]:px-2">
+            <div className="flex shrink-0 items-center gap-1 border-b border-line bg-hover/40 px-4.5 py-1 max-[721px]:px-2">
                 <ViewChip />
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 text-muted-foreground"
-                    disabled
-                >
+                <Button variant="ghost" size="sm" className="shrink-0 text-ink-faint" disabled>
                     <Plus size={14} />
                     <span className="max-[721px]:sr-only">New view</span>
                 </Button>
             </div>
             <div className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4.5 py-1.75 max-[721px]:gap-1 max-[721px]:px-2">
-                <div className="flex rounded-lg border border-line bg-muted p-0.5 max-[721px]:mr-auto">
+                <div className="flex rounded-lg border border-line bg-hover p-0.5 max-[721px]:mr-auto">
                     {layoutIcons.map((Icon, i) => (
                         <span
                             key={i}
-                            className="flex h-6.5 items-center rounded-[5px] px-2 text-muted-foreground max-[721px]:h-8.5"
+                            className="flex h-6.5 items-center rounded-[5px] px-2 text-ink-faint max-[721px]:h-8.5"
                         >
                             <Icon size={15} />
                         </span>
@@ -53,7 +48,7 @@ export function LoadingBoard() {
                     <Columns3 />
                     <span className="hidden sm:inline">Columns</span>
                 </Button>
-                <div className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-border bg-background pl-2 text-xs text-muted-foreground max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-input dark:bg-input/30">
+                <div className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-line bg-bg pl-2 text-xs text-ink-faint max-[721px]:order-1 max-[721px]:basis-full max-md:h-9 dark:border-line-strong dark:bg-line-strong/30">
                     <Search size={15} className="shrink-0" />
                     <span className="w-[clamp(8rem,18vw,14rem)] py-1.5 pr-2 max-[721px]:w-full">
                         Search items
@@ -68,7 +63,7 @@ export function LoadingBoard() {
                     <span className="hidden sm:inline">Display</span>
                 </Button>
             </div>
-            <div className="min-h-0 flex-1 overflow-hidden bg-(--board) px-4">
+            <div className="min-h-0 flex-1 overflow-hidden bg-sub px-4">
                 <LoadingItems layout="board" />
             </div>
         </div>

@@ -9,7 +9,7 @@ import { usePanel } from "./context"
 import { cn } from "@kam/ui"
 
 const box = cn(
-    "min-h-6.5 gap-0.5 rounded-[7px] border border-line bg-panel pr-0.5 pl-1.5 text-[13px] font-medium hover:bg-soft **:data-[look=pick]:min-h-6 **:data-[look=pick]:border-0 **:data-[look=pick]:py-0! [&_.preview-link.compact]:py-px!",
+    "min-h-6.5 gap-0.5 rounded-[7px] border border-line bg-panel pr-0.5 pl-1.5 text-[13px] font-medium hover:bg-hover **:data-[look=pick]:min-h-6 **:data-[look=pick]:border-0 **:data-[look=pick]:py-0! [&_.preview-link.compact]:py-px!",
 )
 
 export function Planning() {
@@ -77,7 +77,7 @@ export function Planning() {
                                     })
                                 }
                             >
-                                {!selected && <span className="text-muted">{title}</span>}
+                                {!selected && <span className="text-ink-faint">{title}</span>}
                             </ItemPicker>
                         )}
                     </div>

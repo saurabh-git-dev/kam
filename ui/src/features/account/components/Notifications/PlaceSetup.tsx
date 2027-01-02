@@ -9,7 +9,7 @@ import { productName } from "../../../../shared/lib/product"
 
 export function SlackSetup({ state }: { state: NotificationsState }) {
     const { account, slackStatus, setup, slackTest } = state
-    if (slackStatus.isPending) return <p className="text-xs text-muted">Checking Slack…</p>
+    if (slackStatus.isPending) return <p className="text-xs text-ink-faint">Checking Slack…</p>
     if (!account) return null
     const linked = !!account.memberId
     const ready = account.available && linked && account.notifications
@@ -35,7 +35,7 @@ export function SlackSetup({ state }: { state: NotificationsState }) {
                 />
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className={setup.slack ? "text-rose-500" : "text-muted"}>
+                <span className={setup.slack ? "text-rose-500" : "text-ink-faint"}>
                     {setup.slack ?? "Messages go to " + account.teamName + "."}
                 </span>
                 {account.available && (
@@ -59,7 +59,7 @@ export function SlackSetup({ state }: { state: NotificationsState }) {
                 )}
                 <ErrorText error={slackTest.error} className="text-rose-500" />
                 {slackTest.isSuccess && (
-                    <span role="status" className="text-accent">
+                    <span role="status" className="text-primary-text">
                         Test sent. Check your direct messages.
                     </span>
                 )}
@@ -70,7 +70,7 @@ export function SlackSetup({ state }: { state: NotificationsState }) {
 
 export function EmailSetup({ problem, email }: { problem?: string; email: string }) {
     return (
-        <p className={"text-xs " + (problem ? "text-rose-500" : "text-muted")}>
+        <p className={"text-xs " + (problem ? "text-rose-500" : "text-ink-faint")}>
             {problem ?? "Summaries go to " + email + "."}
         </p>
     )

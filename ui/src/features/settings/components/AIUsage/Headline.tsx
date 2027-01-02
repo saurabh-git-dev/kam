@@ -37,14 +37,16 @@ export function Headline({
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {tiles.map(([name, value, delta]) => (
                     <div key={name} className="rounded-lg border bg-panel px-4 py-3">
-                        <dt className="text-muted">{name}</dt>
+                        <dt className="text-ink-faint">{name}</dt>
                         <dd className="text-2xl font-semibold">{value}</dd>
-                        {delta && <dd className="text-xs text-muted">{delta + " on " + span}</dd>}
+                        {delta && (
+                            <dd className="text-xs text-ink-faint">{delta + " on " + span}</dd>
+                        )}
                     </div>
                 ))}
             </dl>
             {(now.unpriced > 0 || now.unreported > 0) && (
-                <p className="text-muted">
+                <p className="text-ink-faint">
                     {now.unpriced > 0 &&
                         now.unpriced + " calls had a model without a price, so they have no cost. "}
                     {now.unreported > 0 &&

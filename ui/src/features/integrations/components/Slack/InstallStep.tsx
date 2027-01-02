@@ -42,7 +42,7 @@ function Installed({ slack, change }: { slack: WorkspaceStatusAnswer; change: Sl
     const verify = useMutation(verifyWorkspaceOptions())
     const disconnect = useMutation(disconnectWorkspaceOptions())
     return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-faint">
             {slack.verifiedAt && <span>Last verified {fullText(slack.verifiedAt)}</span>}
             <Button
                 variant="outline"
@@ -112,11 +112,11 @@ export function InstallStep({
                 </Button>
             )}
             {!slack.connected && !slack.appCreated && (
-                <p className="text-sm text-muted">Available after step 1.</p>
+                <p className="text-sm text-ink-faint">Available after step 1.</p>
             )}
             {!change.busy && <ChangeNote note={result} />}
             {!change.busy && iconRefusal && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     The app’s icon wasn’t set, because {iconRefusal}. Everything else works. You can
                     set it under <strong>App icon</strong> below.
                 </p>

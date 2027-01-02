@@ -19,7 +19,7 @@ export function AIProvider({ kind }: { kind: string }) {
                 <about.Icon size={20} />
                 {about.label}
             </h2>
-            <p className="text-muted">{about.text}</p>
+            <p className="text-ink-faint">{about.text}</p>
             <Tabs
                 value={view}
                 onValueChange={(value) => {

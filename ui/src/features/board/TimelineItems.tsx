@@ -9,9 +9,9 @@ import { cn } from "@kam/ui"
 // The name stays at the left edge while the chart scrolls. It covers the row's own border too, so lines that pass
 // below do not show there.
 const name = cn(
-    "sticky left-0 z-4 -mb-px flex w-(--names) shrink-0 items-center gap-1.75 border-r border-b border-r-line border-b-[color-mix(in_srgb,var(--border)_60%,var(--background))] px-3",
+    "sticky left-0 z-4 -mb-px flex w-(--names) shrink-0 items-center gap-1.75 border-r border-b border-r-line border-b-[color-mix(in_srgb,var(--k-line)_60%,var(--k-bg))] px-3",
 )
-const row = cn("relative flex border-b border-[color-mix(in_srgb,var(--border)_60%,transparent)]")
+const row = cn("relative flex border-b border-[color-mix(in_srgb,var(--k-line)_60%,transparent)]")
 
 export function TimelineItems({
     rows,
@@ -43,25 +43,25 @@ export function TimelineItems({
             return (
                 <div
                     key={one.key}
-                    className={row + " bg-(--board) font-semibold"}
+                    className={row + " bg-sub font-semibold"}
                     style={{ height: ROW }}
                 >
-                    <h3 className={name + " bg-(--board)"}>
+                    <h3 className={name + " bg-sub"}>
                         <span className="truncate">{column.name}</span>
-                        <small className="text-muted-foreground">{column.items.length}</small>
+                        <small className="text-ink-faint">{column.items.length}</small>
                     </h3>
                 </div>
             )
         return (
             <div key={one.key} className={row + " group/row"} style={{ height: ROW }}>
-                <div className={name + " bg-background group-hover/row:bg-muted"}>
+                <div className={name + " bg-bg group-hover/row:bg-hover"}>
                     {schedule.selectItem(item)}
                     <button
                         className="min-w-0 flex-1 truncate text-left hover:underline"
                         onClick={() => openItem(item.id)}
                         title={item.title}
                     >
-                        <small className="text-muted-foreground">
+                        <small className="text-ink-faint">
                             {projectKey}-{item.number}
                         </small>{" "}
                         {item.title}

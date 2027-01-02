@@ -34,7 +34,7 @@ export function PilotMemory({ workspace }: { workspace: string }) {
                 <label className="relative min-w-48 flex-1">
                     <Search
                         size={14}
-                        className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted"
+                        className="absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-faint"
                     />
                     <Input
                         aria-label="Search memories"
@@ -58,7 +58,7 @@ export function PilotMemory({ workspace }: { workspace: string }) {
                         ))}
                     </ul>
                 ) : (
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         {page.searching
                             ? "No memory matches."
                             : 'Pilot remembers only what you ask it to. Tell it "remember …" anywhere you ask it, or add a memory here.'}

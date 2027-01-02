@@ -34,7 +34,7 @@ function Card({ shown, stay, leave }: { shown: Shown; stay: () => void; leave: (
             popover="manual"
             role="tooltip"
             data-link-preview
-            className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-[min(320px,calc(100vw-16px))] gap-2 rounded-[10px] border border-line bg-popover px-3.5 py-3 text-xs/[1.45] wrap-anywhere text-popover-foreground shadow-[0_10px_32px_#0003] open:grid [&>strong]:text-sm"
+            className="fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-[min(320px,calc(100vw-16px))] gap-2 rounded-[10px] border border-line bg-panel px-3.5 py-3 text-xs/[1.45] wrap-anywhere text-ink shadow-[0_10px_32px_#0003] open:grid [&>strong]:text-sm"
             onPointerEnter={stay}
             onPointerLeave={leave}
         >

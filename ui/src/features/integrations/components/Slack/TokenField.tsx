@@ -15,7 +15,7 @@ export function TokenField({ optional }: { optional?: boolean }) {
                 placeholder="xoxe-…"
                 required={!optional}
             />
-            <span className="text-sm text-muted">
+            <span className="text-sm text-ink-faint">
                 Only needed so {productName} can create or update the app’s settings for you, for
                 example when {productName}’s address changes. Make one in{" "}
                 <a

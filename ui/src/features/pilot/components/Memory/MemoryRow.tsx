@@ -12,10 +12,10 @@ export function MemoryRow({ m, page }: { m: Memory; page: Memories }) {
         <li className="flex items-start gap-3 border-b border-line py-3">
             <span className="min-w-0 flex-1 text-sm">
                 <span className="block whitespace-pre-wrap">{m.text}</span>
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="mt-0.5 block text-xs text-ink-faint">
                     {about && <>{about} · </>}
                     {m.link ? (
-                        <AppLink className="text-accent" href={m.link}>
+                        <AppLink className="text-primary-text" href={m.link}>
                             {m.learned}
                         </AppLink>
                     ) : (

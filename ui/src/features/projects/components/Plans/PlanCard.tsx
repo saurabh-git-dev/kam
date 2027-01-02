@@ -7,7 +7,7 @@ import type { PlanRow, PlansState } from "../../hooks/usePlans"
 import { PlanItems, type ItemsProps } from "./PlanItems"
 import { count, timing, type Kind } from "./words"
 
-const small = cn("text-xs text-muted")
+const small = cn("text-xs text-ink-faint")
 
 export function PlanCard({
     row,
@@ -38,14 +38,14 @@ export function PlanCard({
         >
             <button
                 type="button"
-                className="flex w-full items-center gap-3.5 px-4.5 py-3.5 text-left hover:bg-soft/45 max-[600px]:flex-wrap max-[600px]:gap-2.5 max-[600px]:p-3"
+                className="flex w-full items-center gap-3.5 px-4.5 py-3.5 text-left hover:bg-hover/45 max-[600px]:flex-wrap max-[600px]:gap-2.5 max-[600px]:p-3"
                 aria-expanded={expanded(plan.id)}
                 onClick={() => state.toggle(plan.id)}
             >
                 <ChevronRight
                     size={16}
                     className={
-                        "flex-none text-muted transition-[rotate] duration-150" +
+                        "flex-none text-ink-faint transition-[rotate] duration-150" +
                         (expanded(plan.id) ? " rotate-90" : "")
                     }
                 />
@@ -65,10 +65,10 @@ export function PlanCard({
                 <span className="w-47.5 flex-none max-[600px]:w-full max-[600px]:pl-6.5">
                     <small className={small + " mb-1.5 flex justify-between"}>
                         {total ? done + " of " + total + " done" : "Nothing planned"}
-                        <b className="text-foreground">{total > 0 && percent + "%"}</b>
+                        <b className="text-ink">{total > 0 && percent + "%"}</b>
                     </small>
                     <span
-                        className="flex h-1.5 overflow-hidden rounded-[3px] bg-soft"
+                        className="flex h-1.5 overflow-hidden rounded-[3px] bg-hover"
                         role="progressbar"
                         aria-label={plan.name + " progress"}
                         aria-valuenow={percent}

@@ -100,7 +100,7 @@ export function Members({
                                     </span>
                                     {/* Programs have no email to show; people's only to those who manage members. */}
                                     {(!one.active || (canManage && !one.bot && !one.machine)) && (
-                                        <span className="max-w-full truncate text-xs text-muted">
+                                        <span className="max-w-full truncate text-xs text-ink-faint">
                                             {one.active ? one.email : "Deactivated"}
                                         </span>
                                     )}
@@ -129,7 +129,7 @@ export function Members({
                                         </Button>
                                     </>
                                 ) : (
-                                    <span className="text-muted">{one.roleName}</span>
+                                    <span className="text-ink-faint">{one.roleName}</span>
                                 )}
                             </li>
                         ))}

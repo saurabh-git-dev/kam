@@ -8,7 +8,7 @@ import { SubState } from "./SubState"
 import { kinds, lineOf, ranFor } from "./states"
 
 const cardClass = cn(
-    "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 rounded-lg border border-line bg-panel px-3 py-2 text-left text-[13px] hover:bg-soft focus-visible:outline-2 focus-visible:outline-(--link)",
+    "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 rounded-lg border border-line bg-panel px-3 py-2 text-left text-[13px] hover:bg-hover focus-visible:outline-2 focus-visible:outline-primary",
 )
 
 function Shell({
@@ -30,11 +30,11 @@ function Shell({
         <button type="button" className={cardClass} onClick={open}>
             <span className="relative top-0.5">{mark}</span>
             <span className="truncate font-medium">{title}</span>
-            <span className="flex items-center gap-2 text-xs whitespace-nowrap text-muted">
+            <span className="flex items-center gap-2 text-xs whitespace-nowrap text-ink-faint">
                 <Badge variant="outline">{kind}</Badge>
                 {facts}
             </span>
-            {line && <span className="col-span-2 col-start-2 truncate text-muted">{line}</span>}
+            {line && <span className="col-span-2 col-start-2 truncate text-ink-faint">{line}</span>}
         </button>
     )
 }
@@ -70,7 +70,7 @@ export function SubCard({ sub, open }: { sub: SessionFacts; open: () => void }) 
 export function MissingCard({ loading }: { loading: boolean }) {
     if (loading) return <Skeleton className="h-13 w-full rounded-lg" />
     return (
-        <p className="rounded-lg border border-dashed border-line px-3 py-2 text-[13px] text-muted">
+        <p className="rounded-lg border border-dashed border-line px-3 py-2 text-[13px] text-ink-faint">
             This sub session is no longer there.
         </p>
     )
@@ -91,7 +91,7 @@ export function AdviceCard({
     const mark = () => {
         if (running) return <SubState state="working" />
         if (failed) return <SubState state="failed" />
-        return <Check size={14} aria-label="Answered" className="text-muted" />
+        return <Check size={14} aria-label="Answered" className="text-ink-faint" />
     }
     const line = () => {
         if (running) return "Thinking it over…"

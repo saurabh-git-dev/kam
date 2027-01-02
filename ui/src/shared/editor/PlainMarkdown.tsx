@@ -28,7 +28,7 @@ function tinted(text: string) {
     for (const found of text.matchAll(mentioned)) {
         parts.push(
             text.slice(at, found.index),
-            <span key={found.index} className="font-medium text-accent">
+            <span key={found.index} className="font-medium text-primary-text">
                 {found[0]}
             </span>,
         )

@@ -84,7 +84,7 @@ export function AddItems({
                 >
                     {found.map((item) => (
                         <li key={item.id}>
-                            <label className="flex cursor-pointer items-baseline gap-2.25 px-3 py-2 text-[13px] hover:bg-soft">
+                            <label className="flex cursor-pointer items-baseline gap-2.25 px-3 py-2 text-[13px] hover:bg-hover">
                                 <input
                                     type="checkbox"
                                     className="w-auto"
@@ -101,7 +101,7 @@ export function AddItems({
                                         )
                                     }
                                 />
-                                <small className="flex-none text-xs text-muted">
+                                <small className="flex-none text-xs text-ink-faint">
                                     {projectKey}-{item.number}
                                 </small>
                                 <span>{item.title}</span>
@@ -109,7 +109,7 @@ export function AddItems({
                         </li>
                     ))}
                     {!found.length && (
-                        <li className="p-3 text-muted">
+                        <li className="p-3 text-ink-faint">
                             {available.length ? "No items match." : "No open items to add."}
                         </li>
                     )}

@@ -97,7 +97,7 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
                         </List>
                     )}
                 </Listed>
-                <ErrorText error={remove.error} className="text-sm text-destructive" />
+                <ErrorText error={remove.error} className="text-sm text-bad" />
                 {manages && members.data && (
                     <AddPerson channel={channel.id} members={members.data} service={service} />
                 )}

@@ -66,7 +66,9 @@ export function Choices({
                 onChoose={(id) => set({ [kind + "Id"]: id })}
             >
                 {kind === "module" ? <Box size={14} /> : <RefreshCw size={14} />}
-                <span className={chosen ? "truncate" : "text-muted"}>{chosen?.name ?? word}</span>
+                <span className={chosen ? "truncate" : "text-ink-faint"}>
+                    {chosen?.name ?? word}
+                </span>
             </ItemPicker>
         )
     }

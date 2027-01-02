@@ -12,7 +12,7 @@ export function SlackSource({ itemURL, commentId }: { itemURL: string; commentId
             ·{" "}
             {message ? (
                 <a
-                    className="text-xs text-(--link) [&_svg]:inline"
+                    className="text-xs text-primary-text [&_svg]:inline"
                     href={message.url}
                     target="_blank"
                     rel="noreferrer"

@@ -82,7 +82,7 @@ export function LayoutFields(form: PreferencesForm) {
             <div className="flex items-center justify-between gap-5 border-t px-4 py-3">
                 <div className="min-w-0">
                     Cards and rows show
-                    <small className="mt-px block text-xs text-muted">
+                    <small className="mt-px block text-xs text-ink-faint">
                         {fields.length} of {cardFields.length} fields
                     </small>
                 </div>

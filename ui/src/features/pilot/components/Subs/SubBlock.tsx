@@ -42,7 +42,7 @@ export function SubBlock({ ids, collectors }: { ids: string[]; collectors: boole
     if (ids.length === 1) return cards
     return (
         <Collapsible open={open} onOpenChange={setChosen} className="w-full">
-            <CollapsibleTrigger className="group/subs flex items-center gap-1 text-[13px] font-medium text-muted">
+            <CollapsibleTrigger className="group/subs flex items-center gap-1 text-[13px] font-medium text-ink-faint">
                 <ChevronRight
                     size={13}
                     className="transition-transform group-aria-expanded/subs:rotate-90"

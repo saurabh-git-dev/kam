@@ -43,7 +43,9 @@ export function FieldInput({
                 ]}
                 onChoose={(id) => save(chosen(value, id, several))}
             >
-                <span className={"truncate " + (text ? "" : "text-muted")}>{text || "Empty"}</span>
+                <span className={"truncate " + (text ? "" : "text-ink-faint")}>
+                    {text || "Empty"}
+                </span>
                 {several && canEdit && <Plus size={15} />}
             </ItemPicker>
         )
@@ -62,7 +64,7 @@ export function FieldInput({
     const now = value[0] ?? ""
     if (!canEdit && field.kind !== "link")
         return (
-            <span className={"wrap-break-word " + (text ? "" : "text-muted")}>
+            <span className={"wrap-break-word " + (text ? "" : "text-ink-faint")}>
                 {text || "Empty"}
             </span>
         )
@@ -75,7 +77,7 @@ export function FieldInput({
             {canEdit && (
                 <input
                     key={now}
-                    className="m-0 w-full min-w-0 border-transparent bg-transparent p-1 hover:border-input focus:border-input"
+                    className="m-0 w-full min-w-0 border-transparent bg-transparent p-1 hover:border-line-strong focus:border-line-strong"
                     aria-label={field.name}
                     type={field.kind === "link" ? "url" : field.kind}
                     step={field.kind === "number" ? "any" : undefined}
@@ -104,14 +106,14 @@ export function FieldInput({
                         href={now}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-w-0 items-center gap-1 text-accent"
+                        className="inline-flex min-w-0 items-center gap-1 text-primary-text"
                         aria-label={"Open " + field.name}
                     >
                         {!canEdit && <span className="truncate">{now}</span>}
                         <ExternalLink size={14} />
                     </a>
                 ) : (
-                    !canEdit && <span className="text-muted">Empty</span>
+                    !canEdit && <span className="text-ink-faint">Empty</span>
                 ))}
         </span>
     )

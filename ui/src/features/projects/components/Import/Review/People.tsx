@@ -56,7 +56,7 @@ export function People({
                         onChoose={(next) => review.setPerson(one.id, next || null)}
                     >
                         {member && <Faces people={[member]} />}
-                        <span className={member ? "truncate" : "text-muted"}>
+                        <span className={member ? "truncate" : "text-ink-faint"}>
                             {member?.name ?? "Nobody"}
                         </span>
                     </ItemPicker>

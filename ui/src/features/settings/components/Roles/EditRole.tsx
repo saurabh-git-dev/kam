@@ -66,7 +66,7 @@ export function EditRole({ role, onClose }: { role: Role; onClose: () => void })
                             />
                         </label>
                         <label>
-                            Note <span className="font-normal text-muted">(optional)</span>
+                            Note <span className="font-normal text-ink-faint">(optional)</span>
                             <input name="about" maxLength={200} defaultValue={role.about} />
                         </label>
                     </div>

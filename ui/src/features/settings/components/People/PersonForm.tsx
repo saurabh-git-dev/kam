@@ -95,7 +95,7 @@ export function PersonMade({ person }: { person: MadePerson }) {
     return (
         <>
             {person.failed && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-bad">
                     The invitation email to {person.email} could not be sent.
                     {person.link
                         ? " Give them the link below instead."
@@ -104,7 +104,7 @@ export function PersonMade({ person }: { person: MadePerson }) {
             )}
             {person.link && <LinkToGive link={person.link} who={person.name} />}
             {!person.link && !person.failed && (
-                <p role="status" className="text-sm text-muted-foreground">
+                <p role="status" className="text-sm text-ink-faint">
                     {productName} sent an invitation to {person.email}. The link in it works for 3
                     days.
                 </p>

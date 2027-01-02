@@ -336,7 +336,11 @@ function Rich({ text, pilot = false }: { text: string; pilot?: boolean }) {
             )}
             {body}
             {shown.hidden > 0 && (
-                <button type="button" className="text-xs text-accent" onClick={() => setAll(true)}>
+                <button
+                    type="button"
+                    className="text-xs text-primary-text"
+                    onClick={() => setAll(true)}
+                >
                     Show {shown.hidden} more code {shown.hidden === 1 ? "preview" : "previews"}
                 </button>
             )}

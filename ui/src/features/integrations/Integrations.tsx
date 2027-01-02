@@ -103,7 +103,10 @@ export function Integrations({
     }
     return (
         <>
-            <AppLink className="mb-4 inline-block text-sm text-accent" href={base + "integrations"}>
+            <AppLink
+                className="mb-4 inline-block text-sm text-primary-text"
+                href={base + "integrations"}
+            >
                 ← Integrations
             </AppLink>
             {!codeHostFamily(current)?.token && <LastError of={current} />}

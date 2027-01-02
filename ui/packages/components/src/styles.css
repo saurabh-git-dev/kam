@@ -38,6 +38,7 @@
     --color-ink: var(--k-ink);
     --color-ink-soft: var(--k-ink-soft);
     --color-ink-faint: var(--k-ink-faint);
+    --color-primary-ink: var(--k-primary-ink);
     --color-primary-soft: var(--k-primary-soft);
     --color-primary-text: var(--k-primary-text);
     --color-ok: var(--k-ok);

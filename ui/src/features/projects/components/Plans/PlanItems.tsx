@@ -39,26 +39,26 @@ export function PlanItems({
                     <section key={status.id} aria-label={status.name}>
                         <h3 className="mb-1 flex items-center gap-1.75 text-xs font-semibold">
                             <WorkflowIcon {...status} /> {status.name}{" "}
-                            <small className="text-xs text-muted">{inState.length}</small>
+                            <small className="text-xs text-ink-faint">{inState.length}</small>
                         </h3>
                         <ul>
                             {inState.map((item) => (
                                 <li
                                     key={item.id}
-                                    className="flex min-h-9 items-center gap-2.5 rounded-md pl-5.5 hover:bg-soft/45 max-[600px]:pl-0"
+                                    className="flex min-h-9 items-center gap-2.5 rounded-md pl-5.5 hover:bg-hover/45 max-[600px]:pl-0"
                                 >
                                     <button
                                         type="button"
                                         className="flex min-w-0 flex-1 items-baseline gap-2.5 py-1.5 text-left text-[13px] hover:[&>span]:underline"
                                         onClick={() => openItem(item.id)}
                                     >
-                                        <small className="min-w-13 flex-none text-xs text-muted">
+                                        <small className="min-w-13 flex-none text-xs text-ink-faint">
                                             {projectKey}-{item.number}
                                         </small>
                                         <span>{item.title}</span>
                                     </button>
                                     {item.archivedAt && (
-                                        <small className="text-xs text-muted">Archived</small>
+                                        <small className="text-xs text-ink-faint">Archived</small>
                                     )}
                                     {item.priority !== "none" && (
                                         <Priority value={item.priority} compact />
@@ -86,7 +86,7 @@ export function PlanItems({
                     </section>
                 )
             })}
-            {!planned.length && <p className="text-muted">No work items here yet.</p>}
+            {!planned.length && <p className="text-ink-faint">No work items here yet.</p>}
             {canEdit && (
                 <footer className="flex flex-wrap gap-2">
                     <Button

@@ -30,7 +30,7 @@ export function Picker({
             <SelectTrigger aria-label={label} size="sm" className="max-w-64 gap-1.5">
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                     {chosen?.icon}
-                    <span className={chosen ? "truncate" : "truncate text-muted"}>
+                    <span className={chosen ? "truncate" : "truncate text-ink-faint"}>
                         {chosen?.label ?? placeholder}
                     </span>
                 </span>

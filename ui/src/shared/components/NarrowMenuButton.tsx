@@ -31,7 +31,9 @@ export function NarrowMenuButton({
             {children}
             <ChevronDown
                 size={16}
-                className={"ml-auto text-muted transition-transform " + (open ? "rotate-180" : "")}
+                className={
+                    "ml-auto text-ink-faint transition-transform " + (open ? "rotate-180" : "")
+                }
             />
         </button>
     )

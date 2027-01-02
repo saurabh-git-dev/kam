@@ -53,7 +53,7 @@ function Form({ channel, close }: { channel: ChannelDetails; close: () => void }
                     </Alert>
                 )}
                 {/* A refusal, such as the app not being in the channel, shows here and the dialog stays open. */}
-                <ErrorText error={save.error} className="text-sm text-destructive" />
+                <ErrorText error={save.error} className="text-sm text-bad" />
             </DialogBody>
             <DialogFooter>
                 <Button variant="outline" type="button" onClick={close}>

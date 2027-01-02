@@ -6,7 +6,7 @@ const around = 2
 export function TextChanges({ from, to }: { from: string; to: string }) {
     const changes = useMemo(() => diff(linesOf(from), linesOf(to)), [from, to])
     if (!changes.some((one) => one.kind !== "same"))
-        return <p className="text-sm text-muted">The text is the same.</p>
+        return <p className="text-sm text-ink-faint">The text is the same.</p>
     return (
         <div className="overflow-hidden rounded-lg border text-sm/relaxed">
             {changes.map((change, i) => {
@@ -50,7 +50,7 @@ function Same({ lines, first, last }: { lines: string[]; first: boolean; last: b
             ))}
             <button
                 type="button"
-                className="block w-full bg-sidebar px-3 py-1 text-left text-xs text-muted hover:text-foreground"
+                className="block w-full bg-sub px-3 py-1 text-left text-xs text-ink-faint hover:text-ink"
                 onClick={() => setOpen(true)}
             >
                 Show {lines.length - top - bottom} unchanged lines
@@ -110,7 +110,7 @@ function Line({ sign, parts }: { sign: " " | "+" | "-"; parts: Change[] }) {
     const tone = { " ": "", "+": "bg-green-500/10", "-": "bg-red-500/10" }[sign]
     return (
         <div className={"flex gap-2 px-3 py-0.5 " + tone}>
-            <span className="w-3 shrink-0 text-muted select-none" aria-hidden>
+            <span className="w-3 shrink-0 text-ink-faint select-none" aria-hidden>
                 {sign}
             </span>
             <span className="min-w-0 flex-1 wrap-anywhere whitespace-pre-wrap">

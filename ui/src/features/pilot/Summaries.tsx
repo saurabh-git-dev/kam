@@ -83,7 +83,7 @@ export function ItemSummary({
                         <Button size="icon-sm" variant="ghost" title="Pilot" aria-label="Pilot" />
                     }
                 >
-                    <Sparkles className="text-accent" />
+                    <Sparkles className="text-primary-text" />
                 </DropdownMenuTrigger>
             </PilotMenu>
             <SummaryPopup
@@ -102,7 +102,7 @@ export function ItemSummary({
                     <ItemNoteView note={summary.note} work={closing(work, () => setOpen(false))} />
                 )}
                 {summary?.changed && !write.isPending && (
-                    <p className="mt-4 text-muted">
+                    <p className="mt-4 text-ink-faint">
                         This item changed since.{" "}
                         <button
                             type="button"

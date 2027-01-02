@@ -50,7 +50,7 @@ export function RightsPicker({
                         <label className="flex h-full cursor-pointer items-center justify-between gap-4 px-3 py-2 font-normal">
                             <span className="min-w-0">
                                 {name}
-                                <small className="block text-xs text-muted">{about}</small>
+                                <small className="block text-xs text-ink-faint">{about}</small>
                             </span>
                             <Switch
                                 checked={value.includes(id)}

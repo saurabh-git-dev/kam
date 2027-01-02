@@ -94,7 +94,7 @@ export function Writing({
             <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Actions writing={writing} />
                 {changed && (
-                    <small className="text-muted" role="status">
+                    <small className="text-ink-faint" role="status">
                         Draft kept in this browser
                     </small>
                 )}

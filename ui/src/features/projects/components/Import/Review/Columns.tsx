@@ -70,12 +70,14 @@ export function Columns({ table, review }: { table: Table; review: ImportReview 
                             ]}
                             onChoose={(next) => review.setColumn(one.id, next)}
                         >
-                            <span className={column ? "truncate" : "text-muted"}>
+                            <span className={column ? "truncate" : "text-ink-faint"}>
                                 {column || "None"}
                             </span>
                         </ItemPicker>
                         {sample && (
-                            <span className="min-w-0 truncate text-xs text-muted">{sample}</span>
+                            <span className="min-w-0 truncate text-xs text-ink-faint">
+                                {sample}
+                            </span>
                         )}
                     </>
                 )
@@ -90,7 +92,7 @@ export function DateOrder({ review }: { review: ImportReview }) {
             <h4 className="flex items-center gap-2 font-semibold">
                 Dates {review.byPilot.has("dates") && <Badge>Pilot</Badge>}
             </h4>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 The file does not tell which day 03/04/2026 is. Until you choose, such dates are
                 left out.
             </p>

@@ -33,7 +33,7 @@ export function AwayReplies({ thread }: { thread: number }) {
     return (
         <li className={entryLook}>
             <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted">Reply to an earlier comment</p>
+                <p className="text-sm text-ink-faint">Reply to an earlier comment</p>
                 <div className={repliesLook}>
                     <WaitingReplies thread={thread} />
                     {canComment && replying !== null && outbox.editing?.replyTo === replying && (
@@ -119,7 +119,7 @@ export function Conversation({ thread: { id: thread, first, gone, replies } }: {
     return (
         <li className={entryLook}>
             <div className="min-w-0 flex-1">
-                <p className="text-sm text-muted">This comment was deleted.</p>
+                <p className="text-sm text-ink-faint">This comment was deleted.</p>
                 {below}
             </div>
         </li>

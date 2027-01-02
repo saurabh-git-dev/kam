@@ -38,7 +38,7 @@ export function Repositories({ one }: { one: CodeHostSettings }) {
                         <li key={repo.id} className="flex items-center gap-3 px-3 py-2">
                             <span className="min-w-0 flex-1">
                                 <strong className="block truncate">{repo.name}</strong>
-                                <small className="text-xs text-muted">
+                                <small className="text-xs text-ink-faint">
                                     {projects(repo)} · {lastMessage(repo)}
                                 </small>
                             </span>
@@ -70,7 +70,7 @@ export function Repositories({ one }: { one: CodeHostSettings }) {
                     ))}
                 </ul>
             ) : (
-                <p className="text-muted">
+                <p className="text-ink-faint">
                     No repository yet. Each project adds its own in its settings, under
                     Repositories.
                 </p>

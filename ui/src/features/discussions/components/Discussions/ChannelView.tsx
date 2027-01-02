@@ -25,9 +25,9 @@ export function ChannelView({
     return (
         <article className="mx-auto grid max-w-3xl content-start gap-4 px-6 pb-6 sm:px-8 sm:pb-8">
             {/* The header stays in place while the messages scroll under it. */}
-            <header className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-background px-6 pt-4 pb-3 sm:-mx-8 sm:px-8">
+            <header className="sticky top-0 z-10 -mx-6 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-bg px-6 pt-4 pb-3 sm:-mx-8 sm:px-8">
                 <h2 className="min-w-0 truncate text-lg font-semibold">{channel.name}</h2>
-                <span className="flex items-center gap-1.5 text-xs text-muted">
+                <span className="flex items-center gap-1.5 text-xs text-ink-faint">
                     {service && <service.Mark size={14} />}
                     {service?.name} · {keptText(channel)}
                 </span>

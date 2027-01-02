@@ -31,14 +31,14 @@ export function VersionList({
 }) {
     const versions = useQuery(textVersionsOptions(url, comment))
     if (versions.error) return <ErrorText error={versions.error} />
-    if (!versions.data) return <p className="text-sm text-muted">Loading…</p>
-    if (!versions.data.length) return <p className="text-sm text-muted">No saved versions.</p>
+    if (!versions.data) return <p className="text-sm text-ink-faint">Loading…</p>
+    if (!versions.data.length) return <p className="text-sm text-ink-faint">No saved versions.</p>
     return (
         <ol className="grid gap-3">
             {versions.data.map((one, index) => (
                 <li key={one.version} className="rounded-lg border border-line p-3">
-                    <p className="mb-2 flex items-center gap-2 text-xs text-muted">
-                        <span className="font-semibold text-foreground">Version {one.version}</span>
+                    <p className="mb-2 flex items-center gap-2 text-xs text-ink-faint">
+                        <span className="font-semibold text-ink">Version {one.version}</span>
                         {one.editor} · <DateText at={one.editedAt} />
                         {index === 0 && " · current"}
                         {restore && index > 0 && (

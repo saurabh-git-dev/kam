@@ -263,7 +263,7 @@ export function Workspace({
                             {heading}
                             {inbox && (
                                 <AppLink
-                                    className="ml-auto text-sm font-medium text-accent"
+                                    className="ml-auto text-sm font-medium text-primary-text"
                                     href={"/settings/notifications"}
                                 >
                                     Notification settings

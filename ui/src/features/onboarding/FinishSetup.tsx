@@ -30,7 +30,7 @@ const parts = [
     { id: "pilot", name: "Set up Pilot", href: "/settings/pilot", Icon: Sparkles },
 ]
 
-const row = cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-soft")
+const row = cn("flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-hover")
 
 /** What is left to set up on a new kam. The server tells only Root, and only until it is over. */
 export function FinishSetup({ me, onNewProject }: { me: Me; onNewProject: () => void }) {
@@ -66,9 +66,9 @@ export function FinishSetup({ me, onNewProject }: { me: Me; onNewProject: () => 
                 {left.map(({ id, name, href, Icon }) => {
                     const text = (
                         <>
-                            <Icon size={16} className="text-accent" />
+                            <Icon size={16} className="text-primary-text" />
                             <span className="min-w-0 flex-1">{name}</span>
-                            <ChevronRight size={14} className="text-muted" />
+                            <ChevronRight size={14} className="text-ink-faint" />
                         </>
                     )
                     return (

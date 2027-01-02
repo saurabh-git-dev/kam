@@ -243,7 +243,7 @@ export function BlockHandle({
                 ref={handle}
                 type="button"
                 draggable
-                className="absolute z-2 grid h-5.5 w-4.5 cursor-grab place-content-center rounded-sm text-muted-foreground hover:bg-soft hover:text-foreground aria-expanded:bg-soft aria-expanded:text-foreground"
+                className="absolute z-2 grid h-5.5 w-4.5 cursor-grab place-content-center rounded-sm text-ink-faint hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink"
                 style={{ top: block.top, left: block.left }}
                 aria-label="Block options"
                 aria-expanded={open}
@@ -279,7 +279,7 @@ export function BlockHandle({
                 <div
                     ref={menu}
                     popover="manual"
-                    className="fixed inset-auto m-0 max-h-[80dvh] w-45 max-w-[calc(100vw-12px)] overflow-y-auto rounded-lg border border-line bg-popover p-1 text-foreground shadow-[0_8px_24px_#0003]"
+                    className="fixed inset-auto m-0 max-h-[80dvh] w-45 max-w-[calc(100vw-12px)] overflow-y-auto rounded-lg border border-line bg-panel p-1 text-ink shadow-[0_8px_24px_#0003]"
                     role="menu"
                     tabIndex={-1}
                     aria-label="Block options"
@@ -312,7 +312,7 @@ export function BlockHandle({
                         </button>
                     ))}
                     {writable && (
-                        <small className="mx-2 mt-1 mb-0.5 block truncate text-[11px] text-muted-foreground">
+                        <small className="mx-2 mt-1 mb-0.5 block truncate text-[11px] text-ink-faint">
                             Turn into
                         </small>
                     )}

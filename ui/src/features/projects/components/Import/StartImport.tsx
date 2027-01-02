@@ -82,7 +82,7 @@ export function StartImport({ projectKey, last }: { projectKey: string; last?: R
                         title: "Find the items",
                         children: (
                             <>
-                                <p className="text-sm text-muted">
+                                <p className="text-sm text-ink-faint">
                                     Next you see what was found and check its statuses and people.
                                     Nothing is added before you say so.
                                 </p>

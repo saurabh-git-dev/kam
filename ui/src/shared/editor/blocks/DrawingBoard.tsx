@@ -117,7 +117,7 @@ export function DrawingBoard({
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- holds back keys that open Excalidraw's windows behind this one
         <dialog
             ref={root}
-            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-canvas p-0 text-foreground open:flex open:flex-col"
+            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-bg p-0 text-ink open:flex open:flex-col"
             aria-label="Drawing"
             onCancel={(event) => event.preventDefault()}
             // Text is saved and closed when the focus leaves its form. Here the focus only moves around or gets lost.

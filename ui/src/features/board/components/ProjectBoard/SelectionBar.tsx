@@ -39,12 +39,12 @@ export function SelectionBar() {
         <div
             role="region"
             aria-label="Selected items"
-            className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center gap-1 rounded-xl border border-line bg-popover p-1.5 text-sm shadow-lg max-[721px]:bottom-0 max-[721px]:w-full max-[721px]:max-w-none max-[721px]:rounded-b-none max-[721px]:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1.5 text-sm shadow-lg max-[721px]:bottom-0 max-[721px]:w-full max-[721px]:max-w-none max-[721px]:rounded-b-none max-[721px]:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         >
             <span role="status" className="px-2 font-medium">
                 {items.length} selected
                 {bulk.hidden.length > 0 && (
-                    <span className="font-normal text-muted">
+                    <span className="font-normal text-ink-faint">
                         {" "}
                         · {bulk.hidden.length} hidden by filters
                     </span>
@@ -205,7 +205,7 @@ export function SelectionBar() {
                 <X size={15} />
             </Button>
             {bulk.undo && (
-                <span className="flex w-full items-center gap-2 px-2 text-xs text-muted">
+                <span className="flex w-full items-center gap-2 px-2 text-xs text-ink-faint">
                     {bulk.undo.text} changed.
                     <Button
                         variant="link"

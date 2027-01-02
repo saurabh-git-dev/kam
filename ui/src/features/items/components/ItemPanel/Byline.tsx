@@ -17,25 +17,27 @@ export function Byline({ entry: h }: { entry: Entry }) {
             <strong>
                 <Name badge id={h.actorId} name={h.name} />
             </strong>
-            {h.onBehalfOf && !asked && <span className="text-muted">, for {h.onBehalfOf}</span>}
+            {h.onBehalfOf && !asked && <span className="text-ink-faint">, for {h.onBehalfOf}</span>}
             {asked && (
-                <span className="text-muted">
+                <span className="text-ink-faint">
                     {" "}
                     asked by <Name id={asked.personId} name={asked.person} />
                 </span>
             )}
             <ChatSource via={h.via} itemURL={url} commentId={h.field === "comment" ? h.id : 0} />
-            {h.via === "pilot" && <span className="text-muted"> with Pilot</span>}
+            {h.via === "pilot" && <span className="text-ink-faint"> with Pilot</span>}
             {h.via === "merge" && h.field === "state" && (
                 <span>
                     {" "}
                     · <MergedBy event={history.merges.merged.get(h.id)} actor={h.actorId} />
                 </span>
             )}
-            {h.via.startsWith("app:") && <span className="text-muted"> with {h.via.slice(4)}</span>}{" "}
+            {h.via.startsWith("app:") && (
+                <span className="text-ink-faint"> with {h.via.slice(4)}</span>
+            )}{" "}
             · <DateText at={h.at} />
             {h.editedAt && (
-                <span className="text-muted" title={"Edited " + fullText(h.editedAt)}>
+                <span className="text-ink-faint" title={"Edited " + fullText(h.editedAt)}>
                     {" "}
                     · edited
                 </span>
@@ -77,10 +79,10 @@ const plainText = (text: string) =>
 export function Answers({ one, all }: { one: Entry; all: Entry[] }) {
     if (!one.answers || one.answers === one.replyTo) return null
     const to = all.find((each) => each.id === (one.answers ?? one.replyTo))
-    if (!to) return <p className="text-xs text-muted">Answers a deleted comment</p>
+    if (!to) return <p className="text-xs text-ink-faint">Answers a deleted comment</p>
     const words = plainText(to.newValue ?? "")
     return (
-        <p className="truncate text-xs text-muted">
+        <p className="truncate text-xs text-ink-faint">
             <Reply size={11} aria-hidden className="mr-1 inline" />
             Answers <a href={"#comment-" + to.id}>{to.name}</a>
             {words && ": " + words.slice(0, 90)}
@@ -92,5 +94,5 @@ function ChatSource({ via, ...at }: { via: string; itemURL: string; commentId: n
     const chat = conversationSource(via)
     if (!chat) return null
     if (chat.Source) return <chat.Source {...at} />
-    return <span className="text-muted"> via {chat.name ?? chat.kind}</span>
+    return <span className="text-ink-faint"> via {chat.name ?? chat.kind}</span>
 }

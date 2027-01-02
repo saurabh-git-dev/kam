@@ -94,9 +94,9 @@ export function ChannelNotes({
                             <div
                                 role="progressbar"
                                 aria-label="Bringing in earlier messages"
-                                className="h-1 overflow-hidden rounded-full bg-soft"
+                                className="h-1 overflow-hidden rounded-full bg-hover"
                             >
-                                <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+                                <div className="h-full w-1/3 animate-pulse rounded-full bg-hover" />
                             </div>
                         </Summary>
                     )}

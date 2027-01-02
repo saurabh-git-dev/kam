@@ -5,7 +5,7 @@ import { Skeleton, Spinner } from "@kam/ui"
 export function LoadingRows({ label, className = "" }: { label: string; className?: string }) {
     return (
         <div role="status" aria-label={label} className={"flex justify-center py-6 " + className}>
-            <Spinner aria-hidden className="size-5 text-muted-foreground" />
+            <Spinner aria-hidden className="size-5 text-ink-faint" />
         </div>
     )
 }
@@ -14,7 +14,7 @@ export function LoadingRows({ label, className = "" }: { label: string; classNam
 export function LoadingApp() {
     return (
         <main className="grid h-dvh place-items-center" role="status" aria-label="Loading">
-            <Spinner aria-hidden className="size-6 text-muted-foreground" />
+            <Spinner aria-hidden className="size-6 text-ink-faint" />
         </main>
     )
 }
@@ -42,15 +42,15 @@ export function LoadingItems({ layout }: { layout: "board" | "list" | "table" })
             {[3, 4, 2, 3].map((cards, lane) => (
                 <div className="min-w-51.5 flex-1 max-[721px]:min-w-[75vw]" key={lane}>
                     <div className="flex h-11 items-center gap-2 px-1">
-                        <Skeleton className="size-3.5 rounded-full bg-foreground/10" />
-                        <Skeleton className="h-4 w-24 bg-foreground/10" />
-                        <Skeleton className="h-3 w-4 bg-foreground/10" />
+                        <Skeleton className="size-3.5 rounded-full bg-ink/10" />
+                        <Skeleton className="h-4 w-24 bg-ink/10" />
+                        <Skeleton className="h-3 w-4 bg-ink/10" />
                     </div>
                     <div className="grid gap-2">
                         {Array.from({ length: cards }, (_, i) => (
                             <div
                                 key={i}
-                                className="grid gap-2.5 rounded-[9px] border border-line bg-card p-3 shadow-[0_1px_2px_#00000007]"
+                                className="grid gap-2.5 rounded-[9px] border border-line bg-panel p-3 shadow-[0_1px_2px_#00000007]"
                             >
                                 <Skeleton className="h-3 w-16" />
                                 <Skeleton className="h-4 w-11/12" />
@@ -92,7 +92,7 @@ function Tip({ text }: { text: string }) {
         <span
             ref={tip}
             popover="manual"
-            className="pointer-events-none fixed inset-auto m-0 rounded-md border-0 bg-foreground px-2 py-1 text-xs font-medium text-background"
+            className="pointer-events-none fixed inset-auto m-0 rounded-md border-0 bg-ink px-2 py-1 text-xs font-medium text-bg"
         >
             {text}
         </span>

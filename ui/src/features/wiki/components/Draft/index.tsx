@@ -99,7 +99,7 @@ export function WikiDraft({
                 </div>
             )}
             <TitleField value={title} change={draft.setTitle} autoFocus={!at && !markdown} />
-            <p className="mb-8 text-xs text-muted">{about(start, published)}</p>
+            <p className="mb-8 text-xs text-ink-faint">{about(start, published)}</p>
             <div className={content}>
                 <TextEditor
                     key={String(raw) + draft.merged}

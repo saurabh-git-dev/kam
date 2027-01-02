@@ -22,12 +22,12 @@ export function WaitingComment({ comment: one }: { comment: OutboxRecord }) {
                 </strong>{" "}
                 ·{" "}
                 {failed ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-destructive">
+                    <span className="inline-flex items-center gap-1 text-xs text-bad">
                         <TriangleAlert size={12} aria-hidden />
                         Not sent
                     </span>
                 ) : (
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-xs text-ink-faint">
                         <Spinner className="size-3" />
                         Sending…
                     </span>
@@ -57,7 +57,7 @@ function NotSent({ comment: one }: { comment: OutboxRecord }) {
     return (
         <>
             {one.problem && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="text-xs text-bad">
                     {one.problem}
                 </p>
             )}

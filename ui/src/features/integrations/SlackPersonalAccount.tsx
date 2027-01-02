@@ -49,7 +49,7 @@ export function SlackAccountLink({
             {status.isPending && <p role="status">Checking Slack account…</p>}
             <ErrorText error={status.error} />
             {account && !account.available && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Available after the bot connects to the Slack workspace.
                 </p>
             )}
@@ -82,7 +82,7 @@ export function SlackPersonalAccount({
                 {connectToken ? "Connect your Slack account" : "Slack"}
             </h3>
             {!connectToken && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     For working with {productName} from Slack as yourself: ask Pilot, make work
                     items from messages, and get your notifications as direct messages.
                 </p>

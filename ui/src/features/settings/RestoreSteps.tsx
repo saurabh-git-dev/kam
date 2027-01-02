@@ -20,7 +20,7 @@ export const when = fullText
 /** Shown before the backup is read too, while it is easiest to set the right key. */
 export function KeyRule() {
     return (
-        <p className="text-sm text-muted">
+        <p className="text-sm text-ink-faint">
             <code>KAM_SECRET_KEY</code> on this server must be the key of the {productName} the
             backup was made on. Otherwise the keys and tokens saved in it can't be read.
         </p>
@@ -38,7 +38,7 @@ function KeyCheck({ checked, otherKey, onOtherKey }: { checked: Checked } & Othe
             </p>
         )
     return (
-        <div className="grid gap-3 rounded-lg border bg-soft p-3 text-sm">
+        <div className="grid gap-3 rounded-lg border bg-hover p-3 text-sm">
             <div className="flex gap-2">
                 <TriangleAlert size={16} className="mt-0.5 shrink-0 text-red-500" />
                 <div className="grid min-w-0 gap-2">
@@ -83,7 +83,7 @@ export function RestoreCheck({ checked, ...key }: { checked: Checked } & OtherKe
             {checked.warnings.length > 0 && (
                 <ul className="grid gap-2" aria-label="Before you restore">
                     {checked.warnings.map((w, i) => (
-                        <li key={i} className="flex gap-2 rounded-lg border bg-soft p-3 text-sm">
+                        <li key={i} className="flex gap-2 rounded-lg border bg-hover p-3 text-sm">
                             <TriangleAlert
                                 size={16}
                                 className={
@@ -107,12 +107,12 @@ export function RestoreCheck({ checked, ...key }: { checked: Checked } & OtherKe
                 </ul>
             )}
             {checked.warnings.length === 0 && checked.sameKey && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     Everything in it works on this server. Nothing is turned off.
                 </p>
             )}
             {turnsOff && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     What is turned off is kept. Root's password always works, and Settings → Sign-in
                     methods turns each one on again once the address, keys or email are right.
                 </p>
@@ -170,7 +170,7 @@ export function RestoreProgress({
             </p>
         )
     return (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-sm text-ink-faint">
             {p?.step || "Starting"}… This can take a few minutes. Keep this page open.
         </p>
     )

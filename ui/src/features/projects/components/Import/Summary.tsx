@@ -19,7 +19,7 @@ export function Summary({ run }: { run: Run }) {
             <h3 className="text-base font-semibold">Last import</h3>
             <p className="text-sm">
                 {outcome(run, run.label || "another tracker")}{" "}
-                <span className="text-muted">
+                <span className="text-ink-faint">
                     {run.startedBy}, <DateText at={at} form="date" />
                 </span>
             </p>
@@ -31,7 +31,7 @@ export function Summary({ run }: { run: Run }) {
             {left.length > 0 && (
                 <p className="text-sm">
                     <span className="font-medium">Not found here by name or email: </span>
-                    <span className="text-muted">{left.join(", ")}</span>
+                    <span className="text-ink-faint">{left.join(", ")}</span>
                 </p>
             )}
             <SkippedNotes skipped={run.skipped} />

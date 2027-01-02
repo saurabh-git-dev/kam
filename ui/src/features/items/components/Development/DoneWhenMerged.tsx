@@ -36,7 +36,7 @@ export function DoneWhenMerged({ itemURL, canEdit }: LinksProps) {
             <label className="flex items-start gap-4 text-sm">
                 <span className="min-w-0 grow">
                     Mark as done when merged
-                    <small className="mt-1 block text-xs font-normal text-muted">
+                    <small className="mt-1 block text-xs font-normal text-ink-faint">
                         {ruleText(rule)}
                     </small>
                 </span>

@@ -35,7 +35,7 @@ export function TaskList({
                             : "A model that cannot answer now"
                         return (
                             <Row key={one.model}>
-                                <span className="w-4 text-muted">{i + 1}</span>
+                                <span className="w-4 text-ink-faint">{i + 1}</span>
                                 <RowText
                                     title={
                                         model ? (

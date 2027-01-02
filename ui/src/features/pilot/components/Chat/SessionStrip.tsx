@@ -32,10 +32,10 @@ export function SessionStrip({ chat }: { chat: PilotChat }) {
     ].filter(Boolean)
     return (
         <div
-            className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-line px-4 py-1.5 text-[13px] text-muted"
+            className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-line px-4 py-1.5 text-[13px] text-ink-faint"
             aria-label="How this session stands"
         >
-            <span className="flex items-center gap-1.5 font-medium text-foreground">
+            <span className="flex items-center gap-1.5 font-medium text-ink">
                 <SubState state={state} />
                 {states[state].label}
             </span>
@@ -47,7 +47,7 @@ export function SessionStrip({ chat }: { chat: PilotChat }) {
                     </span>
                     {data.placeLink && (
                         <a
-                            className="inline-flex shrink-0 items-center text-(--link)"
+                            className="inline-flex shrink-0 items-center text-primary-text"
                             href={data.placeLink}
                             target="_blank"
                             rel="noreferrer"
@@ -68,11 +68,11 @@ export function Elsewhere({ chat }: { chat: PilotChat }) {
     const data = chat.chat.data
     if (!data?.elsewhere) return null
     return (
-        <p className="shrink-0 border-t border-line px-4 py-3 text-center text-[13px] text-muted">
+        <p className="shrink-0 border-t border-line px-4 py-3 text-center text-[13px] text-ink-faint">
             Asked in {[data.place, data.placeName].filter(Boolean).join(" · ")}.{" "}
             {data.placeLink ? (
                 <a
-                    className="text-(--link) underline"
+                    className="text-primary-text underline"
                     href={data.placeLink}
                     target="_blank"
                     rel="noreferrer"

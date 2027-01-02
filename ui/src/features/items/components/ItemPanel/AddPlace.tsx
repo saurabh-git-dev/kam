@@ -56,7 +56,7 @@ function choices(places: SubscriptionPlaces, chosen: string): Choice[] {
         text: name,
         selected: one.id === chosen,
         icon: <ConversationMark source={source} />,
-        hint: locked && <Lock size={12} className="text-muted" aria-label="Private" />,
+        hint: locked && <Lock size={12} className="text-ink-faint" aria-label="Private" />,
     }))
 }
 
@@ -69,7 +69,7 @@ function NoPlace({ onClose }: { onClose: () => void }) {
                 There is no channel to choose. {productName}'s app must be in the channel, and you
                 must be able to see it.
             </p>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 Invite {productName}'s app to a channel in {names}, then open this again. To see
                 your private channels, link your {names} account in your account settings.
             </p>
@@ -119,7 +119,7 @@ function PlaceForm({
                         busy={add.isPending}
                         disabled={add.isPending}
                     >
-                        <span className={place ? "truncate" : "text-muted"}>
+                        <span className={place ? "truncate" : "text-ink-faint"}>
                             {place ? (
                                 <>
                                     {place.icon}
@@ -131,7 +131,7 @@ function PlaceForm({
                             )}
                         </span>
                     </ItemPicker>
-                    <small className="text-xs text-muted">
+                    <small className="text-xs text-ink-faint">
                         A channel is listed once {productName}'s app is invited to it. A private one
                         also needs your own account linked and in it.
                     </small>

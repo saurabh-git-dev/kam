@@ -26,7 +26,7 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
             <div role="group" aria-labelledby="required-for" className="grid gap-1">
                 <span id="required-for" className="text-sm font-medium">
                     Required for{" "}
-                    <small className="font-normal text-muted">
+                    <small className="font-normal text-ink-faint">
                         (they link it before using {productName})
                     </small>
                 </span>

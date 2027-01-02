@@ -129,7 +129,7 @@ export function usePointing(value: string, change: (text: string) => void) {
                 id="pilot-sources"
                 role="listbox"
                 aria-label={asked.sign === "@" ? "People" : "Work items and pages"}
-                className="max-h-52 overflow-y-auto rounded-lg border bg-popover p-1 shadow-md"
+                className="max-h-52 overflow-y-auto rounded-lg border bg-panel p-1 shadow-md"
             >
                 {found.map((one, i) => (
                     <button
@@ -139,7 +139,7 @@ export function usePointing(value: string, change: (text: string) => void) {
                         key={one.id}
                         tabIndex={-1}
                         aria-selected={active === i}
-                        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent aria-selected:bg-accent"
+                        className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-hover aria-selected:bg-hover"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => choose(one)}
                     >

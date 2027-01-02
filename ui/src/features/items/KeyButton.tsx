@@ -8,7 +8,7 @@ export function CopyKey({ itemKey }: { itemKey: string }) {
     const [copied, setCopied] = useCopied()
     return (
         <span className="inline-flex items-center gap-1">
-            <span className="-my-1.5 -ml-1.5 inline-flex text-muted">
+            <span className="-my-1.5 -ml-1.5 inline-flex text-ink-faint">
                 <CopyLink
                     label={"Copy link to " + itemKey}
                     title="Copy link"
@@ -17,7 +17,7 @@ export function CopyKey({ itemKey }: { itemKey: string }) {
             </span>
             <button
                 type="button"
-                className="group -mx-1.25 -my-0.75 inline-flex items-center gap-1.25 rounded-[5px] px-1.25 py-0.75 hover:bg-soft hover:text-foreground [&>svg]:opacity-0 [&>svg]:group-hover:opacity-100 [&>svg]:group-focus-visible:opacity-100 [&>svg]:group-has-[[role=status]:not(:empty)]:opacity-100"
+                className="group -mx-1.25 -my-0.75 inline-flex items-center gap-1.25 rounded-[5px] px-1.25 py-0.75 hover:bg-hover hover:text-ink [&>svg]:opacity-0 [&>svg]:group-hover:opacity-100 [&>svg]:group-focus-visible:opacity-100 [&>svg]:group-has-[[role=status]:not(:empty)]:opacity-100"
                 title="Copy ID"
                 aria-label={"Copy ID " + itemKey}
                 onClick={async () => {
@@ -43,7 +43,7 @@ export function KeyButton({ itemKey, className }: { itemKey: string; className?:
         <button
             type="button"
             className={cn(
-                "relative cursor-copy rounded-sm px-0.5 font-[550] hover:bg-(--link)/10",
+                "relative cursor-copy rounded-sm px-0.5 font-[550] hover:bg-primary/10",
                 className,
             )}
             title={"Copy " + itemKey}

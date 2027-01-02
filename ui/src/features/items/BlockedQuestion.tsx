@@ -91,7 +91,7 @@ export function BlockedQuestion() {
                                         <AppLink
                                             href={path(one.key)}
                                             onClick={() => open.answer(false)}
-                                            className="text-accent hover:underline"
+                                            className="text-primary-text hover:underline"
                                         >
                                             {one.key}
                                         </AppLink>{" "}
@@ -99,7 +99,7 @@ export function BlockedQuestion() {
                                     </li>
                                 ))}
                                 {item.hidden > 0 && (
-                                    <li className="text-muted">
+                                    <li className="text-ink-faint">
                                         {item.blockers.length > 0 && "and "}
                                         {item.hidden === 1
                                             ? "1 item that you can’t open"
@@ -159,7 +159,7 @@ export function BlockedSettings({
             }
         >
             <footer>
-                <small className="text-xs text-muted">{rules[rule][1]}</small>
+                <small className="text-xs text-ink-faint">{rules[rule][1]}</small>
                 <ErrorText error={save.error} />
             </footer>
         </PageOrCard>

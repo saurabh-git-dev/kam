@@ -80,7 +80,7 @@ function Fixed() {
     const label = `Part of ${productName}: it can’t be changed`
     return (
         <Tooltip>
-            <TooltipTrigger render={<span />} className="text-muted" aria-label={label}>
+            <TooltipTrigger render={<span />} className="text-ink-faint" aria-label={label}>
                 <Lock size={13} aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{label}</TooltipContent>

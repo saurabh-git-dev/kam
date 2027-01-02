@@ -46,7 +46,7 @@ export function showLinked(node: HTMLElement, area: HTMLElement) {
 
 /** Marks the place a link points to for a moment. */
 export function markLinked(node: HTMLElement) {
-    const color = "color-mix(in srgb, var(--primary) 24%, transparent)"
+    const color = "color-mix(in srgb, var(--k-primary) 24%, transparent)"
     // Around cells the edges would overlap.
     const edge = node instanceof HTMLTableRowElement ? "0 0 0 0 " : "0 0 0 4px "
     const marked = { backgroundColor: color, boxShadow: edge + color }

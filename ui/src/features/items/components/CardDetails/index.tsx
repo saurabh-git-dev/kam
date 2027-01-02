@@ -81,7 +81,7 @@ export function CardDetails({
                 {shows("module") && module && <PlanChip plan={module} kind="module" {...plans} />}
                 {shows("cycle") && cycle && <PlanChip plan={cycle} kind="cycle" {...plans} />}
             </div>
-            <div className={"gap-1 text-muted " + row}>
+            <div className={"gap-1 text-ink-faint " + row}>
                 {restricted.map(
                     (entry) =>
                         shows(restrictedProperty[entry.direction]) && (

@@ -53,7 +53,7 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
     return createPortal(
         <>
             {area === "items" && !loading && (
-                <span className="hidden text-xs text-muted xl:inline">
+                <span className="hidden text-xs text-ink-faint xl:inline">
                     {count(view.visibleItems.length + view.olderTotal)}
                     {view.hiddenCancelled > 0 &&
                         " · " +

@@ -22,7 +22,7 @@ export const stateNames = {
 
 export const stateTones = {
     open: cn("text-emerald-600 dark:text-emerald-400"),
-    draft: cn("text-muted"),
+    draft: cn("text-ink-faint"),
     closed: cn("text-rose-600 dark:text-rose-400"),
     merged: cn("text-violet-600 dark:text-violet-400"),
 }

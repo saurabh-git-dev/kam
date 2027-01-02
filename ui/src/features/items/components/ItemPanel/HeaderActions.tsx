@@ -58,7 +58,7 @@ export function HeaderActions() {
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="aria-pressed:bg-primary/10 aria-pressed:text-(--link)"
+                        className="aria-pressed:bg-primary/10 aria-pressed:text-primary-text"
                         aria-pressed={item.watching}
                         title={item.watching ? "Stop watching" : "Watch"}
                         aria-label={item.watching ? "Stop watching" : "Watch"}
@@ -74,7 +74,7 @@ export function HeaderActions() {
                         }
                     >
                         {item.watching ? (
-                            <Eye className="text-accent" size={16} />
+                            <Eye className="text-primary-text" size={16} />
                         ) : (
                             <EyeOff size={16} />
                         )}

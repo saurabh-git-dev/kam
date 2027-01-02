@@ -50,11 +50,7 @@ export function DeleteProject({
             <DialogHeader>
                 <DialogTitle>Delete {project.name}?</DialogTitle>
                 <DialogDescription className="flex gap-2">
-                    <TriangleAlert
-                        size={16}
-                        className="mt-0.5 shrink-0 text-destructive"
-                        aria-hidden
-                    />
+                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" aria-hidden />
                     <span>
                         All its work items, comments, files, cycles and modules are deleted for
                         everyone. Nobody can bring them back, only a backup of the whole{" "}

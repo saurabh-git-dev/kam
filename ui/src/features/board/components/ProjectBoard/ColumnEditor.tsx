@@ -111,9 +111,9 @@ function ColumnEditor({ close }: { close: () => void }) {
                 {notShown.length > 0 && (
                     <section
                         aria-label="Not shown"
-                        className="grid gap-1.5 rounded-lg bg-soft/60 p-2.5"
+                        className="grid gap-1.5 rounded-lg bg-hover/60 p-2.5"
                     >
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-faint">
                             In no column, so their items don't show. Add one back as its own column:
                         </p>
                         <div className="flex flex-wrap gap-1">
@@ -122,7 +122,7 @@ function ColumnEditor({ close }: { close: () => void }) {
                                     key={state.id}
                                     type="button"
                                     aria-label={"Add a column for " + state.name}
-                                    className="rounded-md hover:ring-1 hover:ring-(--link)"
+                                    className="rounded-md hover:ring-1 hover:ring-primary"
                                     onClick={() => setColumns((all) => [...all, ownColumn(state)])}
                                 >
                                     <StateChip state={state} />

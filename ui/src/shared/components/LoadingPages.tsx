@@ -7,7 +7,7 @@ import { bar, TwoLines } from "./LoadingParts"
 export function LoadingSettings() {
     return (
         <div className="relative flex min-h-0 flex-1" role="status" aria-label="Loading settings">
-            <aside className="hidden w-65 shrink-0 flex-col gap-1 border-r border-line bg-sidebar p-3 md:flex">
+            <aside className="hidden w-65 shrink-0 flex-col gap-1 border-r border-line bg-sub p-3 md:flex">
                 {[2, 5, 3].map((rows, group) => (
                     <div key={group} className="mb-3 grid gap-1">
                         {group > 0 && bar("4rem", "mx-2 my-1.5 h-2.5")}
@@ -40,7 +40,7 @@ export function LoadingSettings() {
 export function LoadingWiki() {
     return (
         <div className="flex min-h-0 flex-1" role="status" aria-label="Loading wiki">
-            <aside className="hidden shrink-0 content-start gap-3 border-r bg-sidebar p-4 md:grid md:w-72">
+            <aside className="hidden shrink-0 content-start gap-3 border-r bg-sub p-4 md:grid md:w-72">
                 {[70, 55, 62, 48, 66, 40].map((width, i) => (
                     <div key={i} className={"flex items-center gap-2" + (i % 3 ? " pl-5" : "")}>
                         <Skeleton className="size-3.5" />
@@ -60,7 +60,7 @@ export function LoadingWiki() {
 export function LoadingPilot() {
     return (
         <div className="flex min-h-0 flex-1" role="status" aria-label="Loading Pilot">
-            <aside className="hidden w-64 shrink-0 content-start gap-3 border-r bg-sidebar p-3 md:grid">
+            <aside className="hidden w-64 shrink-0 content-start gap-3 border-r bg-sub p-3 md:grid">
                 <Skeleton className="h-8" />
                 <Skeleton className="mb-2 h-8" />
                 <LoadingChats />

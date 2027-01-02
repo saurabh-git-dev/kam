@@ -66,7 +66,7 @@ export function EditPerson({
             <DialogBody>
                 <ErrorText error={edit.error} />
                 {edit.said && !edit.error && (
-                    <p role="status" className="text-sm text-muted">
+                    <p role="status" className="text-sm text-ink-faint">
                         {edit.said}
                     </p>
                 )}

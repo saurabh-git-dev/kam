@@ -75,7 +75,7 @@ function ShareDialog({ view: asked, close }: { view: View; close: () => void }) 
             />
             <span>
                 <span className="block font-medium">{name}</span>
-                <span className="text-sm text-muted">{about}</span>
+                <span className="text-sm text-ink-faint">{about}</span>
             </span>
         </label>
     )

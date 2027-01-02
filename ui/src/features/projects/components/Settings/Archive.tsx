@@ -41,7 +41,7 @@ export function Archive({ workspace, project }: { workspace: string; project: Pr
                 )}
                 {archived && can(me, "projects.delete") && (
                     <More className="mt-6" title="Delete">
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-ink-faint">
                             Removes the project with everything in it, for everyone. This can’t be
                             undone.
                         </p>

@@ -178,7 +178,7 @@ function Parts({ data, filter }: { data: PilotUsageAnswer; filter: PilotUsageReq
                         Messages to Pilot in{" "}
                         {conversationServices.map((one) => one.name).join(" and ")}
                     </h3>
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         {productName} understands these by rules, without AI. Counted since this
                         page exists.
                     </p>

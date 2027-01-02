@@ -13,7 +13,7 @@ export function Zone({ form, shown }: { form: ReminderForm; shown: string }) {
     const zones = useQuery({ ...timeZonesOptions(), staleTime: Infinity, enabled: open })
     if (!open)
         return (
-            <p className="flex flex-wrap items-center gap-1 text-sm text-muted">
+            <p className="flex flex-wrap items-center gap-1 text-sm text-ink-faint">
                 In your time zone{shown && `, ${words(shown)}`}.
                 <Button
                     variant="link"
@@ -31,7 +31,7 @@ export function Zone({ form, shown }: { form: ReminderForm; shown: string }) {
             <input
                 id="reminder-zone"
                 list="reminder-zones"
-                className="w-56 max-w-full rounded-md border border-line bg-canvas px-2 py-1"
+                className="w-56 max-w-full rounded-md border border-line bg-bg px-2 py-1"
                 placeholder="Yours"
                 value={words(draft.timeZone)}
                 onChange={(e) => change({ timeZone: e.target.value.trim().replaceAll(" ", "_") })}

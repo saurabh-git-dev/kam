@@ -15,14 +15,17 @@ export function SubItems({ search }: { search: RelationSearch }) {
     return (
         <section
             aria-label="Hierarchy"
-            className="grid gap-2 border-t border-(--border) py-3 max-md:grid-cols-[minmax(0,1fr)]"
+            className="grid gap-2 border-t border-line py-3 max-md:grid-cols-[minmax(0,1fr)]"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="flex items-center gap-2 text-sm font-medium">
                     <RelationIcon label="Sub-item" size={15} />
                     Sub-items
                     {children.length > 0 && (
-                        <span className="text-xs text-muted" title="Completed visible sub-items">
+                        <span
+                            className="text-xs text-ink-faint"
+                            title="Completed visible sub-items"
+                        >
                             {completedChildren} / {children.length}
                         </span>
                     )}
@@ -84,7 +87,7 @@ export function SubItems({ search }: { search: RelationSearch }) {
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="text-muted hover:text-red-500"
+                                    className="text-ink-faint hover:text-red-500"
                                     aria-label={
                                         "Unlink sub-item " +
                                         (child.projectKey ?? projectKey) +

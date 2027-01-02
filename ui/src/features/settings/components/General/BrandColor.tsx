@@ -32,12 +32,12 @@ export function BrandColor() {
         <section aria-label="Brand colour" className="mt-8 grid max-w-xl gap-3">
             <div>
                 <h3 className="font-semibold">Brand colour</h3>
-                <p className="text-muted">
+                <p className="text-ink-faint">
                     The accent everyone sees on buttons, links and focus. {productName}'s own marks
                     keep their blue.
                 </p>
             </div>
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 {stored ? "Now " + stored + "." : `Now ${productName}'s own blue.`}
             </p>
             <form

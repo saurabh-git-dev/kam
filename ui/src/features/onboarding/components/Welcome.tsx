@@ -31,7 +31,7 @@ export function Welcome({
                 </Button>
             </div>
             {setup.openUntil && (
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="text-center text-xs text-ink-faint">
                     Setup is open until {timeText(setup.openUntil)}. After that, restart{" "}
                     {productName} to open it again.
                 </p>

@@ -55,7 +55,7 @@ export function RestoreDialog({ backup, onClose }: { backup: Backup; onClose: ()
                     </DialogTitle>
                 </DialogHeader>
                 <DialogBody>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         First {productName} reads the backup and compares it with this server.
                         Nothing changes yet.
                     </p>

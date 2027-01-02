@@ -92,7 +92,7 @@ function CommandDialog({
             onCancel={onDismiss}
             // A click on the backdrop lands on the dialog itself, outside its box; it closes as Esc does.
             onClick={(event) => event.target === event.currentTarget && close()}
-            className="mx-auto mt-24 flex max-h-[min(36rem,80dvh)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-popover p-0 text-popover-foreground shadow-xl backdrop:bg-black/40 max-sm:mt-4 max-sm:w-[calc(100%-1.5rem)]"
+            className="mx-auto mt-24 flex max-h-[min(36rem,80dvh)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-panel p-0 text-ink shadow-xl backdrop:bg-black/40 max-sm:mt-4 max-sm:w-[calc(100%-1.5rem)]"
             onKeyDown={(event) => {
                 if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
                 const buttons = Array.from(
@@ -112,7 +112,7 @@ function CommandDialog({
             }}
         >
             <header className="flex items-center gap-2 border-b border-line p-2 pl-3">
-                <Search size={16} className="shrink-0 text-muted" />
+                <Search size={16} className="shrink-0 text-ink-faint" />
                 <Input
                     autoFocus
                     type="search"
@@ -140,7 +140,7 @@ function CommandDialog({
                 {groups.map((group) => (
                     <section key={group.name} aria-label={group.name || undefined} className="py-1">
                         {group.name && (
-                            <h3 className="px-2 py-1 text-xs font-medium text-muted">
+                            <h3 className="px-2 py-1 text-xs font-medium text-ink-faint">
                                 {group.name}
                             </h3>
                         )}
@@ -149,7 +149,7 @@ function CommandDialog({
                                 <li key={command.id}>
                                     <button
                                         type="button"
-                                        className="w-full rounded-md px-2 py-1.5 text-left text-sm wrap-break-word whitespace-normal outline-none hover:bg-soft focus-visible:bg-soft max-md:min-h-10"
+                                        className="w-full rounded-md px-2 py-1.5 text-left text-sm wrap-break-word whitespace-normal outline-none hover:bg-hover focus-visible:bg-hover max-md:min-h-10"
                                         onClick={() => choose(command)}
                                     >
                                         {command.label}
@@ -160,12 +160,12 @@ function CommandDialog({
                     </section>
                 ))}
                 {!matches.length && (
-                    <p role="status" className="px-2 py-6 text-center text-sm text-muted">
+                    <p role="status" className="px-2 py-6 text-center text-sm text-ink-faint">
                         No matching commands.
                     </p>
                 )}
             </div>
-            <footer className="flex gap-3 border-t border-line px-3 py-1.5 text-xs text-muted max-md:hidden">
+            <footer className="flex gap-3 border-t border-line px-3 py-1.5 text-xs text-ink-faint max-md:hidden">
                 <span>↑↓ to move</span>
                 <span>Enter to run</span>
                 <span className="ml-auto">Esc to close</span>

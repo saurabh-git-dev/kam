@@ -19,7 +19,7 @@ export function Choices<T extends string>({
     const options: [T | null, string][] = [[null, any], ...choices]
     return (
         <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
-            <span aria-hidden className="w-24 shrink-0 text-xs text-muted">
+            <span aria-hidden className="w-24 shrink-0 text-xs text-ink-faint">
                 {label}
             </span>
             {options.map(([id, name]) => {
@@ -60,8 +60,8 @@ export function Pill({
             className={
                 "rounded-md border px-2 py-0.5 text-xs " +
                 (on
-                    ? "border-primary bg-primary/15 text-foreground"
-                    : "border-line text-muted hover:bg-soft")
+                    ? "border-primary bg-primary/15 text-ink"
+                    : "border-line text-ink-faint hover:bg-hover")
             }
         >
             {children}

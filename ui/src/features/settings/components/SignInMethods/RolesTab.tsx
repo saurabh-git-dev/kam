@@ -15,7 +15,7 @@ export function RolesTab({ provider, form }: { provider: SignInProvider; form: P
         setRoles(roles.map((one, i) => (i === at ? { ...one, ...next } : one)))
     return (
         <Group tab="roles" shown={form.tab}>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 {roles.length || fallback
                     ? "The first row that matches counts, then the default role."
                     : `Without rows or a default role, you set roles in ${productName}.`}{" "}

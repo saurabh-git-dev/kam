@@ -113,7 +113,7 @@ export function WaySelect({ way, change }: { way: Way; change: (way: Way) => voi
                 options={Object.entries(ways).map(([value, label]) => ({ value, label }))}
                 onChange={(next) => change(next as Way)}
             />
-            <small className="text-xs text-muted">{wayAbout[way]}</small>
+            <small className="text-xs text-ink-faint">{wayAbout[way]}</small>
         </div>
     )
 }
@@ -135,7 +135,7 @@ export function AppFields({ required = false }: { required?: boolean }) {
                     maxLength={1000}
                 />
                 {!required && (
-                    <small className="text-xs text-muted">
+                    <small className="text-xs text-ink-faint">
                         Leave this empty if the service gave you none.
                     </small>
                 )}

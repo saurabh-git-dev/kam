@@ -54,7 +54,7 @@ export function Question({
                             className="flex max-w-60 rounded-lg border border-line p-1.5 text-[13px]"
                         >
                             {file.missing ? (
-                                <span className="grid text-muted" title={file.name}>
+                                <span className="grid text-ink-faint" title={file.name}>
                                     <span className="truncate">{file.name}</span>
                                     <small>Not in {productName}</small>
                                 </span>
@@ -75,10 +75,10 @@ export function Question({
                 </ul>
             )}
             {viewed >= 0 && <PilotFileViewer files={stored} at={viewed} show={setViewed} />}
-            <div className="rounded-[14px_14px_4px_14px] bg-muted px-3.25 py-2.25 text-sm/normal wrap-anywhere whitespace-pre-wrap">
+            <div className="rounded-[14px_14px_4px_14px] bg-hover px-3.25 py-2.25 text-sm/normal wrap-anywhere whitespace-pre-wrap">
                 {text}
             </div>
-            {waiting && <small className="text-muted">Waits for Pilot</small>}
+            {waiting && <small className="text-ink-faint">Waits for Pilot</small>}
         </div>
     )
 }
@@ -224,11 +224,11 @@ export function Answer({
 /** Where the chat was summarised: the model reads the summary in place of the messages above it. */
 export function SummaryMarker({ text }: { text?: string }) {
     return (
-        <details className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted">
+        <details className="rounded-lg border border-dashed px-3 py-2 text-sm text-ink-faint">
             <summary className="cursor-pointer">
                 Summarised here. Pilot now reads this summary instead of the messages above.
             </summary>
-            <div className="mt-2 text-foreground">
+            <div className="mt-2 text-ink">
                 <Markdown text={text ?? ""} pilot />
             </div>
         </details>

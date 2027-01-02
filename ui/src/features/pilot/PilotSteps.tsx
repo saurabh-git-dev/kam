@@ -44,7 +44,7 @@ export function PilotFold({
     const [open, setOpen] = useState(false)
     return (
         <Collapsible open={open} onOpenChange={setOpen} className="max-w-full">
-            <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-muted">
+            <CollapsibleTrigger className="group/steps flex items-center gap-1 text-[13px] font-medium text-ink-faint">
                 <ChevronRight
                     size={13}
                     className="transition-transform group-aria-expanded/steps:rotate-90"
@@ -53,7 +53,7 @@ export function PilotFold({
                 {title}
             </CollapsibleTrigger>
             {preview && !open && (
-                <p className="mt-0.5 truncate pl-4.25 text-[13px] text-muted">{preview}</p>
+                <p className="mt-0.5 truncate pl-4.25 text-[13px] text-ink-faint">{preview}</p>
             )}
             <CollapsibleContent className="mt-1.5 pl-3">{children}</CollapsibleContent>
         </Collapsible>
@@ -65,7 +65,7 @@ export function StepList({ steps }: { steps: Step[] }) {
     const context = useSubsContext()
     const here = (session: string) => context?.subs?.some((sub) => sub.id === session)
     return (
-        <ul className="grid gap-1.25 text-[13px] text-muted [&_a:not(.mention)]:text-(--link)">
+        <ul className="grid gap-1.25 text-[13px] text-ink-faint [&_a:not(.mention)]:text-primary-text">
             {steps.map((step) => (
                 <li key={step.id} className="flex items-baseline gap-1.75">
                     <StepIcon step={step} />
@@ -77,7 +77,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                         {step.session && !step.failed && here(step.session) && (
                             <button
                                 type="button"
-                                className="text-(--link) underline"
+                                className="text-primary-text underline"
                                 onClick={() => context?.open(step.session!)}
                             >
                                 Open it

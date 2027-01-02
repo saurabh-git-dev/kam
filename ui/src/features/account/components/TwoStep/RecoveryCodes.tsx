@@ -11,7 +11,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
         <div className="grid gap-4">
             <ol
                 aria-label="Recovery codes"
-                className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-[10px] border bg-background p-3.5 text-center font-mono text-xs whitespace-nowrap max-[400px]:grid-cols-1"
+                className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-[10px] border bg-bg p-3.5 text-center font-mono text-xs whitespace-nowrap max-[400px]:grid-cols-1"
             >
                 {codes.map((code) => (
                     <li key={code}>{code}</li>

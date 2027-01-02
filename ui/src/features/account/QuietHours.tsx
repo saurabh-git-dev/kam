@@ -41,7 +41,7 @@ export function QuietHours({
             aria-label={label}
             value={value[which]}
             disabled={busy || !value.enabled}
-            className="rounded-md border border-line bg-canvas px-2 py-1"
+            className="rounded-md border border-line bg-bg px-2 py-1"
             onChange={(e) => change({ [which]: e.target.value })}
         />
     )
@@ -62,7 +62,7 @@ export function QuietHours({
                         />
                         <span>
                             Hold notifications during quiet hours
-                            <small className="block text-xs text-muted">
+                            <small className="block text-xs text-ink-faint">
                                 Slack, email and Web Push wait, and the inbox still collects. When
                                 quiet hours end, each place sends one bundle of what you haven't
                                 seen. In your time zone ({quiet.timeZone}).
@@ -75,7 +75,7 @@ export function QuietHours({
                     </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="w-24 shrink-0 text-xs text-muted">Days</span>
+                    <span className="w-24 shrink-0 text-xs text-ink-faint">Days</span>
                     {weekDays.map(([day, name]) => {
                         const on = value.days.includes(day)
                         return (
@@ -94,15 +94,17 @@ export function QuietHours({
                                 className={
                                     "rounded-md border px-2 py-0.5 text-xs " +
                                     (on
-                                        ? "border-primary bg-primary/15 text-foreground"
-                                        : "border-line text-muted hover:bg-soft")
+                                        ? "border-primary bg-primary/15 text-ink"
+                                        : "border-line text-ink-faint hover:bg-hover")
                                 }
                             >
                                 {name}
                             </button>
                         )
                     })}
-                    <span className="text-xs text-muted">Each night starts on the day picked.</span>
+                    <span className="text-xs text-ink-faint">
+                        Each night starts on the day picked.
+                    </span>
                 </div>
                 <label className="flex items-start gap-2">
                     <input
@@ -114,7 +116,7 @@ export function QuietHours({
                     />
                     <span>
                         Urgent items still come through
-                        <small className="block text-xs text-muted">Also while snoozed.</small>
+                        <small className="block text-xs text-ink-faint">Also while snoozed.</small>
                     </span>
                 </label>
                 <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs">
@@ -134,7 +136,7 @@ export function QuietHours({
                         </>
                     ) : (
                         <>
-                            <span className="text-muted">Snooze once:</span>
+                            <span className="text-ink-faint">Snooze once:</span>
                             {snoozes.map(([when, name]) => (
                                 <Button
                                     key={when}
@@ -149,7 +151,7 @@ export function QuietHours({
                         </>
                     )}
                     {!quiet.snoozedUntil && quiet.quietUntil && (
-                        <span className="text-muted">
+                        <span className="text-ink-faint">
                             Quiet now, until {until(quiet.quietUntil)}.
                         </span>
                     )}

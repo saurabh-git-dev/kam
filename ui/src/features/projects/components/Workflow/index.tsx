@@ -36,7 +36,7 @@ export function WorkflowSettings({
     const missing = defaultLabels.some((name) => !labels.some((label) => label.defaultKey === name))
     return (
         <div className="grid gap-6">
-            {!canManage && <p className="text-muted">Only project admins can change these.</p>}
+            {!canManage && <p className="text-ink-faint">Only project admins can change these.</p>}
             {!editing && !removing && <ErrorText error={write.error} />}
             {kind && (
                 <PageOrCard
@@ -71,7 +71,7 @@ export function WorkflowSettings({
             )}
             {kind === "labels" && canManage && missing && (
                 <More className="mt-6">
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         {productName} starts every project with a few labels, such as triage and
                         bug. Bring back the ones that were deleted.
                     </p>

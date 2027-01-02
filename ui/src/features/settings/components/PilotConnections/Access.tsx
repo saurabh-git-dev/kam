@@ -25,7 +25,7 @@ export function Access({
     return (
         <section className="grid gap-2" aria-label="Who may use it">
             <h3 className="font-semibold">Who may use it</h3>
-            <small className="text-xs text-muted">
+            <small className="text-xs text-ink-faint">
                 In Pilot, with their own questions. People with the Root role always may.
             </small>
             <fieldset disabled={busy} className="grid gap-2">

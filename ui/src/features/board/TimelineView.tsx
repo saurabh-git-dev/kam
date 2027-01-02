@@ -221,7 +221,7 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
                 )}
             </div>
             {undated > 0 && undated === items.length && !undatedShown && (
-                <p className="my-3 text-sm text-muted">
+                <p className="my-3 text-sm text-ink-faint">
                     No item here has dates. Show them with “Without dates”, or open one and set a
                     start or due date.
                 </p>
@@ -255,7 +255,7 @@ export function TimelineView({ schedule }: { schedule: Schedule }) {
                             }}
                         />
                         <svg
-                            className="pointer-events-none absolute inset-y-0 z-1 fill-none stroke-muted-foreground stroke-[1.5]"
+                            className="pointer-events-none absolute inset-y-0 z-1 fill-none stroke-ink-faint stroke-[1.5]"
                             style={{ left: names }}
                             width={total}
                             height={height}

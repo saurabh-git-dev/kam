@@ -73,13 +73,13 @@ export function PilotFile({
                 <button
                     type="button"
                     aria-label={"Preview " + name}
-                    className="truncate text-left after:absolute after:inset-0 hover:text-(--link)"
+                    className="truncate text-left after:absolute after:inset-0 hover:text-primary-text"
                     onClick={open ?? (() => setAlone(true))}
                 >
                     {name}
                 </button>
                 <span className="flex items-center justify-between gap-2">
-                    <small className="text-muted">{bytes(size)}</small>
+                    <small className="text-ink-faint">{bytes(size)}</small>
                     {download && (
                         <DownloadTool
                             name={"Download " + name}

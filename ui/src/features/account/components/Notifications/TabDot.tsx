@@ -3,7 +3,7 @@ import { cn } from "@kam/ui"
 const tones = {
     live: cn("bg-emerald-500"),
     quiet: cn("bg-amber-500"),
-    off: cn("bg-muted-foreground/40"),
+    off: cn("bg-ink-faint/40"),
 }
 
 // TabDot is a tab's name with a dot for whether it tells you now; the title says how.

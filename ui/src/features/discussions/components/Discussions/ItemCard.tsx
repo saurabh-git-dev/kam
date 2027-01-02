@@ -12,7 +12,7 @@ function Title({ entry, card }: { entry: Message; card: boolean }) {
         return (
             <p className="flex flex-wrap items-baseline gap-x-2">
                 <strong className="min-w-0 font-medium wrap-anywhere">{name}</strong>
-                {card && state && <span className="text-xs text-muted">{state}</span>}
+                {card && state && <span className="text-xs text-ink-faint">{state}</span>}
             </p>
         )
     }
@@ -23,10 +23,10 @@ function Title({ entry, card }: { entry: Message; card: boolean }) {
                 href={"/projects/" + encodeURIComponent(item.projectKey) + "?item=" + key}
                 className="min-w-0 font-medium wrap-anywhere hover:underline"
             >
-                <span className="mr-1.5 font-normal text-muted">{key}</span>
+                <span className="mr-1.5 font-normal text-ink-faint">{key}</span>
                 {item.title}
             </AppLink>
-            <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
+            <span className="flex shrink-0 items-center gap-1 text-xs text-ink-faint">
                 <WorkflowIcon icon={item.stateIcon} />
                 {item.state}
             </span>
@@ -49,7 +49,7 @@ export function ItemCard({ entries, card }: { entries: Message[]; card: boolean 
     return (
         <div className="flex min-w-0 gap-2.5 text-sm">
             <OwnMark />
-            <div className="grid min-w-0 flex-1 gap-1 border-l-2 border-accent pl-2.5">
+            <div className="grid min-w-0 flex-1 gap-1 border-l-2 border-primary pl-2.5">
                 <div className="flex items-start justify-between gap-2">
                     <Title entry={named} card={card} />
                     {card && <SentAt message={first} className="shrink-0" />}

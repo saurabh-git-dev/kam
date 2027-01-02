@@ -19,7 +19,7 @@ function RadioGroupItem({ className, ...props }: React.ComponentProps<typeof Rad
         >
             <RadioIndicator className="flex size-4 items-center justify-center">
                 <span
-                    className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-primary-foreground"
+                    className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-primary-ink"
                     aria-hidden
                 />
             </RadioIndicator>

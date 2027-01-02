@@ -1,7 +1,7 @@
 import { cn } from "@kam/ui"
 
 export const sheet =
-    "gap-0 overflow-hidden bg-background text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
+    "gap-0 overflow-hidden bg-bg text-sm shadow-float data-[side=right]:w-[min(100vw,calc(var(--spacing)*265))] data-[side=right]:max-w-none data-[side=right]:sm:max-w-none"
 
 /** Two columns, each with its own scroll. On a narrow screen the side comes first, with a scroll of its own too. */
 export const body =
@@ -17,7 +17,7 @@ export const sideColumn =
 export const feedLook = "min-h-0 flex-1 overflow-y-auto px-5 py-3.5 wrap-anywhere max-md:p-3.5"
 
 export const entryLook = cn(
-    "mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--background)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-muted-foreground",
+    "mb-5.5 flex items-start gap-3 [--face-ring:0_0_0_2px_var(--k-bg)] [--face-text:10px] [--face:28px] [&_.kam-prose]:my-1.5 [&_time]:text-[11px] [&_time]:text-ink-faint",
 )
 
 export const repliesLook = cn(
@@ -31,11 +31,11 @@ export const propertyGrid = cn(
 // The type, cycle and module pickers have no box.
 const typed = "[&_[data-look=pick]:is([name=type],[name=cycle],[name=module])]"
 export const propertyParts =
-    "[&>label.contents>span]:flex [&>label.contents>span]:items-center [&>label.contents>span]:gap-1.75 [&>label.contents>span]:text-muted-foreground [&>label.contents>span_svg]:size-3.75 [&>span]:items-center [&>span]:gap-1.75 [&>span]:text-muted-foreground [&>span_svg]:size-3.75 **:data-[look=pick]:max-w-full **:data-[look=pick]:min-w-0 [&_input[type=date]]:m-0 [&_input[type=date]]:w-34.5 [&_input[type=date]]:border-transparent [&_input[type=date]]:bg-transparent [&_input[type=date]]:px-1.25 [&_input[type=date]]:py-0.5 [&_input[type=date]:hover]:border-input " +
-    `${typed}:border-transparent ${typed}:bg-transparent ${typed}:px-1 [&_[data-look=pick]:is([name=type],[name=cycle],[name=module]):hover]:bg-muted`
+    "[&>label.contents>span]:flex [&>label.contents>span]:items-center [&>label.contents>span]:gap-1.75 [&>label.contents>span]:text-ink-faint [&>label.contents>span_svg]:size-3.75 [&>span]:items-center [&>span]:gap-1.75 [&>span]:text-ink-faint [&>span_svg]:size-3.75 **:data-[look=pick]:max-w-full **:data-[look=pick]:min-w-0 [&_input[type=date]]:m-0 [&_input[type=date]]:w-34.5 [&_input[type=date]]:border-transparent [&_input[type=date]]:bg-transparent [&_input[type=date]]:px-1.25 [&_input[type=date]]:py-0.5 [&_input[type=date]:hover]:border-line-strong " +
+    `${typed}:border-transparent ${typed}:bg-transparent ${typed}:px-1 [&_[data-look=pick]:is([name=type],[name=cycle],[name=module]):hover]:bg-hover`
 
 export const foldLook =
-    "mb-3 inline-flex items-center gap-1 text-xs text-(--accent-text,var(--primary))"
+    "mb-3 inline-flex items-center gap-1 text-xs text-(--accent-text,var(--k-primary))"
 
 /**
  * An entry off screen skips layout and paint until it comes near, as the board's cards do. Not while it holds a form

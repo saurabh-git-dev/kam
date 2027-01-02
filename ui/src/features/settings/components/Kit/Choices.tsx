@@ -27,7 +27,7 @@ export function ChoiceRow<T extends string>({
         >
             <div className="min-w-0">
                 {name}
-                {about && <small className="mt-px block text-xs text-muted">{about}</small>}
+                {about && <small className="mt-px block text-xs text-ink-faint">{about}</small>}
             </div>
             <div className="flex items-center gap-3">
                 {aside}

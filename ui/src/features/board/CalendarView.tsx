@@ -105,7 +105,7 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
             {rows.map((item) => (
                 <li key={item.id}>
                     <ScheduleItem item={item} schedule={schedule}>
-                        <small className="pr-2 whitespace-nowrap text-muted-foreground">
+                        <small className="pr-2 whitespace-nowrap text-ink-faint">
                             {datesText(item)}
                         </small>
                     </ScheduleItem>
@@ -124,14 +124,15 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
         if (now >= first && now <= last && !days.has(now)) days.set(now, [])
         return (
             <div className={"grid gap-3.5 p-3 " + narrowList}>
-                {!days.size && <p className="text-muted">Nothing in this month.</p>}
+                {!days.size && <p className="text-ink-faint">Nothing in this month.</p>}
                 {[...days]
                     .toSorted(([a], [b]) => a - b)
                     .map(([day, rows]) => (
                         <section key={day} aria-current={day === now ? "date" : undefined}>
                             <h3
                                 className={
-                                    "mb-1.5 font-semibold" + (day === now ? " text-(--link)" : "")
+                                    "mb-1.5 font-semibold" +
+                                    (day === now ? " text-primary-text" : "")
                                 }
                             >
                                 {day > last
@@ -141,7 +142,7 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
                             {rows.length ? (
                                 list(rows)
                             ) : (
-                                <p className="text-muted">Nothing is due.</p>
+                                <p className="text-ink-faint">Nothing is due.</p>
                             )}
                         </section>
                     ))}
@@ -184,7 +185,7 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
                 ) : (
                     <div className="min-w-0 flex-1 overflow-auto" ref={surface}>
                         <div
-                            className="sticky top-0 z-2 grid grid-cols-7 border-b border-line bg-background text-xs text-muted-foreground"
+                            className="sticky top-0 z-2 grid grid-cols-7 border-b border-line bg-bg text-xs text-ink-faint"
                             aria-hidden
                         >
                             {Array.from({ length: 7 }, (_, i) => (
@@ -217,10 +218,10 @@ export function CalendarView({ schedule }: { schedule: Schedule }) {
                     >
                         <h3 className="mb-2 font-semibold">
                             Without dates{" "}
-                            <span className="font-normal text-muted">{undated.length}</span>
+                            <span className="font-normal text-ink-faint">{undated.length}</span>
                         </h3>
                         {canMove && !narrow && (
-                            <p className="mb-2 text-xs text-muted">
+                            <p className="mb-2 text-xs text-ink-faint">
                                 Drag one to the day it is due.
                             </p>
                         )}

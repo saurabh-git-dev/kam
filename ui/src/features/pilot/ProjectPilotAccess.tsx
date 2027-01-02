@@ -55,7 +55,7 @@ export function ProjectPilotAccess({
     ]
     return (
         <section className="rounded-lg border border-line bg-panel p-4 text-sm">
-            <p className="mb-3 text-muted">
+            <p className="mb-3 text-ink-faint">
                 What Pilot may do with this project’s work items. People only ever get answers from
                 projects they can read themselves. Coding agents that people connect can only read,
                 and not at all when this is off.
@@ -91,11 +91,11 @@ export function ProjectPilotAccess({
                             />
                             <span>
                                 {title}
-                                <span className="block text-muted">{text}</span>
+                                <span className="block text-ink-faint">{text}</span>
                             </span>
                         </label>
                     ))}
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         What Pilot reads is sent to the AI provider to answer the question. Likely
                         passwords and keys are removed first.
                     </p>

@@ -45,10 +45,10 @@ export function TaskModels() {
         <Listed list={tasks}>
             {(d) =>
                 d.available.length === 0 ? (
-                    <p className="text-muted">
+                    <p className="text-ink-faint">
                         No model can answer yet. A model needs to be on in a provider's models
                         registry, and an account that is on needs to be allowed to use it.{" "}
-                        <AppLink className="text-accent" href="/settings/integrations">
+                        <AppLink className="text-primary-text" href="/settings/integrations">
                             Open Integrations →
                         </AppLink>
                     </p>
@@ -73,14 +73,14 @@ function Task({ task, available }: { task: TaskSetting; available: Available[] }
             <h3 id={"task-" + task.task} className="font-semibold">
                 {title}
             </h3>
-            <p className="text-muted">{text}</p>
+            <p className="text-ink-faint">{text}</p>
             {task.task === "chat" ? (
                 <ChatModel task={task} available={available} busy={save.isPending} onChange={set} />
             ) : (
                 <TaskList task={task} available={available} busy={save.isPending} onChange={set} />
             )}
             {task.uses.length === 0 && !optional.includes(task.task) && (
-                <p role="status" className="text-destructive">
+                <p role="status" className="text-bad">
                     No model can answer these now: they get “No model is available right now.”
                 </p>
             )}
@@ -112,7 +112,7 @@ function ChatModel({
                 onChange={(next) => onChange([{ model: next.model, effort: level(next.effort) }])}
             />
             {chosen && !model && (
-                <span className="text-muted">The chosen model cannot answer now.</span>
+                <span className="text-ink-faint">The chosen model cannot answer now.</span>
             )}
         </div>
     )

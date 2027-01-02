@@ -51,7 +51,7 @@ export function AppName({ slack, workspace }: { slack: WorkspaceStatusAnswer; wo
                 </Button>
             </form>
             {slack.appliedCommand && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     The app in Slack still has <code>{slack.appliedCommand}</code>, and it works
                     until you choose Update Slack app.
                 </p>

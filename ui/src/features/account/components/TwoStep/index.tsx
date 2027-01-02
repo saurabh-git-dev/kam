@@ -45,7 +45,9 @@ export function TwoStepSettings() {
                             {recoveryLeft === 1
                                 ? "1 recovery code left."
                                 : recoveryLeft + " recovery codes left."}{" "}
-                            <span className="text-muted">For when you lost everything else.</span>
+                            <span className="text-ink-faint">
+                                For when you lost everything else.
+                            </span>
                         </p>
                         <div>
                             <Button

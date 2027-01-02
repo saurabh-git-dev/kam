@@ -102,7 +102,7 @@ export function ChoosePassword() {
                                 maxLength={24}
                                 required
                             />
-                            <small className="font-normal text-muted-foreground">
+                            <small className="font-normal text-ink-faint">
                                 Your second step comes by email too, so this link alone is not
                                 enough. No code? Ask the person who runs {productName} for a link.
                             </small>

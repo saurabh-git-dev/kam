@@ -96,10 +96,12 @@ export function TimeZone() {
     const here = browserTimeZone()
     return (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-panel px-4 py-3">
-            <Globe className="shrink-0 text-accent" size={18} aria-hidden />
+            <Globe className="shrink-0 text-primary-text" size={18} aria-hidden />
             <label className="min-w-0 flex-1" htmlFor="time-zone">
                 <strong>Time zone</strong>
-                <p className="text-xs text-muted">Reminders of due dates come on your own day.</p>
+                <p className="text-xs text-ink-faint">
+                    Reminders of due dates come on your own day.
+                </p>
             </label>
             <div className="flex flex-wrap items-center gap-2">
                 <ZoneInput id="time-zone" zone={zone} className="w-64" />

@@ -20,7 +20,7 @@ export function Ask({
     return (
         <form
             aria-label={title}
-            className="grid gap-2.5 rounded-lg border border-[color-mix(in_srgb,var(--destructive)_45%,var(--border))] px-3.5 py-3 [&_ul]:list-disc [&_ul]:pl-4.5"
+            className="grid gap-2.5 rounded-lg border border-[color-mix(in_srgb,var(--k-bad)_45%,var(--k-line))] px-3.5 py-3 [&_ul]:list-disc [&_ul]:pl-4.5"
             onSubmit={(event) => onSubmit(fieldsOf(event))}
         >
             <strong>{title}</strong>
@@ -81,7 +81,7 @@ export function AccountFields({
             </label>
             {!short && (
                 <label>
-                    Username <span className="font-normal text-muted">(optional)</span>
+                    Username <span className="font-normal text-ink-faint">(optional)</span>
                     <input
                         name="username"
                         defaultValue={person?.username}

@@ -45,7 +45,7 @@ export function AddHost({
                     placeholder={token.placeholder}
                     autoFocus
                 />
-                <small className="text-xs text-muted">
+                <small className="text-xs text-ink-faint">
                     The start page of {token.startPage}. It cannot be changed later.
                 </small>
             </label>
@@ -58,7 +58,7 @@ export function AddHost({
                 />
             </label>
             <Token rights="adminRights" family={family} />
-            <p className="text-sm text-muted">
+            <p className="text-sm text-ink-faint">
                 Use an account that is {token.admin}. {productName} only uses this token to list
                 repositories and to add webhooks.
             </p>

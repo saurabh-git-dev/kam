@@ -174,7 +174,7 @@ export function Option({
         <label className="flex items-start gap-4 text-sm">
             <span className="min-w-0 grow">
                 {name}
-                <small className="mt-0.5 block text-xs font-normal text-muted">{about}</small>
+                <small className="mt-0.5 block text-xs font-normal text-ink-faint">{about}</small>
             </span>
             <Switch checked={checked} onCheckedChange={onChange} />
         </label>
@@ -192,7 +192,7 @@ export function Left({
 }) {
     if (dropped.length === 0 && unwatched.length === 0) return null
     return (
-        <div className="grid gap-1 rounded-lg bg-canvas px-3 py-2 text-xs text-muted">
+        <div className="grid gap-1 rounded-lg bg-bg px-3 py-2 text-xs text-ink-faint">
             {dropped.length > 0 && (
                 <p>
                     Not in {project}, so left behind: {dropped.join(", ")}.

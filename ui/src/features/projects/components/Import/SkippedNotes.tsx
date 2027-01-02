@@ -11,7 +11,7 @@ export function SkippedNotes({ skipped }: { skipped: Run["skipped"] }) {
                 {skipped.map((one, index) => (
                     <li key={index}>
                         <span className="font-medium">{one.key}</span>{" "}
-                        <span className="text-muted">{one.reason}</span>
+                        <span className="text-ink-faint">{one.reason}</span>
                     </li>
                 ))}
             </ul>

@@ -84,7 +84,7 @@ export function RuleCard({
                 <div className="grid gap-3 sm:grid-cols-3">
                     {eventGroups.map(([group, list]) => (
                         <fieldset key={group}>
-                            <legend className="mb-1 text-xs font-semibold text-muted uppercase">
+                            <legend className="mb-1 text-xs font-semibold text-ink-faint uppercase">
                                 {group}
                             </legend>
                             {list.map(([id, label]) => {

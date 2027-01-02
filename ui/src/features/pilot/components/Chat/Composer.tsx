@@ -127,7 +127,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     onCompact={() => chat.compact.mutate()}
                 />
             )}
-            <div className="relative mb-1.5 rounded-[14px] border border-input bg-card p-2 focus-within:border-(--link)">
+            <div className="relative mb-1.5 rounded-[14px] border border-line-strong bg-panel p-2 focus-within:border-primary">
                 {pointing.list && (
                     <div className="absolute inset-x-0 bottom-full z-10 mb-2">{pointing.list}</div>
                 )}
@@ -182,12 +182,12 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     <ResearchButton chat={chat} disabled={!enabled} />
                     <WebButton chat={chat} disabled={!enabled} />
                     {chat.item && (
-                        <span className="text-[13px] text-muted">
+                        <span className="text-[13px] text-ink-faint">
                             About <ItemKeyLink label={chat.item} />
                         </span>
                     )}
                     {page && (
-                        <span className="truncate text-[13px] text-muted">
+                        <span className="truncate text-[13px] text-ink-faint">
                             For <AppLink href={"/wiki?page=" + page.id}>{page.title}</AppLink>
                         </span>
                     )}
@@ -207,7 +207,7 @@ export function Composer({ chat, composer }: { chat: PilotChat; composer: PilotC
                     </span>
                 </div>
             </div>
-            <small className="block text-center text-muted">
+            <small className="block text-center text-ink-faint">
                 Pilot can make mistakes. Check important details.
             </small>
         </form>

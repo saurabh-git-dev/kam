@@ -66,13 +66,13 @@ export function Where({ form, workspace }: { form: ReminderForm; workspace: stri
             {list
                 .filter((one) => one.why)
                 .map((one) => (
-                    <p key={one.key} className="text-xs text-muted">
-                        <span className="font-medium text-foreground">{one.name}:</span> {one.why}
+                    <p key={one.key} className="text-xs text-ink-faint">
+                        <span className="font-medium text-ink">{one.name}:</span> {one.why}
                     </p>
                 ))}
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-faint">
                 {whereText(draft, list)}{" "}
-                <AppLink className="text-accent" href="/settings/notifications">
+                <AppLink className="text-primary-text" href="/settings/notifications">
                     Change your defaults
                 </AppLink>
             </p>

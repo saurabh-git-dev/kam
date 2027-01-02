@@ -21,7 +21,7 @@
 }
 .kam-editor .tiptap:is(:empty, :has(> p:only-child > br:only-child))::before {
     content: attr(data-placeholder);
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     pointer-events: none;
     float: left;
     height: 0;
@@ -29,7 +29,7 @@
 .kam-prose {
     overflow-wrap: anywhere;
     line-height: 1.65;
-    color: var(--foreground);
+    color: var(--k-ink);
     min-width: 0;
 }
 .kam-prose > * + * {
@@ -80,32 +80,32 @@
     min-width: 0;
 }
 .kam-prose ul[data-type="taskList"] > li:has(> input:checked, > label input:checked) > div > p {
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     text-decoration: line-through;
 }
 .kam-prose a {
-    color: var(--link, var(--primary));
+    color: var(--k-primary-text, var(--k-primary));
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 .kam-prose blockquote {
-    border-left: 3px solid var(--link, var(--primary));
+    border-left: 3px solid var(--k-primary-text, var(--k-primary));
     padding: 0.3em 1em;
-    background: var(--sidebar);
-    color: var(--muted-foreground);
+    background: var(--k-sub);
+    color: var(--k-ink-faint);
 }
 .kam-prose hr {
     margin: 1.2em 0;
 }
 .kam-prose code {
     font-size: 0.91em;
-    background: var(--muted);
+    background: var(--k-hover);
     border-radius: 4px;
     padding: 0.1em 0.25em;
 }
 .kam-prose pre {
     overflow: auto;
-    background: var(--sidebar);
+    background: var(--k-sub);
     padding: 1em;
     border-radius: 8px;
 }
@@ -114,7 +114,7 @@
     background: transparent;
 }
 .code-block {
-    border: 1px solid var(--border);
+    border: 1px solid var(--k-line);
     border-radius: 8px;
     overflow: hidden;
 }
@@ -122,9 +122,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: var(--muted);
+    background: var(--k-hover);
     font-size: 11px;
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     padding: 6px 12px;
 }
 .code-lines {
@@ -135,9 +135,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 8px;
-    background: var(--muted);
+    background: var(--k-hover);
     font-size: 11px;
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     padding: 6px 12px;
 }
 .code-lines > pre {
@@ -157,13 +157,13 @@
     font-size: 0.95em;
 }
 .kam-prose :is(th, td) {
-    border: 1px solid var(--input);
+    border: 1px solid var(--k-line-strong);
     min-width: 65px;
     padding: 6px 10px;
     text-align: left;
 }
 .kam-prose th {
-    background: var(--muted);
+    background: var(--k-hover);
 }
 /* A column is at least as wide as its longest word, and the table scrolls sideways. */
 @media (max-width: 1023px) {
@@ -175,15 +175,15 @@
     }
 }
 .kam-prose .selectedCell {
-    background: var(--accent);
+    background: var(--k-hover);
 }
 
 .mention {
     padding: 1px 4px;
     border-radius: 4px;
     font-weight: 500;
-    color: var(--link, var(--primary));
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    color: var(--k-primary-text, var(--k-primary));
+    background: color-mix(in srgb, var(--k-primary) 12%, transparent);
 }
 .kam-prose a.item-reference {
     text-decoration: none;
@@ -191,7 +191,7 @@
 }
 .item-reference > span {
     font-weight: 400;
-    color: var(--foreground);
+    color: var(--k-ink);
 }
 .kam-prose .paragraph {
     margin: 0.5em 0;
@@ -212,7 +212,7 @@ video.text-file {
     height: auto;
     max-height: 480px;
     margin: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--k-line);
     border-radius: 8px;
 }
 .text-file.video {
@@ -233,14 +233,14 @@ video.text-file {
 }
 .text-file.page {
     width: 300px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--k-line);
     text-align: left;
 }
 .text-file.page > span:first-child {
     display: block;
     height: 130px;
     overflow: hidden;
-    background: var(--muted);
+    background: var(--k-hover);
 }
 .text-file.page .text-file-start {
     padding: 8px 10px;
@@ -260,7 +260,7 @@ video.text-file {
 }
 .text-file small {
     font-size: 11px;
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     white-space: nowrap;
 }
 .kam-prose .text-file.card {
@@ -268,8 +268,8 @@ video.text-file {
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
-    border: 1px solid var(--border);
-    color: var(--foreground);
+    border: 1px solid var(--k-line);
+    color: var(--k-ink);
     text-decoration: none;
 }
 .text-file.card svg {
@@ -277,10 +277,10 @@ video.text-file {
 }
 button.text-file:hover,
 a.text-file:hover {
-    border-color: var(--link, var(--primary));
+    border-color: var(--k-primary-text, var(--k-primary));
 }
 .editor-file.selected > .text-file {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--k-primary);
     outline-offset: 1px;
 }
 
@@ -292,7 +292,7 @@ a.text-file:hover {
 }
 .ProseMirror-selectednode:not(.react-renderer) {
     border-radius: 4px;
-    outline: 2px solid color-mix(in srgb, var(--primary) 60%, transparent);
+    outline: 2px solid color-mix(in srgb, var(--k-primary) 60%, transparent);
     outline-offset: 2px;
 }
 @media (max-width: 720px) and (pointer: coarse) {
@@ -349,7 +349,7 @@ aside.callout::before,
     display: block;
     font-size: 0.85em;
     font-weight: 650;
-    color: color-mix(in srgb, var(--tone) 80%, var(--foreground));
+    color: color-mix(in srgb, var(--tone) 80%, var(--k-ink));
 }
 .callout-kind:hover {
     text-decoration: underline;
@@ -357,7 +357,7 @@ aside.callout::before,
 .kam-prose .fold {
     margin: 0.6em 0;
     padding: 0.4em 1em;
-    border: 1px solid var(--border);
+    border: 1px solid var(--k-line);
     border-radius: 8px;
 }
 .kam-prose :is(.callout, .fold, [data-node-view-content-react]) > * + * {
@@ -377,7 +377,7 @@ aside.callout::before,
     content: "Title of the section";
     float: left;
     height: 0;
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     pointer-events: none;
 }
 .kam-prose .formula.block {
@@ -392,14 +392,14 @@ aside.callout::before,
     margin: 0;
 }
 .formula.empty {
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
 }
 .editor-formula {
     border-radius: 5px;
     cursor: pointer;
 }
 .editor-formula:is(:hover, .selected) {
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    background: color-mix(in srgb, var(--k-primary) 12%, transparent);
 }
 .kam-editor .formula-field {
     display: inline-block;
@@ -408,9 +408,9 @@ aside.callout::before,
     min-height: 0;
     margin: 0 0.4em;
     padding: 2px 6px;
-    border: 1px solid var(--input);
+    border: 1px solid var(--k-line-strong);
     border-radius: 5px;
-    background: var(--background);
+    background: var(--k-bg);
     font-size: 0.85em;
     vertical-align: middle;
     resize: none;
@@ -435,7 +435,7 @@ aside.callout::before,
 }
 .diagram small {
     display: block;
-    color: var(--muted-foreground);
+    color: var(--k-ink-faint);
     white-space: pre-wrap;
 }
 .code-block > div.diagram {

@@ -23,7 +23,7 @@ export function ViewEditBar() {
             <span className="mr-1 text-xs font-medium text-primary max-[721px]:hidden">
                 Editing
                 {!canSave && views.active.projectDefault && (
-                    <span className="font-normal text-muted">
+                    <span className="font-normal text-ink-faint">
                         {" "}
                         · only managers change the default
                     </span>

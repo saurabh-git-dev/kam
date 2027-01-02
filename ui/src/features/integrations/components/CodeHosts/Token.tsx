@@ -25,7 +25,7 @@ export function Token({
         <label>
             Access token
             <input name="token" type="password" autoComplete="off" required maxLength={500} />
-            <small className="text-xs text-muted">
+            <small className="text-xs text-ink-faint">
                 {host ? (
                     <>
                         <a

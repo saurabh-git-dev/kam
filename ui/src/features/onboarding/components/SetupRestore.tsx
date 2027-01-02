@@ -88,7 +88,7 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                         {find.data.map((one) => (
                             <label
                                 key={one.key}
-                                className="flex items-center gap-2 rounded-md p-1 text-sm hover:bg-soft"
+                                className="flex items-center gap-2 rounded-md p-1 text-sm hover:bg-hover"
                             >
                                 <input
                                     type="radio"
@@ -102,9 +102,7 @@ export function SetupRestore({ needsCode, onEmpty }: { needsCode: boolean; onEmp
                                 />
                                 <span>
                                     {when(one.at)}{" "}
-                                    <small className="text-muted-foreground">
-                                        · {size(one.size)}
-                                    </small>
+                                    <small className="text-ink-faint">· {size(one.size)}</small>
                                 </span>
                             </label>
                         ))}

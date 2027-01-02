@@ -92,7 +92,7 @@ export function StorageFields({
 export function Permissions() {
     return (
         <More title="Permissions the key needs">
-            <p className="text-muted">
+            <p className="text-ink-faint">
                 Only these, in this bucket and folder: write (s3:PutObject), read (s3:GetObject),
                 list (s3:ListBucket) and remove (s3:DeleteObject). Create the bucket first. For file
                 backups, the key of the file storage on the server also needs to list. MinIO and

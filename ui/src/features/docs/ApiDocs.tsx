@@ -38,9 +38,9 @@ export default function ApiDocs() {
                 key={dark ? "dark" : "light"}
                 configuration={scalarConfig(window.location.origin, dark)}
             />
-            <p className="px-6 py-4 text-sm text-muted">
+            <p className="px-6 py-4 text-sm text-ink-faint">
                 The problems it can answer are explained at{" "}
-                <a className="text-accent hover:underline" href="/docs/problems">
+                <a className="text-primary-text hover:underline" href="/docs/problems">
                     /docs/problems
                 </a>
                 .

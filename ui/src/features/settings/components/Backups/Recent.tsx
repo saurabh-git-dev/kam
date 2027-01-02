@@ -47,7 +47,7 @@ export function Recent({ last }: { last: string | null }) {
                             <Button
                                 type="button"
                                 variant="link"
-                                className="h-auto justify-self-start p-0 text-muted"
+                                className="h-auto justify-self-start p-0 text-ink-faint"
                                 onClick={() => setAll(!all)}
                             >
                                 {all ? "Show fewer" : `Show all ${rows.length}`}

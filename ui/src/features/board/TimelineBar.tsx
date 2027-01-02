@@ -7,7 +7,7 @@ import type { Scale } from "./TimelineScale"
 import type { Part } from "./timelineRows"
 import { cn } from "@kam/ui"
 
-const none = cn("sticky left-[calc(var(--names)+10px)] h-full text-xs text-muted-foreground")
+const none = cn("sticky left-[calc(var(--names)+10px)] h-full text-xs text-ink-faint")
 const edge = cn(
     "absolute inset-y-0 w-2.25 cursor-ew-resize rounded-lg hover:bg-[color-mix(in_srgb,var(--tone)_70%,transparent)]",
 )
@@ -88,7 +88,7 @@ export function TimelineBar({
                 </>
             )}
             {moving && (
-                <span className="pointer-events-none absolute left-[calc(100%+10px)] rounded-[5px] bg-popover px-1.75 py-0.5 whitespace-nowrap text-popover-foreground shadow-[0_1px_6px_#0004]">
+                <span className="pointer-events-none absolute left-[calc(100%+10px)] rounded-[5px] bg-panel px-1.75 py-0.5 whitespace-nowrap text-ink shadow-[0_1px_6px_#0004]">
                     {datesText(dates)}
                 </span>
             )}

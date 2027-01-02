@@ -38,7 +38,7 @@ function ProgressTrack({
     return (
         <ProgressTrackPrimitive
             className={cn(
-                "relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted",
+                "relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-hover",
                 className,
             )}
             data-slot="progress-track"
@@ -78,7 +78,7 @@ function ProgressValue({
 }: React.ComponentProps<typeof ProgressValuePrimitive>) {
     return (
         <ProgressValuePrimitive
-            className={cn("ml-auto text-sm text-muted-foreground tabular-nums", className)}
+            className={cn("ml-auto text-sm text-ink-faint tabular-nums", className)}
             data-slot="progress-value"
             {...props}
         />

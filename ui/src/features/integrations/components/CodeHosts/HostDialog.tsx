@@ -50,7 +50,7 @@ function Rename({ one }: { one: CodeHostSettings }) {
 
 function NothingArrived({ one }: { one: CodeHostSettings }) {
     return (
-        <p role="note" className="text-sm text-muted">
+        <p role="note" className="text-sm text-ink-faint">
             Nothing has arrived from {one.name} yet. If that stays so after a change there, it may
             block private addresses. Its admin can allow the address of this {productName}{" "}
             {familyOf(one.kind)!

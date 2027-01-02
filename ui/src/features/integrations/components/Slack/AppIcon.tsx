@@ -63,13 +63,13 @@ export function AppIcon({ slack, workspace }: { slack: WorkspaceStatusAnswer; wo
                 </>
             )}
             {slack.appConnected && !slack.connected && (
-                <p className="text-sm text-muted">
+                <p className="text-sm text-ink-faint">
                     {productName} sets the icon when you install the app in step 2.
                 </p>
             )}
             {!slack.appConnected && (
                 <>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-ink-faint">
                         Without an app configuration token, {productName} can’t set the icon. Add it
                         on Slack’s own settings page.
                     </p>
