@@ -21,7 +21,7 @@ export type LinksProps = {
     canEdit: boolean
 }
 
-export const hostSection = cn("mb-5.5 grid grid-cols-[minmax(0,1fr)] gap-2.5")
+export const hostSection = cn("grid grid-cols-[minmax(0,1fr)] gap-2.5 not-last:mb-5.5")
 
 /** What one code host has on an item. */
 export function HostLinks({
