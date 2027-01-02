@@ -14,6 +14,8 @@
     --k-panel: #ffffff;
     --k-hover: #f4f4f5;
     --k-active: #ececee;
+    /* The chosen part of a segmented control, raised off its grey track. */
+    --k-chosen: #ffffff;
 
     /* Lines and text. */
     --k-line: #e6e6e8;
@@ -88,6 +90,7 @@
     --k-panel: #1c1d21;
     --k-hover: #24262b;
     --k-active: #2c2e34;
+    --k-chosen: #3a3d45;
 
     --k-line: #2e3036;
     --k-line-strong: #3d4048;

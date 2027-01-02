@@ -14,7 +14,7 @@ const toggleVariants = cva(
                     "border border-line-strong bg-panel aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text",
                 // One part of a segmented control: the chosen one is raised on the grey track.
                 segmented:
-                    "text-ink-faint hover:bg-transparent aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-raised",
+                    "text-ink-faint hover:bg-transparent aria-pressed:bg-chosen aria-pressed:text-ink aria-pressed:shadow-raised aria-pressed:ring-1 aria-pressed:ring-line-strong dark:aria-pressed:ring-0",
             },
             size: {
                 default: "h-ctl min-w-ctl px-3",

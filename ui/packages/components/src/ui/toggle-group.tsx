@@ -45,7 +45,7 @@ function ToggleGroup({
             style={{ "--gap": spacing } as React.CSSProperties}
             className={cn(
                 "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-md data-vertical:flex-col data-vertical:items-stretch",
-                variant === "segmented" && "flex-wrap gap-0.5 bg-hover p-0.5",
+                variant === "segmented" && "flex-wrap gap-0.5 bg-active p-0.5",
                 className,
             )}
             {...props}

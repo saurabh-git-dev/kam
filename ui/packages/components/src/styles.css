@@ -37,6 +37,7 @@
     --color-active: var(--k-active);
     --color-line: var(--k-line);
     --color-line-strong: var(--k-line-strong);
+    --color-chosen: var(--k-chosen);
     --color-ink: var(--k-ink);
     --color-ink-soft: var(--k-ink-soft);
     --color-ink-faint: var(--k-ink-faint);
