@@ -25,7 +25,6 @@ export function TopBar({
     commands: ReactNode
 }) {
     const keys = useShortcutKeys("toggle-sidebar")
-    const own = heading === "Wiki" || heading === "Discussions"
     return (
         <header className="flex min-h-13 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 max-md:px-2">
             {!nav && (
@@ -47,29 +46,25 @@ export function TopBar({
                     </Suspense>
                 </span>
             )}
-            {own ? (
-                <h1 className="sr-only">{heading}</h1>
-            ) : (
-                <h1 className="flex min-w-0 items-center gap-1.5 font-heading text-md font-extrabold text-ink">
-                    {projectKey ? (
-                        <>
-                            <AppLink
-                                href={"/projects/" + encodeURIComponent(projectKey)}
-                                className="max-w-56 truncate rounded-sm focus-ring hover:underline"
-                                title={projectName}
-                            >
-                                {projectName ?? projectKey}
-                            </AppLink>
-                            <ChevronRight size={14} className="shrink-0 text-ink-faint" />
-                            <span className="truncate font-sans text-sm font-medium text-ink-faint">
-                                {heading}
-                            </span>
-                        </>
-                    ) : (
-                        <span className="truncate">{heading}</span>
-                    )}
-                </h1>
-            )}
+            <h1 className="flex min-w-0 items-center gap-1.5 font-heading text-md font-extrabold text-ink">
+                {projectKey ? (
+                    <>
+                        <AppLink
+                            href={"/projects/" + encodeURIComponent(projectKey)}
+                            className="max-w-56 truncate rounded-sm focus-ring hover:underline"
+                            title={projectName}
+                        >
+                            {projectName ?? projectKey}
+                        </AppLink>
+                        <ChevronRight size={14} className="shrink-0 text-ink-faint" />
+                        <span className="truncate font-sans text-sm font-medium text-ink-faint">
+                            {heading}
+                        </span>
+                    </>
+                ) : (
+                    <span className="truncate">{heading}</span>
+                )}
+            </h1>
             {/* The board puts its views and Display button here, after the crumbs. */}
             <div id="page-views" className="flex shrink-0 items-center gap-2 empty:hidden" />
             <div

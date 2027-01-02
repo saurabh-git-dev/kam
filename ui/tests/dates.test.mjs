@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import {
     agoText,
+    clockText,
     dateText,
     dayOf,
     dayOnly,
@@ -14,6 +15,7 @@ import {
     setDateZone,
     timeText,
     today,
+    withClock,
 } from "../src/shared/lib/dates.ts"
 
 setDateLocale("en-GB")
@@ -101,4 +103,17 @@ test("the tooltip is exact to the second in the person zone, with the extra form
         "ISO 8601: 2020-01-04",
     ])
     setDateZone("UTC")
+})
+
+test("a time of day, and the times in a server's words, follow the person's clock", () => {
+    setDateSettings({ timeFormat: "12h" })
+    assert.match(clockText("21:05"), /^09:05\s?pm$/i)
+    assert.match(
+        withClock("Weekdays at 09:00 and 17:30"),
+        /^Weekdays at 09:00\s?am and 05:30\s?pm$/i,
+    )
+    setDateSettings({ timeFormat: "24h" })
+    assert.equal(clockText("09:00"), "09:00")
+    assert.equal(withClock("Every 2 days at 7:5"), "Every 2 days at 7:5")
+    setDateSettings({})
 })

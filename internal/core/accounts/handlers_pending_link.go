@@ -46,8 +46,13 @@ func afterSignIn(c *gin.Context) string {
 func (s Handlers) PendingLink(c *gin.Context) {
 	ctx := c.Request.Context()
 	token, _ := c.Cookie(pendingCookie)
+	// The sign-in page asks on every visit: no cookie is the usual case, not a problem.
+	if token == "" {
+		c.Status(204)
+		return
+	}
 	link, err := s.Queries.PendingLink(ctx, support.Digest(token))
-	if errors.Is(err, pgx.ErrNoRows) || token == "" {
+	if errors.Is(err, pgx.ErrNoRows) {
 		base.Problem(c, base.NotFound, "That took too long, or it was used already. Sign in again.")
 		return
 	}

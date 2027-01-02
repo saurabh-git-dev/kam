@@ -33,7 +33,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 			t.Fatalf("%s is not a place of its own", one.Surface)
 		}
 	}
-	if labels["Pilot Chat"] != 1 || labels["Comments"] != 1 {
+	if labels["Pilot chat"] != 1 || labels["Comments"] != 1 {
 		t.Fatalf("the places: %+v", rules.Places)
 	}
 	s.call("member", "POST", "/pilot/settings/rules", `{"memoryLimit":50}`, 403)
@@ -46,7 +46,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 	}
 	s.call("owner", "POST", "/pilot/settings/rules", `{"setPlaces":true,"placesOff":["nowhere"]}`, 422)
 
-	// Turning Pilot Chat off by one of its kinds turns the whole place off.
+	// Turning Pilot chat off by one of its kinds turns the whole place off.
 	s.call("owner", "POST", "/pilot/settings/rules", `{"setPlaces":true,"placesOff":["plan"]}`, 204)
 	var made struct{ ID string }
 	if err := json.Unmarshal([]byte(s.call("member", "POST", "/pilot/sessions", `{}`, 201)), &made); err != nil {
@@ -55,7 +55,7 @@ func testPilotRules(t *testing.T, s suggestionTest) {
 	s.check(s.call("member", "POST", "/pilot/sessions/"+made.ID+"/messages", `{"text":"Hello"}`, 409), true, "turned Pilot off here")
 	read()
 	for _, one := range rules.Places {
-		if one.Off != (one.Place == "Pilot Chat") {
+		if one.Off != (one.Place == "Pilot chat") {
 			t.Fatalf("the places: %+v", rules.Places)
 		}
 	}

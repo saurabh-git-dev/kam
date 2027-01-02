@@ -162,7 +162,7 @@ export function Answer({
     entry,
     workspace,
     chat,
-    place = "Pilot Chat",
+    place = "Pilot chat",
     retry,
     proceed,
     choose,
@@ -171,7 +171,7 @@ export function Answer({
     entry: Entry
     workspace: string
     chat: string
-    /** Where the session is, such as Pilot Chat or Slack. */
+    /** Where the session is, such as Pilot chat or Slack. */
     place?: string
     retry?: ReactNode
     proceed?: ReactNode

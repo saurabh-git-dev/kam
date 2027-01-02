@@ -34,7 +34,7 @@ export function AddPerson({
     const person = others.find((one) => one.id === id)
     return (
         <div className="grid gap-2 text-sm">
-            <div className="flex items-center gap-2">
+            <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                     <ItemPicker
                         title="Add a person"
@@ -52,11 +52,7 @@ export function AddPerson({
                         </span>
                     </ItemPicker>
                 </div>
-                <Button
-                    size="sm"
-                    disabled={!person || add.isPending}
-                    onClick={() => add.mutate(id)}
-                >
+                <Button disabled={!person || add.isPending} onClick={() => add.mutate(id)}>
                     Add
                 </Button>
             </div>

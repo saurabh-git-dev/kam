@@ -66,7 +66,7 @@ export function ReminderDialog({
                         className="mt-3"
                     />
                 </DialogHeader>
-                <DialogBody className="sm:h-104">
+                <DialogBody className="sm:min-h-104">
                     {step === 0 && <What form={form} editing={!!editing} />}
                     {step === 1 && <When form={form} />}
                     {step === 2 && (
@@ -78,6 +78,11 @@ export function ReminderDialog({
                     <ErrorText error={add.error ?? edit.error} />
                 </DialogBody>
                 <DialogFooter>
+                    {step === 0 && !ready[0] && (
+                        <span className="mr-auto text-xs text-ink-faint">
+                            Give it a title and a text to go on.
+                        </span>
+                    )}
                     {step > 0 ? (
                         <Button variant="secondary" onClick={() => setStep(step - 1)}>
                             Back

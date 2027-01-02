@@ -49,7 +49,7 @@ func (s Handlers) PublicRoutes(router *spec.Group) {
 	router.POST("/api/auth/setup/backups", s.SetupBackups).Reads(SetupRestoreInput{}).Returns(200, base.Page[backups.Backup]{}).Problems(400, 429, 502)
 	router.POST("/api/auth/setup/check", s.SetupCheck).Reads(SetupRestoreInput{}).Returns(200, SetupCheckAnswer{}).Problems(400, 429, 502)
 	router.POST("/api/auth/setup/restore", s.SetupRestore).Reads(SetupRestoreInput{}).Returns(202, nil).Problems(400, 429, 502)
-	router.GET("/api/auth/pending-link", s.PendingLink).Says("The account that a provider's sign-in found, and how that account signs in").Returns(200, PendingLinkAnswer{}).Problems(404)
+	router.GET("/api/auth/pending-link", s.PendingLink).Says("The account that a provider's sign-in found, and how that account signs in").Returns(200, PendingLinkAnswer{}).Returns(204, nil).Problems(404)
 	router.POST("/api/auth/pending-link/cancel", s.CancelPendingLink).Says("Drops the pending link: nothing is signed in or linked").Returns(204, nil)
 	router.POST(StepPath+"/step/code", s.StepCode).Reads(CodeInput{}).Returns(204, nil).Problems(400, 401, 403, 409, 429)
 	router.POST(StepPath+"/step/email", s.StepMail).Returns(204, nil).Problems(401, 404, 409, 429, 502)

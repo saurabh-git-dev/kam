@@ -1,4 +1,4 @@
-import { Badge, Button, SearchInput, Segmented, SegmentedItem } from "@kam/ui"
+import { Button, SearchInput, Segmented, SegmentedItem } from "@kam/ui"
 import { ListChecks } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingNotices } from "../../../../shared/components/LoadingPages"
@@ -11,6 +11,7 @@ import { EntryRow } from "./kinds"
 
 function Tools({ inbox }: { inbox: Inbox }) {
     const { filter, update, readAll, pending } = inbox
+    const searching = !!inbox.query.trim()
     return (
         <div className="flex flex-wrap items-center gap-3 text-xs">
             <Segmented
@@ -21,48 +22,42 @@ function Tools({ inbox }: { inbox: Inbox }) {
                 {filters.map((label) => (
                     <SegmentedItem key={label} value={label}>
                         {label}
-                        {label === "Unread" && <Badge>{inbox.unread}</Badge>}
                     </SegmentedItem>
                 ))}
             </Segmented>
-            <div className="ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
-                <SearchInput
-                    size="sm"
-                    className="w-full"
-                    aria-label="Search inbox"
-                    placeholder="Search inbox"
-                    value={inbox.query}
-                    onChange={(e) => inbox.setQuery(e.target.value)}
-                />
-            </div>
-            {inbox.query.trim() ? (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!pending.length || update.isPending}
-                    onClick={() => update.mutate({ ids: pending, seen: true })}
-                >
-                    <ListChecks size={15} />
-                    Mark visible as read
-                </Button>
-            ) : (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!inbox.unread || readAll.isPending}
-                    onClick={() => readAll.mutate()}
-                >
-                    <ListChecks size={15} />
-                    Mark all as read
-                </Button>
-            )}
+            {/* The search keeps its place at the end while the button beside it changes its words. */}
+            <Button
+                className="ml-auto"
+                variant="outline"
+                size="sm"
+                disabled={
+                    searching
+                        ? !pending.length || update.isPending
+                        : !inbox.unread || readAll.isPending
+                }
+                onClick={() =>
+                    searching ? update.mutate({ ids: pending, seen: true }) : readAll.mutate()
+                }
+            >
+                <ListChecks size={15} />
+                {searching ? "Mark these as read" : "Mark all as read"}
+            </Button>
+            <SearchInput
+                size="sm"
+                className="w-56 max-sm:w-full"
+                aria-label="Search inbox"
+                placeholder="Search inbox"
+                value={inbox.query}
+                onChange={(e) => inbox.setQuery(e.target.value)}
+            />
         </div>
     )
 }
 
 function Older({ inbox }: { inbox: Inbox }) {
     const { entries } = inbox
-    if (!entries.hasNextPage) return null
+    // With a search that matches nothing, the empty state offers the way out instead.
+    if (!entries.hasNextPage || (inbox.query.trim() && !inbox.visible.length)) return null
     return (
         <div className="mt-4 flex justify-center">
             <Button

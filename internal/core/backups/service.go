@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"kam/internal/contracts/provider"
 	"kam/internal/core/app"
@@ -580,7 +582,11 @@ func copyFile(ctx context.Context, from, to *objectstore.S3, key, target string)
 func (s Service) Failed(ctx context.Context, kind string, err error) {
 	what := map[string]string{Database: "Database backup", Files: "File backup"}[kind]
 	title := what + " failed"
+	// An error starts in lower case; the notice and the letter read it as a sentence.
 	body := app.ErrorText(err)
+	if first, size := utf8.DecodeRuneInString(body); size > 0 {
+		body = string(unicode.ToUpper(first)) + body[size:]
+	}
 	if putErr := s.Queries.PutAdminNotice(ctx, queries.PutAdminNoticeParams{Kind: noticeOf + kind, Title: title, Body: body, Link: settingsPage}); putErr != nil {
 		s.SaveIntegrationError(ctx, WorkName, "Telling Root that a backup failed", putErr)
 	}

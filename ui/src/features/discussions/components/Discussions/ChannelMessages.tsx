@@ -72,7 +72,7 @@ export function ChannelMessages({ channel }: { channel: ChannelDetails }) {
                 )
             })}
             <ErrorText error={pages.data ? pages.error : null} className="text-sm text-bad" />
-            <p ref={end} className="border-t pt-3 text-xs text-ink-faint">
+            <p ref={end} className="border-t pt-3 pb-4 text-xs text-ink-faint">
                 You can only read here. To answer, open the channel in {service}.
             </p>
         </div>

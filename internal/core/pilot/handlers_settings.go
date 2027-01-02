@@ -57,7 +57,7 @@ func (s Handlers) Status(c *gin.Context) {
 	shown := make([]ProjectSetting, len(projects))
 	for i, p := range projects {
 		shown[i] = ProjectSetting{ID: p.ID, Key: p.Key, Name: p.Name, Mode: p.Mode, Allowed: p.Allowed, CanManage: p.CanManage, CanEdit: p.CanEdit,
-			ReadFiles: p.ReadFiles, ReadCode: p.ReadCode, ReadSource: p.ReadSource, InComments: p.InComments}
+			ReadFiles: p.ReadFiles, ReadCode: p.ReadCode, ReadSource: p.ReadSource, InComments: p.InComments, Archived: p.Archived}
 	}
 	answer := StatusAnswer{Enabled: settings.Enabled && settings.HasProvider && access.Can(person.Permissions, "pilot.use"), Projects: shown, CodeHosts: hosts, Models: []ai.Available{}}
 	if answer.Enabled {
@@ -269,6 +269,7 @@ type ProjectSetting struct {
 	ReadCode   bool   `json:"readCode"`
 	ReadSource bool   `json:"readSource"`
 	InComments bool   `json:"inComments"`
+	Archived   bool   `json:"archived"`
 }
 
 type StatusAnswer struct {

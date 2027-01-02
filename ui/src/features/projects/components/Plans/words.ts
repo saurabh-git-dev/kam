@@ -1,5 +1,4 @@
 import type { MoveCycleItemsInput, SaveCycleInput, SetModuleItemsInput } from "@kam/api"
-import { Box, RefreshCw } from "@kam/ui/icons"
 import { today } from "../../../../shared/lib/dates"
 import { planNames, type Kind, type Tab } from "./planNames"
 
@@ -18,7 +17,6 @@ export type Open = { form: "edit" | "add" | "move" | "delete"; plan?: Plan }
 export const words = {
     cycle: {
         ...planNames.cycle,
-        Icon: RefreshCw,
         empty: {
             active: "No cycle is running today.",
             upcoming: "No cycles are planned ahead.",
@@ -27,7 +25,6 @@ export const words = {
     },
     module: {
         ...planNames.module,
-        Icon: Box,
         empty: {
             active: "No modules with open work.",
             upcoming: "",

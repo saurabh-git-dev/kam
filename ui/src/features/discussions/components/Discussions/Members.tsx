@@ -1,5 +1,5 @@
 import type { ChannelDetails, Member } from "@kam/api"
-import { DialogBody, DialogHeader, DialogTitle } from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { X } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { conversationService } from "../../../../providers/registry"
@@ -27,7 +27,15 @@ function origin(member: Member, service: string) {
     return [member.fromProvider && "From " + service, added].filter(Boolean).join(" · ")
 }
 
-function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean }) {
+function Rows({
+    channel,
+    manages,
+    close,
+}: {
+    channel: ChannelDetails
+    manages: boolean
+    close: () => void
+}) {
     const service = conversationService(channel.source)?.name ?? "the chat service"
     const members = useQuery(listDiscussionMembersOptions(channel.id))
     const remove = useAction(removeDiscussionMemberOptions(channel.id), [discussionKeys.all])
@@ -77,7 +85,7 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
                                                 />
                                                 {member.kind !== "person" && <Badge>App</Badge>}
                                                 {member.kind === "person" && !member.personId && (
-                                                    <Badge>no {productName} account</Badge>
+                                                    <Badge>No {productName} account</Badge>
                                                 )}
                                             </span>
                                         }
@@ -102,6 +110,11 @@ function Rows({ channel, manages }: { channel: ChannelDetails; manages: boolean 
                     <AddPerson channel={channel.id} members={members.data} service={service} />
                 )}
             </DialogBody>
+            <DialogFooter>
+                <Button variant="outline" onClick={close}>
+                    Close
+                </Button>
+            </DialogFooter>
         </>
     )
 }
@@ -118,7 +131,7 @@ export function Members({
 }) {
     return (
         <Popup value={channel} onClose={close}>
-            {(shown) => <Rows channel={shown} manages={manages} />}
+            {(shown) => <Rows channel={shown} manages={manages} close={close} />}
         </Popup>
     )
 }

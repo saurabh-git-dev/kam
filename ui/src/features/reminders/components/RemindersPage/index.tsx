@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, Segmented, SegmentedItem } from "@kam/ui"
 import { Plus } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingReminders } from "../../../../shared/components/LoadingPages"
@@ -14,19 +14,17 @@ export function Reminders({ workspace }: { workspace: string }) {
     return (
         <div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
-                <div className="flex items-center rounded-lg border border-line bg-hover p-1">
+                <Segmented
+                    aria-label="Show"
+                    value={[tab]}
+                    onValueChange={([label]) => label && page.setTab(label as typeof tab)}
+                >
                     {tabs.map((label) => (
-                        <button
-                            type="button"
-                            key={label}
-                            aria-pressed={tab === label}
-                            onClick={() => page.setTab(label)}
-                            className="rounded-md px-2 py-1.5 font-medium text-ink-faint hover:text-ink aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-sm"
-                        >
+                        <SegmentedItem key={label} value={label}>
                             {label}
-                        </button>
+                        </SegmentedItem>
                     ))}
-                </div>
+                </Segmented>
                 <Button size="sm" className="ml-auto" onClick={() => page.create()}>
                     <Plus size={15} />
                     New reminder

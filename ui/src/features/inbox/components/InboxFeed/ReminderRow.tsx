@@ -12,13 +12,14 @@ import { useAction } from "../../../../shared/api/useAction"
 import { AppLink } from "../../../../shared/components/AppLink"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LongText } from "../../../../shared/components/LongText"
+import { clockText } from "../../../../shared/lib/dates"
 import { EntryMark, entryLook, EntryTime, SeenButton, UnreadDot, type RowProps } from "./PlainRow"
 
 const later = [
     ["10m", "In 10 minutes"],
     ["1h", "In 1 hour"],
     ["3h", "In 3 hours"],
-    ["tomorrow", "Tomorrow at 09:00"],
+    ["tomorrow", "Tomorrow at " + clockText("09:00")],
 ] as const
 
 /** One run of the person's reminder: its text or Pilot's answer, to read now or later. */

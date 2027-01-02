@@ -43,7 +43,8 @@ const dialogSizes = {
 
 // A flex column no taller than the window (R39). DialogHeader and DialogFooter stay put, and DialogBody is the only
 // part that scrolls. A dialog without a DialogBody scrolls as a whole, with its header and footer kept in view; its
-// other parts get the body's side padding.
+// other parts get the body's side padding. A dialog of steps (one with a Stepper) is pinned to a fixed top instead of
+// centred, so the header and the step line stay put while each step has its own height.
 function DialogContent({
     className,
     children,
@@ -66,6 +67,7 @@ function DialogContent({
                 className={cn(
                     "fixed top-1/2 left-1/2 slim-scrollbar flex max-h-dialog-max w-full max-w-[calc(100%-2rem)] -translate-1/2 flex-col overflow-y-auto rounded-xl border border-line bg-panel text-sm whitespace-normal text-ink shadow-float duration-180 ease-out outline-none *:not-data-slot:px-5 *:not-data-[slot=dialog-body]:shrink-0 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95",
                     size ? dialogSizes[size] : "sm:max-w-sm",
+                    "sm:has-data-[slot=stepper]:top-dialog-top sm:has-data-[slot=stepper]:max-h-dialog-max-pinned sm:has-data-[slot=stepper]:translate-y-0",
                     className,
                 )}
                 {...props}

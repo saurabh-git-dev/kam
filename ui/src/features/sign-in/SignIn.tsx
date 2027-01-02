@@ -32,23 +32,21 @@ export function SignIn({
                 <Skeleton className="h-28" />
             </AuthPage>
         )
-    if (pending.data)
+    const offer = pending.data
+    if (offer)
         return (
             <SignInForm
-                title={"Link " + pending.data.provider}
+                title={"Link " + offer.provider}
                 about={
                     <>
-                        An account for <strong>{pending.data.name}</strong> already exists with this
-                        email. To link this {pending.data.provider} sign-in to it, sign in to that
-                        account first.
+                        An account for <strong>{offer.name}</strong> already exists with this email.
+                        To link this {offer.provider} sign-in to it, sign in to that account first.
                     </>
                 }
-                offer={pending.data}
+                offer={offer}
                 onBack={() => back.mutate()}
                 onDone={() =>
-                    location.assign(
-                        "/settings/security?link=joined&provider=" + pending.data.providerId,
-                    )
+                    location.assign("/settings/security?link=joined&provider=" + offer.providerId)
                 }
             />
         )

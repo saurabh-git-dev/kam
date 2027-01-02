@@ -169,8 +169,7 @@
     },
     "controls": {
         "src/features/account/LiveChangeSettings.tsx": 2,
-        "src/features/account/QuietHours.tsx": 3,
-        "src/features/account/components/Notifications/TimingPicker.tsx": 1,
+        "src/features/account/QuietHours.tsx": 2,
         "src/features/board/components/ProjectBoard/CardParts.tsx": 1,
         "src/features/board/components/ProjectBoard/FilterMenu.tsx": 1,
         "src/features/board/components/ProjectBoard/InlinePickers.tsx": 2,
@@ -189,7 +188,6 @@
         "src/features/projects/components/Plans/PlanForm.tsx": 2,
         "src/features/projects/components/Settings/Export.tsx": 1,
         "src/features/projects/components/Settings/TemplateForm.tsx": 1,
-        "src/features/reminders/components/ReminderDialog/When.tsx": 4,
         "src/features/settings/RestoreSteps.tsx": 1,
         "src/features/settings/components/Apps/MachineFields.tsx": 1,
         "src/shared/editor/Markdown.tsx": 1

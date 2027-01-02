@@ -2,6 +2,7 @@ import { Button } from "@kam/ui"
 import { inboxKeys, snoozeNotificationsOptions } from "../../shared/api/hooks/inbox"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
+import { TimeField } from "../../shared/components/TimeField"
 import { dayName, timeText } from "../../shared/lib/dates"
 import type { QuietDraft } from "./hooks/useNotificationDrafts"
 import { weekDays, type Quiet } from "./notificationRules"
@@ -36,13 +37,12 @@ export function QuietHours({
     ])
     const busy = disabled || snooze.isPending
     const timeInput = (which: "start" | "end", label: string) => (
-        <input
-            type="time"
-            aria-label={label}
+        <TimeField
+            label={label}
+            className="w-32"
             value={value[which]}
             disabled={busy || !value.enabled}
-            className="rounded-md border border-line bg-bg px-2 py-1"
-            onChange={(e) => change({ [which]: e.target.value })}
+            onChange={(time) => change({ [which]: time })}
         />
     )
     return (

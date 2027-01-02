@@ -22,7 +22,7 @@ const row = (id: string, more: Partial<SessionRow> = {}): SessionRow => ({
     unread: false,
     surface: "chat",
     parentId: null,
-    place: "Pilot Chat",
+    place: "Pilot chat",
     placeName: "",
     state: "done",
     kind: "session",

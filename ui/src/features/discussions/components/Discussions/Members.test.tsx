@@ -59,7 +59,7 @@ describe("The members of a channel", () => {
         ).getAllByRole("listitem", { hidden: true })
         expect(rows.map((row) => row.querySelector("strong")?.textContent)).toEqual([
             "Asha Rao",
-            "sam.guestno kam account",
+            "sam.guestNo kam account",
             "Dev Menon",
         ])
         expect(rows.map((row) => row.querySelector("small")?.textContent)).toEqual([

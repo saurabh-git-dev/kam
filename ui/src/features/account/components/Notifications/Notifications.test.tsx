@@ -187,7 +187,7 @@ describe("The notification settings", () => {
             await screen.findByRole("option", { name: "Every week", hidden: true }),
         )
         expect(within(card).getByRole("combobox", { name: "Weekday" })).toBeTruthy()
-        expect(within(card).getByLabelText("Time of day")).toHaveProperty("value", "08:00")
+        expect(within(card).getByLabelText("Time of day").textContent).toMatch(/^08:00/)
         await userEvent.click(saveButton())
         await waitFor(() => expect(saved).toHaveBeenCalled())
         expect(saved.mock.calls[0][0].body.rules[0]).toMatchObject({

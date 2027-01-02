@@ -1,5 +1,7 @@
 import { Input, Label } from "@kam/ui"
-import { fullText } from "../../../../shared/lib/dates"
+import { DayField } from "../../../../shared/components/DayField"
+import { TimeField } from "../../../../shared/components/TimeField"
+import { fullText, today, withClock } from "../../../../shared/lib/dates"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { Pill } from "../../../account/components/Notifications/Choices"
 import { PickField } from "../../../../shared/components/PickField"
@@ -12,6 +14,7 @@ const repeats: [Repeat, string, string][] = [
     ["week", "Weekly", "weeks"],
     ["month", "Monthly", "months"],
 ]
+const row = "flex items-center gap-2 text-sm"
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 function toggle(list: number[], one: number) {
@@ -41,15 +44,15 @@ export function When({ form }: { form: ReminderForm }) {
                 ))}
             </div>
             {draft.repeat === "once" ? (
-                <Label className="flex items-center gap-2 font-normal">
+                <div className={row}>
                     On
-                    <Input
-                        type="date"
-                        className="mt-0 w-40"
+                    <DayField
+                        label="On"
+                        className="w-44"
                         value={draft.day}
-                        onChange={(e) => e.target.value && change({ day: e.target.value })}
+                        onChange={(day) => change({ day })}
                     />
-                </Label>
+                </div>
             ) : (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     Every
@@ -64,17 +67,15 @@ export function When({ form }: { form: ReminderForm }) {
                         onChange={(n) => change({ every: Number(n) })}
                     />
                     {draft.every > 1 && (
-                        <Label className="flex items-center gap-2 font-normal">
+                        <span className={row}>
                             counted from
-                            <Input
-                                type="date"
-                                className="mt-0 w-40"
+                            <DayField
+                                label="Counted from"
+                                className="w-44"
                                 value={draft.start}
-                                onChange={(e) =>
-                                    e.target.value && change({ start: e.target.value })
-                                }
+                                onChange={(start) => change({ start })}
                             />
-                        </Label>
+                        </span>
                     )}
                 </div>
             )}
@@ -140,26 +141,29 @@ export function When({ form }: { form: ReminderForm }) {
                     </Label>
                 </div>
             )}
-            <Label className="flex items-center gap-2 font-normal">
+            <div className={row}>
                 <span className="shrink-0">At</span>
-                <Input
-                    type="time"
-                    className="mt-0 w-40"
+                <TimeField
+                    label="At"
+                    className="w-44"
                     value={draft.at}
-                    onChange={(e) => e.target.value && change({ at: e.target.value })}
+                    onChange={(at) => change({ at })}
                 />
-            </Label>
+            </div>
             {draft.repeat !== "once" && (
-                <Label className="flex flex-wrap items-center gap-2 font-normal">
+                <div className={row + " flex-wrap"}>
                     <span className="shrink-0">Until</span>
-                    <Input
-                        type="date"
-                        className="mt-0 w-40"
+                    <DayField
+                        label="Until"
+                        className="w-52"
                         value={draft.endsOn}
-                        onChange={(e) => change({ endsOn: e.target.value })}
+                        min={today()}
+                        placeholder="No end"
+                        onChange={(endsOn) => change({ endsOn })}
+                        onClear={() => change({ endsOn: "" })}
                     />
                     <span className="text-sm text-ink-faint">Leave empty to keep it going.</span>
-                </Label>
+                </div>
             )}
             <Zone form={form} shown={preview.data?.zone ?? ""} />
             <div
@@ -168,7 +172,7 @@ export function When({ form }: { form: ReminderForm }) {
             >
                 {preview.isSuccess && (
                     <>
-                        <strong>{preview.data.words}</strong>
+                        <strong>{withClock(preview.data.words)}</strong>
                         <ul className="mt-1 text-xs text-ink-faint">
                             {preview.data.next.length ? (
                                 preview.data.next.map((at) => (

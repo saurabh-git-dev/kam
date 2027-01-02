@@ -7,14 +7,17 @@ import { planNames, tabNames, type Kind } from "./planNames"
  * as themselves; the counts and the cards wait. The classes are those of Plans and PlanCard, so nothing moves.
  */
 export function LoadingPlans({ kind }: { kind: Kind }) {
-    const { title, about, tabs } = planNames[kind]
+    const { title, about, Icon, tabs } = planNames[kind]
     return (
         <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-275 px-[clamp(16px,4vw,52px)] py-8">
                 <section aria-label={title} aria-busy className="grid gap-4">
                     <header className="flex items-start justify-between gap-4">
                         <div>
-                            <h2 className="text-xl font-semibold">{title}</h2>
+                            <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+                                <Icon />
+                                {title}
+                            </h2>
                             <p className="text-xs text-ink-faint">{about}</p>
                         </div>
                         <Button size="sm" disabled>

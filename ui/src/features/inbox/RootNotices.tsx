@@ -1,4 +1,5 @@
 import { DateText } from "../../shared/components/DateText"
+import { withClock } from "../../shared/lib/dates"
 import { Button } from "@kam/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useAction } from "../../shared/api/useAction"
@@ -23,7 +24,9 @@ export function RootNotices() {
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
                     <span className="min-w-0 flex-1">
                         <strong>{n.title}</strong>
-                        <span className="block wrap-break-word text-ink-faint">{n.body}</span>
+                        <span className="block wrap-break-word text-ink-faint">
+                            {withClock(n.body)}
+                        </span>
                         <span className="mt-1 block text-xs text-ink-faint">
                             <DateText at={n.at} form="date" />
                             {n.link && (

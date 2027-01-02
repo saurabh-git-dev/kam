@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { inboxApi } from "../../shared/api/hooks/inbox"
 import { setShow } from "../../shared/lib/confirm"
+import { setDateSettings } from "../../shared/lib/dates"
 import { remindersApi } from "../../shared/api/hooks/reminders"
 import { InboxFeed } from "../inbox/components/InboxFeed"
 import { Reminders } from "./Reminders"
@@ -10,9 +11,13 @@ import { lists, reminder, show } from "./testing"
 
 vi.mock("../inbox/RootNotices", () => ({ RootNotices: () => null }))
 
+// The server writes its times on a 24-hour clock; the person here keeps that one.
+beforeEach(() => setDateSettings({ timeFormat: "24h" }))
+
 afterEach(() => {
     vi.restoreAllMocks()
     setShow(undefined)
+    setDateSettings({})
 })
 
 describe("The Reminders page", () => {

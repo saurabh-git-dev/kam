@@ -35,7 +35,10 @@ export function Plans({
         <section aria-label={title} className="grid gap-4">
             <header className="flex items-start justify-between gap-4">
                 <div>
-                    <h2 className="text-xl font-semibold">{title}</h2>
+                    <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+                        <Icon />
+                        {title}
+                    </h2>
                     <p className="text-xs text-ink-faint">{about}</p>
                 </div>
                 {canEdit && (

@@ -72,6 +72,9 @@
     --k-dialog-md: 600px;
     --k-dialog-lg: 800px;
     --k-dialog-max: calc(100dvh - 32px);
+    /* A dialog of steps keeps its top here, so its header doesn't move from step to step. */
+    --k-dialog-top: 12dvh;
+    --k-dialog-max-pinned: calc(100dvh - 12dvh - 16px);
 }
 
 :root.dark,

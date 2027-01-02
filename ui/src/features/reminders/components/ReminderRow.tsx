@@ -13,7 +13,8 @@ import {
 } from "@kam/ui/icons"
 import { useState } from "react"
 import { AppLink } from "../../../shared/components/AppLink"
-import { agoText, dateText, dayOnly, today } from "../../../shared/lib/dates"
+import { agoText, dateText, dayOnly, today, withClock } from "../../../shared/lib/dates"
+import { plainText } from "../../../shared/lib/plainText"
 import { IconAction, StatusIcon } from "../../settings/SettingsParts"
 import type { Reminders } from "../hooks/useReminders"
 import { dollars, RunHistory, tones } from "./RunHistory"
@@ -30,7 +31,7 @@ function when(r: Reminder) {
 }
 
 function Facts({ r }: { r: Reminder }) {
-    const facts = [r.scheduleWords, when(r)]
+    const facts = [withClock(r.scheduleWords), when(r)]
     if (r.timeZone) facts.push(r.timeZone.replaceAll("_", " "))
     if (r.endsOn && !ended(r)) facts.push("until " + dayOnly(r.endsOn))
     if (r.channels.length) facts.push("to " + r.channels.join(", "))
@@ -102,7 +103,7 @@ export function ReminderRow({
                 </span>
                 <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate text-sm font-semibold">{r.title}</span>
-                    <span className="line-clamp-1 text-sm text-ink-faint">{r.body}</span>
+                    <span className="line-clamp-1 text-sm text-ink-faint">{plainText(r.body)}</span>
                     {deleted ? (
                         <span className="text-xs text-ink-faint">
                             Deleted {dayOnly(r.deletedAt ?? "")} · gone for good on{" "}
