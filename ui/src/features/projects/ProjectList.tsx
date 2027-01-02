@@ -13,15 +13,18 @@ import {
     EmptyTitle,
     Switch,
 } from "@kam/ui"
-import { FolderKanban } from "@kam/ui/icons"
+import { EyeOff, FolderKanban } from "@kam/ui/icons"
 import { AppLink } from "../../shared/components/AppLink"
 import { ProjectTile } from "../../shared/components/ProjectTile"
 import { LoadingProjects } from "../../shared/components/LoadingPages"
 import { can, type Me } from "../../shared/lib/me"
+import { ErrorText } from "../../shared/components/ErrorText"
 import { useShownArchived } from "./archived"
 import { useProjects, type Project } from "./useProjects"
 import { FinishSetup } from "../onboarding/FinishSetup"
 import { ProjectForm } from "./components/ProjectForm"
+import { ProjectMenu } from "./ProjectMenu"
+import { inSidebarOrder, useSidebarProjects, type SidebarProjects } from "./useSidebarProjects"
 
 function NewProject({
     workspace,
@@ -65,15 +68,15 @@ function NewProject({
     )
 }
 
-function ShowInMenu({ project }: { project: Project }) {
+function ShowInSidebar({ project }: { project: Project }) {
     const shown = useShownArchived()
     return (
         <span className="flex shrink-0 items-center gap-2 text-sm font-normal text-ink-faint">
             <span aria-hidden className="max-sm:hidden">
-                Show in menu
+                Show in sidebar
             </span>
             <Switch
-                aria-label={"Show " + project.name + " in the menu"}
+                aria-label={"Show " + project.name + " in the sidebar"}
                 checked={shown.isShown(project.id)}
                 onCheckedChange={(on) => shown.show(project.id, on)}
             />
@@ -81,7 +84,25 @@ function ShowInMenu({ project }: { project: Project }) {
     )
 }
 
-function Rows({ projects }: { projects: Project[] }) {
+/** What the list offers for the sidebar: the project's ⋯ menu, and a mark when it is hidden there. */
+type InSidebar = { sidebar: SidebarProjects; shown: Project[] }
+
+function SidebarChoice({ project, inSidebar }: { project: Project; inSidebar: InSidebar }) {
+    const { sidebar, shown } = inSidebar
+    return (
+        <span className="flex shrink-0 items-center gap-2 text-xs text-ink-faint">
+            {sidebar.isHidden(project.id) && (
+                <>
+                    <EyeOff size={14} aria-hidden />
+                    <span className="max-sm:hidden">Hidden from sidebar</span>
+                </>
+            )}
+            <ProjectMenu project={project} sidebar={sidebar} shown={shown} />
+        </span>
+    )
+}
+
+function Rows({ projects, inSidebar }: { projects: Project[]; inSidebar?: InSidebar }) {
     return (
         <ul className="divide-y divide-line rounded-xl border border-line bg-panel">
             {projects.map((project) => (
@@ -106,7 +127,11 @@ function Rows({ projects }: { projects: Project[] }) {
                             </span>
                         )}
                     </span>
-                    {project.archivedAt && <ShowInMenu project={project} />}
+                    {project.archivedAt ? (
+                        <ShowInSidebar project={project} />
+                    ) : (
+                        inSidebar && <SidebarChoice project={project} inSidebar={inSidebar} />
+                    )}
                 </li>
             ))}
         </ul>
@@ -118,6 +143,11 @@ export function ProjectList({ workspace, me }: { workspace: string; me: Me }) {
     const [making, setMaking] = useState(false)
     const inUse = projects.data?.filter((project) => !project.archivedAt)
     const archived = projects.data?.filter((project) => project.archivedAt)
+    const sidebar = useSidebarProjects()
+    const archivedShown = useShownArchived()
+    const inMenu =
+        projects.data?.filter((one) => !one.archivedAt || archivedShown.isShown(one.id)) ?? []
+    const inSidebar = { sidebar, shown: inSidebarOrder(inMenu, sidebar.sidebar) }
     return (
         <>
             <FinishSetup me={me} onNewProject={() => setMaking(true)} />
@@ -158,7 +188,8 @@ export function ProjectList({ workspace, me }: { workspace: string; me: Me }) {
                     </EmptyHeader>
                 </Empty>
             )}
-            {!!inUse?.length && <Rows projects={inUse} />}
+            <ErrorText error={sidebar.problem} />
+            {!!inUse?.length && <Rows projects={inUse} inSidebar={inSidebar} />}
             {!!archived?.length && (
                 <div className="mt-6">
                     <details>

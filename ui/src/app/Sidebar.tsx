@@ -25,7 +25,8 @@ import { useFeature } from "../shared/lib/features"
 import { can, useMe } from "../shared/lib/me"
 import type { Area } from "../features/projects/projectArea"
 import { Faces, PilotDot, ReleaseDot } from "./pages"
-import { navLink, ProjectEntry, unreadBadge } from "./ProjectEntry"
+import { navLink, unreadBadge } from "./ProjectEntry"
+import { SidebarProjects, type SidebarProject } from "./SidebarProjects"
 import { openShortcutSheet } from "./WorkspaceKeys"
 
 const links = [
@@ -38,7 +39,7 @@ const links = [
 
 export type SidebarProps = {
     name: string
-    projects: { key: string; name: string }[]
+    projects: SidebarProject[]
     projectKey?: string
     area: Area
     person: string
@@ -120,17 +121,12 @@ export function Sidebar(props: SidebarProps) {
             >
                 Projects
             </AppLink>
-            <nav aria-label="Projects" className="min-h-0 flex-1">
-                {props.projects.map((p) => (
-                    <ProjectEntry
-                        key={p.key}
-                        project={p}
-                        url={"/projects/" + encodeURIComponent(p.key)}
-                        area={props.projectKey === p.key ? props.area : undefined}
-                        unread={props.inProject(p.key)}
-                    />
-                ))}
-            </nav>
+            <SidebarProjects
+                projects={props.projects}
+                projectKey={props.projectKey}
+                area={props.area}
+                inProject={props.inProject}
+            />
             <div className="mt-auto grid gap-px pt-3">
                 <AppLink
                     className={navLink}

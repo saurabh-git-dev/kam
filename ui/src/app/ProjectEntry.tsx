@@ -1,8 +1,8 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { AppLink } from "../shared/components/AppLink"
 import { ProjectTile } from "../shared/components/ProjectTile"
 import { useFeatureCheck } from "../shared/lib/features"
-import { Box, ChevronRight, FolderCog, RefreshCw, Layers } from "@kam/ui/icons"
+import { Box, ChevronRight, FolderCog, RefreshCw, Layers, Pin } from "@kam/ui/icons"
 import type { Area } from "../features/projects/projectArea"
 import { cn } from "@kam/ui"
 
@@ -36,11 +36,16 @@ export function ProjectEntry({
     url,
     area,
     unread,
+    pinned,
+    menu,
 }: {
     project: { key: string; name: string }
     url: string
     area?: Area
     unread: number
+    pinned?: boolean
+    /** The project's ⋯ menu, left of its pages. */
+    menu?: ReactNode
 }) {
     const [open, setOpen] = useState(!!area && area !== "items")
     const shown = useProjectSections(project.key)
@@ -48,7 +53,7 @@ export function ProjectEntry({
         <div>
             <div className="relative">
                 <AppLink
-                    className={cn(navLink, unread > 0 ? "pr-14" : "pr-8")}
+                    className={cn(navLink, unread > 0 ? "pr-20" : "pr-14")}
                     href={url}
                     aria-current={area && !(open && area !== "items") ? "page" : undefined}
                 >
@@ -56,12 +61,15 @@ export function ProjectEntry({
                     <span className="truncate" title={project.name}>
                         {project.name}
                     </span>
+                    {pinned && (
+                        <Pin size={14} className="shrink-0 text-ink-faint" aria-label="Pinned" />
+                    )}
                 </AppLink>
                 {unread > 0 && (
                     <AppLink
                         className={cn(
                             unreadBadge,
-                            "absolute top-1/2 right-8 -translate-y-1/2 focus-ring hover:brightness-95",
+                            "absolute top-1/2 right-14 -translate-y-1/2 focus-ring hover:brightness-95",
                         )}
                         href={url + "?unread=1"}
                         title="Show what is unread"
@@ -70,6 +78,7 @@ export function ProjectEntry({
                         {unread > 99 ? "99+" : unread}
                     </AppLink>
                 )}
+                {menu && <span className="absolute top-1/2 right-7 -translate-y-1/2">{menu}</span>}
                 <button
                     className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-ink-faint focus-ring hover:bg-hover hover:text-ink"
                     aria-expanded={open}

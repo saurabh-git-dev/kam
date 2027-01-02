@@ -4,6 +4,7 @@ import { useReadSync } from "../shared/lib/readSync"
 import { useShortcuts } from "../shared/keyboard/useShortcuts"
 import { projectArea } from "../features/projects/projectArea"
 import { Sidebar } from "./Sidebar"
+import type { SidebarProject } from "./SidebarProjects"
 import { TopBar } from "./TopBar"
 import { useUnread } from "./useUnread"
 import { WorkspaceKeys } from "./WorkspaceKeys"
@@ -24,7 +25,7 @@ export function WorkspaceShell({
     workspace = "default",
 }: {
     name: string
-    projects: { key: string; name: string }[]
+    projects: SidebarProject[]
     projectKey?: string
     projectName?: string
     person: string
