@@ -48,7 +48,7 @@ export function MemoryDialog({ page }: { page: Memories }) {
                         <ErrorText error={page.saveError} />
                     </DialogBody>
                     <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={page.close}>
+                        <Button type="button" variant="secondary" onClick={page.close}>
                             Cancel
                         </Button>
                         <Button type="submit" disabled={!tidy || page.saving}>

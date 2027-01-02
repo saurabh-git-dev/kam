@@ -79,11 +79,11 @@ export function ReminderDialog({
                 </DialogBody>
                 <DialogFooter>
                     {step > 0 ? (
-                        <Button variant="ghost" onClick={() => setStep(step - 1)}>
+                        <Button variant="secondary" onClick={() => setStep(step - 1)}>
                             Back
                         </Button>
                     ) : (
-                        <Button variant="ghost" onClick={close}>
+                        <Button variant="secondary" onClick={close}>
                             Cancel
                         </Button>
                     )}
