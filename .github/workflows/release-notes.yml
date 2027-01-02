@@ -49,7 +49,9 @@ jobs:
                   jq .[0] found.json > release.json
                   bash scripts/release-tags.sh "$(jq -r .tag_name release.json)" > /dev/null
 
-            - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+            # Read only: the Checks workflow saves it on main, where every release can read it. One saved here, on a
+            # release's tag, could be read by that tag alone.
+            - uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
               with:
                   path: ${{ runner.temp }}/semantic-release
                   key: semantic-release-${{ hashFiles('scripts/install-semantic-release.sh') }}

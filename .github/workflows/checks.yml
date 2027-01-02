@@ -299,6 +299,24 @@ jobs:
                   path: ~/.cache/kam-checks/passed
                   key: ${{ needs.plan.outputs.browser }}
 
+    # A release runs on its tag, and a cache saved there is read by that tag alone, so every release saved its own copy.
+    # Saved here on main, every release reads this one.
+    release-tools:
+        name: Keep the release tools
+        if: github.event_name == 'push'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - id: tools
+              uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+              with:
+                  path: ${{ runner.temp }}/semantic-release
+                  key: semantic-release-${{ hashFiles('scripts/install-semantic-release.sh') }}
+                  lookup-only: true
+            - if: steps.tools.outputs.cache-hit != 'true'
+              run: bash scripts/install-semantic-release.sh "$RUNNER_TEMP/semantic-release"
+
     # The one job to require for a merge. GitHub counts a skipped job as passed, also when it was skipped because the job
     # before it failed, so the others can't be required by themselves.
     result:
