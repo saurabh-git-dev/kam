@@ -46,7 +46,10 @@ function useProjectCommands(navigation: ProjectCommand[]) {
 }
 
 export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
-    const { area, loading, view, data, workspace, projectKey, openItem, openCreate } = useBoard()
+    const { area, layout, loading, view, data, workspace, projectKey, openItem, openCreate } =
+        useBoard()
+    // The calendar and the timeline load only the days they show, so the count is smaller than the board's.
+    const dated = layout === "calendar" || layout === "timeline"
     const commands = useProjectCommands(navigation)
     const actions = document.getElementById("page-actions")
     if (!actions) return null
@@ -55,6 +58,7 @@ export function PageActions({ navigation }: { navigation: ProjectCommand[] }) {
             {area === "items" && !loading && (
                 <span className="hidden text-xs text-ink-faint xl:inline">
                     {count(view.visibleItems.length + view.olderTotal)}
+                    {dated && " in these dates"}
                     {view.hiddenCancelled > 0 &&
                         " · " +
                             view.hiddenCancelled +
