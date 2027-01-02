@@ -36,10 +36,10 @@ const storageKey = (me: Me) => prefix + me.instance + ":" + me.id + ":" + versio
 // JSON turns dates into text and maps and sets into empty objects, so they are marked and come back as they were.
 function write(value: unknown) {
     return JSON.stringify(value, function (this: Record<string, unknown>, key, plain: unknown) {
-        const value = this[key]
-        if (value instanceof Date) return { $date: plain }
-        if (value instanceof Map) return { $map: [...value] }
-        if (value instanceof Set) return { $set: [...value] }
+        const held = this[key]
+        if (held instanceof Date) return { $date: plain }
+        if (held instanceof Map) return { $map: [...held] }
+        if (held instanceof Set) return { $set: [...held] }
         return plain
     })
 }
