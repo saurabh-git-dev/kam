@@ -45,7 +45,7 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
                 )}
             >
                 {h.replyTo && <Answers one={h} all={history.comments} />}
-                <div className={cn(postHead, "[&:not(:first-child)]:rounded-t-none")}>
+                <div className={cn(postHead, "not-first:rounded-t-none")}>
                     <Faces people={[{ id: h.actorId, name: h.name }]} />
                     <span className="min-w-0 flex-1">
                         <Byline entry={h} />
