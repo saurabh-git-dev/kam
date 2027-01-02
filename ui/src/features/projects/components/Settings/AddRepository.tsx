@@ -1,5 +1,6 @@
 import type { ProjectRepository, RepositoryHost } from "@kam/api"
-import { Button, Input, NativeSelect, NativeSelectOption } from "@kam/ui"
+import { Button, Input } from "@kam/ui"
+import { PickField } from "../../../../shared/components/PickField"
 import { Check } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -42,24 +43,17 @@ export function AddRepository({
                     {
                         title: "Choose the code host",
                         children: (
-                            <NativeSelect
+                            <PickField
                                 className="max-w-sm"
-                                aria-label="Code host"
+                                label="Code host"
                                 value={host}
-                                onChange={(event) => {
-                                    setHost(event.target.value)
+                                placeholder="Choose a host"
+                                options={hosts.map((one) => ({ value: one.key, label: one.name }))}
+                                onChange={(next) => {
+                                    setHost(next)
                                     add.reset()
                                 }}
-                            >
-                                {hosts.length > 1 && (
-                                    <NativeSelectOption value="">Choose a host</NativeSelectOption>
-                                )}
-                                {hosts.map((one) => (
-                                    <NativeSelectOption key={one.key} value={one.key}>
-                                        {one.name}
-                                    </NativeSelectOption>
-                                ))}
-                            </NativeSelect>
+                            />
                         ),
                     },
                     {

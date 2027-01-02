@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { NativeSelect, NativeSelectOption } from "@kam/ui"
+import { Segmented, SegmentedItem } from "@kam/ui"
 import { Lock, LockOpen } from "@kam/ui/icons"
 import { largest, percentOf, resized, scaled, sizeOf, type Box, type Size } from "./geometry"
 
@@ -63,15 +63,14 @@ export function SizeFields({
                 {locked ? <Lock size={14} /> : <LockOpen size={14} />}
             </button>
             {input("height", "Height")}
-            <NativeSelect
-                size="sm"
+            <Segmented
                 aria-label="Unit"
-                value={unit}
-                onChange={(event) => setUnit(event.target.value as "px" | "%")}
+                value={[unit]}
+                onValueChange={([next]) => next && setUnit(next as "px" | "%")}
             >
-                <NativeSelectOption value="px">px</NativeSelectOption>
-                <NativeSelectOption value="%">%</NativeSelectOption>
-            </NativeSelect>
+                <SegmentedItem value="px">px</SegmentedItem>
+                <SegmentedItem value="%">%</SegmentedItem>
+            </Segmented>
         </div>
     )
 }

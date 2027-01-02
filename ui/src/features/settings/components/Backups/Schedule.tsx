@@ -1,6 +1,6 @@
 import type { Settings } from "@kam/api"
 import { useState } from "react"
-import { Button, Switch } from "@kam/ui"
+import { Button, Segmented, SegmentedItem, Switch } from "@kam/ui"
 import { saveBackupsOptions } from "../../../../shared/api/hooks/settings"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { useSettingsChange } from "../../hooks/useSettingsChange"
@@ -85,18 +85,19 @@ export function Schedule({ saved }: { saved: Settings }) {
                 />
             </Switches>
             <div className="flex flex-wrap items-end gap-2">
-                <label className="max-w-56">
+                <div className="grid gap-1">
                     Keep database backups
-                    <select
-                        value={form.keepBy}
-                        onChange={(event) =>
-                            set({ keepBy: event.target.value as Settings["keepBy"] })
+                    <Segmented
+                        aria-label="Keep database backups"
+                        value={[form.keepBy]}
+                        onValueChange={([keepBy]) =>
+                            keepBy && set({ keepBy: keepBy as Settings["keepBy"] })
                         }
                     >
-                        <option value="days">For a number of days</option>
-                        <option value="count">The newest ones</option>
-                    </select>
-                </label>
+                        <SegmentedItem value="days">For a number of days</SegmentedItem>
+                        <SegmentedItem value="count">The newest ones</SegmentedItem>
+                    </Segmented>
+                </div>
                 {form.keepBy === "days" ? (
                     <label className="max-w-32">
                         Days

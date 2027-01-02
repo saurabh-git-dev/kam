@@ -1,8 +1,8 @@
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { Filter } from "@kam/ui/icons"
 import { FieldFilter } from "../../../items/Fields"
-import { labelOption, personOption } from "../../../items/ItemPickers"
-import { Priority } from "../../../items/Priority"
+import { labelOption, personOption, useMeFirst } from "../../../items/ItemPickers"
+import { priorityOption } from "../../../items/Priority"
 import { useBoard } from "../../hooks/useBoard"
 import { FilterPicker, listChoices } from "./FilterPicker"
 import { StatusFilter } from "./StatusFilter"
@@ -13,7 +13,7 @@ export function FilterMenu() {
     const { data, view, display, arrange, filters } = useBoard()
     const { labels, cycles, modules, people } = data
     // As the assign picker: people who can take work, and someone who can't any more only while they are chosen.
-    const pickable = view.assignable.filter(
+    const pickable = useMeFirst(view.assignable).filter(
         (person) => person.assignable || view.assigneeFilters.includes(person.id),
     )
     return (
@@ -29,7 +29,7 @@ export function FilterMenu() {
                         title="Label"
                         multiple
                         chosen={view.labelFilters}
-                        search="Find labels"
+                        search
                         choices={listChoices(
                             "All labels",
                             "No label",
@@ -44,7 +44,7 @@ export function FilterMenu() {
                         title="Assignee"
                         multiple
                         chosen={view.assigneeFilters}
-                        search="Find people"
+                        search
                         choices={listChoices(
                             "All assignees",
                             "Unassigned",
@@ -59,7 +59,7 @@ export function FilterMenu() {
                         name="cycle"
                         title="Cycle"
                         chosen={[view.cycleFilter]}
-                        search="Find cycles"
+                        search
                         choices={listChoices(
                             "All cycles",
                             "No cycle",
@@ -73,7 +73,7 @@ export function FilterMenu() {
                         name="module"
                         title="Module"
                         chosen={[view.moduleFilter]}
-                        search="Find modules"
+                        search
                         choices={listChoices(
                             "All modules",
                             "No module",
@@ -103,11 +103,7 @@ export function FilterMenu() {
                     choices={listChoices(
                         "All priorities",
                         "",
-                        priorities.map((value) => ({
-                            id: value,
-                            text: value === "none" ? "No priority" : value,
-                            display: <Priority value={value} />,
-                        })),
+                        priorities.map((value) => priorityOption(value, false)),
                     )}
                     change={([priority = ""]) => filters.setPriority(priority)}
                 />

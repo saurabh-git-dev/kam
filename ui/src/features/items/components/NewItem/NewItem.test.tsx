@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -18,18 +19,20 @@ const templates = [
 
 function show(save = vi.fn()) {
     render(
-        <NewItem
-            ref={null}
-            states={[backlog]}
-            labels={labels}
-            people={[]}
-            modules={[]}
-            cycles={[]}
-            templates={templates}
-            backlog={backlog}
-            busy={false}
-            save={save}
-        />,
+        <QueryClientProvider client={new QueryClient()}>
+            <NewItem
+                ref={null}
+                states={[backlog]}
+                labels={labels}
+                people={[]}
+                modules={[]}
+                cycles={[]}
+                templates={templates}
+                backlog={backlog}
+                busy={false}
+                save={save}
+            />
+        </QueryClientProvider>,
     )
     return save
 }
@@ -53,7 +56,7 @@ describe("The new work item dialog", () => {
     it("fills the title, priority and labels from a template", async () => {
         const save = show()
         await userEvent.click(screen.getByRole("button", { name: "Template", hidden: true }))
-        await userEvent.click(screen.getByRole("button", { name: "Bug report", hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: "Bug report", hidden: true }))
         const title = screen.getByRole("textbox", { name: "Work item title", hidden: true })
         expect((title as HTMLInputElement).value).toBe("Bug: ")
         fireEvent.submit(title.closest("form")!)

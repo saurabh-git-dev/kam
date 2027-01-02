@@ -18,7 +18,7 @@ export function FilterPicker({
     chosen: string[]
     choices: Choice[]
     multiple?: boolean
-    search?: string
+    search?: boolean
     change: (chosen: string[]) => void
 }) {
     const isChosen = (id: string) =>
@@ -45,7 +45,8 @@ export function FilterPicker({
                 <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     {(shown.length ? shown : options.slice(0, 1)).map((one) => (
                         <span key={one.id} className="flex min-w-0 items-center gap-2 truncate">
-                            {one.display ?? one.text}
+                            {one.icon}
+                            {one.text}
                         </span>
                     ))}
                 </span>

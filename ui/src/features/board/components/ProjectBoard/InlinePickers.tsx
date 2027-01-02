@@ -2,8 +2,14 @@ import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { itemsApi } from "../../../../shared/api/hooks/items"
 import { isOverdue } from "../../../../shared/lib/dates"
 import type { Item } from "../../../items/boardDisplay"
-import { ItemPicker, StatusPicker, labelOption, personOption } from "../../../items/ItemPickers"
-import { Priority } from "../../../items/Priority"
+import {
+    ItemPicker,
+    StatusPicker,
+    labelOption,
+    personOption,
+    useMeFirst,
+} from "../../../items/ItemPickers"
+import { Priority, priorityName, priorityOption } from "../../../items/Priority"
 import { Tag } from "@kam/ui/icons"
 import { useBoard } from "../../hooks/useBoard"
 import { DueMark, PeopleMark } from "./InlineMarks"
@@ -17,8 +23,6 @@ const chipLook =
     "inline-flex h-5.5 max-w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-sm text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover [&_svg]:size-3.5"
 
 const priorities = ["urgent", "high", "medium", "low", "none"]
-const priorityName = (value: string) =>
-    value === "none" ? "No priority" : value[0].toUpperCase() + value.slice(1)
 
 function useItemChange(item: Item) {
     const { write, projectKey, moves } = useBoard()
@@ -81,18 +85,12 @@ export function InlinePriority({ item }: { item: Item }) {
     return (
         <ItemPicker
             name="priority"
-            narrow
             title={"Priority: " + priorityName(item.priority)}
             look={inlineLook}
             chevron={false}
             disabled={!data.canEdit}
             busy={write.isPending}
-            options={priorities.map((value) => ({
-                id: value,
-                text: priorityName(value),
-                selected: item.priority === value,
-                display: <Priority value={value} />,
-            }))}
+            options={priorities.map((value) => priorityOption(value, item.priority === value))}
             onChoose={change.priority}
         >
             <Priority value={item.priority} compact />
@@ -104,6 +102,7 @@ export function InlineAssignees({ item }: { item: Item }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const assigned = data.people.filter((person) => item.assigneeIds.includes(person.id))
+    const people = useMeFirst(data.people)
     return (
         <ItemPicker
             name="assignee"
@@ -112,11 +111,11 @@ export function InlineAssignees({ item }: { item: Item }) {
             }
             look={inlineLook}
             multiple
-            search="Find people"
+            search
             disabled={!data.canEdit}
             busy={write.isPending}
             // Someone who can't take work any more, such as a deleted account, shows only while the item has them.
-            options={data.people
+            options={people
                 .filter((p) => !p.bot && (p.assignable || item.assigneeIds.includes(p.id)))
                 .map((person) => personOption(person, item.assigneeIds.includes(person.id)))}
             onChoose={change.assignee}
@@ -138,7 +137,7 @@ export function InlineLabels({ item }: { item: Item }) {
             }
             look={labelsLook}
             multiple
-            search="Find labels"
+            search
             disabled={!data.canEdit}
             busy={write.isPending}
             options={data.labels.map((label) =>

@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import { useState } from "react"
 import { Button, DialogDescription, DialogTitle } from "@kam/ui"
 import { anonymizePersonOptions } from "../../../../shared/api/hooks/settings"
@@ -17,31 +18,33 @@ export function AskDeactivate({
     others: Person[]
     edit: PersonEdit
 }) {
+    const [handTo, setHandTo] = useState("")
     return (
         <Ask
             title={"Deactivate " + person.name + "?"}
             action="Deactivate"
             busy={edit.busy}
             onCancel={() => edit.setAsking(null)}
-            onSubmit={({ handTo }) => edit.deactivate(handTo)}
+            onSubmit={() => edit.deactivate(handTo)}
         >
             <p>
                 They are signed out and can’t sign in. Their work stays, and you can activate them
                 again.
             </p>
             {person.openItems > 0 && (
-                <label>
+                <div className="grid gap-1">
                     Give their {count(person.openItems, "open item", "open items")} to
-                    <select name="handTo" defaultValue="">
-                        <option value="">Nobody, leave them assigned</option>
-                        {others.map((one) => (
-                            <option key={one.id} value={one.id}>
-                                {one.name}
-                            </option>
-                        ))}
-                    </select>
+                    <PickField
+                        label="Give their open items to"
+                        value={handTo}
+                        options={[
+                            { value: "", label: "Nobody, leave them assigned" },
+                            ...others.map((one) => ({ value: one.id, label: one.name })),
+                        ]}
+                        onChange={setHandTo}
+                    />
                     <small>Only items in projects that the other person was added to move.</small>
-                </label>
+                </div>
             )}
         </Ask>
     )

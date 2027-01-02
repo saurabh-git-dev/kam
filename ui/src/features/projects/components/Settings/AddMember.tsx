@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react"
 import { projectKeys, setMemberOptions } from "../../../../shared/api/hooks/projects"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Badge, Faces, Name } from "../../../../shared/components/People"
-import { ItemPicker } from "../../../items/components/Pickers/ItemPicker"
+import { Badge, Faces } from "../../../../shared/components/People"
+import { ItemPicker, personOption } from "../../../items/components/Pickers/ItemPicker"
 import { RolePicker } from "./RolePicker"
 
 export type Candidate = { id: string; email: string; name: string; bot: boolean; machine: boolean }
@@ -52,25 +52,19 @@ export function AddMember({
                                 title="Person"
                                 name="person"
                                 fieldId="member-person"
-                                search="Find people"
+                                search
                                 options={others.map((one) => ({
                                     id: one.email,
-                                    text: one.name + " " + one.email,
+                                    text: one.name,
+                                    keywords: one.email,
                                     selected: one.email === adding.email,
-                                    display: (
-                                        <>
-                                            <Faces people={[one]} />
-                                            <Name {...one} />
-                                            {(one.bot || one.machine) && (
-                                                <Badge>{one.bot ? "Bot" : "Machine"}</Badge>
-                                            )}
-                                            {!one.bot && !one.machine && (
-                                                <span className="ml-auto shrink-0 text-xs text-muted">
-                                                    {one.email}
-                                                </span>
-                                            )}
-                                        </>
-                                    ),
+                                    icon: personOption(one, false).icon,
+                                    hint:
+                                        one.bot || one.machine ? (
+                                            <Badge>{one.bot ? "Bot" : "Machine"}</Badge>
+                                        ) : (
+                                            one.email
+                                        ),
                                 }))}
                                 onChoose={(email) => {
                                     const bot = others.some((one) => one.email === email && one.bot)

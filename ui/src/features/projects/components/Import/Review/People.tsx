@@ -44,7 +44,7 @@ export function People({
                     <ItemPicker
                         name="person"
                         title={"Who is " + one.id}
-                        search="Find people"
+                        search
                         disabled={review.confirm.isPending}
                         busy={false}
                         options={[

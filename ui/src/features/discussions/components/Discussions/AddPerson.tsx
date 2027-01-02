@@ -10,9 +10,9 @@ import {
 import { listPeopleOptions } from "../../../../shared/api/hooks/settings"
 import { useAction } from "../../../../shared/api/useAction"
 import { ErrorText } from "../../../../shared/components/ErrorText"
-import { Faces, Name } from "../../../../shared/components/People"
+import { Faces } from "../../../../shared/components/People"
 import { productName } from "../../../../shared/lib/product"
-import { ItemPicker } from "../../../items/components/Pickers/ItemPicker"
+import { ItemPicker, personOption } from "../../../items/components/Pickers/ItemPicker"
 
 /** Lets a person of kam read the channel who is not in it at the chat service. Nobody there is told. */
 export function AddPerson({
@@ -40,18 +40,8 @@ export function AddPerson({
                         title="Add a person"
                         name="person"
                         fieldId="discussion-member"
-                        search="Find people"
-                        options={others.map((one) => ({
-                            id: one.id,
-                            text: one.name,
-                            selected: one.id === id,
-                            display: (
-                                <>
-                                    <Faces people={[one]} />
-                                    <Name {...one} />
-                                </>
-                            ),
-                        }))}
+                        search
+                        options={others.map((one) => personOption(one, one.id === id))}
                         onChoose={setID}
                         busy={add.isPending || people.isPending}
                         disabled={add.isPending}

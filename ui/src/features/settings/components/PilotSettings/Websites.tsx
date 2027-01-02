@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import type { SettingsAnswer } from "@kam/api"
 import { useState } from "react"
 
@@ -15,19 +16,20 @@ export function Websites({ mode, sites }: { mode: Mode; sites: string[] }) {
     return (
         <fieldset className="grid max-w-lg gap-2">
             <legend className="sr-only">Websites</legend>
-            <label>
+            <div className="grid gap-1">
                 Websites that Pilot may search and read
-                <select
-                    className="block w-full"
+                <PickField
+                    label="Websites that Pilot may search and read"
                     name="webMode"
                     value={web}
-                    onChange={(event) => setWeb(event.target.value as Mode)}
-                >
-                    <option value="off">None</option>
-                    <option value="list">Only these websites</option>
-                    <option value="any">Any website</option>
-                </select>
-            </label>
+                    options={[
+                        { value: "off", label: "None" },
+                        { value: "list", label: "Only these websites" },
+                        { value: "any", label: "Any website" },
+                    ]}
+                    onChange={(next) => setWeb(next as Mode)}
+                />
+            </div>
             {web === "list" && (
                 <label>
                     Websites, one per line

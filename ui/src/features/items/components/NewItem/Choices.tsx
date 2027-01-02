@@ -2,8 +2,8 @@ import { Box, RefreshCw, Tag, UserRound } from "@kam/ui/icons"
 import { Faces } from "../../../../shared/components/People"
 import type { Label, State } from "../../boardDisplay"
 import { Chip } from "../../Chip"
-import { Priority } from "../../Priority"
-import { ItemPicker, labelOption, personOption } from "../Pickers/ItemPicker"
+import { Priority, priorityOption } from "../../Priority"
+import { ItemPicker, labelOption, personOption, useMeFirst } from "../Pickers/ItemPicker"
 import { StatusPicker } from "../Pickers/StatusPicker"
 import { look, toggled } from "./styles"
 import type { Fields } from "./useNewItem"
@@ -43,6 +43,7 @@ export function Choices({
 }) {
     const shared = { container, disabled: busy, busy, look }
     const assigned = people.filter((one) => item.assigneeIds.includes(one.id))
+    const pickable = useMeFirst(people)
     const tagged = labels.filter((one) => item.labelIds.includes(one.id))
     const plan = (kind: "module" | "cycle", list: Plan[]) => {
         if (!list.length) return null
@@ -53,7 +54,7 @@ export function Choices({
                 {...shared}
                 name={kind}
                 title={word}
-                search={"Find " + kind}
+                search
                 options={[
                     { id: "", text: "No " + kind, selected: !chosen },
                     ...list.map((one) => ({
@@ -80,15 +81,8 @@ export function Choices({
             <ItemPicker
                 {...shared}
                 name="priority"
-                narrow
                 title="Priority"
-                options={priorities.map((value) => ({
-                    id: value,
-                    text:
-                        value === "none" ? "No priority" : value[0].toUpperCase() + value.slice(1),
-                    selected: item.priority === value,
-                    display: <Priority value={value} />,
-                }))}
+                options={priorities.map((value) => priorityOption(value, item.priority === value))}
                 onChoose={(priority) => set({ priority })}
             >
                 <Priority value={item.priority} />
@@ -98,9 +92,9 @@ export function Choices({
                 name="assignee"
                 title="Assignees"
                 multiple
-                search="Find people"
+                search
                 hint={assigned.map((one) => one.name)}
-                options={people
+                options={pickable
                     .filter((one) => one.assignable)
                     .map((one) => personOption(one, item.assigneeIds.includes(one.id)))}
                 onChoose={(id) => set({ assigneeIds: toggled(item.assigneeIds, id) })}
@@ -117,7 +111,7 @@ export function Choices({
                     name="label"
                     title="Labels"
                     multiple
-                    search="Find labels"
+                    search
                     options={labels.map((one) => labelOption(one, item.labelIds.includes(one.id)))}
                     onChoose={(id) => set({ labelIds: toggled(item.labelIds, id) })}
                 >

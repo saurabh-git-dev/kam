@@ -24,7 +24,6 @@ export function RolePicker({
             title={title}
             name="role"
             fieldId={fieldId}
-            narrow={!fieldId}
             options={roles.map((one) => ({
                 id: one.id,
                 text: one.name,

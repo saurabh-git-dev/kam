@@ -17,7 +17,7 @@ describe("A picker", () => {
             <ItemPicker
                 title="Label"
                 name="label"
-                search="Find"
+                search
                 options={options}
                 busy={false}
                 disabled={false}
@@ -27,7 +27,7 @@ describe("A picker", () => {
             </ItemPicker>,
         )
         await userEvent.click(screen.getByRole("button", { name: "Label" }))
-        const find = screen.getByRole("searchbox", { name: "Find", hidden: true })
+        const find = screen.getByRole("combobox", { name: "Label", hidden: true })
         // The menu counts as hidden in jsdom, so the typing is set directly.
         fireEvent.change(find, { target: { value: "alp" } })
         fireEvent.keyDown(find, { key: "Enter" })
@@ -49,7 +49,7 @@ describe("A picker", () => {
             </ItemPicker>,
         )
         await userEvent.click(screen.getByRole("button", { name: "Status" }))
-        await userEvent.click(screen.getByRole("button", { name: "Beta", hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: "Beta", hidden: true }))
         expect(choose).not.toHaveBeenCalled()
     })
 })
@@ -65,7 +65,7 @@ describe("The sub-item actions", () => {
         const save = vi.fn()
         render(<SubItemActions id="p" items={items} projectKey="ATL" busy={false} save={save} />)
         await userEvent.click(screen.getByRole("button", { name: "Link existing" }))
-        await userEvent.click(screen.getByRole("button", { name: /Child elsewhere/, hidden: true }))
+        await userEvent.click(screen.getByRole("option", { name: /Child elsewhere/, hidden: true }))
         expect(save).not.toHaveBeenCalled()
         expect(screen.getByText("Move ATL-2 from ATL-3 to ATL-1?")).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Move sub-item", hidden: true }))
@@ -100,8 +100,8 @@ describe("Items of another project", () => {
     it("are not offered as a sub-item", async () => {
         render(<SubItemActions id="p" items={items} projectKey="ATL" busy={false} save={vi.fn()} />)
         await userEvent.click(screen.getByRole("button", { name: "Link existing" }))
-        expect(screen.getByRole("button", { name: /Near/, hidden: true })).toBeTruthy()
-        expect(screen.queryByRole("button", { name: /Far/, hidden: true })).toBeNull()
+        expect(screen.getByRole("option", { name: /Near/, hidden: true })).toBeTruthy()
+        expect(screen.queryByRole("option", { name: /Far/, hidden: true })).toBeNull()
     })
 
     it("are not offered as the parent, but the old one can be taken off", async () => {

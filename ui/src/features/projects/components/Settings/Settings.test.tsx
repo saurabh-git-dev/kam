@@ -48,7 +48,8 @@ afterEach(() => vi.restoreAllMocks())
 const choose = async (picker: string, option: string) => {
     // The dialog is still opening, which jsdom takes for hidden.
     await userEvent.click(await screen.findByRole("button", { name: picker, hidden: true }))
-    await userEvent.click(await screen.findByRole("button", { name: option, hidden: true }))
+    const name = (text: string) => text.startsWith(option)
+    await userEvent.click(await screen.findByRole("option", { name, hidden: true }))
 }
 
 describe("The members of a project", () => {
@@ -56,7 +57,7 @@ describe("The members of a project", () => {
         const set = vi.spyOn(projectsApi, "setMember").mockResolvedValue(undefined as never)
         show(<Members workspace="acme" projectKey="ATL" canManage />)
         await userEvent.click(screen.getByRole("button", { name: "Add member" }))
-        await choose("Person", "Bo bo@x.test")
+        await choose("Person", "Bo")
         await choose("Role", "Viewer")
         await userEvent.click(screen.getByRole("button", { name: "Add to project", hidden: true }))
         await waitFor(() =>
@@ -72,7 +73,7 @@ describe("The members of a project", () => {
         expect(screen.getByText("Pilot")).toBeTruthy()
         expect(screen.queryByRole("button", { name: "Remove Pilot" })).toBeNull()
         await userEvent.click(screen.getByRole("button", { name: "Add member" }))
-        await choose("Person", "GitHub gh@bot.invalid")
+        await choose("Person", "GitHub")
         expect(screen.getByRole("button", { name: "Role", hidden: true }).textContent).toContain(
             "Bot",
         )

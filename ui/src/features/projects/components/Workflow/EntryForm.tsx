@@ -1,16 +1,8 @@
 import type { CreateStateInput } from "@kam/api"
-import {
-    Button,
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Input,
-    NativeSelect,
-    NativeSelectOption,
-    cn,
-} from "@kam/ui"
+import { Button, Dialog, DialogContent, DialogTitle, Input, cn } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useId, useState, type FormEvent } from "react"
+import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { IconPicker } from "../../../../shared/components/IconPicker"
 import { workflowGroups } from "../../../items/boardDisplay"
@@ -42,6 +34,7 @@ export function EntryForm({
     const [name, setName] = useState(entry?.name ?? "")
     const [color, setColor] = useState(entry?.color || colors[1])
     const [icon, setIcon] = useState(entry?.icon || (kind === "labels" ? "tag" : "circle"))
+    const [group, setGroup] = useState(entry?.stateGroup ?? "started")
     const one = words[kind].one
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -85,18 +78,19 @@ export function EntryForm({
                     {kind === "states" && (
                         <div>
                             <label htmlFor={id + "group"}>Group</label>
-                            <NativeSelect
+                            <PickField
                                 id={id + "group"}
-                                name="group"
-                                defaultValue={entry?.stateGroup ?? "started"}
+                                label="Group"
+                                // A status keeps its group, so an edit sends none.
+                                name={entry ? undefined : "group"}
+                                value={group}
                                 disabled={!!entry}
-                            >
-                                {workflowGroups.map((group) => (
-                                    <NativeSelectOption key={group.key} value={group.key}>
-                                        {group.name}
-                                    </NativeSelectOption>
-                                ))}
-                            </NativeSelect>
+                                options={workflowGroups.map((choice) => ({
+                                    value: choice.key,
+                                    label: choice.name,
+                                }))}
+                                onChange={setGroup}
+                            />
                             <small>
                                 {entry
                                     ? "The group is set when a status is created."

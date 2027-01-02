@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import type { Connection, ConnectionInput } from "@kam/api"
 import { useState } from "react"
 import { Button, DialogTitle } from "@kam/ui"
@@ -68,23 +69,20 @@ export function AddService({
                     </label>
                 </Step>
                 <Step id="add-service" number={2} title="Choose how Pilot signs in">
-                    <label>
+                    <div className="grid gap-1">
                         Sign-in
-                        <select
+                        <PickField
+                            label="Sign-in"
                             name="signIn"
                             value={signIn}
-                            onChange={(event) =>
-                                setSignIn(event.target.value as Connection["signIn"])
-                            }
-                        >
-                            {Object.entries(signIns).map(([id, [label]]) => (
-                                <option key={id} value={id}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
+                            options={Object.entries(signIns).map(([value, [label]]) => ({
+                                value,
+                                label,
+                            }))}
+                            onChange={(next) => setSignIn(next as Connection["signIn"])}
+                        />
                         <small className="text-xs text-muted">{signIns[signIn][1]}</small>
-                    </label>
+                    </div>
                     {keyed && <WaySelect way={way} change={setWay} />}
                     {signIn === "key" && !own && (
                         <KeyFields way={way} headers={[]} values={values} change={setValues} />

@@ -52,7 +52,7 @@ describe("Adding a place to an open item", () => {
         const post = await screen.findByRole("button", { name: "Post updates", ...hidden })
         expect((post as HTMLButtonElement).disabled).toBe(true)
         await userEvent.click(screen.getByRole("button", { name: "Place", ...hidden }))
-        await userEvent.click(await screen.findByRole("button", { name: "# design", ...hidden }))
+        await userEvent.click(await screen.findByRole("option", { name: /# design/, ...hidden }))
         expect(
             screen.getByText(
                 /Everyone in # design will see ATL-7's key, title, status and assignee/,
@@ -71,8 +71,8 @@ describe("Adding a place to an open item", () => {
     it("marks each place with its chat service and a private channel as private, in two groups", async () => {
         await openDialog(found)
         await userEvent.click(await screen.findByRole("button", { name: "Place", ...hidden }))
-        const design = await screen.findByRole("button", { name: "# design", ...hidden })
-        const marketing = screen.getByRole("button", { name: "# marketing", ...hidden })
+        const design = await screen.findByRole("option", { name: /# design/, ...hidden })
+        const marketing = screen.getByRole("option", { name: /# marketing/, ...hidden })
         expect(within(design).getByLabelText("Slack", { selector: "span" })).toBeTruthy()
         expect(within(design).queryByLabelText("Private")).toBeNull()
         expect(within(marketing).getByLabelText("Private")).toBeTruthy()
@@ -95,7 +95,7 @@ describe("Adding a place to an open item", () => {
         await openDialog(found)
         await userEvent.click(await screen.findByRole("button", { name: "Place", ...hidden }))
         await userEvent.click(
-            await screen.findByRole("button", { name: "A thread in # planning", ...hidden }),
+            await screen.findByRole("option", { name: /A thread in # planning/, ...hidden }),
         )
         expect(screen.getByText("New comments are posted as replies in the thread.")).toBeTruthy()
         await userEvent.click(
@@ -113,7 +113,7 @@ describe("Adding a place to an open item", () => {
         )
         await openDialog(found)
         await userEvent.click(await screen.findByRole("button", { name: "Place", ...hidden }))
-        await userEvent.click(await screen.findByRole("button", { name: "# marketing", ...hidden }))
+        await userEvent.click(await screen.findByRole("option", { name: /# marketing/, ...hidden }))
         await userEvent.click(
             screen.getByRole("button", { name: "Post updates in # marketing", ...hidden }),
         )

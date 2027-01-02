@@ -7,10 +7,9 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
     Button,
-    NativeSelect,
-    NativeSelectOption,
 } from "@kam/ui"
 import { useId, useState } from "react"
+import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { itemCount } from "./RowName"
 import { form } from "./styles"
@@ -64,18 +63,17 @@ export function RemoveEntry({
                 {moving && (
                     <div>
                         <label htmlFor={id}>Move items to</label>
-                        <NativeSelect
+                        <PickField
                             id={id}
+                            label="Move items to"
                             value={target}
-                            onChange={(e) => setTarget(e.target.value)}
                             disabled={busy}
-                        >
-                            {others.map((other) => (
-                                <NativeSelectOption key={other.id} value={other.id}>
-                                    {other.name}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
+                            options={others.map((other) => ({
+                                value: other.id,
+                                label: other.name,
+                            }))}
+                            onChange={setTarget}
+                        />
                     </div>
                 )}
                 <ErrorText error={error} />

@@ -1,7 +1,7 @@
 import { productName } from "../../shared/lib/product"
 import type { ProjectSetting } from "@kam/api"
 import { useId } from "react"
-import { NativeSelect, NativeSelectOption } from "@kam/ui"
+import { PickField } from "../../shared/components/PickField"
 import { pilotKeys, setProjectPilotOptions } from "../../shared/api/hooks/pilot"
 import { useAction } from "../../shared/api/useAction"
 import { ErrorText } from "../../shared/components/ErrorText"
@@ -63,20 +63,21 @@ export function ProjectPilotAccess({
                     ` Pilot is turned off for the whole ${productName} right now.`}
             </p>
             <label htmlFor={id}>Access</label>
-            <NativeSelect
-                id={id}
-                className="mt-1"
-                value={shown.mode}
-                disabled={save.isPending}
-                onChange={(e) => save.mutate({ mode: e.target.value as ProjectSetting["mode"] })}
-            >
-                <NativeSelectOption value="act">
-                    Read, suggest and make clear changes
-                </NativeSelectOption>
-                <NativeSelectOption value="propose">Read and suggest changes</NativeSelectOption>
-                <NativeSelectOption value="read">Read only</NativeSelectOption>
-                <NativeSelectOption value="off">Off</NativeSelectOption>
-            </NativeSelect>
+            <div className="mt-1">
+                <PickField
+                    id={id}
+                    label="Access"
+                    value={shown.mode}
+                    disabled={save.isPending}
+                    options={[
+                        { value: "act", label: "Read, suggest and make clear changes" },
+                        { value: "propose", label: "Read and suggest changes" },
+                        { value: "read", label: "Read only" },
+                        { value: "off", label: "Off" },
+                    ]}
+                    onChange={(mode) => save.mutate({ mode: mode as ProjectSetting["mode"] })}
+                />
+            </div>
             {shown.mode !== "off" && (
                 <fieldset className="mt-4 space-y-3" disabled={save.isPending}>
                     <legend className="mb-2 font-medium">Pilot may also read</legend>

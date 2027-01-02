@@ -34,14 +34,15 @@ export function CopySettingsFields({
                     title="Copy settings from"
                     name="copyFrom"
                     fieldId={fieldId}
-                    search="Find projects"
+                    search
                     options={[
                         { id: "", text: "Default settings", selected: !source },
                         ...managed.map((one) => ({
                             id: one.key,
-                            text: `${one.name} ${one.key}${one.archivedAt ? " archived" : ""}`,
+                            text: one.name,
+                            keywords: one.key + (one.archivedAt ? " archived" : ""),
                             selected: one === source,
-                            display: <ProjectName project={one} />,
+                            hint: one.key + (one.archivedAt ? " · Archived" : ""),
                         })),
                     ]}
                     onChoose={copy.choose}

@@ -26,11 +26,7 @@ export function FieldInput({
             field.kind === "person"
                 ? people
                       .filter((one) => one.assignable || value.includes(one.id))
-                      .map((one) => ({
-                          id: one.id,
-                          text: one.name,
-                          display: personOption(one, false).display,
-                      }))
+                      .map((one) => personOption(one, false))
                 : field.options
                       .filter((one) => !one.archived || value.includes(one.id))
                       .map((one) => ({ id: one.id, text: one.name }))
@@ -41,7 +37,6 @@ export function FieldInput({
                 busy={busy}
                 disabled={!canEdit}
                 multiple={several}
-                search={list.length > 8 ? "Find" : undefined}
                 options={[
                     ...(several ? [] : [{ id: "", text: "Empty", selected: !value.length }]),
                     ...list.map((one) => ({ ...one, selected: value.includes(one.id) })),

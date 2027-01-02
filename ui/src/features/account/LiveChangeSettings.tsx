@@ -1,3 +1,4 @@
+import { Segmented, SegmentedItem } from "@kam/ui"
 import { playChime, type LiveSettings } from "../board/liveChanges"
 import { productName } from "../../shared/lib/product"
 
@@ -52,19 +53,21 @@ export function LiveChangeSettings({
                             </small>
                         </span>
                     </label>
-                    <label className="flex items-center gap-2 text-xs text-muted">
+                    <div className="flex items-center gap-2 text-xs text-muted">
                         At most every
-                        <select
+                        <Segmented
                             aria-label="Play the sound at most every"
-                            value={current.soundMinutes}
+                            value={[String(current.soundMinutes)]}
                             disabled={disabled || !current.sound}
-                            onChange={(e) => change({ soundMinutes: Number(e.target.value) })}
+                            onValueChange={([minutes]) =>
+                                minutes && change({ soundMinutes: Number(minutes) })
+                            }
                         >
-                            <option value={1}>1 minute</option>
-                            <option value={5}>5 minutes</option>
-                            <option value={15}>15 minutes</option>
-                        </select>
-                    </label>
+                            <SegmentedItem value="1">1 minute</SegmentedItem>
+                            <SegmentedItem value="5">5 minutes</SegmentedItem>
+                            <SegmentedItem value="15">15 minutes</SegmentedItem>
+                        </Segmented>
+                    </div>
                 </div>
             </div>
         </section>

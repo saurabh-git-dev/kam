@@ -1,14 +1,7 @@
-import {
-    Button,
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Input,
-    NativeSelect,
-    NativeSelectOption,
-} from "@kam/ui"
+import { Button, Dialog, DialogContent, DialogTitle, Input } from "@kam/ui"
 import { Plus, X } from "@kam/ui/icons"
 import { useId, useState } from "react"
+import { PickField } from "../../../../shared/components/PickField"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { fieldKinds, type Field } from "../../../items/Fields"
 import { buttons, dialog, form } from "./styles"
@@ -70,18 +63,17 @@ export function FieldForm({
                     </div>
                     <div>
                         <label htmlFor={id + "kind"}>Type</label>
-                        <NativeSelect
+                        <PickField
                             id={id + "kind"}
+                            label="Type"
                             value={kind}
                             disabled={!!field}
-                            onChange={(event) => setKind(event.target.value as Field["kind"])}
-                        >
-                            {Object.entries(fieldKinds).map(([value, name]) => (
-                                <NativeSelectOption key={value} value={value}>
-                                    {name}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
+                            options={Object.entries(fieldKinds).map(([value, label]) => ({
+                                value,
+                                label,
+                            }))}
+                            onChange={(next) => setKind(next as Field["kind"])}
+                        />
                         {field && <small>The type is set when a field is created.</small>}
                     </div>
                     {choose && (

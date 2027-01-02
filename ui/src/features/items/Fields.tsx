@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@kam/ui"
 import { SlidersHorizontal } from "@kam/ui/icons"
 import { Fragment } from "react"
 import { dayText } from "../../shared/lib/dates"
+import { PickField } from "../../shared/components/PickField"
 import { FieldInput } from "./FieldInput"
 
 export const fieldKinds = {
@@ -66,23 +67,20 @@ export function FieldFilter({
     if (choosing(field)) list = field.options
     if (field.kind === "person") list = people
     return (
-        <label>
+        <div className="grid gap-1">
             {field.name}
-            <select
-                className="block"
+            <PickField
+                label={field.name}
                 value={value}
-                onChange={(event) => change(event.target.value)}
-            >
-                <option value="">All</option>
-                <option value="set">{yes ? "Yes" : "Filled in"}</option>
-                <option value="none">{yes ? "No" : "Empty"}</option>
-                {list.map((one) => (
-                    <option key={one.id} value={one.id}>
-                        {one.name}
-                    </option>
-                ))}
-            </select>
-        </label>
+                options={[
+                    { value: "", label: "All" },
+                    { value: "set", label: yes ? "Yes" : "Filled in" },
+                    { value: "none", label: yes ? "No" : "Empty" },
+                    ...list.map((one) => ({ value: one.id, label: one.name })),
+                ]}
+                onChange={change}
+            />
+        </div>
     )
 }
 

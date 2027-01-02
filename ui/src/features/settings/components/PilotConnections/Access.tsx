@@ -1,3 +1,4 @@
+import { PickField } from "../../../../shared/components/PickField"
 import type { Connection, ConnectionsAnswer } from "@kam/api"
 import { X } from "@kam/ui/icons"
 import { usePilotStatus } from "../../../pilot/usePilotStatus"
@@ -76,20 +77,13 @@ export function Access({
                     </ul>
                 )}
                 {others.length > 0 && (
-                    <select
-                        aria-label="Add a person"
+                    <PickField
+                        label="Add a person"
                         value=""
-                        onChange={(event) =>
-                            change({ people: [...one.people, event.target.value] })
-                        }
-                    >
-                        <option value="">Add a person…</option>
-                        {others.map((person) => (
-                            <option key={person.id} value={person.id}>
-                                {person.name}
-                            </option>
-                        ))}
-                    </select>
+                        placeholder="Add a person…"
+                        options={others.map((person) => ({ value: person.id, label: person.name }))}
+                        onChange={(person) => change({ people: [...one.people, person] })}
+                    />
                 )}
             </fieldset>
             {!one.roles.length && !one.people.length && <p>Now only Root may use it.</p>}

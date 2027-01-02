@@ -91,12 +91,13 @@ describe("The kit of the settings pages", () => {
         expect(change).toHaveBeenCalledWith(true, expect.anything())
     })
 
-    it("offers only the roles that someone may give", () => {
+    it("offers only the roles that someone may give", async () => {
         renderSettings(<RoleSelect label="Role" value="member" onChange={vi.fn()} />, {
             me: meOf(["people.manage", "roles.manage"]),
         })
-        const options = within(screen.getByRole("combobox", { name: "Role" }))
-            .getAllByRole("option")
+        await userEvent.click(screen.getByRole("button", { name: "Role" }))
+        const options = screen
+            .getAllByRole("option", { hidden: true })
             .map((one) => one.textContent)
         expect(options).toEqual(["Admin", "Member"])
     })

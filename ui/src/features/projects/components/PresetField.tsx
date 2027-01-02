@@ -26,7 +26,7 @@ export function PresetField({
                 title="Start from"
                 name="preset"
                 fieldId={fieldId}
-                search="Find presets"
+                search
                 options={[
                     { id: "", text: "No preset", selected: !chosen },
                     ...presets.map((one) => ({
