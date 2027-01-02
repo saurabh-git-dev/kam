@@ -30,14 +30,14 @@ export const entryLook = cn(
 )
 
 /**
- * The feed's timeline: a thin line down the left gutter, from the first entry to the last. Comment cards sit just
- * right of it and events hang off it by a dot. In Activity (`data-faded`) the events step back behind the comments.
+ * The feed's timeline: a faint line down the left gutter, from the first entry to the last, clear of the comment cards
+ * beside it; events hang on it by a dot. In Activity (`data-faded`) the events step back behind the comments.
  * The line takes no part in scroll anchoring: as tall as the feed, it would be the anchor, and older comments read in
  * above would push the reader's place away.
  */
 export const timeline = cn(
-    "relative pl-5.5 [--ink-between:color-mix(in_oklab,var(--k-ink-faint),var(--k-ink-soft))] max-md:pl-4",
-    "before:pointer-events-none before:absolute before:inset-y-3 before:left-5 before:w-px before:bg-line before:[overflow-anchor:none] max-md:before:left-3.5",
+    "relative pl-5.5 [--ink-fade:color-mix(in_oklab,var(--k-ink-faint)_55%,var(--k-panel))] max-md:pl-4",
+    "before:pointer-events-none before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-line/60 before:[overflow-anchor:none] max-md:before:left-2",
 )
 
 /**
@@ -47,11 +47,11 @@ export const timeline = cn(
  */
 export const lineLook = cn(
     "relative mb-0.5 ml-2 flex min-h-6 items-start rounded-md pr-1 pl-2 text-xs/6 text-ink-faint outline-none [li:not([data-event])+&]:-mt-1",
-    "before:absolute before:top-1.75 before:-left-3.5 before:size-2.5 before:rounded-full before:bg-line-strong before:ring-2 before:ring-panel",
+    "before:absolute before:top-1.75 before:-left-5.5 before:size-2.5 before:rounded-full before:bg-line-strong before:ring-2 before:ring-panel max-md:before:-left-5",
     "[&_strong]:font-semibold [&_strong]:text-ink-soft",
-    "in-data-faded:[&_.text-ink-soft]:text-(--ink-between) in-data-faded:[&_strong]:font-medium in-data-faded:[&_strong]:text-(--ink-between) in-data-faded:[&>div]:saturate-35",
-    "focus-within:bg-hover focus-within:before:bg-primary focus-within:[&_.text-ink-soft]:text-ink-soft focus-within:[&_strong]:font-semibold focus-within:[&_strong]:text-ink focus-within:[&>div]:saturate-100",
-    "hover:bg-hover hover:before:bg-primary hover:[&_.text-ink-soft]:text-ink-soft hover:[&_strong]:font-semibold hover:[&_strong]:text-ink hover:[&>div]:saturate-100",
+    "in-data-faded:text-(--ink-fade) in-data-faded:before:bg-line in-data-faded:[&_.text-ink-soft]:text-ink-faint in-data-faded:[&_strong]:font-medium in-data-faded:[&_strong]:text-ink-faint in-data-faded:[&>div]:opacity-70 in-data-faded:[&>div]:saturate-20",
+    "focus-within:bg-hover focus-within:text-ink-faint focus-within:before:bg-primary focus-within:[&_.text-ink-soft]:text-ink-soft focus-within:[&_strong]:font-semibold focus-within:[&_strong]:text-ink focus-within:[&>div]:opacity-100 focus-within:[&>div]:saturate-100",
+    "hover:bg-hover hover:text-ink-faint hover:before:bg-primary hover:[&_.text-ink-soft]:text-ink-soft hover:[&_strong]:font-semibold hover:[&_strong]:text-ink hover:[&>div]:opacity-100 hover:[&>div]:saturate-100",
 )
 
 /** The card of a comment: a header row, a line, the text and the reactions. */
