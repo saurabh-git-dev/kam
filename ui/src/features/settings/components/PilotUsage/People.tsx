@@ -1,7 +1,14 @@
 import type { RequestsByPersonRow, PilotUsageRequest } from "@kam/api"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Button, DialogBody, DialogDescription, DialogHeader, DialogTitle } from "@kam/ui"
+import {
+    Button,
+    SearchInput,
+    DialogBody,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@kam/ui"
 import { pilotUsageByPersonOptions } from "../../../../shared/api/hooks/pilot"
 import { Popup } from "../../SettingsParts"
 import { Groups } from "./Tables"
@@ -49,8 +56,8 @@ function AllPeople({ people }: { people: Person[] }) {
                     {people.length} people used Pilot in this time. Those who used the most tokens
                     come first.
                 </DialogDescription>
-                <input
-                    type="search"
+                <SearchInput
+                    className="mt-2"
                     aria-label="Find a person"
                     placeholder="Find a person"
                     value={words}

@@ -1,5 +1,5 @@
 import type { ProjectRepository, RepositoryHost } from "@kam/api"
-import { Button, Input } from "@kam/ui"
+import { Button, SearchInput } from "@kam/ui"
 import { PickField } from "../../../../shared/components/PickField"
 import { Check } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
@@ -125,9 +125,8 @@ function Choices({
             {(found) => (
                 <>
                     {found.length > 8 && (
-                        <Input
+                        <SearchInput
                             className="max-w-sm"
-                            type="search"
                             aria-label="Find a repository"
                             placeholder="Find a repository"
                             value={filter}

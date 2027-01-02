@@ -1,4 +1,4 @@
-import { Input, cn } from "@kam/ui"
+import { SearchInput, cn } from "@kam/ui"
 import { WorkflowIcon } from "@kam/ui/workflow"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -27,8 +27,7 @@ export function IconPicker({
     const groups = [...new Set(found.map((one) => one.group))]
     return (
         <div className="grid gap-2">
-            <Input
-                type="search"
+            <SearchInput
                 aria-label="Search icons"
                 placeholder="Search icons…"
                 value={search}

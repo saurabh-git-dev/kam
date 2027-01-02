@@ -1,5 +1,5 @@
-import { Badge, Button, Input, Segmented, SegmentedItem } from "@kam/ui"
-import { ListChecks, Search } from "@kam/ui/icons"
+import { Badge, Button, SearchInput, Segmented, SegmentedItem } from "@kam/ui"
+import { ListChecks } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import { LoadingNotices } from "../../../../shared/components/LoadingPages"
 import { dayName } from "../../../../shared/lib/dates"
@@ -25,13 +25,12 @@ function Tools({ inbox }: { inbox: Inbox }) {
                     </SegmentedItem>
                 ))}
             </Segmented>
-            <div className="relative ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
-                <Search size={14} className="pointer-events-none absolute left-2 text-ink-faint" />
-                <Input
-                    type="search"
+            <div className="ml-auto flex min-w-32 flex-1 items-center sm:max-w-56">
+                <SearchInput
+                    size="sm"
+                    className="w-full"
                     aria-label="Search inbox"
                     placeholder="Search inbox"
-                    className="mt-0 pl-7"
                     value={inbox.query}
                     onChange={(e) => inbox.setQuery(e.target.value)}
                 />
