@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
-import { farLook, postBody, postHead, postLook } from "./styles"
+import { afterEvent, farLook, postBody, postHead, postLook } from "./styles"
 import type { ReactNode } from "react"
 import { editCommentOptions } from "../../../../shared/api/hooks/items"
 import { Faces } from "../../../../shared/components/People"
@@ -28,6 +28,8 @@ export function HistoryEntry({ entry: h, below }: { entry: Entry; below?: ReactN
             id={comment ? "comment-" + h.id : undefined}
             className={
                 "group/entry mb-3 [--face:--spacing(5.5)] " +
+                afterEvent +
+                " " +
                 farLook +
                 (unread ? " relative rounded-lg" : "")
             }

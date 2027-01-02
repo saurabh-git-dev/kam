@@ -151,4 +151,19 @@ describe("The feed of an item", () => {
         expect(lines[1]).toContain("Ben removed reaction 👍 from someone's comment")
         expect(screen.getAllByRole("button", { name: "comment" })).toHaveLength(2)
     })
+
+    it("puts the events on a timeline, with no faces, faded only in Activity", () => {
+        const { unmount } = renderPanel(<Feed feed={createRef()} />, {
+            tab: "Events",
+            filter: "Events",
+            detail: detailOf({ history }),
+        })
+        const events = screen.getAllByRole("listitem").filter((line) => "event" in line.dataset)
+        expect(events).toHaveLength(2)
+        expect(events.every((line) => !line.querySelector("[role=img]"))).toBe(true)
+        expect(events[0].closest("[data-faded]")).toBeNull()
+        unmount()
+        renderPanel(<Feed feed={createRef()} />, { tab: "Activity", filter: "Activity" })
+        expect(screen.getByRole("tabpanel").hasAttribute("data-faded")).toBe(true)
+    })
 })

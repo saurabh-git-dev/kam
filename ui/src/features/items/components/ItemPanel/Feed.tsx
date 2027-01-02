@@ -6,7 +6,7 @@ import { usePanel } from "./context"
 import { DescriptionPeek } from "./DescriptionPeek"
 import { DescriptionPost } from "./DescriptionPost"
 import { FeedList } from "./FeedList"
-import { feedFoot, feedHead, feedLook } from "./styles"
+import { feedFoot, feedHead, feedLook, timeline } from "./styles"
 import { Title } from "./Title"
 
 const about: Record<PanelTab, string> = {
@@ -111,7 +111,11 @@ export function Feed({
                         />
                     </TabsContent>
                 ) : (
-                    <TabsContent value={tab}>
+                    <TabsContent
+                        value={tab}
+                        className={timeline}
+                        data-faded={filter === "Activity" || undefined}
+                    >
                         {uncommented && <DescriptionPeek />}
                         {history.reading.pending && (
                             <p className="mb-4 text-xs text-ink-faint">Loading the feed…</p>
