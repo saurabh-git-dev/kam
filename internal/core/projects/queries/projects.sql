@@ -2,14 +2,14 @@
 SELECT EXISTS(SELECT 1 FROM projects)::boolean;
 
 -- name: ListProjects :many
-SELECT p.id,p.key,p.name,p.description,p.archived_at,project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true) AS can_archive FROM projects p
+SELECT p.id,p.key,p.name,p.description,p.archived_at,p.features_off,project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',true) AS can_archive FROM projects p
 WHERE project_can(p.id, sqlc.arg(actor)::uuid,'project.read',false)
 ORDER BY name, key;
 
 -- name: CreateProject :one
--- With kam's default statuses and labels, except those that the caller copies from another project in the same transaction.
+-- With kam's default statuses and labels, except those that the caller copies from another project or a preset adds in the same transaction.
 WITH project AS (
- INSERT INTO projects (key,name) VALUES ($1,$2) RETURNING *
+ INSERT INTO projects (key,name,features_off) VALUES ($1,$2,coalesce(sqlc.narg(features_off)::text[],'{}')) RETURNING *
 ), membership AS (
  INSERT INTO project_members (project_id,person_id,role)
  SELECT id,sqlc.arg(creator_id)::uuid,'admin' FROM project
@@ -44,9 +44,10 @@ WHERE m.project_id=sqlc.arg(source)::uuid
  AND project_can(sqlc.arg(target)::uuid,sqlc.arg(actor)::uuid,'members.manage',false)
 ON CONFLICT(project_id,person_id) DO NOTHING;
 
--- name: RenameProject :one
--- The key stays: item keys and links use it. An archived project is read-only, so it keeps its name too.
-UPDATE projects p SET name=sqlc.arg(name)::text,description=sqlc.arg(description)::text
+-- name: ChangeProject :one
+-- The key stays: item keys and links use it. An archived project is read-only, so it keeps its name too. What is left out stays.
+UPDATE projects p SET name=coalesce(sqlc.narg(name)::text,p.name),description=coalesce(sqlc.narg(description)::text,p.description),
+ features_off=coalesce(sqlc.narg(features_off)::text[],p.features_off)
 WHERE p.key=sqlc.arg(key)::text AND project_can(p.id,sqlc.arg(actor)::uuid,'project.manage',false)
 RETURNING p.id;
 
@@ -230,3 +231,33 @@ UPDATE inbox_entries e SET read_at=now() FROM changes WHERE e.item_activity_id=c
 -- name: DeleteOldSeenChanges :exec
 -- Only what is still on its way needs the record; a month covers the longest bundle.
 DELETE FROM seen_changes WHERE created_at<now()-interval '30 days';
+
+-- name: PresetsToCreateFrom :one
+SELECT project_defaults FROM instance_settings;
+
+-- name: AddPresetStates :many
+-- In one statement, because the default view is made from the statuses that it adds.
+INSERT INTO project_states(project_id,name,state_group,position,aliases,icon,color)
+SELECT sqlc.arg(project)::uuid,s.value->>'name',s.value->>'group',s.pos::int-1,'{}',s.value->>'icon',s.value->>'color'
+FROM jsonb_array_elements(sqlc.arg(statuses)::text::jsonb) WITH ORDINALITY AS s(value,pos)
+WHERE project_can(sqlc.arg(project)::uuid,sqlc.arg(actor)::uuid,'project.manage',false)
+RETURNING id,name;
+
+-- name: AddPresetLabels :exec
+INSERT INTO labels(project_id,name,color,icon,position)
+SELECT sqlc.arg(project)::uuid,l.value->>'name',l.value->>'color',l.value->>'icon',l.pos::int-1
+FROM jsonb_array_elements(sqlc.arg(labels)::text::jsonb) WITH ORDINALITY AS l(value,pos)
+WHERE project_can(sqlc.arg(project)::uuid,sqlc.arg(actor)::uuid,'project.manage',false);
+
+-- name: AddPresetField :exec
+WITH field AS (
+ INSERT INTO project_fields(project_id,name,kind,hint,position)
+ SELECT sqlc.arg(project)::uuid,sqlc.arg(name)::text,sqlc.arg(kind)::text,sqlc.arg(hint)::text,sqlc.arg(position)::int
+ WHERE project_can(sqlc.arg(project)::uuid,sqlc.arg(actor)::uuid,'project.manage',false) RETURNING id
+)
+INSERT INTO project_field_options(field_id,name,position)
+SELECT field.id,o.name,o.pos::int-1 FROM field CROSS JOIN unnest(sqlc.arg(options)::text[]) WITH ORDINALITY AS o(name,pos);
+
+-- name: SetPresetView :exec
+UPDATE saved_views v SET layout=sqlc.arg(layout)::text,display=sqlc.arg(display)::text::jsonb,updated_at=now()
+WHERE v.project_id=sqlc.arg(project)::uuid AND v.project_default AND project_can(v.project_id,sqlc.arg(actor)::uuid,'project.manage',false);

@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"slices"
 	"strings"
 
 	"kam/internal/contracts/points/bot"
@@ -65,21 +66,34 @@ func (s Handlers) RemoveMember(c *gin.Context) {
 	c.Status(204)
 }
 
-// Rename changes the name and the short description of a project. The key stays: item keys and links use it.
+// Rename changes the name, the short description and the features that a project turns off. The key stays: item keys
+// and links use it. What is left out stays as it is.
 func (s Handlers) Rename(c *gin.Context) {
 	var input RenameInput
 	problems, ok := base.Read(c, &input, 4096)
 	if !ok {
 		return
 	}
-	name, description := strings.TrimSpace(input.Name), strings.TrimSpace(input.Description)
-	if name == "" {
-		problems = append(problems, base.FieldError{Pointer: "#/name", Detail: "Give the project a name of up to 120 characters."})
+	change := queries.ChangeProjectParams{Key: c.Param("key"), Actor: base.Me(c).ID, FeaturesOff: input.FeaturesOff}
+	if input.Name != nil {
+		name := strings.TrimSpace(*input.Name)
+		if name == "" {
+			problems = append(problems, base.FieldError{Pointer: "#/name", Detail: "Give the project a name of up to 120 characters."})
+		}
+		change.Name = &name
+	}
+	if input.Description != nil {
+		description := strings.TrimSpace(*input.Description)
+		change.Description = &description
+	}
+	if input.FeaturesOff != nil {
+		slices.Sort(input.FeaturesOff)
+		change.FeaturesOff = slices.Compact(input.FeaturesOff)
 	}
 	if base.Refuse(c, problems...) {
 		return
 	}
-	if _, err := s.Queries.RenameProject(c.Request.Context(), queries.RenameProjectParams{Key: c.Param("key"), Actor: base.Me(c).ID, Name: name, Description: description}); err != nil {
+	if _, err := s.Queries.ChangeProject(c.Request.Context(), change); err != nil {
 		base.ItemError(c, err)
 		return
 	}
@@ -96,8 +110,9 @@ type RemoveMemberInput struct {
 }
 
 type RenameInput struct {
-	Name        string `json:"name,omitempty" check:"required,max=120"`
-	Description string `json:"description,omitempty" check:"max=500"`
+	Name        *string  `json:"name,omitempty" check:"max=120"`
+	Description *string  `json:"description,omitempty" check:"max=500"`
+	FeaturesOff []string `json:"featuresOff,omitempty" check:"max=6" enum:"cycles,modules,scheduleViews,templates,customFields,codeLinks" doc:"The features that this project turns off; left out, they stay. The workspace's own switches count too."`
 }
 
 type MembersAnswer struct {

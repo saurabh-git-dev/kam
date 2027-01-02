@@ -15,6 +15,7 @@ const project = (key: string, name: string, more: Partial<Project> = {}): Projec
     description: "",
     archivedAt: null,
     canArchive: true,
+    featuresOff: [],
     ...more,
 })
 
