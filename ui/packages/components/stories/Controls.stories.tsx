@@ -37,7 +37,15 @@ function Line({ name, children }: { name: string; children: ReactNode }) {
     )
 }
 
-const variants = ["primary", "secondary", "ghost", "danger", "destructive", "link"] as const
+const variants = [
+    "primary",
+    "secondary",
+    "ghost",
+    "ghost-danger",
+    "danger",
+    "destructive",
+    "link",
+] as const
 const sizes = ["sm", "md", "lg"] as const
 
 export const Buttons: StoryObj = {
