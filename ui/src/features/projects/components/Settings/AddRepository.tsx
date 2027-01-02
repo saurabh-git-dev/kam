@@ -65,9 +65,14 @@ export function AddRepository({
                                 {chosen.name}.
                             </p>
                         ) : (
-                            <p className="text-sm">
+                            <p className="text-sm text-ink-faint">
                                 {productName} lists only what your own account can open there.{" "}
-                                <AppLink href="/settings/connections?tab=accounts">Link it</AppLink>
+                                <AppLink
+                                    className="text-primary-text underline-offset-4 hover:underline"
+                                    href="/settings/connections?tab=accounts"
+                                >
+                                    Link it
+                                </AppLink>
                             </p>
                         ),
                     },
