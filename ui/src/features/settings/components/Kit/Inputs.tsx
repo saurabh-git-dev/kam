@@ -13,7 +13,7 @@ export function SwitchRow({
     onChange,
 }: {
     name: string
-    about?: string
+    about: string
     checked: boolean
     disabled?: boolean
     onChange: (on: boolean) => void
@@ -26,11 +26,7 @@ export function SwitchRow({
         >
             <span className="min-w-0">
                 {name}
-                {about && (
-                    <small className="mt-0.5 block text-xs font-normal text-ink-faint">
-                        {about}
-                    </small>
-                )}
+                <small className="mt-0.5 block text-xs font-normal text-ink-faint">{about}</small>
             </span>
             <Switch
                 className="in-data-[slot=dialog-content]:not-in-data-[slot=list]:mt-0.5"

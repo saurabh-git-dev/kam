@@ -79,12 +79,7 @@ export function Discussions() {
                     )}
                     {/* While the dialog is open, it says itself why a place was refused. */}
                     <ErrorText error={adding ? null : actions.error} />
-                    <AddPlace
-                        open={adding}
-                        itemKey={itemKey}
-                        add={actions.add}
-                        onClose={() => setAdding(false)}
-                    />
+                    <AddPlace open={adding} add={actions.add} onClose={() => setAdding(false)} />
                 </section>
             )}
         </Listed>

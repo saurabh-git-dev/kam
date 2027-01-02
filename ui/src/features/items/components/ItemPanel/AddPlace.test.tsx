@@ -53,11 +53,6 @@ describe("Adding a place to an open item", () => {
         expect((post as HTMLButtonElement).disabled).toBe(true)
         await userEvent.click(screen.getByRole("button", { name: "Place", ...hidden }))
         await userEvent.click(await screen.findByRole("option", { name: /# design/, ...hidden }))
-        expect(
-            screen.getByText(
-                /Everyone in # design will see ATL-7's key, title, status and assignee/,
-            ),
-        ).toBeTruthy()
         await userEvent.click(screen.getByRole("switch", { name: /Comments too/, ...hidden }))
         await userEvent.click(
             screen.getByRole("button", { name: "Post updates in # design", ...hidden }),
@@ -97,7 +92,7 @@ describe("Adding a place to an open item", () => {
         await userEvent.click(
             await screen.findByRole("option", { name: /A thread in # planning/, ...hidden }),
         )
-        expect(screen.getByText("Comments too, as replies")).toBeTruthy()
+        expect(screen.getByText("Posted as replies in the thread.")).toBeTruthy()
         await userEvent.click(
             screen.getByRole("button", {
                 name: "Post updates in A thread in # planning",

@@ -1,13 +1,5 @@
 import type { SubscriptionPlaces } from "@kam/api"
-import {
-    Alert,
-    AlertDescription,
-    Button,
-    DialogBody,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@kam/ui"
+import { Button, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@kam/ui"
 import { Lock } from "@kam/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -86,13 +78,11 @@ function NoPlace({ onClose }: { onClose: () => void }) {
 function PlaceForm({
     places,
     linkId,
-    itemKey,
     add,
     onClose,
 }: {
     places: SubscriptionPlaces
     linkId?: number
-    itemKey: string
     add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
@@ -105,7 +95,6 @@ function PlaceForm({
         event.preventDefault()
         if (place) add.mutate({ ...place.body, comments }, { onSuccess: onClose })
     }
-    const where = place ? place.text : "the channel"
     return (
         <form aria-label="Add a place" onSubmit={submit} className="contents">
             <DialogBody className="gap-3">
@@ -132,24 +121,21 @@ function PlaceForm({
                             )}
                         </span>
                     </ItemPicker>
+                    <small className="text-xs text-ink-faint">
+                        Lists the channels {productName}'s app is in and you can see.
+                    </small>
                 </div>
                 <SwitchRow
-                    name={
+                    name="Comments too"
+                    about={
                         place?.thread
-                            ? "Comments too, as replies"
-                            : "Comments too, as replies to its card"
+                            ? "Posted as replies in the thread."
+                            : "Posted as replies to the item's card."
                     }
                     checked={comments}
                     disabled={add.isPending}
                     onChange={setComments}
                 />
-                <Alert>
-                    <AlertDescription>
-                        Everyone in {where} will see {itemKey}'s key, title, status and assignee,
-                        also people who may not open this project. Its comments too, while that is
-                        on. Updates stop when you can no longer edit the item.
-                    </AlertDescription>
-                </Alert>
                 <ErrorText error={add.error} />
             </DialogBody>
             <DialogFooter>
@@ -171,13 +157,11 @@ function PlaceForm({
 export function AddPlace({
     open,
     linkId,
-    itemKey,
     add,
     onClose,
 }: {
     open: boolean
     linkId?: number
-    itemKey: string
     add: ItemDiscussionActions["add"]
     onClose: () => void
 }) {
@@ -192,13 +176,7 @@ export function AddPlace({
                     </DialogHeader>
                     <Listed list={places}>
                         {(found) => (
-                            <PlaceForm
-                                places={found}
-                                linkId={linkId}
-                                itemKey={itemKey}
-                                add={add}
-                                onClose={onClose}
-                            />
+                            <PlaceForm places={found} linkId={linkId} add={add} onClose={onClose} />
                         )}
                     </Listed>
                 </>
