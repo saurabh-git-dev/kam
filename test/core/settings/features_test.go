@@ -32,9 +32,10 @@ func TestFeaturesAndDefaults(t *testing.T) {
 		c.Post(t, "/api/settings/brand-color", map[string]string{"color": "#2563eb"}).Want(403)
 	})
 
-	t.Run("the brand colour needs brand.manage and a colour people can read", func(t *testing.T) {
+	t.Run("the brand colour needs brand.manage and a #rrggbb colour", func(t *testing.T) {
 		people.Member.Post(t, "/api/settings/brand-color", map[string]string{"color": "#2563eb"}).Want(403)
-		people.Owner.Post(t, "/api/settings/brand-color", map[string]string{"color": "#fde047"}).Want(422)
+		people.Owner.Post(t, "/api/settings/brand-color", map[string]string{"color": "blue"}).Want(422)
+		people.Owner.Post(t, "/api/settings/brand-color", map[string]string{"color": "#fde047"}).Want(204)
 		people.Owner.Post(t, "/api/settings/brand-color", map[string]string{"color": "#7C3AED"}).Want(204)
 		var features struct {
 			BrandColor string `json:"brandColor"`
