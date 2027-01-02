@@ -4,9 +4,9 @@ import { showLinked } from "../../../../shared/components/CopyLink"
 import { describeChange, type LiveChange } from "../../../board/liveChanges"
 import type { Arrived } from "../../hooks/useHeldPlace"
 import { usePanel } from "./context"
-import { tabId } from "./Tabs"
+import { showsComments } from "../../feedFilters"
 
-/** The name of the control in the overview that shows each kind of change. The others are in the Activities tab. */
+/** The name of the control in the side column that shows each kind of change. The others are in the feed. */
 const controls: Record<string, string> = {
     state: "state",
     priority: "priority",
@@ -24,15 +24,12 @@ const pill =
     "pointer-events-auto max-w-full truncate rounded-full border border-line bg-popover px-4 py-1.5 text-xs font-medium text-(--link) shadow-md hover:bg-muted max-[721px]:py-2.5"
 
 function useShowChange() {
-    const { current, setTab } = usePanel()
+    const { filter, setFilter } = usePanel()
     return (change: LiveChange) => {
-        const overview = document.getElementById("panel-" + tabId("Overview"))
-        const field = overview?.querySelector<HTMLElement>(`[name="${controls[change.field]}"]`)
-        if (!overview || !field) return setTab("Activities")
-        // Beside the tabs the overview is always there; else it is one of them.
-        if (overview.hidden) setTab("Overview")
-        else if (current === "Overview") return showLinked(field, overview)
-        requestAnimationFrame(() => showLinked(field, overview))
+        const side = document.querySelector<HTMLElement>("[data-item-side]")
+        const field = side?.querySelector<HTMLElement>(`[name="${controls[change.field]}"]`)
+        if (side && field) return showLinked(field, side)
+        if (filter !== "All" && filter !== "Activity") setFilter("Activity")
     }
 }
 
@@ -43,7 +40,6 @@ export function Notices({
     read,
     arrived,
     showArrived,
-    split,
 }: {
     notices: LiveChange[]
     firstUnread: number
@@ -53,9 +49,8 @@ export function Notices({
     /** Comments that came while the reader was elsewhere in the list. They are told before anything else. */
     arrived?: Arrived
     showArrived: () => void
-    split: boolean
 }) {
-    const { setTab } = usePanel()
+    const { filter, setFilter } = usePanel()
     const showChange = useShowChange()
     const from = useRef<number>(undefined)
     const swiped = useRef(false)
@@ -66,17 +61,14 @@ export function Notices({
         read()
         dismiss()
         if (!notices.some((change) => change.field === "comment")) return showChange(latest)
-        setTab("Comments")
+        if (!showsComments(filter)) setFilter("Comments")
         location.hash = "comment-" + firstUnread
     }
     return (
         <div
             className={
-                "pointer-events-none z-10 h-0 " +
-                // Taken out of the grid, so that it takes no place from the tab it lies over.
-                (split
-                    ? "relative w-full shrink-0"
-                    : "absolute inset-x-0 bottom-0 row-start-2 row-end-3")
+                // It lies over the end of the feed and takes no place from it.
+                "pointer-events-none relative z-10 h-0 w-full shrink-0"
             }
         >
             {(latest || arrived) && (

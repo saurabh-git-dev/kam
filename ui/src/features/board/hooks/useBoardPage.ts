@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { useAction } from "../../../shared/api/useAction"
-import type { ItemTabName } from "../../items/itemTabs"
+import type { FeedFilterName } from "../../items/feedFilters"
 import type { NewItemHandle } from "../../items/NewItem"
 import { projectArea } from "../../projects/projectArea"
 import { useBoardArrangement } from "./useBoardArrangement"
@@ -166,7 +166,7 @@ export function useBoardPage(workspace: string, projectKey: string) {
         live,
         reference,
         selected,
-        openItem: (id: string | null, tab?: ItemTabName) => {
+        openItem: (id: string | null, tab?: FeedFilterName) => {
             // Once read, the server may leave it out of the Unread filter. The open item stays.
             if (unreadOnly && id) setPinned(id)
             setSelected(id, tab)

@@ -7,10 +7,10 @@ import { RelatedItems } from "./RelatedItems"
 import { parentConflict } from "./relationKinds"
 import { SubItems } from "./SubItems"
 
-export function Relations({ selected }: { selected: boolean }) {
+export function Relations() {
     const { id, projectKey, canEdit, busy, write, at } = usePanel()
     const { planning, parent, restrictedParent } = useItemPanelLinks()
-    const search = useRelationSearch(selected && canEdit)
+    const search = useRelationSearch(canEdit)
     const restricted = restrictedParent ? <LockedLink entry={restrictedParent} /> : null
     return (
         <>

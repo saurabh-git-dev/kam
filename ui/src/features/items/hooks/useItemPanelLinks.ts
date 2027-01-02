@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { relationItemsOptions } from "../../../shared/api/hooks/items"
 import { referenceState, type ExternalItem, type RelatedItem } from "../boardDisplay"
-import { usePanel, type ItemTab } from "../components/ItemPanel/context"
+import { usePanel } from "../components/ItemPanel/context"
 import {
     relationKey,
     type Relation,
@@ -71,7 +71,7 @@ export function useRelationSearch(enabled: boolean) {
 
 export type RelationSearch = ReturnType<typeof useRelationSearch>
 
-export function useRelationEditor(relations: Relation[], setTab: (tab: ItemTab) => void) {
+export function useRelationEditor(relations: Relation[]) {
     const [editing, setEditing] = useState<string | null>(null)
     const [kind, setKind] = useState<RelationKind>("blocks")
     const [otherId, setOtherId] = useState("")
@@ -80,7 +80,6 @@ export function useRelationEditor(relations: Relation[], setTab: (tab: ItemTab) 
         setKind(existing ? relationKey(existing) : "blocks")
         setOtherId(existing?.otherId ?? "")
         setEditing(editor)
-        setTab("Relations")
         requestAnimationFrame(() => {
             const node = document.getElementById(target)
             node?.scrollIntoView({ block: "nearest" })

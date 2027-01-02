@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { itemsApi } from "../../../shared/api/hooks/items"
 import type { LiveChange } from "../../board/liveChanges"
-import type { ItemTab } from "../components/ItemPanel/context"
+import type { FeedFilter } from "../feedFilters"
 import { useItemPanelReads } from "./useItemPanelReads"
 
 const change = (id: number, field: string): LiveChange => ({
@@ -36,7 +36,10 @@ afterEach(() => {
 
 const box = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect
 
-async function open(props: { unread: LiveChange[]; current: ItemTab; quiet?: boolean }, top = 100) {
+async function open(
+    props: { unread: LiveChange[]; filter: FeedFilter; quiet?: boolean },
+    top = 100,
+) {
     const markRead = vi.fn()
     const feed = { current: document.createElement("div") }
     feed.current.getBoundingClientRect = box(0, 500)
@@ -65,7 +68,7 @@ describe("What an open item marks as read", () => {
     })
 
     it("reads a comment after a second on screen, with no pointer or scroll", async () => {
-        const { markRead } = await open({ unread: [comment], current: "Comments" })
+        const { markRead } = await open({ unread: [comment], filter: "Comments" })
         await pass(700)
         expect(markRead).not.toHaveBeenCalled()
         await pass(600)
@@ -74,21 +77,21 @@ describe("What an open item marks as read", () => {
 
     it("reads a reaction to the person's comment where that comment is, not on opening", async () => {
         const reaction = { ...change(9, "reaction"), commentId: 5, reaction: "👍" }
-        const { hook, markRead } = await open({ unread: [reaction], current: "Overview" })
+        const { hook, markRead } = await open({ unread: [reaction], filter: "Code" })
         await pass(5_000)
         expect(markRead).not.toHaveBeenCalled()
         expect(hook.result.current.unreadComments).toEqual([5])
-        hook.rerender({ unread: [reaction], current: "Comments" })
+        hook.rerender({ unread: [reaction], filter: "Comments" })
         await pass(1_300)
         expect(markRead.mock.calls).toEqual([[[reaction]]])
     })
 
     it("leaves a comment unread in another tab, off screen, or in a window behind", async () => {
-        const other = await open({ unread: [comment], current: "Overview" })
+        const other = await open({ unread: [comment], filter: "Code" })
         await pass(5_000)
         expect(other.markRead).not.toHaveBeenCalled()
         document.body.replaceChildren()
-        const below = await open({ unread: [comment], current: "Comments" }, 480)
+        const below = await open({ unread: [comment], filter: "Comments" }, 480)
         await pass(5_000)
         expect(below.markRead).not.toHaveBeenCalled()
         below.scroll(200)
@@ -96,14 +99,14 @@ describe("What an open item marks as read", () => {
         expect(below.markRead).toHaveBeenCalledTimes(1)
         document.body.replaceChildren()
         inFront = false
-        const behind = await open({ unread: [comment], current: "Comments" })
+        const behind = await open({ unread: [comment], filter: "Comments" })
         await pass(5_000)
         expect(behind.markRead).not.toHaveBeenCalled()
     })
 
     it("tells a change that arrives and reads it after two seconds, but never a comment", async () => {
-        const { hook, markRead } = await open({ unread: [], current: "Overview" })
-        hook.rerender({ unread: [comment, status], current: "Overview" })
+        const { hook, markRead } = await open({ unread: [], filter: "Code" })
+        hook.rerender({ unread: [comment, status], filter: "Code" })
         expect(hook.result.current.notices).toEqual([comment, status])
         await pass(1_500)
         expect(markRead).not.toHaveBeenCalled()
@@ -112,19 +115,19 @@ describe("What an open item marks as read", () => {
     })
 
     it("puts a notice away without reading its comment, and tells none when they are off", async () => {
-        const { hook, markRead } = await open({ unread: [comment], current: "Overview" })
+        const { hook, markRead } = await open({ unread: [comment], filter: "Code" })
         act(() => hook.result.current.dismiss())
         expect(hook.result.current.notices).toEqual([])
         expect(hook.result.current.unreadComments).toEqual([5])
         expect(markRead).not.toHaveBeenCalled()
-        const off = await open({ unread: [comment], current: "Comments", quiet: true })
+        const off = await open({ unread: [comment], filter: "Comments", quiet: true })
         expect(off.hook.result.current.notices).toEqual([])
         await pass(1_300)
         expect(off.markRead).toHaveBeenCalledTimes(1)
     })
 
     it("does not send what could not be marked again and again", async () => {
-        const { markRead } = await open({ unread: [comment], current: "Comments" })
+        const { markRead } = await open({ unread: [comment], filter: "Comments" })
         await pass(10_000)
         expect(markRead).toHaveBeenCalledTimes(1)
     })
@@ -132,7 +135,7 @@ describe("What an open item marks as read", () => {
 
 it("says when the opening could not be recorded", async () => {
     vi.spyOn(itemsApi, "viewItem").mockRejectedValue(new Error("offline"))
-    const { hook } = await open({ unread: [], current: "Overview" })
+    const { hook } = await open({ unread: [], filter: "Code" })
     await pass(10_000)
     expect(hook.result.current.error?.message).toContain("Could not mark")
 })

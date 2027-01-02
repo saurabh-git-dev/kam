@@ -63,8 +63,8 @@ export function tab(link: string, pages: number[][], heights: Record<number, num
     const feed = { current: area }
     const props = () => ({
         feed,
-        current: "Comments" as const,
-        setTab: vi.fn(),
+        filter: "Comments" as const,
+        setFilter: vi.fn(),
         comments: drawn(),
         others: drawn().filter((one) => !state.mine.includes(one)),
         reading: {
@@ -76,7 +76,6 @@ export function tab(link: string, pages: number[][], heights: Record<number, num
             loadMore,
         },
         ready: true,
-        split: false,
         added: state.added,
         firstUnread: state.unread[0] ?? 0,
         unreadPending: state.unreadPending,

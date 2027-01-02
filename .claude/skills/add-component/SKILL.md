@@ -16,7 +16,7 @@ description: How to add a component to the kam web app or cut a large screen int
 **Small parts.** One part does one thing and reads as a whole on one screen; 300 lines is the hard limit
 (`tests/size.test.mjs`). The screens that were split already are the pattern to follow:
 
-- `features/items/components/ItemPanel/`: `index.tsx` is the shell (sheet, header, tabs); Header, Properties, Comments,
+- `features/items/components/ItemPanel/`: `index.tsx` is the shell (sheet, header, the two columns); Header, Title, Feed, Side, Properties, Comments,
   Relations, Resources … are parts; `context.ts` holds what every part reads (the item's address, its details, rights,
   the write); the state is in `features/items/hooks/useItemPanel*.ts`.
 - `features/board/components/ProjectBoard/` with `features/board/hooks/useBoard*.ts`.

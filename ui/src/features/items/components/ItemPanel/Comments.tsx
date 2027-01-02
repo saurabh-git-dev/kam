@@ -1,22 +1,18 @@
 import { ArrowUp, ChevronDown, ChevronRight } from "@kam/ui/icons"
 import { entryLook, foldLook, repliesLook } from "./styles"
-import { useEffect, useMemo, type RefObject } from "react"
-import { DayLine } from "../../../../shared/components/DayLine"
+import { useEffect, useMemo } from "react"
 import { FileForm } from "../../../../shared/editor/FileForm"
-import { dayOf } from "../../../../shared/lib/dates"
 import type { OutboxRecord } from "../../../../shared/lib/outbox"
-import { useDrawnCount } from "../../../../shared/lib/drawnCount"
 import { PilotPrivateAnswer } from "../../../pilot/PilotReply"
 import type { ItemOutbox } from "../../hooks/useCommentOutbox"
+import { showsComments } from "../../feedFilters"
 import { isEntry, type ItemPanelHistory, type Thread } from "../../hooks/useItemPanelHistory"
-import { useOlderComments } from "../../hooks/useOlderComments"
 import { DeletedComment } from "./DeletedComment"
 import { usePanel } from "./context"
 import { HistoryEntry } from "./HistoryEntry"
 import { WaitingComment, waitingLine } from "./WaitingComment"
 
 const shownReplies = 3
-const batch = 30
 
 /** Pilot's answer that only the person who asked sees, under their question. */
 export function Privately({ question }: { question: number }) {
@@ -25,71 +21,13 @@ export function Privately({ question }: { question: number }) {
     return reply ? <PilotPrivateAnswer reply={reply} /> : null
 }
 
-/** The newest are drawn first; what a link points to, the first unread one and what waits to be sent, at once. */
-export function Comments({ feed }: { feed?: RefObject<HTMLDivElement | null> }) {
-    const { history, linked, newFrom, unreadComments, outbox } = usePanel()
-    const { threads } = history
-    const wanted = (one: number) =>
-        one === newFrom || "comment-" + one === linked || unreadComments.includes(one)
-    const from = threads.findIndex(
-        (t) =>
-            wanted(t.id) ||
-            t.replies.some((one) => wanted(one.id)) ||
-            outbox.waiting.some((one) => one.thread === t.id),
-    )
-    const { drawn, end, drawAll } = useDrawnCount(threads.length, {
-        first: batch,
-        more: batch,
-        root: feed,
-        atLeast: from < 0 ? 0 : threads.length - from,
-        fromEnd: true,
-    })
-    const { more, loadingMore, loadMore } = history.reading
-    const older = useOlderComments(feed, history.reading, drawn >= threads.length)
-    return [
-        (drawn < threads.length || more) && (
-            <li key="earlier" ref={drawn < threads.length ? end : older}>
-                <button
-                    className={foldLook}
-                    disabled={loadingMore}
-                    onClick={drawn < threads.length ? drawAll : loadMore}
-                >
-                    <ChevronRight size={14} />
-                    {loadingMore ? "Loading earlier comments…" : "Show earlier comments"}
-                </button>
-            </li>
-        ),
-        ...threads.slice(threads.length - drawn).flatMap((thread, i, shown) => [
-            (!i || dayOf(startedAt(thread)) !== dayOf(startedAt(shown[i - 1]))) && (
-                <li key={"day-" + thread.id} data-day-line className="mb-4">
-                    <DayLine at={startedAt(thread)} />
-                </li>
-            ),
-            <Conversation key={thread.id} thread={thread} />,
-        ]),
-        ...awayThreads(threads, outbox).map((thread) => (
-            <AwayReplies key={"away-" + thread} thread={thread} />
-        )),
-        ...outbox.waiting
-            .filter((one) => one.thread === null)
-            .map((one) => <WaitingComment key={one.localId} comment={one} />),
-    ]
-}
-
-/** When the thread began. Of one whose first comment is gone for good, its first reply says. */
-function startedAt({ first, gone, replies: [reply] }: Thread) {
-    if (first) return first.at
-    if (gone) return gone.createdAt
-    return isEntry(reply) ? reply.at : reply.createdAt
-}
-
 /** Threads with a reply that is not sent, or is written again, which are on an older page or gone. */
-function awayThreads(threads: Thread[], { waiting, editing }: ItemOutbox) {
+export function awayThreads(threads: Thread[], { waiting, editing }: ItemOutbox) {
     const answered = [...waiting, ...(editing ? [editing] : [])].flatMap((one) => one.thread ?? [])
     return [...new Set(answered)].filter((id) => threads.every((thread) => thread.id !== id))
 }
 
-function AwayReplies({ thread }: { thread: number }) {
+export function AwayReplies({ thread }: { thread: number }) {
     const { commenting, canComment, outbox } = usePanel()
     const { replying } = commenting
     return (
@@ -119,7 +57,7 @@ function WaitingReplies({ thread }: { thread: number }) {
     )
 }
 
-function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
+export function Conversation({ thread: { id: thread, first, gone, replies } }: { thread: Thread }) {
     const { linked, canComment, history, commenting, unreadComments, outbox } = usePanel()
     const { replying, openThreads } = commenting
     const long = replies.length > shownReplies + 1
@@ -239,13 +177,12 @@ function ReplyForm({ replyTo, thread }: { replyTo: number; thread: number }) {
     )
 }
 
-export function Composer({ added, hidden }: { added: () => void; hidden: boolean }) {
-    const { url, detail, drafts, people, setTab, history, outbox } = usePanel()
+export function Composer({ added }: { added: () => void }) {
+    const { url, detail, drafts, people, filter, setFilter, history, outbox } = usePanel()
     const more = useMore(outbox.editing?.replyTo === null ? outbox.editing : null)
     return (
         <FileForm
-            className="row-3 max-h-[80dvh] overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.format-bar_button]:p-1 [&_.kam-editor_.format-bar]:gap-px [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:is(:focus-within,:has(.block-options))]:overflow-visible [&>div+div]:mt-2"
-            hidden={hidden}
+            className="max-h-[50dvh] flex-none overflow-auto border-t border-line px-4 py-3 data-dragging:outline-2 data-dragging:-outline-offset-4 data-dragging:outline-primary data-dragging:outline-dashed [&_.format-bar_button]:p-1 [&_.kam-editor_.format-bar]:gap-px [&_.kam-editor_.tiptap]:max-h-[18dvh] [&_.kam-editor:is(:focus-within,:has(.block-options))]:overflow-visible [&>div+div]:mt-2"
             itemURL={url}
             canAttach={!!detail?.attachmentsEnabled}
             available={detail?.attachments}
@@ -265,7 +202,7 @@ export function Composer({ added, hidden }: { added: () => void; hidden: boolean
                 await outbox.write(written, newestComment(history))
                 // The next composer opens empty.
                 if (outbox.editing) outbox.stopEditing(outbox.editing)
-                setTab("Comments")
+                if (!showsComments(filter)) setFilter("Activity")
                 added()
             }}
         />

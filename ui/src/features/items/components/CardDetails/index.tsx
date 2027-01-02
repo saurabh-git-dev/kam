@@ -1,5 +1,5 @@
 import { CalendarDays, MessageSquare, Paperclip } from "@kam/ui/icons"
-import type { ItemTabName } from "../../itemTabs"
+import type { FeedFilterName } from "../../feedFilters"
 import type { ReactNode } from "react"
 import { dayText, isOverdue } from "../../../../shared/lib/dates"
 import {
@@ -56,7 +56,7 @@ export function CardDetails({
     links: DevelopmentLink[]
     shows: (property: Property) => boolean
     url: string
-    openItem: (id: string, tab?: ItemTabName) => void
+    openItem: (id: string, tab?: FeedFilterName) => void
     cycle?: Cycle
     module?: { id: string; name: string }
     labels: ReactNode

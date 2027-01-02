@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { codehostsApi } from "../../../../shared/api/hooks/codehosts"
 import { Refused } from "../../../../shared/lib/request"
-import { DevelopmentLinks, DevelopmentSummary } from "."
+import { DevelopmentLinks } from "."
 
 const url = "/api/projects/ATL/items/i1"
 const pull = {
@@ -123,25 +123,5 @@ describe("The development links of an item", () => {
         show(<DevelopmentLinks itemURL={url} itemKey="ATL-7" canEdit onChange={vi.fn()} />)
         expect(await screen.findByTitle("acme/web!4")).toBeTruthy()
         expect(screen.getAllByLabelText("Merge request").length).toBeGreaterThan(0)
-    })
-})
-
-describe("The development summary", () => {
-    it("shows chips, rows when opened, and opens the tab from its button", async () => {
-        answer()
-        const open = vi.fn()
-        show(<DevelopmentSummary itemURL={url} open={open} />)
-        const chip = await screen.findByRole("link", { name: /web#12/ })
-        expect(chip.getAttribute("title")).toContain("Merged")
-        const toggle = screen.getByRole("button", { name: "Development" })
-        expect(toggle.getAttribute("aria-expanded")).toBe("false")
-        await userEvent.click(toggle)
-        expect(toggle.getAttribute("aria-expanded")).toBe("true")
-        expect(screen.getByRole("link", { name: /web#12/ }).getAttribute("title")).not.toContain(
-            "Merged",
-        )
-        expect(open).not.toHaveBeenCalled()
-        await userEvent.click(screen.getByRole("button", { name: "Manage development links" }))
-        expect(open).toHaveBeenCalled()
     })
 })

@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
-import type { ItemTabName } from "../../items/itemTabs"
+import type { FeedFilterName } from "../../items/feedFilters"
 import type { Board } from "./useBoardData"
 
 function itemInAddress(
@@ -42,7 +42,7 @@ export function useBoardItemURL({
         const [project] = movedTo.split("-")
         router.history.replace("/projects/" + encodeURIComponent(project) + "?item=" + movedTo)
     }, [movedTo, selected, reference, pinned, router])
-    function setSelected(value: string | null, tab: ItemTabName = "overview") {
+    function setSelected(value: string | null, tab: FeedFilterName = "activity") {
         const current = new URL(location.href)
         const remote = data?.references?.find((row) => row.id === value)
         if (remote)

@@ -10,7 +10,7 @@ import { conversationSource } from "../../../../providers/registry"
 import { usePanel, type Entry } from "./context"
 
 export function Byline({ entry: h }: { entry: Entry }) {
-    const { url, current, history } = usePanel()
+    const { url, history } = usePanel()
     const asked = history.answers.get(h.id)
     return (
         <>
@@ -32,10 +32,7 @@ export function Byline({ entry: h }: { entry: Entry }) {
                     · <MergedBy event={history.merges.merged.get(h.id)} actor={h.actorId} />
                 </span>
             )}
-            {h.via.startsWith("app:") && <span className="text-muted"> with {h.via.slice(4)}</span>}
-            {h.replyTo && current === "Activities" && (
-                <span className="text-muted"> replied</span>
-            )}{" "}
+            {h.via.startsWith("app:") && <span className="text-muted"> with {h.via.slice(4)}</span>}{" "}
             · <DateText at={h.at} />
             {h.editedAt && (
                 <span className="text-muted" title={"Edited " + fullText(h.editedAt)}>
@@ -77,8 +74,8 @@ const plainText = (text: string) =>
         .trim()
 
 /** Whom a reply answers. In a thread that is clear for the first comment, so only answers to other replies say it. */
-export function Answers({ one, all, always }: { one: Entry; all: Entry[]; always: boolean }) {
-    if (!always && (!one.answers || one.answers === one.replyTo)) return null
+export function Answers({ one, all }: { one: Entry; all: Entry[] }) {
+    if (!one.answers || one.answers === one.replyTo) return null
     const to = all.find((each) => each.id === (one.answers ?? one.replyTo))
     if (!to) return <p className="text-xs text-muted">Answers a deleted comment</p>
     const words = plainText(to.newValue ?? "")

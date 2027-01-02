@@ -6,7 +6,6 @@ import { useDevelopment } from "./useDevelopment"
 export type { DevelopmentLink } from "@kam/api"
 export { DevelopmentActivity, DevelopmentEventRef, MergedBy } from "./Activity"
 export { HostMark, HostStack, hostCounts } from "./Marks"
-export { DevelopmentSummary } from "./Summary"
 export { useDevelopment } from "./useDevelopment"
 export { kindIcons, short, stateTones } from "./words"
 
