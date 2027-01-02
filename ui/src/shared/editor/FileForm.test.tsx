@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { FileForm } from "./FileForm"
 
 // The editor is there at once, as if writing had started.
+const upload = vi.hoisted(() => ({ uploadFile: vi.fn(), uploadDraft: vi.fn() }))
+vi.mock("./uploadFile", () => upload)
 vi.mock("./LazyTextEditor", async () => ({ TextEditor: (await import("./TextEditor")).TextEditor }))
 
 const none = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect
@@ -62,5 +64,49 @@ describe("Saving a comment", () => {
         expect((button as HTMLButtonElement).disabled).toBe(false)
         expect(text()).toBeNull()
         expect(screen.getByText("Old text")).toBeTruthy()
+    })
+})
+
+/** A new comment whose draft this browser keeps. */
+const form = (save = vi.fn()) =>
+    render(
+        <QueryClientProvider client={new QueryClient()}>
+            <FileForm
+                itemURL="/projects/A/items/1"
+                canAttach
+                label="Comment"
+                rows={3}
+                required
+                draft="test:new"
+                submit="Comment"
+                save={save}
+            />
+        </QueryClientProvider>,
+    )
+
+describe("A draft with attached files", () => {
+    afterEach(() => {
+        localStorage.clear()
+        vi.restoreAllMocks()
+    })
+
+    it("uploads a file as it is attached, and gives it back after a reload to send by its id", async () => {
+        upload.uploadFile.mockResolvedValue("f1")
+        const first = form()
+        const picker = first.getByLabelText("Files for comment")
+        fireEvent.change(picker, { target: { files: [new File(["x"], "plan.pdf")] } })
+        await waitFor(() =>
+            expect(JSON.parse(localStorage.getItem("kam.draft:test:new")!).files).toEqual([
+                { name: "plan.pdf", id: "f1" },
+            ]),
+        )
+        first.unmount()
+        const save = vi.fn().mockResolvedValue(undefined)
+        form(save)
+        expect(screen.getByText("plan.pdf")).toBeTruthy()
+        fireEvent.click(screen.getByRole("button", { name: "Comment" }))
+        await waitFor(() => expect(save).toHaveBeenCalledWith("", ["f1"], []))
+        expect(upload.uploadFile).toHaveBeenCalledTimes(1)
+        expect(localStorage.getItem("kam.draft:test:new")).toBeNull()
     })
 })

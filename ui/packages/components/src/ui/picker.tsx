@@ -40,6 +40,8 @@ type PickerProps = {
     wide?: boolean
     /** Exactly as wide as the trigger, as under a full-width field. */
     fit?: boolean
+    /** The option that is active, and scrolled to, when the list opens, such as the chosen time. */
+    startAt?: string
 }
 
 /**
@@ -66,6 +68,7 @@ function Picker({
     disabled,
     wide,
     fit,
+    startAt,
 }: PickerProps) {
     const [openOwn, setOpenOwn] = React.useState(false)
     const open = openProp ?? openOwn
@@ -109,6 +112,7 @@ function Picker({
                     footer={footer}
                     onPick={pick}
                     onSearch={onSearch}
+                    startAt={startAt}
                 />
             </PopoverContent>
         </Popover>
@@ -119,13 +123,15 @@ function PickerBody({
     options,
     onPick,
     onSearch,
+    startAt,
     ...props
 }: Omit<React.ComponentProps<typeof OptionList>, "list"> & {
     options: ListOption[]
     onSearch?: (query: string) => void
+    startAt?: string
 }) {
     // Mounted only while open, so each opening starts with an empty search and every group as it was left.
-    const list = useOptionList({ options, onPick })
+    const list = useOptionList({ options, onPick, startAt })
     const search = {
         ...list,
         setQuery: (text: string) => {

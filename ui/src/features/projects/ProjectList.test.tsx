@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { projectKeys, projectsApi } from "../../shared/api/hooks/projects"
 import type { Me } from "../../shared/lib/me"
 import { ProjectList } from "./ProjectList"
+import { addTopBarPlaces } from "../../shared/components/TopBarSlot.testing"
 
+beforeEach(addTopBarPlaces)
 afterEach(() => vi.restoreAllMocks())
 
 it("makes a project in a dialog, which closes once it is saved", async () => {

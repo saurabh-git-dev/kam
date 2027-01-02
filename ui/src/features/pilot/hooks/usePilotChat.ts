@@ -20,22 +20,21 @@ import { usePilotStatus } from "../usePilotStatus"
 import { useChatModel } from "./useChatModel"
 import { useSubs } from "./useSubs"
 import type { Source } from "../usePointing"
+import { chatAddress, pilotHere, sessionsIn } from "../../../shared/lib/chatAddress"
 
-export const pilotHere = "/pilot"
-
-export function placeOf(search: string) {
+/** What the address opens: a session and maybe one of its sub sessions, or a new session about an item. */
+export function placeOf(pathname: string, search: string) {
     const params = new URLSearchParams(search)
-    const id = params.get("chat") ?? undefined
-    /** A sub session of the chat, open beside it. */
-    const sub = (id && params.get("sub")) || undefined
+    const { session: id, sub } = sessionsIn(pathname)
     const about = params.get("item")?.toUpperCase() ?? ""
     return {
         id,
-        sub,
         about,
         project: params.get("project") ?? (about ? about.split("-")[0] : ""),
         /** A search for a cause or a plan for the item, which starts in research mode. */
         start: about && kindOf(params.get("start")),
+        /** A sub session of the chat, open beside it. */
+        sub,
         /** Changes when another chat is opened, so the screen starts again. */
         opened: id ?? search,
     }
@@ -151,7 +150,7 @@ export function usePilotChat(workspace: string, place: Place, sent: () => void) 
         },
         onSuccess: (to) => {
             sent()
-            if (!id) router.history.push(pilotHere + "?chat=" + to)
+            if (!id) router.history.push(chatAddress(to))
         },
     })
     const change = useAction(

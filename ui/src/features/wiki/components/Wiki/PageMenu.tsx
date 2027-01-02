@@ -27,7 +27,6 @@ export function PageMenu({
             text={current.body}
             editMarkdown={canEdit ? () => writing.edit(undefined, true) : undefined}
         >
-            <DropdownMenuItem onClick={() => writing.setVersions(true)}>Versions</DropdownMenuItem>
             {movable && (
                 <DropdownMenuItem
                     disabled={move.isPending}

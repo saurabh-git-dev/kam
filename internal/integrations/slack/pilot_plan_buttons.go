@@ -47,7 +47,7 @@ var stepMarks = map[string]string{"waiting": "◌", "applied": "✅", "dismissed
 // planMessage is the plan of an answer alone, for a message drawn before its parts were one.
 func planMessage(base string, session uuid.UUID, decided pilot.Decided, pressed uuid.UUID, buttons bool, now time.Time) []support.H {
 	return append(planBlocks(base, session, decided, pressed, buttons, now),
-		support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": "<" + base + "/pilot?chat=" + session.String() + "|Open in " + product.Name + ">"}}})
+		support.H{"type": "context", "elements": []support.H{{"type": "mrkdwn", "text": "<" + base + "/pilot/chats/" + session.String() + "|Open in " + product.Name + ">"}}})
 }
 
 // planBlocks are the steps of an answer's plan, with a note under them when the press on a step did nothing. Without

@@ -20,6 +20,7 @@ export function PickField({
     disabled,
     placeholder = "Choose…",
     className,
+    startAt,
 }: {
     label: string
     options: ListOption[]
@@ -31,6 +32,8 @@ export function PickField({
     placeholder?: string
     /** Layout only, such as w-auto beside other controls in a row. */
     className?: string
+    /** The option the list opens at, when it is not the chosen one. */
+    startAt?: string
 }) {
     const chosen = options.find((one) => one.value === value)
     return (
@@ -43,6 +46,7 @@ export function PickField({
                 onChange={onChange}
                 disabled={disabled}
                 fit
+                startAt={startAt ?? value}
                 trigger={
                     <button
                         id={id}

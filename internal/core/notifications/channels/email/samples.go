@@ -39,7 +39,7 @@ func Samples(brand, origin string) []email.Sample {
 		{Name: "Digest", When: "A rule set to every day, week or month.", Letter: s.letter(notification.Batch{Notices: several, Bundled: true, Digest: notification.EveryWeek}, brand)},
 		{Name: "Reminder", When: "A reminder the person wrote, with the item it is about.", Letter: s.noteLetter(notification.Note{Title: "Check the release", Path: "/reminders",
 			Markdown: "Confirm that **the build passed** and the notes are published before the call.", SetAt: now.Add(-9 * time.Minute), Repeat: "one-time", Item: about}, now)},
-		{Name: "Pilot reminder", When: "A reminder that Pilot answers at the set time.", Letter: s.noteLetter(notification.Note{Title: "What is due this week", Path: "/pilot?chat=sample",
+		{Name: "Pilot reminder", When: "A reminder that Pilot answers at the set time.", Letter: s.noteLetter(notification.Note{Title: "What is due this week", Path: "/pilot/chats/sample",
 			Markdown: "Two items are due before Friday:\n\n- **WEB-52 Release 2.4**, in Review, due 29 Dec\n- **WEB-40 Renew the certificate**, already overdue\n\nNothing else assigned to you has a date this week.",
 			SetAt:    now.AddDate(0, 0, -20), Repeat: "every weekday"}, now)},
 	}

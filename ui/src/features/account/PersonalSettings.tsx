@@ -12,6 +12,7 @@ import { OwnServices } from "../settings/PilotConnections"
 import { Section, Tabbed } from "../settings/SettingsParts"
 import {
     AppearancePage,
+    DatesPage,
     LayoutPage,
     ProfilePage,
     WritingPage,
@@ -33,6 +34,7 @@ export function PersonalSettings({
     me: Me
 }) {
     if (section === "profile") return <ProfilePage me={me} />
+    if (section === "dates") return <DatesPage />
     if (section === "appearance") return <AppearancePage />
     if (section === "layout") return <LayoutPage />
     if (section === "writing") return <WritingPage />

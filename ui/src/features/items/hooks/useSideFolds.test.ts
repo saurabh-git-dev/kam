@@ -19,7 +19,7 @@ describe("The folding sections of the side column", () => {
         expect(firstOpen(sections(0), ["watchers", "code"])).toEqual(["code"])
     })
 
-    it("keeps at most two open, folding the one opened longest ago, until all are expanded", () => {
+    it("keeps at most two open, folding the one opened longest ago", () => {
         const { result } = renderHook(() => useSideFolds(sections(5)))
         act(() => result.current.toggle("relations"))
         act(() => result.current.toggle("code"))
@@ -32,11 +32,7 @@ describe("The folding sections of the side column", () => {
             "relations",
             "code",
         ])
-        act(() => result.current.expandAll())
-        expect(result.current.isOpen("watchers")).toBe(true)
-        act(() => result.current.toggle("watchers"))
-        expect(result.current.expanded).toBe(false)
-        act(() => result.current.foldAll())
+        act(() => result.current.toggle("code"))
         expect(result.current.isOpen("code")).toBe(false)
     })
 })

@@ -1,10 +1,11 @@
 import { note } from "./styles"
 
+/** A row's name on one line, with what is known about it, such as its count, after it. */
 export function RowName({ name, about }: { name: string; about: string }) {
     return (
-        <span className="min-w-0 flex-1 text-[13px]">
-            <strong className="block truncate font-[550]">{name}</strong>
-            <small className={note}>{about}</small>
+        <span className="flex min-w-0 flex-1 items-baseline gap-2 text-[13px]">
+            <strong className="min-w-0 truncate font-[550]">{name}</strong>
+            <small className={note + " shrink-0"}>{about}</small>
         </span>
     )
 }

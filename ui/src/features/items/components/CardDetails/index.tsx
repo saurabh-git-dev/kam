@@ -28,7 +28,7 @@ const restrictedProperty: Record<RestrictedRef["direction"], Property> = {
     "Blocked by": "blockers",
 }
 
-// Under the title, as the playground draws it: priority, labels and the values that are set, then the counts. Both
+// Under the title, as the playground draws it: labels and the values that are set, then the counts. Both
 // rows wrap with the card's own gap, so no row sits tighter than another.
 const row = cn("flex flex-wrap items-center gap-1.5 text-sm empty:hidden")
 

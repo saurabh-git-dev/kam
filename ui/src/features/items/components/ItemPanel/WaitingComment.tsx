@@ -36,8 +36,9 @@ export function WaitingComment({ comment: one }: { comment: OutboxRecord }) {
                     {one.body.trim() && <Markdown text={one.body} />}
                     {one.attachments.length > 0 && (
                         <PickedFiles>
-                            {one.attachments.map(({ file }, index) => (
-                                <PickedFile key={index + file.name} file={file} />
+                            {one.attachments.map(({ file, name }, index) => (
+                                // Comments written before files had names carry only the file.
+                                <PickedFile key={index} name={name ?? file!.name} file={file} />
                             ))}
                         </PickedFiles>
                     )}

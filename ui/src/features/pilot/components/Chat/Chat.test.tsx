@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { ask as askPilot, useAnswer } from "../../pilotAnswer"
 import { placeOf, type PilotChat } from "../../hooks/usePilotChat"
+import { chatAddress, movedChat } from "../../../../shared/lib/chatAddress"
 import { ChatStart } from "./ChatStart"
 import { Answer, Question } from "./Message"
 import { Thinking } from "./Thoughts"
@@ -56,16 +57,23 @@ const offered = (text: string): Entry => ({
 
 describe("Pilot's chat screen", () => {
     it("reads the chat, or what a new one is about, from the address", () => {
-        expect(placeOf("?chat=c1")).toMatchObject({ id: "c1", opened: "c1" })
-        expect(placeOf("?item=atl-7&start=plan")).toMatchObject({
+        expect(placeOf("/pilot/chats/c1", "")).toMatchObject({ id: "c1", opened: "c1" })
+        expect(placeOf("/pilot/chats/c1/subs/s2", "")).toMatchObject({ id: "c1", sub: "s2" })
+        expect(placeOf("/pilot", "?item=atl-7&start=plan")).toMatchObject({
             id: undefined,
             about: "ATL-7",
             project: "ATL",
             start: "plan",
             opened: "?item=atl-7&start=plan",
         })
-        expect(placeOf("?item=atl-7&start=other").start).toBe("")
-        expect(placeOf("?start=plan").start).toBe("")
+        expect(placeOf("/pilot", "?item=atl-7&start=other").start).toBe("")
+        expect(placeOf("/pilot", "?start=plan").start).toBe("")
+    })
+
+    it("sends an address of before to the session's own", () => {
+        expect(movedChat("?chat=c1&sub=s2")).toBe("/pilot/chats/c1/subs/s2")
+        expect(movedChat("?chat=c1")).toBe(chatAddress("c1"))
+        expect(movedChat("?item=ATL-7")).toBeUndefined()
     })
 
     it("starts a new chat with a ready-made question about the item", async () => {

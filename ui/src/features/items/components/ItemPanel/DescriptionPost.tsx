@@ -15,14 +15,11 @@ export const lastEdit = (history: ItemPanelHistory) =>
         .flatMap((row) => (row.kind === "change" ? row.entries : []))
         .findLast((one) => one.field === "description")
 
-/** The description, as the first card of the feed: who wrote it, when it was last edited, and its versions. */
-export function DescriptionPost({
-    overlay = false,
-    writing = false,
-}: {
-    overlay?: boolean
-    writing?: boolean
-}) {
+/**
+ * The description on its tab, the one place it is edited: who wrote it, when it was last edited, and its versions.
+ * `writing` opens it in the editor.
+ */
+export function DescriptionPost({ writing = false }: { writing?: boolean }) {
     const { detail, url, id, canEdit, people, refresh, history } = usePanel()
     const client = useQueryClient()
     const [adding, setAdding] = useState(false)
@@ -61,10 +58,7 @@ export function DescriptionPost({
         </p>
     )
     return (
-        <article
-            aria-label="Description"
-            className={overlay ? undefined : "mb-3 rounded-lg border border-line bg-panel"}
-        >
+        <article aria-label="Description" className="mb-3 rounded-lg border border-line bg-panel">
             <Description
                 key={id}
                 itemURL={url}

@@ -1,6 +1,7 @@
 export {
     Bell,
     BellRing,
+    BellOff,
     StickyNote,
     Brain,
     Bug,
@@ -100,6 +101,7 @@ export {
     Plus,
     RefreshCw,
     Search,
+    Settings,
     Settings2,
     Sigma,
     SlidersHorizontal,
@@ -141,4 +143,7 @@ export {
     Command,
     FileQuestion,
     FolderCog,
+    CircleHelp,
+    Pin,
+    PinOff,
 } from "lucide-react"

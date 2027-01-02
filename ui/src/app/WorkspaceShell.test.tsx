@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { WorkspaceShell } from "./WorkspaceShell"
 import { pilotApi, pilotKeys } from "../shared/api/hooks/pilot"
@@ -59,12 +59,16 @@ describe("the dot after Pilot in the side bar", () => {
         await waitFor(() => expect(label()?.getAttribute("aria-label")).toBe(wanted))
         expect(!!label()?.className.includes("animate-pulse")).toBe(working)
         if (wanted)
-            expect(screen.getByRole("link", { name: /Ask Pilot/ }).contains(label())).toBe(true)
+            expect(
+                within(screen.getByRole("complementary"))
+                    .getByRole("link", { name: /Ask Pilot/ })
+                    .contains(label()),
+            ).toBe(true)
     })
 
     it("shows on the button that opens a closed side bar", async () => {
         await frame({ working: false, unread: true }, false)
-        expect(screen.queryByRole("link", { name: /Ask Pilot/ })).toBeNull()
+        expect(screen.queryByRole("complementary")).toBeNull()
         await waitFor(() => expect(label()).toBeTruthy())
     })
 

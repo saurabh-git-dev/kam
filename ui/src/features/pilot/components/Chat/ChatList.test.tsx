@@ -35,7 +35,7 @@ const list = (client: QueryClient, id?: string) => (
     </QueryClientProvider>
 )
 function Open() {
-    usePilotChat("w", placeOf("?chat=a"), vi.fn())
+    usePilotChat("w", placeOf("/pilot/chats/a", ""), vi.fn())
     return <ChatList workspace="w" id="a" open close={vi.fn()} />
 }
 const link = (id: string) => screen.findByTitle("Chat " + id)

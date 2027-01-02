@@ -23,19 +23,22 @@ const iconButtonVariants = cva(
     },
 )
 
-/** A button that shows only an icon. Its label is its accessible name and its tooltip (R34). */
+/** A button that shows only an icon. Its label is its accessible name and its tooltip (R34), unless a shorter tip is given. */
 function IconButton({
     className,
     variant,
     size,
     label,
     shortcut,
+    tip = label,
     ...props
 }: Omit<React.ComponentProps<typeof ButtonPrimitive>, "aria-label"> &
     VariantProps<typeof iconButtonVariants> & {
         label: string
         /** The keys shown beside the label in the tooltip. */
         shortcut?: React.ReactNode
+        /** The tooltip, when the label says more than it needs to, such as whose comment it acts on. */
+        tip?: React.ReactNode
     }) {
     return (
         <Tooltip>
@@ -50,7 +53,7 @@ function IconButton({
                 }
             />
             <TooltipContent>
-                {label}
+                {tip}
                 {shortcut}
             </TooltipContent>
         </Tooltip>

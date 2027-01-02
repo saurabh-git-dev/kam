@@ -5,7 +5,7 @@ import {
     createRouter,
     RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { wikiApi } from "../../../../shared/api/hooks/wiki"
@@ -14,6 +14,7 @@ import { Wiki } from "."
 const pages = [
     { id: "a", title: "Handbook", parentId: null, private: false, canHide: true },
     { id: "b", title: "Holidays", parentId: "a", private: false, canHide: true },
+    { id: "c", title: "Onboarding", parentId: null, private: false, canHide: true },
 ]
 
 function show(canEdit: boolean, deleted: object[] = []) {
@@ -56,6 +57,22 @@ describe("The wiki", () => {
         expect(screen.getByRole("link", { name: "Holidays" })).toBeTruthy()
         await userEvent.click(screen.getByRole("button", { name: "Collapse Handbook" }))
         expect(screen.queryByRole("link", { name: "Holidays" })).toBeNull()
+    })
+
+    it("filters the pages by title, opening the pages above a match", async () => {
+        show(true)
+        await userEvent.click(await screen.findByRole("button", { name: "Collapse Handbook" }))
+        const filter = screen.getByRole("searchbox", { name: "Filter pages by title" })
+        await userEvent.type(filter, "holi")
+        const shared = within(screen.getByRole("region", { name: "Workspace pages" }))
+        expect(shared.getByRole("link", { name: "Holidays" })).toBeTruthy()
+        expect(shared.getByRole("link", { name: "Handbook" })).toBeTruthy()
+        expect(shared.queryByRole("link", { name: "Onboarding" })).toBeNull()
+        await userEvent.type(filter, "x")
+        expect(screen.getByText("No page title matches “holix”.")).toBeTruthy()
+        await userEvent.clear(filter)
+        expect(screen.getByRole("link", { name: "Onboarding" })).toBeTruthy()
+        expect(screen.getByRole("link", { name: "Holidays" })).toBeTruthy()
     })
 
     it("offers no writing to someone who only reads", async () => {

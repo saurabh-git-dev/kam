@@ -1,4 +1,4 @@
-import { Button } from "@kam/ui"
+import { Button, SearchInput } from "@kam/ui"
 import { Lock, Plus, UserRound } from "@kam/ui/icons"
 import { ErrorText } from "../../../../shared/components/ErrorText"
 import type { WikiState } from "../../hooks/useWiki"
@@ -19,12 +19,27 @@ export function PageList({
 }) {
     const { pages } = wiki
     const canEdit = !!wiki.index.data?.canEdit
+    const filtering = !!tree.filter.trim()
     return (
         <>
+            <SearchInput
+                className="mb-3"
+                aria-label="Filter pages by title"
+                placeholder="Filter pages"
+                value={tree.filter}
+                onChange={(event) => tree.setFilter(event.target.value)}
+            />
+            {tree.empty && (
+                <p role="status" className="px-2 pb-3 text-ink-faint">
+                    No page title matches “{tree.filter.trim()}”.
+                </p>
+            )}
             {[false, true].map((personal) => {
                 const name = personal ? "Private" : "Workspace pages"
                 const none = !pages.some((p) => p.private)
                 if (personal && !canEdit && none) return null
+                if (filtering && !tree.children.get(null)?.some((p) => p.private === personal))
+                    return null
                 return (
                     <section
                         key={name}
@@ -61,7 +76,7 @@ export function PageList({
                             current={current}
                             start={start}
                         />
-                        {personal && none && (
+                        {personal && none && !filtering && (
                             <p className="px-2 text-xs text-ink-faint">
                                 Only you can see pages here.
                             </p>

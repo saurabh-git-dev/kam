@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 import {
+    ResizeEdge as ResizeEdgeRoot,
     Accordion as AccordionRoot,
     AccordionItem,
     AccordionTrigger,
@@ -86,6 +88,27 @@ export const Breadcrumb: StoryObj = {
         </BreadcrumbRoot>
     ),
 }
+
+function ResizablePanel() {
+    const [width, setWidth] = useState(300)
+    return (
+        <div className="flex h-48 rounded-lg border">
+            <div className="relative border-r bg-sub p-3 text-sm" style={{ width }}>
+                {width} px wide. Drag the edge, or focus it and press the arrow keys.
+                <ResizeEdgeRoot
+                    label="Width of the list"
+                    width={width}
+                    min={220}
+                    max={480}
+                    onWidthChange={setWidth}
+                />
+            </div>
+            <div className="grow p-3 text-sm">The page</div>
+        </div>
+    )
+}
+
+export const ResizeEdge: StoryObj = { render: () => <ResizablePanel /> }
 
 export const ScrollArea: StoryObj = {
     render: () => (

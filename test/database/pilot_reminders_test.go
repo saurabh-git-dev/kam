@@ -184,7 +184,7 @@ WHERE m.provider='anthropic' AND m.model='claude-opus-5-5' ON CONFLICT DO NOTHIN
 	if err := c.Notifications.SendNotes(ctx, "email", mail); err != nil {
 		t.Fatal(err)
 	}
-	if len(notes) != 1 || notes[0].Title != "Morning" || notes[0].Markdown != body || !strings.HasPrefix(notes[0].Path, "/pilot?chat=") || notes[0].Run == 0 {
+	if len(notes) != 1 || notes[0].Title != "Morning" || notes[0].Markdown != body || !strings.HasPrefix(notes[0].Path, "/pilot/chats/") || notes[0].Run == 0 {
 		t.Fatalf("the Pilot run was not sent: %+v", notes)
 	}
 

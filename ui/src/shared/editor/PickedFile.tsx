@@ -10,36 +10,38 @@ export const PickedFiles = ({ children }: { children: ReactNode }) => (
     </ul>
 )
 
-/** Without `remove` the file only shows. */
+/** Without `remove` the file only shows. Without `file`, as after a reload, it shows by its name. */
 export function PickedFile({
+    name,
     file,
     busy = false,
     remove,
 }: {
-    file: File
+    name: string
+    file?: File
     busy?: boolean
     remove?: () => void
 }) {
     const [picture, setPicture] = useState("")
     useEffect(() => {
-        if (!file.type.startsWith("image/")) return
+        if (!file?.type.startsWith("image/")) return
         const address = URL.createObjectURL(file)
         // oxlint-disable-next-line react/set-state-in-effect -- the address of a picked picture lives only until the file changes
         setPicture(address)
         return () => URL.revokeObjectURL(address)
     }, [file])
     return (
-        <li title={file.name}>
+        <li title={name}>
             {picture ? (
                 <img alt="" src={picture} onError={() => setPicture("")} />
             ) : (
                 <FileIcon size={14} />
             )}
-            <span>{file.name}</span>
+            <span>{name}</span>
             {remove && (
                 <button
                     type="button"
-                    aria-label={"Remove " + file.name}
+                    aria-label={"Remove " + name}
                     disabled={busy}
                     onClick={remove}
                 >

@@ -13,6 +13,10 @@
 @source "../../../index.html";
 
 @custom-variant dark (&:is(.dark *));
+/* A screen with a real pointer that hovers. What shows only on hover, and keyboard hints, show only there; a touch
+   screen gets them another way or not at all. Bigger targets for fingers use any-pointer-coarse, and layout uses widths.
+   The outer brackets keep not-can-hover: a valid query. */
+@custom-variant can-hover (@media ((hover: hover) and (pointer: fine)));
 
 @theme inline {
     /* The one animated data change (R14): a moved item flashes the focus ring where it landed. */
