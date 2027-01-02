@@ -8,21 +8,21 @@ import { ChoiceRow, Rows, SwitchRow } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
 import { Source } from "./Source"
 
-const themes = [
+export const themes = [
     ["system", "System"],
     ["light", "Light"],
     ["dark", "Dark"],
 ] as const satisfies readonly (readonly [AppearanceThemeEnum, string])[]
-const densities = [
+export const densities = [
     ["comfortable", "Comfortable"],
     ["compact", "Compact"],
 ] as const satisfies readonly (readonly [AppearanceDensityEnum, string])[]
-const sizes = [
+export const sizes = [
     ["small", "Small"],
     ["medium", "Medium"],
     ["large", "Large"],
 ] as const satisfies readonly (readonly [AppearanceTextSizeEnum, string])[]
-const borders = [
+export const borders = [
     ["soft", "Soft"],
     ["strong", "Strong"],
 ] as const satisfies readonly (readonly [AppearanceBordersEnum, string])[]
@@ -35,7 +35,11 @@ export function AppearanceFields(form: PreferencesForm) {
         <Rows>
             <ChoiceRow
                 name="Theme"
-                about="System follows your device."
+                about={
+                    (look.theme ?? "system") === "system"
+                        ? "Follows your device's light or dark mode."
+                        : "Stays the same whatever your device uses."
+                }
                 options={themes}
                 value={look.theme ?? "system"}
                 disabled={form.disabled}
@@ -53,6 +57,7 @@ export function AppearanceFields(form: PreferencesForm) {
             />
             <ChoiceRow
                 name="Text size"
+                about="The size of text everywhere, menus included."
                 options={sizes}
                 value={look.textSize ?? "medium"}
                 disabled={form.disabled}
@@ -61,7 +66,7 @@ export function AppearanceFields(form: PreferencesForm) {
             />
             <ChoiceRow
                 name="Borders"
-                about="Strong borders are easier to see."
+                about="Strong borders make cards, panels and dividers easier to see."
                 options={borders}
                 value={look.borders ?? "soft"}
                 disabled={form.disabled}

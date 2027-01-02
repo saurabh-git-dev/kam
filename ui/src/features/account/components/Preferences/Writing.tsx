@@ -3,7 +3,7 @@ import { ChoiceRow, Rows } from "../../../settings/SettingsParts"
 import type { PreferencesForm } from "./form"
 import { Source } from "./Source"
 
-const toolbars = [
+export const toolbars = [
     ["buttons", "Buttons"],
     ["grouped", "Grouped"],
     ["off", "Off"],
@@ -15,7 +15,7 @@ export function WritingFields(form: PreferencesForm) {
         <Rows>
             <ChoiceRow
                 name="Comment toolbar"
-                about="The formatting buttons above a comment. Descriptions and the wiki keep / only."
+                about="The formatting buttons above a comment. Descriptions and wiki pages always use the / menu."
                 options={toolbars}
                 value={form.value.writing?.toolbar ?? "buttons"}
                 disabled={form.disabled}
