@@ -20,6 +20,9 @@ const buttonStyles = cva(
                 outline: secondary,
                 ghost: "text-ink-soft hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink",
                 danger: "bg-bad text-bg hover:brightness-110",
+                // A ghost whose icon turns red on hover and focus, for removing a row that the row itself shows.
+                "ghost-danger":
+                    "text-ink-soft hover:bg-hover hover:text-bad focus-visible:text-bad aria-expanded:bg-hover",
                 destructive: "bg-bad-soft text-bad hover:bg-bad hover:text-bg",
                 link: "text-primary-text underline-offset-4 hover:underline",
             },

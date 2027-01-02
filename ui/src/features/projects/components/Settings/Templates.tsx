@@ -30,7 +30,7 @@ export function Templates({
             title="Templates"
             about="Work items that start with a title, a text and labels."
             action={
-                <Button variant="secondary" onClick={() => setEditing(null)}>
+                <Button onClick={() => setEditing(null)}>
                     <Plus /> New template
                 </Button>
             }

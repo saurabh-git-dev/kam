@@ -150,7 +150,7 @@ export function IconAction({
                 render={
                     <Button
                         type="button"
-                        variant={danger ? "destructive" : "ghost"}
+                        variant={danger ? "ghost-danger" : "ghost"}
                         size="icon-sm"
                         aria-label={label}
                         {...props}

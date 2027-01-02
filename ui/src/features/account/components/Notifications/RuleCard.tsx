@@ -13,7 +13,7 @@ import {
 import { Choices } from "./Choices"
 import { ProjectScope } from "./ProjectScope"
 import { TimingPicker } from "./TimingPicker"
-import { Advanced, IconAction } from "../../../settings/SettingsParts"
+import { IconAction, More } from "../../../settings/SettingsParts"
 
 export function RuleCard({
     index,
@@ -77,8 +77,7 @@ export function RuleCard({
             </div>
             <ProjectScope rule={rule} projects={projects} onChange={onChange} disabled={disabled} />
             {/* A rule needs at least one event, so the last one can't be turned off. */}
-            <Advanced
-                className=""
+            <More
                 title={"Events: " + eventSummary(rule.events) + " (" + rule.events.length + " on)"}
             >
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -105,9 +104,8 @@ export function RuleCard({
                         </fieldset>
                     ))}
                 </div>
-            </Advanced>
-            <Advanced
-                className=""
+            </More>
+            <More
                 title={"Filters: " + (ruleFilter({ ...rule, events: [], scope: "all" }) || "none")}
             >
                 <Choices
@@ -126,7 +124,7 @@ export function RuleCard({
                     onChange={(list) => onChange({ ...rule, relations: list })}
                     disabled={disabled}
                 />
-            </Advanced>
+            </More>
         </section>
     )
 }

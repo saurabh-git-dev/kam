@@ -82,7 +82,11 @@ export function FieldSettings({
                 about="Your own details on the work items of this project. They are never required."
                 action={
                     canManage && (
-                        <Button variant="secondary" onClick={() => start(() => setEditing({}))}>
+                        <Button
+                            // Primary only as the page's own action: as one card among others it is outlined.
+                            variant={page ? "primary" : "secondary"}
+                            onClick={() => start(() => setEditing({}))}
+                        >
                             <Plus /> New field
                         </Button>
                     )

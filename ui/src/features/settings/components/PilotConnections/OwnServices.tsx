@@ -63,7 +63,7 @@ export function OwnServices() {
                                 </p>
                             </div>
                             <Button
-                                variant={one.signedIn ? "outline" : "default"}
+                                variant="outline"
                                 disabled={save.isPending}
                                 onClick={() => act(one)}
                             >

@@ -1,3 +1,4 @@
+import { Segmented, SegmentedItem } from "@kam/ui"
 import type { Rule } from "../../notificationRules"
 import { Pill } from "./Choices"
 
@@ -16,24 +17,23 @@ export function ProjectScope({
     const chosen = rule.scope === "chosen"
     return (
         <div className="grid gap-1.5">
-            <div role="group" aria-label="Projects" className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
                 <span aria-hidden className="w-24 shrink-0 text-xs text-ink-faint">
                     Projects
                 </span>
-                <Pill
-                    on={!chosen}
+                <Segmented
+                    aria-label="Projects"
+                    value={[chosen ? "chosen" : "all"]}
                     disabled={disabled}
-                    onClick={() => onChange({ ...rule, scope: "all", projects: [] })}
+                    onValueChange={([scope]) =>
+                        scope === "all"
+                            ? onChange({ ...rule, scope: "all", projects: [] })
+                            : scope === "chosen" && onChange({ ...rule, scope: "chosen" })
+                    }
                 >
-                    All projects
-                </Pill>
-                <Pill
-                    on={chosen}
-                    disabled={disabled}
-                    onClick={() => onChange({ ...rule, scope: "chosen" })}
-                >
-                    Chosen projects
-                </Pill>
+                    <SegmentedItem value="all">All projects</SegmentedItem>
+                    <SegmentedItem value="chosen">Chosen projects</SegmentedItem>
+                </Segmented>
             </div>
             {chosen && (
                 <div
