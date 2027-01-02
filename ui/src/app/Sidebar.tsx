@@ -59,7 +59,7 @@ export function Sidebar(props: SidebarProps) {
             </div>
             <Button
                 variant="secondary"
-                className="mb-2 w-full shrink-0 justify-start gap-2.5 px-2"
+                className="mb-2 w-full shrink-0 justify-start gap-2.5 px-2 not-can-hover:hidden max-lg:hidden"
                 onClick={openCommandMenu}
             >
                 <Search />

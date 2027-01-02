@@ -70,17 +70,16 @@ export function TopBar({
                     ref={topBarPlace["page-actions"]}
                     className="flex items-center gap-2 empty:hidden"
                 />
-                {/* Search and Pilot are in the phone's drawer too. */}
+                {/* Search is here on every screen: the sidebar has its own row only on a big screen with a mouse. */}
                 <FrameButton
                     label="Search"
                     keys={searchKeys}
                     variant="outline"
-                    className="max-md:hidden"
                     render={<AppLink href="/search" />}
                 >
                     <Search />
                 </FrameButton>
-                {/* A project's pages put their own Pilot here, which knows the project. */}
+                {/* A project's pages put their own Pilot here, which knows the project. Pilot is in the phone's drawer too. */}
                 <div ref={topBarPlace["page-pilot"]} className="flex empty:hidden max-md:hidden" />
                 {!projectKey && (
                     <FrameButton
