@@ -12,7 +12,7 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
     const allRoles = useRoles()
     const { switches, hasRole, requiredRoles, setRequiredRoles } = form
     return (
-        <Group tab="access" shown={form.tab}>
+        <Group tab="access" form={form}>
             <SwitchRow
                 name="Create accounts"
                 about={
@@ -67,7 +67,7 @@ export function AccessTab({ provider, form }: { provider: SignInProvider; form: 
 
 export function SessionsTab({ form }: { form: ProviderForm }) {
     return (
-        <Group tab="sessions" shown={form.tab}>
+        <Group tab="sessions" form={form}>
             <SwitchRow
                 name="Follow the provider’s session"
                 about={`Using ${productName} keeps it alive. When it ends there, ${productName} signs out within 15 minutes.`}

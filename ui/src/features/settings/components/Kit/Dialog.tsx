@@ -11,11 +11,14 @@ const look = cn(
 export function Popup<T>({
     value,
     wide,
+    size,
     onClose,
     children,
 }: {
     value: T | null | undefined
     wide?: boolean
+    /** Wins over wide, such as lg for an edit dialog with sections. */
+    size?: (value: T) => "sm" | "md" | "lg"
     onClose: () => void
     children: (value: T) => ReactNode
 }) {
@@ -29,7 +32,10 @@ export function Popup<T>({
         })
     return (
         <Dialog open={!!value} onOpenChange={(next) => !next && onClose()}>
-            <DialogContent className={look} size={wide ? "md" : "sm"}>
+            <DialogContent
+                className={look}
+                size={(shown.value && size?.(shown.value)) || (wide ? "md" : "sm")}
+            >
                 {shown.value && <Fragment key={shown.times}>{children(shown.value)}</Fragment>}
             </DialogContent>
         </Dialog>

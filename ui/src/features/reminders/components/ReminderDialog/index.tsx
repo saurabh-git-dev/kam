@@ -6,6 +6,7 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    Stepper,
 } from "@kam/ui"
 import {
     addReminderOptions,
@@ -50,28 +51,22 @@ export function ReminderDialog({
         else add.mutate(inputOf(draft))
     }
     const last = step === steps.length - 1
+    const waiting = ready.findIndex((ok) => !ok)
+    const reached = waiting < 0 ? steps.length - 1 : waiting
     return (
         <Dialog open onOpenChange={(open) => !open && close()}>
             <DialogContent size="md">
                 <DialogHeader>
                     <DialogTitle>{editing ? "Edit reminder" : "New reminder"}</DialogTitle>
-                    <ol aria-label="Steps" className="mt-1 flex gap-1.5 text-sm">
-                        {steps.map((name, i) => (
-                            <li key={name}>
-                                <button
-                                    type="button"
-                                    aria-current={step === i ? "step" : undefined}
-                                    disabled={ready.slice(0, i).some((ok) => !ok)}
-                                    onClick={() => setStep(i)}
-                                    className="rounded-md px-2 py-1 font-medium text-ink-faint disabled:opacity-50 aria-[current=step]:bg-hover aria-[current=step]:text-ink"
-                                >
-                                    {i + 1}. {name}
-                                </button>
-                            </li>
-                        ))}
-                    </ol>
+                    <Stepper
+                        steps={steps}
+                        current={step}
+                        reached={reached}
+                        onStep={setStep}
+                        className="mt-3"
+                    />
                 </DialogHeader>
-                <DialogBody>
+                <DialogBody className="sm:h-104">
                     {step === 0 && <What form={form} editing={!!editing} />}
                     {step === 1 && <When form={form} />}
                     {step === 2 && (
@@ -83,12 +78,13 @@ export function ReminderDialog({
                     <ErrorText error={add.error ?? edit.error} />
                 </DialogBody>
                 <DialogFooter>
-                    <Button variant="secondary" onClick={close}>
-                        Cancel
-                    </Button>
-                    {step > 0 && (
-                        <Button variant="secondary" onClick={() => setStep(step - 1)}>
+                    {step > 0 ? (
+                        <Button variant="ghost" onClick={() => setStep(step - 1)}>
                             Back
+                        </Button>
+                    ) : (
+                        <Button variant="ghost" onClick={close}>
+                            Cancel
                         </Button>
                     )}
                     {last ? (

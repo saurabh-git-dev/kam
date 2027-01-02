@@ -99,7 +99,11 @@ export function SignInMethods() {
                         ) : null
                     }
                 </Listed>
-                <Popup wide value={open} onClose={() => setOpen(null)}>
+                <Popup
+                    size={(one) => (one.id ? "lg" : "md")}
+                    value={open}
+                    onClose={() => setOpen(null)}
+                >
                     {(one) => (
                         <EditProvider
                             key={one.id + one.kind}

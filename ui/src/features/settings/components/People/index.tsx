@@ -106,7 +106,12 @@ export function People() {
                     </List>
                 )}
             </Listed>
-            <Popup<Person | "new"> wide value={open === "new" ? "new" : person} onClose={close}>
+            <Popup<Person | "new">
+                wide
+                size={(one) => (one === "new" || one.deleted ? "md" : "lg")}
+                value={open === "new" ? "new" : person}
+                onClose={close}
+            >
                 {(one) => {
                     if (one === "new") return <NewPerson onClose={close} />
                     if (one.deleted)

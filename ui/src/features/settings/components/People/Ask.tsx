@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { Button } from "@kam/ui"
+import { Button, DialogSection } from "@kam/ui"
 import { fieldsOf } from "../../fieldsOf"
 
 export function Ask({
@@ -37,21 +37,22 @@ export function Ask({
     )
 }
 
+/** One section of the person dialog, with its heading, a line about it and any action beside them. */
 export function Part({
     title,
+    description,
     action,
     children,
 }: {
     title: string
+    description: string
     action?: ReactNode
     children: ReactNode
 }) {
     return (
-        // The tab above names it, so the title is only for screen readers.
-        <section aria-label={title} className="grid gap-2">
-            {action && <div className="flex justify-end">{action}</div>}
+        <DialogSection title={title} description={description} action={action} className="gap-3">
             {children}
-        </section>
+        </DialogSection>
     )
 }
 

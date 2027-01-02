@@ -48,7 +48,7 @@ const openSignIn = async (reset: boolean) => {
         </>,
         withEmail(reset),
     )
-    await userEvent.click(screen.getByRole("tab", { name: "Sign-in", hidden: true }))
+    await userEvent.click(button("Sign-in"))
     return shown
 }
 
@@ -60,6 +60,8 @@ const addGrace = async () => {
 }
 
 const button = (name: string) => screen.getByRole("button", { name, hidden: true })
+// The last section, whose name ends with the count of sessions once they load.
+const sessions = () => screen.getByRole("button", { name: /^Sessions/, hidden: true })
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -85,10 +87,10 @@ describe("People", () => {
         expect(screen.getByText("1 person of 3")).toBeTruthy()
     })
 
-    it("signs someone out everywhere from the foot of their dialog", async () => {
+    it("signs someone out everywhere from their sessions", async () => {
         const signOut = vi.spyOn(settingsApi, "signOutPerson").mockResolvedValue(undefined as never)
         renderSettings(inPopup(<EditPerson person={personOf()} others={[]} onClose={vi.fn()} />))
-        await userEvent.click(screen.getByRole("tab", { name: "Sign-in", hidden: true }))
+        await userEvent.click(sessions())
         await userEvent.click(button("Sign out everywhere"))
         await waitFor(() => expect(signOut).toHaveBeenCalledWith({ person: "p2" }))
         expect(await screen.findByText("Signed out everywhere.")).toBeTruthy()
@@ -175,6 +177,7 @@ describe("People", () => {
                 />,
             ),
         )
+        await userEvent.click(sessions())
         await userEvent.click(button("Deactivate…"))
         const ask = screen.getByRole("form", { name: "Deactivate Grace?", hidden: true })
         await userEvent.click(
