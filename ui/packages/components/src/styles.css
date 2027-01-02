@@ -88,7 +88,9 @@
 }
 
 @layer base {
-    * {
+    *,
+    ::before,
+    ::after {
         @apply border-line outline-primary/50;
     }
     body {

@@ -72,7 +72,12 @@ export const AppearancePage = () => (
             return [
                 { label: "Theme", value: theme[a.theme ?? "system"] },
                 { label: "Density", value: a.density === "compact" ? "Compact" : "Comfortable" },
-                { label: "Text size", value: a.textSize ?? "medium" },
+                {
+                    label: "Text size",
+                    value: { small: "Small", medium: "Medium", large: "Large" }[
+                        a.textSize ?? "medium"
+                    ],
+                },
             ]
         }}
     >
