@@ -19,4 +19,6 @@ func testMyWorkOrder(t *testing.T, s suggestionTest) {
 	if !(at("Open one") < at("Done just now") && at("Done just now") < at("Dropped last week") && at("Dropped last week") < at("Done long ago")) || at("Open one") < 0 {
 		t.Fatalf("finished items should come last, the latest first: %s", got)
 	}
+	// The later tests count the projects a chat may use.
+	s.exec(`DELETE FROM projects WHERE key='MWO'`)
 }
