@@ -61,6 +61,26 @@ describe("the pickers on a card", () => {
         expect(screen.getByRole("combobox", { name: "Labels", hidden: true })).toBeTruthy()
     })
 
+    it("keeps a row's labels to the first ones and counts the rest", () => {
+        const labelled = { ...item, labelIds: ["bug", "feature"] }
+        const labels = [
+            { id: "bug", name: "Bug", color: "#f00" },
+            { id: "feature", name: "Feature", color: "#00f" },
+        ]
+        renderBoard(
+            <InlineLabels item={labelled} most={1} />,
+            fakeBoard({
+                data: fakeData({ items: [labelled], labels: labels as never, canEdit: true }),
+                write,
+            }),
+        )
+        const pills = [...document.querySelectorAll(".rounded-full")].flatMap((one) =>
+            one.textContent ? [one.textContent] : [],
+        )
+        expect(pills).toEqual(["Bug"])
+        expect(screen.getByText("+1")).toBeTruthy()
+    })
+
     it("sets the due day and keeps the title and priority", () => {
         renderBoard(<InlineDates item={item} />, board())
         fireEvent.click(screen.getByRole("button", { name: "Dates" }))

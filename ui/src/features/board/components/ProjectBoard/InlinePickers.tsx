@@ -133,10 +133,12 @@ export function InlineAssignees({ item }: { item: Item }) {
  * Each label is its own pill, and a click on any of them opens the label picker, as on the card's other values. With
  * no label only the tag icon is there, on the card's hover; after the pills it takes no width, so nothing moves.
  */
-export function InlineLabels({ item }: { item: Item }) {
+/** The labels of an item. A row shows `most` of them on its one line, and how many more. */
+export function InlineLabels({ item, most }: { item: Item; most?: number }) {
     const { data, write } = useBoard()
     const change = useItemChange(item)
     const chosen = data.labels.filter((label) => item.labelIds.includes(label.id))
+    const shown = chosen.slice(0, most)
     const tag = <Tag size={14} aria-hidden />
     return (
         <ItemPicker
@@ -145,7 +147,10 @@ export function InlineLabels({ item }: { item: Item }) {
             hint={chosen.length ? chosen.map((label) => label.name) : ["Labels"]}
             look={
                 chosen.length
-                    ? "inline-flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-md text-left text-ink-faint focus-ring"
+                    ? cn(
+                          "inline-flex max-w-full min-w-0 items-center gap-1 rounded-md text-left text-ink-faint focus-ring",
+                          most === undefined && "flex-wrap",
+                      )
                     : inlineLook + quietLook
             }
             multiple
@@ -159,9 +164,10 @@ export function InlineLabels({ item }: { item: Item }) {
         >
             {chosen.length ? (
                 <>
-                    {chosen.map((label) => (
+                    {shown.map((label) => (
                         <LabelPill key={label.id} label={label} />
                     ))}
+                    <More count={chosen.length - shown.length} />
                     <span className={cn("relative h-5.5 w-0", quietLook)}>
                         <span className="absolute top-1/2 left-0.5 -translate-y-1/2 [&_svg]:size-3.5">
                             {tag}
@@ -173,6 +179,12 @@ export function InlineLabels({ item }: { item: Item }) {
             )}
         </ItemPicker>
     )
+}
+
+/** How many labels a row leaves out. */
+export function More({ count }: { count: number }) {
+    if (count <= 0) return null
+    return <span className="text-sm text-ink-faint tabular-nums">+{count}</span>
 }
 
 export function InlineDates({ item, stateGroup }: { item: Item; stateGroup?: string }) {
