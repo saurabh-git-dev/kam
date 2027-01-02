@@ -30,7 +30,8 @@ const looks = {
     ),
 }
 
-export function WorkCard({ column, item }: { column: Column; item: Item }) {
+/** `row` is the card's place in a list drawn in a window, which draws only the rows in view. */
+export function WorkCard({ column, item, row }: { column: Column; item: Item; row?: number }) {
     const {
         data,
         view,
@@ -93,12 +94,17 @@ export function WorkCard({ column, item }: { column: Column; item: Item }) {
             {...moves.draggable(column, item)}
             {...press.handlers}
             data-item-id={item.id}
+            data-row={row}
             onContextMenu={itemMenu.openAtPointer(item.id)}
             data-selected={selection?.has(item.id) || undefined}
-            // Off screen, the browser skips laying out and painting the card; a long column stays cheap to change.
+            // Off screen, the browser skips laying out and painting the card; a long column stays cheap to change. A
+            // row of a list drawn in a window is measured, so it is laid out as it is.
             className={
                 (list ? looks.row : looks.card) +
-                " group/card min-w-0 cursor-pointer wrap-anywhere [contain-intrinsic-size:auto_120px] [content-visibility:auto] data-selected:border-primary data-selected:bg-primary-soft [&>button]:leading-snug " +
+                " group/card min-w-0 cursor-pointer wrap-anywhere data-selected:border-primary data-selected:bg-primary-soft [&>button]:leading-snug " +
+                (row === undefined
+                    ? "[contain-intrinsic-size:auto_120px] [content-visibility:auto] "
+                    : "") +
                 (moves.over === column.id + "/" + item.id ? "border-primary " : "") +
                 (lit ? "relative " : "") +
                 (moved.flashing.has(item.id) ? "animate-moved motion-reduce:animate-none " : "") +
